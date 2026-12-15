@@ -250,6 +250,14 @@ export async function downloadFileFromBucket(bucketId: string, fileId: string): 
   return (await adminStorage().getFileDownload({ bucketId, fileId })) as ArrayBuffer;
 }
 
+export async function deleteFileFromBucket(bucketId: string, fileId: string): Promise<void> {
+  try {
+    await adminStorage().deleteFile({ bucketId, fileId });
+  } catch (error: any) {
+    if (error?.code !== 404) throw error;
+  }
+}
+
 export async function uploadMedia(buffer: Buffer | Uint8Array, name: string) {
   return uploadFileToBucket(BUCKETS.media, { buffer, name }, { publicRead: true });
 }

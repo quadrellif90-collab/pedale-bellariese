@@ -1,15 +1,16 @@
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
-import { requireStaffPage } from "@/lib/auth";
+import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import {
   addCampaignItemAction,
+  adminRecordPaymentAction,
   saveCampaignAction,
   saveGarmentAction,
   saveVariantAction,
   updateOrderStatusAction,
 } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ export const metadata = { title: "Vestiario" };
 
 export default async function AdminClothingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  await requireStaffPage("clothing.manage");
+  const session = await requireStaffPage("clothing.manage");
+  const canPay = hasPermission(session, "payments.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [];
@@ -376,6 +378,37 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                             </div>
                             <button type="submit" className="btn-primary btn-sm">Aggiorna ordine</button>
                           </form>
+                          {canPay && !["pagato", "esente"].includes(o.payment_status) && Number(o.total_cents || 0) > 0 ? (
+                            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-ink/10 pt-4">
+                              <input type="hidden" name="member_id" value={o.member_id || ""} />
+                              <input type="hidden" name="target_type" value="clothing_order" />
+                              <input type="hidden" name="target_id" value={o.$id} />
+                              <input type="hidden" name="back" value="/gestione/vestiario" />
+                              <div>
+                                <label className="label">Importo €</label>
+                                <input name="amount" defaultValue={(Number(o.total_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                              </div>
+                              <div>
+                                <label className="label">Metodo</label>
+                                <select name="method" className="select">
+                                  <option value="bonifico">Bonifico</option>
+                                  <option value="contanti">Contanti</option>
+                                  <option value="pos">POS</option>
+                                  <option value="altro">Altro</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="label">Data</label>
+                                <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                              </div>
+                              <div>
+                                <label className="label">Ricevuta</label>
+                                <input name="receipt_no" className="input" />
+                              </div>
+                              <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
+                              <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                            </form>
+                          ) : null}
                         </div>
                       </details>
                     </td>

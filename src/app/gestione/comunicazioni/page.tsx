@@ -14,18 +14,20 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   await requireStaffPage("communications.send");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  let messages: any[] = [], failed: any[] = [], templates: any[] = [];
+  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [];
   let loadError = "";
   try {
-    [messages, failed, templates] = await Promise.all([
+    [messages, failed, templates, events] = await Promise.all([
       listAllRows("messages", [], 1000),
       listAllRows("message_deliveries", [], 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
       listAllRows("communication_templates", [], 100),
+      listAllRows("events", [], 500).catch(() => []),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
   }
   messages.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  events.sort((a, b) => String(b.start_at || b.created_at || "").localeCompare(String(a.start_at || a.created_at || "")));
   const messagesById: Record<string, any> = {};
   for (const m of messages) messagesById[m.$id] = m;
   const telegram = await getTelegramConfig().catch(() => ({ channel_id: "", channel_name: "" }));
@@ -121,6 +123,21 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <option value="cert_expiring">Certificato in scadenza o scaduto</option>
                   <option value="cert_missing">Senza certificato valido</option>
                   <option value="membership_unpaid">Quota non pagata (anno corrente)</option>
+                  <option value="tag">Soci con un tag</option>
+                  <option value="event">Iscritti a un evento (non annullati)</option>
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="aud-tag">Tag (se filtro = Tag)</label>
+                <input id="aud-tag" name="audience_tag" className="input" placeholder="Es. under23, agonista" />
+              </div>
+              <div>
+                <label className="label" htmlFor="aud-event">Evento (se filtro = Iscritti a un evento)</label>
+                <select id="aud-event" name="audience_event" className="select">
+                  <option value="">—</option>
+                  {events.map((ev) => (
+                    <option key={ev.$id} value={ev.$id}>{ev.title} ({ev.status || "draft"})</option>
+                  ))}
                 </select>
               </div>
               <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">

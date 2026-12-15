@@ -12,6 +12,7 @@ import {
 } from "@/lib/domain";
 import {
   adminAddMembershipAction,
+  adminAnonymizeMemberAction,
   adminRecordPaymentAction,
   adminSaveMemberAction,
   adminSetMemberStatusAction,
@@ -447,6 +448,28 @@ export default async function MemberDetailPage({
                   <div className="sm:col-span-2">
                     <button type="submit" className="btn-primary btn-sm">Salva tesseramento</button>
                   </div>
+                </form>
+              </details>
+            ) : null}
+          </section>
+
+          <section className="card">
+            <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
+            <p className="text-sm leading-relaxed text-ink/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L&apos;esportazione viene registrata nel log attività.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={`/api/export/socio?id=${member.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
+            </div>
+            {canWrite && !(Array.isArray(member.tags) ? member.tags : []).includes("anonimizzato") ? (
+              <details className="mt-4 rounded-xl border border-signal/20 bg-signal/[0.04] p-3">
+                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-signal">Anonimizza scheda (irreversibile)</summary>
+                <p className="mt-2 text-xs leading-relaxed text-ink/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L&apos;operazione non si può annullare.</p>
+                <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
+                  <input type="hidden" name="member_id" value={member.$id} />
+                  <div>
+                    <label className="label">Scrivi ANONIMIZZA per confermare</label>
+                    <input name="confirm" required placeholder="ANONIMIZZA" autoComplete="off" className="input" />
+                  </div>
+                  <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Anonimizza socio</button>
                 </form>
               </details>
             ) : null}

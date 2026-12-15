@@ -30,6 +30,8 @@ import {
 } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "@/lib/defaults";
+import { anonymizeMember } from "@/lib/gdpr";
+import { RATE_LIMITS, clientKey, rateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import {
   campaignEffectiveStatus,
   eventRegistrationState,
@@ -119,7 +121,11 @@ export async function loginAction(fd: FormData) {
   const next = safeBack(fd.get("next"), "");
   let target = "";
   let error = "";
-  if (!emailOk(email) || !password) {
+  const limitKey = `${await clientKey("login")}:${email || "anonimo"}`;
+  const limit = rateLimit(limitKey, RATE_LIMITS.login.limit, RATE_LIMITS.login.windowMs);
+  if (!limit.allowed) {
+    error = rateLimitMessage(limit);
+  } else if (!emailOk(email) || !password) {
     error = "Inserisci email e password.";
   } else {
     try {
@@ -134,6 +140,8 @@ export async function loginAction(fd: FormData) {
 }
 
 export async function registerAction(fd: FormData) {
+  const limit = rateLimit(await clientKey("registrati"), RATE_LIMITS.register.limit, RATE_LIMITS.register.windowMs);
+  if (!limit.allowed) redirect(withQuery("/registrati", { errore: rateLimitMessage(limit) }));
   const firstName = str(fd, "first_name");
   const lastName = str(fd, "last_name");
   const email = normalizeEmail(fd.get("email"));
@@ -162,6 +170,8 @@ export async function logoutAction() {
 }
 
 export async function forgotPasswordAction(fd: FormData) {
+  const limit = rateLimit(await clientKey("recupera-password"), RATE_LIMITS.forgot.limit, RATE_LIMITS.forgot.windowMs);
+  if (!limit.allowed) redirect(withQuery("/recupera-password", { errore: rateLimitMessage(limit) }));
   const email = normalizeEmail(fd.get("email"));
   if (!emailOk(email)) redirect(withQuery("/recupera-password", { errore: "Inserisci un indirizzo email valido." }));
   try {
@@ -220,6 +230,8 @@ export async function resendVerificationAction(fd: FormData) {
 export async function subscribeMailingAction(fd: FormData) {
   const back = safeBack(fd.get("redirect_to"), "/");
   if (str(fd, "website")) redirect(withQuery(back, { mailing: "conferma-inviata" }));
+  const limit = rateLimit(await clientKey("mailing"), RATE_LIMITS.mailing.limit, RATE_LIMITS.mailing.windowMs);
+  if (!limit.allowed) redirect(withQuery(back, { mailing: "errore-tentativi" }));
   const email = normalizeEmail(fd.get("email"));
   const firstName = str(fd, "first_name");
   const source = str(fd, "source") || "sito";
@@ -269,6 +281,8 @@ export async function subscribeMailingAction(fd: FormData) {
 
 export async function contactAction(fd: FormData) {
   if (str(fd, "website")) redirect("/contatti?ok=messaggio-inviato");
+  const limit = rateLimit(await clientKey("contatti"), RATE_LIMITS.contact.limit, RATE_LIMITS.contact.windowMs);
+  if (!limit.allowed) redirect(withQuery("/contatti", { errore: rateLimitMessage(limit) }));
   const name = str(fd, "name");
   const email = normalizeEmail(fd.get("email"));
   const phone = str(fd, "phone");
@@ -1089,6 +1103,31 @@ export async function reviewCertificateAction(fd: FormData) {
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: decision === "approve" ? "approvato" : "rifiutato" }));
 }
 
+export async function adminAnonymizeMemberAction(fd: FormData) {
+  const memberId = str(fd, "member_id");
+  const back = `/gestione/soci/${memberId}`;
+  let error = "";
+  try {
+    const session = await requirePermission("members.write");
+    if (!memberId) throw new Error("Socio mancante.");
+    if (str(fd, "confirm").toUpperCase() !== "ANONIMIZZA") throw new Error("Scrivi ANONIMIZZA per confermare l'operazione.");
+    const member = await getRowSafe("members", memberId);
+    if (!member) throw new Error("Socio non trovato.");
+    if (member.user_id && member.user_id === session.user.$id) {
+      throw new Error("Non puoi anonimizzare il tuo stesso account.");
+    }
+    await anonymizeMember(memberId, {
+      userId: session.user.$id,
+      name: session.user.name || session.user.email,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/soci");
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "anonimizzato" }));
+}
+
 export async function adminUploadDocumentAction(fd: FormData) {
   const memberId = str(fd, "member_id");
   const back = safeBack(fd.get("back"), `/gestione/soci/${memberId}`);
@@ -1419,7 +1458,14 @@ export async function sendCampaignAction(fd: FormData) {
       const audience: Record<string, any> = { kind: kind === "members_mailing" ? "members" : kind };
       if (kind === "members" || kind === "members_mailing") {
         audience.status = str(fd, "audience_status") || "attivo";
-        audience.filter = str(fd, "audience_filter") || "all";
+        const filter = str(fd, "audience_filter") || "all";
+        audience.filter = filter;
+        if (filter === "tag") audience.tag = str(fd, "audience_tag");
+        if (filter === "event") {
+          audience.event_id = str(fd, "audience_event");
+          const event = audience.event_id ? await getRowSafe("events", audience.event_id).catch(() => null) : null;
+          audience.event_title = event?.title || "";
+        }
         audience.includeSubscribers = kind === "members_mailing" ? true : bool(fd, "include_subscribers");
       }
       const channelsRaw = fd.getAll("channels").map(String).filter((c) => ["email", "inapp", "telegram", "push", "telegram_channel"].includes(c));
@@ -1511,6 +1557,116 @@ export async function deployFunctionAction() {
   }
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+/* ------------------------------ Admin sponsor e messaggi --------------------- */
+
+export async function saveSponsorAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "sponsor_id");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome sponsor mancante.");
+    const data: Record<string, any> = {
+      name,
+      url: str(fd, "url"),
+      tier: str(fd, "tier"),
+      sort_order: Number(str(fd, "sort_order")) || 0,
+      active: bool(fd, "active"),
+    };
+    const logo = getFile(fd, "logo");
+    if (logo) {
+      const uploaded = await uploadMedia(Buffer.from(await logo.arrayBuffer()), logo.name);
+      data.logo_file_id = uploaded.fileId;
+    }
+    if (id) {
+      await updateRow("sponsors", id, data);
+    } else {
+      await createRow("sponsors", data);
+    }
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sponsor.salva",
+      entityType: "sponsor",
+      entityId: id || name,
+      summary: `${id ? "Modificato" : "Creato"} sponsor ${name}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/sponsor");
+  revalidatePath("/");
+  redirect(error ? withQuery("/gestione/sponsor", { errore: error }) : "/gestione/sponsor?ok=sponsor");
+}
+
+export async function deleteSponsorAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "sponsor_id");
+    if (!id) throw new Error("Sponsor mancante.");
+    const sponsor = await getRowSafe("sponsors", id);
+    await deleteRowSafe("sponsors", id);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sponsor.elimina",
+      entityType: "sponsor",
+      entityId: id,
+      summary: `Eliminato sponsor ${sponsor?.name || id}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/sponsor");
+  revalidatePath("/");
+  redirect(error ? withQuery("/gestione/sponsor", { errore: error }) : "/gestione/sponsor?ok=sponsor-eliminato");
+}
+
+export async function adminUpdateContactMessageAction(fd: FormData) {
+  const id = str(fd, "message_id");
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const status = str(fd, "status") || "letto";
+    if (!["nuovo", "letto", "archiviato"].includes(status)) throw new Error("Stato messaggio non valido.");
+    await updateRow("contact_messages", id, { status });
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "messaggio.stato",
+      entityType: "contact_message",
+      entityId: id,
+      summary: `Messaggio dal sito impostato a ${status}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/messaggi");
+  redirect(error ? withQuery("/gestione/messaggi", { errore: error }) : "/gestione/messaggi?ok=messaggio");
+}
+
+export async function adminDeleteContactMessageAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "message_id");
+    await deleteRowSafe("contact_messages", id);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "messaggio.elimina",
+      entityType: "contact_message",
+      entityId: id,
+      summary: "Eliminato messaggio dal modulo contatti",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/messaggi");
+  redirect(error ? withQuery("/gestione/messaggi", { errore: error }) : "/gestione/messaggi?ok=messaggio-eliminato");
 }
 
 /* --------------------------------- Admin contenuti -------------------------- */

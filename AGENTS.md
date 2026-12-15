@@ -29,6 +29,8 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 | Notifiche e coda | `src/lib/notifications.ts` |
 | Promemoria | `src/lib/reminders.ts` |
 | Import | `src/lib/import.ts` |
+| GDPR export/anonimizzazione | `src/lib/gdpr.ts`, `src/app/api/export/socio/route.ts` |
+| Rate limiting | `src/lib/rate-limit.ts` |
 | Contenuti pubblici | `src/lib/content.ts`, `src/lib/defaults.ts` |
 | Server Actions | `src/app/actions.ts` |
 | API | `src/app/api/**` |

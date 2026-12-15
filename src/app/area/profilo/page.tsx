@@ -127,6 +127,14 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <span className="text-xs text-ink/50">Le modifiche vengono registrate nel log attività.</span>
         </div>
       </form>
+
+      <section className="card mt-6">
+        <h2 className="panel-title mb-2">I tuoi dati</h2>
+        <p className="text-sm leading-relaxed text-ink/60">Puoi scaricare una copia in formato JSON di tutti i dati collegati alla tua scheda socio: anagrafica, tesseramenti, certificati, documenti, ordini di vestiario, iscrizioni a eventi, pagamenti e notifiche. Per correzioni o cancellazione scrivi alla segreteria.</p>
+        <div className="mt-4">
+          <a href="/api/export/socio" className="btn-outline btn-sm"><Icon name="download" /> Scarica i miei dati</a>
+        </div>
+      </section>
     </div>
   );
 }

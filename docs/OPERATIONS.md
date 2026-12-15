@@ -42,6 +42,13 @@
 - Collegamento soci: Area soci → Preferenze → genera codice → inviare `/start CODICE` al bot.
 - Canale: bot amministratore del canale, ID canale (es. `-100…`) in Impostazioni → Telegram.
 
+## Webhook Brevo
+
+- Segreto: `settings.system.brevo_webhook_secret`, generato dal bootstrap.
+- URL da incollare in Brevo → Transactional → Impostazioni → Webhook: `{APP_URL}/api/webhooks/brevo?token={brevo_webhook_secret}` (visibile in Impostazioni → Sistema).
+- Eventi gestiti: `hard_bounce`, `blocked`, `spam`, `invalid_email`, `unsubscribed` disiscrivono l'email dalla mailing list, disattivano il consenso marketing del socio e segnano le consegne come fallite; `soft_bounce`/`deferred` annotano l'errore senza disiscrivere.
+- Ogni evento è registrato nel registro attività con attore «Brevo».
+
 ## Push web
 
 - Chiavi VAPID generate dal bootstrap in `settings/system`; la chiave pubblica è passata a `PushSetup`, la privata resta nel server.
@@ -52,7 +59,8 @@
 
 - Certificati e documenti: bucket privato, download solo via `/api/documenti` con controllo proprietario/permesso e audit.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
-- Diritti interessati: export dati socio e anonimizzazione non hanno ancora una UI dedicata (vedi `docs/STATUS.md`).
+- Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
+- Rate limiting: login 10 tentativi/10 minuti per IP+email, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è in memoria per istanza del server.
 - MFA TOTP applicativa non ancora attiva.
 
 ## Problemi comuni
@@ -66,3 +74,5 @@
 | Push non disponibile su iPhone | sito aperto in Safari, non installato | Aggiungi alla schermata Home (iOS 16.4+) e riapri da lì |
 | Consegne Telegram fallite | socio non collegato o token mancante | collegare Telegram da Preferenze; verificare token |
 | Import: file non trovati | nomi file nello ZIP diversi dal foglio | usare gli stessi nomi (case-insensitive) |
+| Webhook Brevo 401 | token URL diverso da `settings.system.brevo_webhook_secret` | rigenerare/copiare l'URL da Impostazioni → Sistema |
+| Export dati 404 | account senza scheda socio collegata | usare l'export da Gestione → Scheda socio |

@@ -47,3 +47,15 @@
 **Scelta**: CSV/XLSX con mapping euristica di intestazioni italiane + ZIP di PDF; prima analisi, poi import; certificati importati `in_attesa`.
 **Perché**: l'utente deve importare anche certificati e documenti PDF; non fidarsi dell'estrazione automatica di dati sanitari.
 **Conseguenze**: l'anteprima non conserva i file: per confermare bisogna ricaricarli. I PDF non vengono analizzati nel contenuto.
+
+## 9. Rate limiting applicativo in memoria
+
+**Scelta**: contatori per IP (e IP+email sul login) in un modulo server (`src/lib/rate-limit.ts`), senza tabella dedicata.
+**Perché**: protezione minima richiesta su login e moduli pubblici senza costi o dipendenze; Appwrite applica già i propri limiti su API e auth.
+**Conseguenze**: con più istanze del server il limite è per istanza; se serve un limite globale va aggiunto uno store condiviso o Appwrite Functions.
+
+## 10. GDPR: export JSON e anonimizzazione irreversibile
+
+**Scelta**: export JSON da area soci e da gestione; anonimizzazione da scheda socio che elimina file, account e dati anagrafici, conservando i soli movimenti contabili non identificativi.
+**Perché**: soddisfare accesso e cancellazione senza perdere la riconciliazione di quote e pagamenti.
+**Conseguenze**: l'azione di anonimizzazione non è annullabile, richiede conferma digitata e non può essere eseguita sul proprio account; i file vengono rimossi dal bucket privato.

@@ -293,6 +293,10 @@ async function seedSettings(warnings: string[]) {
     system.telegram_webhook_secret = randomToken(20);
     changed = true;
   }
+  if (!system.brevo_webhook_secret) {
+    system.brevo_webhook_secret = randomToken(20);
+    changed = true;
+  }
   if (!system.vapid_public_key || !system.vapid_private_key) {
     try {
       const keys = webpush.generateVAPIDKeys();

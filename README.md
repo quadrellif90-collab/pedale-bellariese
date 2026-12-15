@@ -67,19 +67,20 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 - `src/app/(sito)` — sito pubblico.
 - `src/app/(auth)` — login, registrazione, verifica email, recupero password.
 - `src/app/area` — area soci.
-- `src/app/gestione` — suite amministratori.
+- `src/app/gestione` — suite amministratori (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, mailing, contenuti, sponsor, messaggi dal sito, import, utenti, impostazioni, audit).
 - `src/app/actions.ts` — tutte le Server Actions (pubbliche, socio, gestione).
-- `src/app/api` — cron, webhook Telegram, push, documenti, conferma mailing, template import, health.
+- `src/app/api` — cron, webhook Telegram e Brevo, push, documenti, export dati socio, conferma mailing, template import, health.
 - `src/lib/appwrite/schema.ts` — **schema canonico** del database.
-- `src/lib/appwrite/bootstrap.ts` — creazione idempotente di tabelle/colonne/indici/bucket e Function cron.
-- `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione.
+- `src/lib/appwrite/bootstrap.ts` — creazione idempotente di tabelle/colonne/indici/bucket, Function cron e segreti interni.
+- `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione, GDPR (`gdpr.ts`) e rate limiting (`rate-limit.ts`).
 - `docs/` — architettura, modello dati, operazioni, decisioni, stato.
 - `AGENTS.md` / `CLAUDE.md` — guida per agenti AI.
 
 ## Limiti noti di questa versione
 
-- Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online.
+- Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online; gli incassi si registrano da tesseramenti, ordini vestiario e iscrizioni eventi.
 - Nessuna MFA TOTP applicativa: si pianifica come estensione (Appwrite Auth la supporta).
+- Rate limiting applicativo in memoria per istanza (oltre ai limiti Appwrite); il webhook Brevo va configurato a mano in Brevo con l'URL mostrato in Impostazioni → Sistema.
 - Interfaccia solo in italiano.
 - Il push web su iPhone/iPad richiede l'aggiunta alla schermata Home.
 - La funzione cron viene creata via Server SDK; se la distribuzione fallisce, lo stato è visibile in Impostazioni → Sistema e il ciclo si può lanciare a mano.

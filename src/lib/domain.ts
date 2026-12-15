@@ -143,6 +143,13 @@ export function memberIsActive(member: any): boolean {
   return member?.status === "attivo";
 }
 
+export function memberHasTag(member: any, tag: string): boolean {
+  const wanted = String(tag || "").trim().toLowerCase();
+  if (!wanted) return false;
+  const tags = Array.isArray(member?.tags) ? member.tags : String(member?.tags || "").split(/[;,]/);
+  return tags.some((t) => String(t || "").trim().toLowerCase() === wanted);
+}
+
 export function memberPrefs(member: any) {
   return mergePrefs(member?.prefs);
 }

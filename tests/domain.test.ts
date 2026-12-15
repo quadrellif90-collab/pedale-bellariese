@@ -3,6 +3,7 @@ import {
   campaignEffectiveStatus,
   certificateStatus,
   eventRegistrationState,
+  memberHasTag,
   parseOffsets,
   upcomingBirthdays,
 } from "../src/lib/domain";
@@ -62,6 +63,15 @@ describe("parseOffsets", () => {
   });
   it("usa il fallback se vuoto", () => {
     expect(parseOffsets("", "10, 5")).toEqual([10, 5]);
+  });
+});
+
+describe("memberHasTag", () => {
+  it("confronta i tag senza distinguere maiuscole e spazi", () => {
+    expect(memberHasTag({ tags: ["Under23", "Agonista"] }, " under23 ")).toBe(true);
+    expect(memberHasTag({ tags: "under23, agonista" }, "agonista")).toBe(true);
+    expect(memberHasTag({ tags: ["under23"] }, "master")).toBe(false);
+    expect(memberHasTag({ tags: ["under23"] }, "")).toBe(false);
   });
 });
 

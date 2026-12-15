@@ -16,6 +16,8 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/comunicazioni", label: "Comunicazioni", icon: "send", perm: "communications.send" },
   { href: "/gestione/mailing", label: "Mailing list", icon: "mail", perm: "mailing.manage" },
   { href: "/gestione/contenuti", label: "Contenuti", icon: "edit", perm: "content.manage" },
+  { href: "/gestione/sponsor", label: "Sponsor", icon: "shield", perm: "content.manage" },
+  { href: "/gestione/messaggi", label: "Messaggi sito", icon: "bookmark", perm: "content.manage" },
   { href: "/gestione/importa", label: "Importa dati", icon: "upload", perm: "import.manage" },
   { href: "/gestione/utenti", label: "Utenti e ruoli", icon: "user", perm: "users.manage" },
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },

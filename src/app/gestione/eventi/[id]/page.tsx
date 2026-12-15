@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
-import { requireStaffPage } from "@/lib/auth";
+import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { getRowSafe, listAllRows } from "@/lib/appwrite/server";
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
-import { saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, isoToLocalInput } from "@/lib/utils";
+import { adminRecordPaymentAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
+import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,8 @@ export default async function AdminEventDetailPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  await requireStaffPage("events.manage");
+  const session = await requireStaffPage("events.manage");
+  const canPay = hasPermission(session, "payments.manage");
   const event = await getRowSafe("events", id).catch(() => null);
   if (!event) notFound();
   const [registrations, members] = await Promise.all([
@@ -83,6 +84,39 @@ export default async function AdminEventDetailPage({
               <button type="submit" className="btn-primary btn-sm w-full">Aggiorna</button>
             </div>
           </form>
+          {canPay && !["pagato", "esente"].includes(r.payment_status) && Number(event.fee_cents || 0) > 0 ? (
+            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-ink/10 pt-4 sm:grid-cols-2 lg:grid-cols-5">
+              <input type="hidden" name="member_id" value={r.member_id || ""} />
+              <input type="hidden" name="target_type" value="event_registration" />
+              <input type="hidden" name="target_id" value={r.$id} />
+              <input type="hidden" name="back" value={`/gestione/eventi/${event.$id}`} />
+              <div>
+                <label className="label">Importo €</label>
+                <input name="amount" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+              </div>
+              <div>
+                <label className="label">Metodo</label>
+                <select name="method" className="select">
+                  <option value="bonifico">Bonifico</option>
+                  <option value="contanti">Contanti</option>
+                  <option value="pos">POS</option>
+                  <option value="altro">Altro</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">Data</label>
+                <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+              </div>
+              <div>
+                <label className="label">Ricevuta</label>
+                <input name="receipt_no" className="input" />
+              </div>
+              <div className="flex flex-col justify-end gap-2">
+                <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Pagato</label>
+                <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+              </div>
+            </form>
+          ) : null}
         </details>
       </div>
     );

@@ -81,7 +81,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           ))}
         </div>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
+        <div className="mt-5 grid gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
             <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
@@ -102,6 +102,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-ink/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
+          </div>
+          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+            <div className="eyebrow mb-2">Webhook Brevo</div>
+            <div className="break-all text-xs text-ink/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
+            <div className="mt-1 text-xs text-ink/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">In Brevo → Transactional → Impostazioni → Webhook aggiungi questo URL per ricevere hard bounce, spam e disiscrizioni: la mailing list e le consegne vengono aggiornate automaticamente.</p>
           </div>
         </div>
       </section>

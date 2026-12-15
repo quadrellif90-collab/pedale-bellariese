@@ -21,7 +21,7 @@ import {
   type MemberPrefs,
   type TelegramSettings,
 } from "./defaults";
-import { certificateStatus, latestCertificateByMember } from "./domain";
+import { certificateStatus, latestCertificateByMember, memberHasTag } from "./domain";
 import {
   escapeHtml,
   formatDate,
@@ -350,6 +350,18 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
       memberships.filter((m) => m.payment_status === "pagato" || m.payment_status === "esente").map((m) => m.member_id),
     );
     members = members.filter((m) => !paid.has(m.$id));
+  } else if (filter === "tag") {
+    const tag = String(audience.tag || "").trim();
+    members = tag ? members.filter((m) => memberHasTag(m, tag)) : [];
+  } else if (filter === "event") {
+    const eventId = String(audience.event_id || "");
+    if (!eventId) {
+      members = [];
+    } else {
+      const regs = await listAllRows("event_registrations", [Query.equal("event_id", [eventId])], 5000).catch(() => []);
+      const registered = new Set(regs.filter((r) => r.status !== "annullata").map((r) => r.member_id));
+      members = members.filter((m) => registered.has(m.$id));
+    }
   }
 
   for (const m of members) {
@@ -387,7 +399,11 @@ export function audienceLabel(audience: any): string {
         ? " · senza certificato valido"
         : a.filter === "membership_unpaid"
           ? " · quota non pagata"
-          : "";
+          : a.filter === "tag"
+            ? ` · tag ${a.tag || "—"}`
+            : a.filter === "event"
+              ? ` · iscritti a ${a.event_title || "evento selezionato"}`
+              : "";
   return `${who}${filter}${a.includeSubscribers ? " + mailing list" : ""}`;
 }
 
