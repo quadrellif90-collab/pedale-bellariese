@@ -2,8 +2,10 @@ import "server-only";
 import * as XLSX from "xlsx";
 import { unzipSync } from "fflate";
 import {
+  BUCKETS,
   Query,
   createRow,
+  deleteFileFromBucket,
   listAllRows,
   updateRow,
   uploadPrivateDocument,
@@ -222,6 +224,7 @@ export async function importMembersAndDocuments(opts: {
   dryRun: boolean;
   updateExisting: boolean;
   actor: { userId: string; name: string };
+  batchId?: string;
 }): Promise<ImportResult> {
   const result: ImportResult = {
     ok: false,
@@ -373,19 +376,23 @@ export async function importMembersAndDocuments(opts: {
     if (m.email) byEmail[normalizeEmail(m.email)] = m;
   }
 
-  let batchId: string | undefined;
-  try {
-    const batch = await createRow("import_batches", {
-      kind: "soci",
-      file_name: opts.fileName,
-      status: "in_corso",
-      created_by: opts.actor.userId,
-      created_at: now,
-    });
-    batchId = batch.$id;
+  let batchId: string | undefined = opts.batchId;
+  if (batchId) {
     result.batchId = batchId;
-  } catch {
-    batchId = undefined;
+  } else {
+    try {
+      const batch = await createRow("import_batches", {
+        kind: "soci",
+        file_name: opts.fileName,
+        status: "in_corso",
+        created_by: opts.actor.userId,
+        created_at: now,
+      });
+      batchId = batch.$id;
+      result.batchId = batchId;
+    } catch {
+      batchId = undefined;
+    }
   }
 
   for (const p of valid) {
@@ -542,6 +549,37 @@ export async function importMembersAndDocuments(opts: {
     summary: `Importati ${result.importedMembers} soci, aggiornati ${result.updatedMembers}, certificati ${result.certificates}, documenti ${result.documents}`,
   });
   return result;
+}
+
+export async function cleanupStaleImportFiles(maxAgeDays = 7): Promise<{ batches: number; files: number }> {
+  const cutoff = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
+  const rows = await listAllRows("import_batches", [], 500).catch(() => []);
+  let batches = 0;
+  let files = 0;
+  for (const row of rows) {
+    if (!row.files) continue;
+    const rawDate = String(row.created_at || row.$createdAt || "");
+    const created = Date.parse(rawDate);
+    if (!Number.isNaN(created) && created > cutoff) continue;
+    let manifest: any = null;
+    try {
+      manifest = JSON.parse(String(row.files));
+    } catch {
+      manifest = null;
+    }
+    for (const item of [manifest?.sheet, manifest?.archive].filter(Boolean)) {
+      if (!item?.fileId) continue;
+      try {
+        await deleteFileFromBucket(BUCKETS.documents, item.fileId);
+        files++;
+      } catch (error) {
+        console.warn("[import] pulizia file temporaneo:", getErrorMessage(error));
+      }
+    }
+    await updateRow("import_batches", row.$id, { files: "" }).catch(() => undefined);
+    batches++;
+  }
+  return { batches, files };
 }
 
 export function guessMime(name: string): string {

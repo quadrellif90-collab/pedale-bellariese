@@ -55,7 +55,7 @@ export function getBootstrapSnapshot(): BootstrapResult | null {
   return lastResult;
 }
 
-const MIME_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp", "doc", "docx", "zip", "csv", "xlsx"];
+const MIME_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp", "doc", "docx", "zip", "csv", "xls", "xlsx"];
 
 async function ensureBuckets(warnings: string[]) {
   const storage = adminStorage();

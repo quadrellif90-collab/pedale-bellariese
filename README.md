@@ -47,8 +47,8 @@ Gestione → Importa dati:
 
 - File soci in **CSV o XLSX** (template scaricabile dalla pagina; massimo 500 righe per lotto).
 - Archivio **ZIP** (o singolo PDF) con certificati e documenti, nominati come nelle colonne `certificato_file` e `documento_file`.
-- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture), poi si ricaricano gli stessi file togliendo la spunta.
-- I certificati importati restano **in attesa** di verifica da parte di un operatore; le date vengono prese dal foglio, non estratte automaticamente dai PDF.
+- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture): i file vengono conservati temporaneamente nel bucket privato `documents`, così puoi confermare l'import dalla pagina del lotto senza ricaricarli; in alternativa ricarichi gli stessi file togliendo la spunta.
+- Dopo la conferma (o l'analisi) i file temporanei vengono rimossi; i certificati importati restano **in attesa** di verifica e le date vengono prese dal foglio, non estratte automaticamente dai PDF.
 - I file finiscono nel bucket privato `documents`; scaricamenti tracciati nel registro attività.
 
 ## Sviluppo locale

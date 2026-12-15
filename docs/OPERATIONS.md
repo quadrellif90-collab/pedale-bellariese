@@ -34,6 +34,7 @@
 - Variabili della Function: `APP_URL`, `CRON_SECRET`. Il segreto è in `settings/system.cron_secret`.
 - Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora»; distribuzione: «Distribuisci / aggiorna cron».
 - Se `APP_URL` cambia, aggiornare la chiave e ridistribuire la Function.
+- Il ciclo rimuove anche i file temporanei delle analisi import più vecchi di 7 giorni e svuota il manifest `files` del lotto.
 
 ## Telegram
 
@@ -82,5 +83,7 @@
 | Push non disponibile su iPhone | sito aperto in Safari, non installato | Aggiungi alla schermata Home (iOS 16.4+) e riapri da lì |
 | Consegne Telegram fallite | socio non collegato o token mancante | collegare Telegram da Preferenze; verificare token |
 | Import: file non trovati | nomi file nello ZIP diversi dal foglio | usare gli stessi nomi (case-insensitive) |
+| Import: «file dell'analisi non più disponibili» | file temporanei rimossi o lotto già confermato | ricaricare i file e rilanciare l'analisi |
+| Import: file `.xls` non conservati per la conferma | il bucket documenti consente `xlsx`/`csv`, non `xls` | usare XLSX o CSV, oppure ricaricare i file in conferma |
 | Webhook Brevo 401 | token URL diverso da `settings.system.brevo_webhook_secret` | rigenerare/copiare l'URL da Impostazioni → Sistema |
 | Export dati 404 | account senza scheda socio collegata | usare l'export da Gestione → Scheda socio |

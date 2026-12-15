@@ -499,7 +499,7 @@ export const TABLES: TableDef[] = [
   {
     id: "import_batches",
     name: "Lotti di importazione",
-    columns: [s("kind", 40), s("file_name", 255), s("status", 20), tx("stats"), s("created_by", 64), dt("created_at"), dt("completed_at")],
+    columns: [s("kind", 40), s("file_name", 255), s("status", 20), tx("stats"), tx("files"), s("created_by", 64), dt("created_at"), dt("completed_at")],
     indexes: [{ key: "ib_created", type: "key", columns: ["created_at"] }],
   },
   {

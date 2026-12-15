@@ -59,7 +59,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <div className="space-y-2.5">
             <label className="flex items-start gap-2.5 rounded-xl border border-ink/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="dry_run" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-ink/55">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Per importare davvero ricarica gli stessi file e togli la spunta.</span></span>
+              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-ink/55">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Dopo l&apos;analisi puoi confermare dalla pagina del lotto (i file restano temporaneamente nel bucket privato) oppure ricaricarli togliendo la spunta.</span></span>
             </label>
             <label className="flex items-start gap-2.5 rounded-xl border border-ink/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="update_existing" defaultChecked className="checkbox mt-0.5" />
@@ -94,7 +94,19 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 <Badge tone={result.dryRun ? "info" : "ok"}>{result.dryRun ? "Analisi" : "Import completato"}</Badge>
               </div>
               {result.dryRun ? (
-                <Notice tone="info" className="mb-4">Questa è solo un&apos;anteprima: nessun dato è stato scritto. Per confermare, ricarica gli stessi file e togli la spunta «Solo analisi».</Notice>
+                batch.files ? (
+                  <div className="mb-4 rounded-xl border border-moss/25 bg-moss/[0.06] p-4">
+                    <p className="text-sm leading-relaxed text-ink/65">
+                      I file di questa analisi sono conservati temporaneamente nel bucket privato: puoi confermare l&apos;import senza ricaricarli. Al termine i file temporanei vengono rimossi.
+                    </p>
+                    <form action={runImportAction} className="mt-3">
+                      <input type="hidden" name="batch_id" value={batch.$id} />
+                      <button type="submit" className="btn-primary btn-sm"><Icon name="upload" /> Conferma import da questa analisi</button>
+                    </form>
+                  </div>
+                ) : (
+                  <Notice tone="info" className="mb-4">Questa è solo un&apos;anteprima: nessun dato è stato scritto. Per confermare, ricarica gli stessi file e togli la spunta «Solo analisi» (oppure rilancia l&apos;analisi per conservare i file temporanei).</Notice>
+                )
               ) : null}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[

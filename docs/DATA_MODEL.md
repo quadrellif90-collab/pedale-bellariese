@@ -53,13 +53,13 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `contact_messages` | Messaggi dal modulo contatti. |
 | `messages` | Campagne/comunicazioni: titolo, oggetto, Markdown, categoria (`servizio`, `informativa`, `marketing`), canali, audience JSON, stato, programmazione, statistiche JSON. |
 | `message_deliveries` | Una riga per consegna: canale, destinatario, indirizzo, stato, tentativi, ultimo errore, data invio. |
-| `communication_templates` | Template riutilizzabili (predisposto). |
+| `communication_templates` | Template riutilizzabili (nome, canale, categoria, oggetto, testo, attivo). |
 | `mailing_subscribers` | Iscritti pubblici: email, stato (`in_attesa`, `confermato`, `disiscritto`), token, origine, consenso. |
 | `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `user_id`), codice di collegamento temporaneo. |
 | `push_subscriptions` | Sottoscrizioni Web Push per utente/dispositivo. |
 | `notifications` | Centro notifiche interno per utente. |
 | `reminder_dispatches` | Deduplica promemoria inviati (`rule_key`, entità, `due_key`). |
-| `import_batches` | Lotti di importazione e risultato JSON. |
+| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket privato `documents`, rimossi alla conferma). |
 
 ## Indici principali
 

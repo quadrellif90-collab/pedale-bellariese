@@ -4,9 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Query } from "node-appwrite";
 import {
+  BUCKETS,
   adminAccount,
   createRow,
+  deleteFileFromBucket,
   deleteRowSafe,
+  downloadFileFromBucket,
   getRowSafe,
   getSetting,
   listAllRows,
@@ -51,7 +54,7 @@ import {
   eventRegistrationState,
   makeOrderNumber,
 } from "@/lib/domain";
-import { importMembersAndDocuments } from "@/lib/import";
+import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
   getEmailConfig,
@@ -77,6 +80,7 @@ import {
   normalizeFiscalCode,
   parseDateFlexible,
   parseEuroToCents,
+  parseJson,
   randomToken,
   slugify,
   todayInRome,
@@ -1838,7 +1842,8 @@ export async function runCronNowAction() {
     const released = await releaseScheduledMessages();
     const reminders = await runReminders();
     const processed = await processQueue(60);
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti.`;
+    const importCleanup = await cleanupStaleImportFiles(7).catch(() => ({ batches: 0, files: 0 }));
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}.`;
     ok = true;
     await logAudit({
       actorUserId: session.user.$id,
@@ -2270,47 +2275,117 @@ export async function saveSettingsAction(fd: FormData) {
 export async function runImportAction(fd: FormData) {
   let error = "";
   let batchId = "";
+  const batchIdInput = str(fd, "batch_id");
   try {
     const session = await requirePermission("import.manage");
     await ensureAppReady();
-    const file = getFile(fd, "file");
-    if (!file) throw new Error("Seleziona un file CSV o Excel.");
-    if (file.size > 15 * 1024 * 1024) throw new Error("Il file soci supera 15 MB.");
-    const archiveFile = getFile(fd, "archive");
-    if (archiveFile && archiveFile.size > 25 * 1024 * 1024) throw new Error("L'archivio allegati supera 25 MB.");
-    const dryRun = bool(fd, "dry_run");
-    const updateExisting = bool(fd, "update_existing");
-    const result = await importMembersAndDocuments({
-      fileBuffer: Buffer.from(await file.arrayBuffer()),
-      fileName: file.name,
-      archiveBuffer: archiveFile ? Buffer.from(await archiveFile.arrayBuffer()) : null,
-      archiveName: archiveFile?.name,
-      dryRun,
-      updateExisting,
-      actor: { userId: session.user.$id, name: session.user.name || session.user.email || "Operatore" },
-    });
-    let targetBatchId = result.batchId || "";
-    if (dryRun) {
-      const batch = await createRow("import_batches", {
-        kind: "analisi",
-        file_name: file.name,
-        status: "analisi",
-        stats: JSON.stringify(result),
-        created_by: session.user.$id,
-        created_at: new Date().toISOString(),
+    const actor = { userId: session.user.$id, name: session.user.name || session.user.email || "Operatore" };
+    if (batchIdInput) {
+      const existingBatch = await getRowSafe("import_batches", batchIdInput);
+      if (!existingBatch) throw new Error("Lotto di analisi non trovato.");
+      const manifest = parseJson<any>(existingBatch.files, null);
+      const sheet = manifest?.sheet;
+      if (!sheet?.fileId) {
+        throw new Error("I file di questa analisi non sono più disponibili: ricarica i file e rilancia l'analisi.");
+      }
+      const sheetBuffer = Buffer.from(await downloadFileFromBucket(BUCKETS.documents, sheet.fileId));
+      let archiveBuffer: Buffer | null = null;
+      let archiveName = "";
+      if (manifest?.archive?.fileId) {
+        archiveBuffer = Buffer.from(await downloadFileFromBucket(BUCKETS.documents, manifest.archive.fileId));
+        archiveName = manifest.archive.name || "allegati.zip";
+      }
+      const result = await importMembersAndDocuments({
+        fileBuffer: sheetBuffer,
+        fileName: sheet.name || existingBatch.file_name || "soci.xlsx",
+        archiveBuffer,
+        archiveName,
+        dryRun: false,
+        updateExisting: manifest.updateExisting !== false,
+        actor,
+        batchId: existingBatch.$id,
       });
-      targetBatchId = batch.$id;
-    } else if (targetBatchId) {
-      await updateRow("import_batches", targetBatchId, {
+      await updateRow("import_batches", existingBatch.$id, {
         status: "completato",
         completed_at: new Date().toISOString(),
         stats: JSON.stringify(result),
+        files: "",
+      }).catch(() => undefined);
+      for (const item of [manifest.sheet, manifest.archive].filter(Boolean)) {
+        if (item?.fileId) await deleteFileFromBucket(BUCKETS.documents, item.fileId).catch(() => undefined);
+      }
+      batchId = existingBatch.$id;
+    } else {
+      const file = getFile(fd, "file");
+      if (!file) throw new Error("Seleziona un file CSV o Excel.");
+      if (file.size > 15 * 1024 * 1024) throw new Error("Il file soci supera 15 MB.");
+      const archiveFile = getFile(fd, "archive");
+      if (archiveFile && archiveFile.size > 25 * 1024 * 1024) throw new Error("L'archivio allegati supera 25 MB.");
+      const dryRun = bool(fd, "dry_run");
+      const updateExisting = bool(fd, "update_existing");
+      const sheetBuffer = Buffer.from(await file.arrayBuffer());
+      const archiveBuffer = archiveFile ? Buffer.from(await archiveFile.arrayBuffer()) : null;
+      const result = await importMembersAndDocuments({
+        fileBuffer: sheetBuffer,
+        fileName: file.name,
+        archiveBuffer,
+        archiveName: archiveFile?.name,
+        dryRun,
+        updateExisting,
+        actor,
       });
+      let targetBatchId = result.batchId || "";
+      if (dryRun) {
+        let filesJson = "";
+        let storedSheet: { fileId: string; name: string } | null = null;
+        try {
+          const uploadedSheet = await uploadPrivateDocument(sheetBuffer, file.name);
+          storedSheet = { fileId: uploadedSheet.fileId, name: uploadedSheet.name };
+          const manifest: Record<string, any> = {
+            sheet: storedSheet,
+            archive: null,
+            updateExisting,
+          };
+          if (archiveBuffer && archiveFile) {
+            try {
+              const uploadedArchive = await uploadPrivateDocument(archiveBuffer, archiveFile.name);
+              manifest.archive = { fileId: uploadedArchive.fileId, name: uploadedArchive.name };
+            } catch (archiveError) {
+              console.warn("[import] archivio temporaneo:", getErrorMessage(archiveError));
+            }
+          }
+          filesJson = JSON.stringify(manifest);
+        } catch (uploadError) {
+          console.warn("[import] file temporanei:", getErrorMessage(uploadError));
+          if (storedSheet?.fileId) {
+            await deleteFileFromBucket(BUCKETS.documents, storedSheet.fileId).catch(() => undefined);
+          }
+          filesJson = "";
+        }
+        const batch = await createRow("import_batches", {
+          kind: "analisi",
+          file_name: file.name,
+          status: "analisi",
+          stats: JSON.stringify(result),
+          files: filesJson,
+          created_by: session.user.$id,
+          created_at: new Date().toISOString(),
+        });
+        targetBatchId = batch.$id;
+      } else if (targetBatchId) {
+        await updateRow("import_batches", targetBatchId, {
+          status: "completato",
+          completed_at: new Date().toISOString(),
+          stats: JSON.stringify(result),
+        });
+      }
+      batchId = targetBatchId;
     }
-    batchId = targetBatchId;
   } catch (e) {
     error = getErrorMessage(e);
   }
-  if (error) redirect(withQuery("/gestione/importa", { errore: error }));
+  if (error) {
+    redirect(withQuery("/gestione/importa", { errore: error, batch: batchIdInput || batchId || null }));
+  }
   redirect(withQuery("/gestione/importa", { batch: batchId }));
 }

@@ -17,6 +17,7 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] Rate limiting applicativo su login, registrazione, recupero password, contatti, iscrizione mailing e verifica MFA (in memoria per istanza).
 - [x] MFA TOTP per operatori: attivazione da Gestione → Sicurezza MFA con email verificata, challenge di login su `/mfa`, codici di recupero monouso, rigenerazione codici e disattivazione.
 - [x] Template comunicazioni editabili da UI: creazione, modifica, eliminazione e precompilazione del composer.
+- [x] Import con anteprima che conserva i file temporanei nel bucket privato: conferma dell'import dalla pagina del lotto senza ricaricarli; il cron rimuove i file temporanei delle analisi più vecchie di 7 giorni.
 - [x] Export dati socio in JSON da area soci e da gestione; anonimizzazione GDPR da scheda socio (elimina file e account, azzera anagrafica, disiscrive mailing list).
 - [x] Webhook Brevo per hard bounce, soft bounce, spam e disiscrizioni: aggiorna mailing list, consenso marketing, consegne e registro attività.
 - [x] Filtri audience per tag soci e iscritti a un evento, oltre a stato, certificati e quote.
@@ -28,7 +29,6 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [ ] Webhook Brevo: configurazione manuale dell'URL in Brevo (l'URL con segreto è mostrato in Impostazioni → Sistema).
 - [ ] Test end-to-end browser automatizzati.
 - [ ] Concorrenza su capienze eventi e limiti ordini basata su conteggio applicativo (transazioni Appwrite non ancora usate); sufficiente per volumi di club, da rafforzare se necessario.
-- [ ] L'anteprima import non conserva i file: la conferma richiede di ricaricare gli stessi file.
 - [ ] Rate limiting distribuito: il contatore è in memoria, quindi con più istanze del server il limite è per istanza; Appwrite applica comunque i propri limiti su API e auth.
 - [ ] Recupero account con codice di recupero MFA solo dalla schermata `/mfa` (non esiste ancora una pagina dedicata «ho perso il telefono»).
 
