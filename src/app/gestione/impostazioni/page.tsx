@@ -1,0 +1,298 @@
+import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { requireStaffPage } from "@/lib/auth";
+import { getSetting, isAppwriteConfigured } from "@/lib/appwrite/server";
+import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type SiteSettings } from "@/lib/defaults";
+import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/notifications";
+import {
+  deployFunctionAction,
+  runCronNowAction,
+  saveSettingsAction,
+  setupTelegramAction,
+} from "@/app/actions";
+import { formatDateTime } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Impostazioni" };
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  await requireStaffPage("settings.manage");
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const msg = typeof sp.msg === "string" ? sp.msg : "";
+  const [siteRaw, emailRaw, telegramRaw, remindersRaw, system] = await Promise.all([
+    getSetting<any>("site", {}),
+    getSetting<any>("email", {}),
+    getSetting<any>("telegram", {}),
+    getSetting<any>("reminders", {}),
+    getSystemConfig().catch(() => ({})),
+  ]);
+  const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
+  const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
+  const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
+  const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
+  const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
+  const configured = isAppwriteConfigured();
+  const brevo = isEmailConfigured();
+  const tgToken = isTelegramConfigured();
+  const fromEmail = Boolean(email.from_email);
+  const functionStatus = system.tick_function_status || (system.tick_deploy_hash ? "deploy_in_corso" : "non_distribuita");
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Configurazione"
+        title="Impostazioni."
+        intro="Testi e contatti del sito, mittente email, Telegram, promemoria e stato del sistema. Ogni sezione si salva in modo indipendente."
+        actions={
+          <>
+            <a href="#sistema" className="btn-outline btn-sm">Sistema</a>
+            <a href="#promemoria" className="btn-primary btn-sm">Promemoria</a>
+          </>
+        }
+      />
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {ok === "salvato" ? <Notice tone="ok" className="mb-6">Impostazioni salvate.</Notice> : null}
+      {ok === "cron" || ok === "function" || ok === "telegram" ? <Notice tone="ok" className="mb-6">{msg || "Operazione completata."}</Notice> : null}
+
+      <section id="sistema" className="card mb-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Sistema</div>
+            <h2 className="panel-title">Collegamenti e scheduler</h2>
+          </div>
+          <Badge tone={configured ? "ok" : "warn"}>{configured ? "Appwrite collegato" : "Appwrite non configurato"}</Badge>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["Backend Appwrite", configured, configured ? "Project ID e API key presenti" : "Inserisci Project ID e API key"],
+            ["Email Brevo", brevo && fromEmail, !brevo ? "Manca BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
+            ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
+            ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
+          ].map(([label, good, hint]) => (
+            <div key={label as string} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{label as string}</span>
+                <Badge tone={good ? "ok" : "warn"}>{good ? "OK" : "Da fare"}</Badge>
+              </div>
+              <div className="mt-2 break-all text-xs text-ink/60">{hint as string}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
+          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+            <div className="eyebrow mb-2">Scheduler</div>
+            <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
+            <div className="mt-1 text-xs text-ink/55">Stato: <strong>{functionStatus}</strong> · cron ogni 10 minuti verso <code className="break-all">/api/cron/run</code></div>
+            <div className="mt-1 text-xs text-ink/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
+            {system.tick_function_error ? <div className="mt-2 rounded-lg bg-signal/10 px-3 py-2 text-xs text-signal">{system.tick_function_error}</div> : null}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
+              <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa «Esegui ciclo ora» manualmente.</p>
+          </div>
+          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+            <div className="eyebrow mb-2">Webhook Telegram</div>
+            <div className="break-all text-xs text-ink/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
+            <div className="mt-1 text-xs text-ink/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} · chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
+            <form action={setupTelegramAction} className="mt-4">
+              <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-8 xl:grid-cols-[1.05fr_0.95fr]">
+        <section className="card">
+          <div className="mb-5">
+            <div className="kicker mb-1">Sito pubblico</div>
+            <h2 className="panel-title">Testi, contatti e pagamenti</h2>
+          </div>
+          <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="section" value="site" />
+            <div>
+              <label className="label">Nome del club</label>
+              <input name="club_name" defaultValue={site.club_name} className="input" />
+            </div>
+            <div>
+              <label className="label">Città / sede</label>
+              <input name="city" defaultValue={site.city} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Tagline</label>
+              <input name="tagline" defaultValue={site.tagline} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Kicker home</label>
+              <input name="hero_kicker" defaultValue={site.hero_kicker} className="input" />
+            </div>
+            <div>
+              <label className="label">Titolo home</label>
+              <input name="hero_title" defaultValue={site.hero_title} className="input" />
+            </div>
+            <div>
+              <label className="label">Anno fondazione</label>
+              <input name="founded_year" defaultValue={site.founded_year} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Testo introduttivo home</label>
+              <textarea name="hero_text" defaultValue={site.hero_text} className="textarea" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Presentazione breve (footer)</label>
+              <textarea name="about_short" defaultValue={site.about_short} className="textarea" />
+            </div>
+            <div>
+              <label className="label">Email del club</label>
+              <input name="email" type="email" defaultValue={site.email} className="input" />
+            </div>
+            <div>
+              <label className="label">Telefono</label>
+              <input name="phone" defaultValue={site.phone} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Indirizzo / sede</label>
+              <input name="address" defaultValue={site.address} className="input" />
+            </div>
+            <div>
+              <label className="label">Uscita fissa</label>
+              <input name="weekly_ride" defaultValue={site.weekly_ride} className="input" />
+            </div>
+            <div>
+              <label className="label">Testo newsletter</label>
+              <input name="newsletter_text" defaultValue={site.newsletter_text} className="input" />
+            </div>
+            <div>
+              <label className="label">Instagram URL</label>
+              <input name="instagram" defaultValue={site.instagram} className="input" />
+            </div>
+            <div>
+              <label className="label">Facebook URL</label>
+              <input name="facebook" defaultValue={site.facebook} className="input" />
+            </div>
+            <div>
+              <label className="label">Strava URL</label>
+              <input name="strava" defaultValue={site.strava} className="input" />
+            </div>
+            <div>
+              <label className="label">YouTube URL</label>
+              <input name="youtube" defaultValue={site.youtube} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Nota tesseramento</label>
+              <input name="membership_note" defaultValue={site.membership_note} className="input" />
+            </div>
+            <div>
+              <label className="label">IBAN</label>
+              <input name="iban" defaultValue={site.iban} className="input" />
+            </div>
+            <div>
+              <label className="label">Intestatario IBAN</label>
+              <input name="iban_holder" defaultValue={site.iban_holder} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Istruzioni pagamenti</label>
+              <textarea name="payment_instructions" defaultValue={site.payment_instructions} className="textarea" />
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" className="btn-primary">Salva impostazioni sito <Icon name="check" /></button>
+            </div>
+          </form>
+        </section>
+
+        <div className="space-y-8">
+          <section className="card">
+            <div className="mb-5">
+              <div className="kicker mb-1">Email</div>
+              <h2 className="panel-title">Mittente e risposta</h2>
+            </div>
+            <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="section" value="email" />
+              <div>
+                <label className="label">Email mittente *</label>
+                <input name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
+                <p className="hint">Deve essere verificata su Brevo (mittente o dominio).</p>
+              </div>
+              <div>
+                <label className="label">Nome mittente</label>
+                <input name="from_name" defaultValue={email.from_name} className="input" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label">Reply-to (facoltativa)</label>
+                <input name="reply_to" type="email" defaultValue={email.reply_to} className="input" />
+              </div>
+              <div className="sm:col-span-2">
+                <button type="submit" className="btn-primary btn-sm">Salva email <Icon name="check" /></button>
+              </div>
+            </form>
+          </section>
+
+          <section className="card">
+            <div className="mb-5">
+              <div className="kicker mb-1">Telegram</div>
+              <h2 className="panel-title">Canale del club</h2>
+            </div>
+            <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="section" value="telegram" />
+              <div>
+                <label className="label">ID canale (es. -100…)</label>
+                <input name="channel_id" defaultValue={telegram.channel_id} className="input" />
+              </div>
+              <div>
+                <label className="label">Nome canale</label>
+                <input name="channel_name" defaultValue={telegram.channel_name} className="input" />
+              </div>
+              <div className="sm:col-span-2">
+                <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
+              </div>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l&apos;ID (puoi ottenere l&apos;ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell&apos;app.</p>
+          </section>
+
+          <section id="promemoria" className="card">
+            <div className="mb-5">
+              <div className="kicker mb-1">Promemoria automatici</div>
+              <h2 className="panel-title">Scadenze e compleanni</h2>
+            </div>
+            <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="section" value="reminders" />
+              <div>
+                <label className="label">Soglia «in scadenza» certificati (giorni)</label>
+                <input name="certificate_warning_days" type="number" min={1} max={365} defaultValue={reminders.certificate_warning_days} className="input" />
+              </div>
+              <div>
+                <label className="label">Giorno digest compleanni</label>
+                <select name="birthday_digest_day" defaultValue={String(reminders.birthday_digest_day || 1)} className="select">
+                  {["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Promemoria certificati (giorni prima)</label>
+                <input name="cert_days_before" defaultValue={reminders.cert_days_before} className="input" placeholder="60, 30, 15, 7, 1" />
+              </div>
+              <div>
+                <label className="label">Promemoria tessere (giorni prima)</label>
+                <input name="membership_days_before" defaultValue={reminders.membership_days_before} className="input" placeholder="30, 15, 7, 1" />
+              </div>
+              <div>
+                <label className="label">Promemoria campagne vestiario (giorni prima)</label>
+                <input name="campaign_days_before" defaultValue={reminders.campaign_days_before} className="input" placeholder="3, 1" />
+              </div>
+              <div className="flex items-end">
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="birthday_digest" defaultChecked={reminders.birthday_digest !== false} className="checkbox" /> Digest compleanni per lo staff</label>
+              </div>
+              <div className="sm:col-span-2">
+                <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
+              </div>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

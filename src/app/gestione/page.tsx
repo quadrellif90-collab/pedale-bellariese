@@ -1,0 +1,197 @@
+import Link from "next/link";
+import { Query } from "node-appwrite";
+import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { requireStaffPage, hasPermission } from "@/lib/auth";
+import { listAllRows, listRows, safeListRows } from "@/lib/appwrite/server";
+import { certificateStatus, latestCertificateByMember, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
+import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Dashboard gestione" };
+
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const session = await requireStaffPage();
+  let loadError = "";
+  let members: any[] = [];
+  let certs: any[] = [];
+  let memberships: any[] = [];
+  let events: any[] = [];
+  let orders: any[] = [];
+  let queued = 0;
+  let subscribers = 0;
+  try {
+    const [m, c, ms, ev, ord, q, subs] = await Promise.all([
+      hasPermission(session, "members.read") ? listAllRows("members", [], 5000) : Promise.resolve([]),
+      hasPermission(session, "certificates.verify") || hasPermission(session, "members.read") ? listAllRows("medical_certificates", [], 5000) : Promise.resolve([]),
+      hasPermission(session, "memberships.manage") || hasPermission(session, "members.read") ? listAllRows("memberships", [], 5000) : Promise.resolve([]),
+      hasPermission(session, "events.manage") ? listAllRows("events", [], 1000) : Promise.resolve([]),
+      hasPermission(session, "clothing.manage") ? listAllRows("clothing_orders", [], 2000) : Promise.resolve([]),
+      hasPermission(session, "communications.send") ? listAllRows("message_deliveries", [Query.equal("status", ["in_coda"])], 5000) : Promise.resolve([]),
+      hasPermission(session, "mailing.manage") ? listAllRows("mailing_subscribers", [Query.equal("status", ["confermato"])], 5000) : Promise.resolve([]),
+    ]);
+    members = m;
+    certs = c;
+    memberships = ms;
+    events = ev;
+    orders = ord;
+    queued = q.length;
+    subscribers = subs.length;
+  } catch (error) {
+    loadError = getErrorMessage(error);
+  }
+
+  const activeMembers = members.filter((m) => m.status === "attivo");
+  const latestCerts = latestCertificateByMember(certs);
+  const expiring = activeMembers
+    .map((m) => ({ member: m, cert: latestCerts[m.$id] || null, status: certificateStatus(latestCerts[m.$id] || null) }))
+    .filter((x) => ["scaduto", "in_scadenza", "assente", "rifiutato"].includes(x.status.code))
+    .sort((a, b) => (a.status.daysLeft ?? 999) - (b.status.daysLeft ?? 999));
+  const year = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
+  const unpaidMemberships = memberships.filter((m) => Number(m.season_year) === year && !["pagato", "esente"].includes(m.payment_status));
+  const now = new Date().toISOString();
+  const upcomingEvents = events
+    .filter((e) => e.status === "published" && e.start_at && e.start_at >= now)
+    .sort((a, b) => String(a.start_at).localeCompare(String(b.start_at)))
+    .slice(0, 5);
+  const openOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
+  const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
+  const pendingCerts = certs.filter((c) => c.review_status === "in_attesa");
+  const membersById: Record<string, any> = {};
+  for (const m of members) membersById[m.$id] = m;
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Regia del club"
+        title="Dashboard."
+        intro={`Uno sguardo d'insieme su soci, scadenze, ordini ed eventi. ${session.user.name ? `Ciao ${String(session.user.name).split(" ")[0]}.` : ""}`}
+        actions={
+          <>
+            <Link href="/gestione/soci" className="btn-outline btn-sm">Soci</Link>
+            <Link href="/gestione/comunicazioni" className="btn-primary btn-sm"><Icon name="send" /> Nuova comunicazione</Link>
+          </>
+        }
+      />
+      {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
+      {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
+        <StatCard label="Certificati da verificare" value={String(pendingCerts.length)} hint={`${expiring.length} soci da controllare`} href="/gestione/certificati" />
+        <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
+        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
+      </div>
+
+      <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+        <section className="card">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="panel-title">Certificati da tenere d&apos;occhio</h2>
+            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Apri sezione</Link>
+          </div>
+          {expiring.length ? (
+            <div className="table-wrap">
+              <table className="table-pb">
+                <thead>
+                  <tr>
+                    <th>Socio</th>
+                    <th>Scadenza</th>
+                    <th>Stato</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {expiring.slice(0, 7).map(({ member, cert, status }) => (
+                    <tr key={member.$id}>
+                      <td>
+                        <div className="font-semibold">{fullName(member)}</div>
+                        <div className="text-xs text-ink/45">{member.email || "—"}</div>
+                      </td>
+                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "—"}</td>
+                      <td><Badge tone={status.tone}>{status.label}</Badge></td>
+                      <td><Link href={`/gestione/soci/${member.$id}`} className="btn-ghost btn-sm">Scheda <Icon name="arrow" /></Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="rounded-xl border border-moss/20 bg-moss/[0.06] px-4 py-4 text-sm text-moss">Tutti i soci attivi hanno un certificato in regola.</p>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="panel-title">Compleanni in arrivo</h2>
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/40">Prossimi 30 giorni</span>
+          </div>
+          {birthdays.length ? (
+            <div className="space-y-2.5">
+              {birthdays.map(({ member, date, days, turning }) => (
+                <div key={member.$id} className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-signal/10 font-display text-lg font-bold text-signal">{String(member.first_name || "?").charAt(0)}</div>
+                    <div>
+                      <div className="text-sm font-semibold">{fullName(member)}</div>
+                      <div className="text-xs text-ink/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
+                    </div>
+                  </div>
+                  <Icon name="calendar" className="text-signal" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-ink/55">Nessun compleanno nei prossimi 30 giorni.</p>
+          )}
+        </section>
+      </div>
+
+      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+        <section className="card">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="panel-title">Prossimi eventi</h2>
+            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Gestisci</Link>
+          </div>
+          {upcomingEvents.length ? (
+            <div className="space-y-2.5">
+              {upcomingEvents.map((e) => (
+                <Link key={e.$id} href={`/gestione/eventi/${e.$id}`} className="flex items-center justify-between gap-4 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3 transition-colors hover:border-ink/30">
+                  <div>
+                    <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
+                    <div className="mt-1 text-xs text-ink/50">{formatDate(e.start_at)} · {formatTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}</div>
+                  </div>
+                  <Icon name="arrow" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-ink/55">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="panel-title">Quote e tesseramenti</h2>
+            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Apri sezione</Link>
+          </div>
+          {unpaidMemberships.length ? (
+            <div className="space-y-2.5">
+              {unpaidMemberships.slice(0, 6).map((ms) => (
+                <div key={ms.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5">
+                  <div>
+                    <div className="text-sm font-semibold">{membersById[ms.member_id] ? fullName(membersById[ms.member_id]) : "Socio"}</div>
+                    <div className="text-xs text-ink/45">{ms.season_year} · {ms.membership_type_name || "Tesseramento"} · {(Number(ms.fee_cents || 0) / 100).toFixed(2)} €</div>
+                  </div>
+                  <Badge tone={ms.payment_status === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.payment_status)}</Badge>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-moss/20 bg-moss/[0.06] px-4 py-4 text-sm text-moss">Nessuna quota {year} in attesa di incasso.</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { Notice, Icon } from "@/components/ui";
+import { registerAction } from "@/app/actions";
+import { isAppwriteConfigured } from "@/lib/appwrite/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Registrati" };
+
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const configured = isAppwriteConfigured();
+  return (
+    <div>
+      <div className="kicker mb-2">Diventa socio</div>
+      <h1 className="display text-5xl">Entra nel Pedale.</h1>
+      <p className="mt-3 text-sm leading-relaxed text-ink/60">
+        Crea il tuo account e compila i primi dati. La segreteria approverà la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
+      </p>
+
+      {!configured ? (
+        <Notice tone="warn" className="mt-6">Backend Appwrite non ancora configurato: la registrazione sarà possibile dopo aver inserito Project ID e API key.</Notice>
+      ) : null}
+      {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
+
+      <form action={registerAction} className="mt-6 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="reg-first">Nome *</label>
+            <input id="reg-first" name="first_name" required autoComplete="given-name" className="input" />
+          </div>
+          <div>
+            <label className="label" htmlFor="reg-last">Cognome *</label>
+            <input id="reg-last" name="last_name" required autoComplete="family-name" className="input" />
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="reg-email">Email *</label>
+          <input id="reg-email" name="email" type="email" required autoComplete="email" className="input" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="reg-password">Password *</label>
+            <input id="reg-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" placeholder="Almeno 8 caratteri" />
+          </div>
+          <div>
+            <label className="label" htmlFor="reg-phone">Telefono</label>
+            <input id="reg-phone" name="phone" autoComplete="tel" className="input" />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="reg-cf">Codice fiscale</label>
+            <input id="reg-cf" name="fiscal_code" className="input uppercase" placeholder="Facoltativo ora" />
+          </div>
+          <div>
+            <label className="label" htmlFor="reg-birth">Data di nascita</label>
+            <input id="reg-birth" name="birth_date" type="date" className="input" />
+          </div>
+        </div>
+        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink/65">
+          <input type="checkbox" name="privacy" required className="checkbox mt-0.5" />
+          <span>
+            Ho letto la <Link href="/privacy" target="_blank" className="font-semibold text-navy underline underline-offset-2">privacy policy</Link> e acconsento al trattamento dei dati per la gestione del rapporto associativo. Per i minorenni il consenso va confermato dal tutore.
+          </span>
+        </label>
+        <button type="submit" className="btn-primary w-full">Crea il mio account <Icon name="arrow" /></button>
+      </form>
+
+      <div className="mt-8 border-t border-ink/10 pt-6 text-sm text-ink/60">
+        Hai già un account?{" "}
+        <Link href="/login" className="font-bold text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">Accedi</Link>
+      </div>
+    </div>
+  );
+}

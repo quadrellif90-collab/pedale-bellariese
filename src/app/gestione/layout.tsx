@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { BrandMark, Icon } from "@/components/ui";
+import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
+import { logoutAction } from "@/app/actions";
+
+export const dynamic = "force-dynamic";
+
+const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> = [
+  { href: "/gestione", label: "Dashboard", icon: "chart" },
+  { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
+  { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },
+  { href: "/gestione/tesseramenti", label: "Tesseramenti", icon: "shield", perm: "memberships.manage" },
+  { href: "/gestione/vestiario", label: "Vestiario", icon: "shirt", perm: "clothing.manage" },
+  { href: "/gestione/eventi", label: "Eventi", icon: "flag", perm: "events.manage" },
+  { href: "/gestione/comunicazioni", label: "Comunicazioni", icon: "send", perm: "communications.send" },
+  { href: "/gestione/mailing", label: "Mailing list", icon: "mail", perm: "mailing.manage" },
+  { href: "/gestione/contenuti", label: "Contenuti", icon: "edit", perm: "content.manage" },
+  { href: "/gestione/importa", label: "Importa dati", icon: "upload", perm: "import.manage" },
+  { href: "/gestione/utenti", label: "Utenti e ruoli", icon: "user", perm: "users.manage" },
+  { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
+  { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
+];
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSessionUser();
+  if (!session) redirect("/login?next=/gestione");
+  if (!isStaff(session)) redirect("/area");
+  const items = NAV.filter((n) => !n.perm || hasPermission(session, n.perm));
+
+  return (
+    <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[252px_1fr]">
+      <aside className="hidden flex-col bg-ink text-paper lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="border-b border-paper/10 px-5 py-5">
+          <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark light /></Link>
+          <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/40">Suite gestione club</div>
+        </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu gestione">
+          {items.map((item) => (
+            <Link key={item.href} href={item.href} className="aside-link">
+              <Icon name={item.icon} className="h-[17px] w-[17px]" />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="border-t border-paper/10 p-4">
+          <div className="rounded-xl bg-white/[0.05] px-3.5 py-3">
+            <div className="truncate text-sm font-semibold text-paper">{session.user.name || session.user.email}</div>
+            <div className="truncate text-[11px] text-paper/45">{session.user.email}</div>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/55 hover:text-paper">Vai al sito</Link>
+            <form action={logoutAction}>
+              <button type="submit" className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/55 hover:text-paper">
+                <Icon name="logout" /> Esci
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/95 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between px-5 py-3">
+            <Link href="/gestione"><BrandMark /></Link>
+            <div className="flex items-center gap-2">
+              <Link href="/" className="btn-outline btn-sm">Sito</Link>
+              <form action={logoutAction}>
+                <button type="submit" className="btn-ghost btn-sm"><Icon name="logout" /> Esci</button>
+              </form>
+            </div>
+          </div>
+          <div className="flex gap-2 overflow-x-auto px-5 pb-3">
+            {items.map((item) => (
+              <Link key={item.href} href={item.href} className="tab-link shrink-0">
+                <Icon name={item.icon} /> {item.label}
+              </Link>
+            ))}
+          </div>
+        </header>
+        <main className="px-5 py-7 sm:px-8 sm:py-9 xl:px-12">{children}</main>
+      </div>
+    </div>
+  );
+}

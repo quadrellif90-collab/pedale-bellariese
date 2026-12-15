@@ -1,0 +1,76 @@
+# Architettura
+
+## Vista d'insieme
+
+```
+Browser (PWA)
+   │  HTML / Server Actions / fetch JSON (push, cron, webhook)
+   ▼
+Next.js 16 — server app Docker su FreeMilk
+   │  node-appwrite (API key, solo server)
+   ▼
+Appwrite Cloud (regione UE)
+   ├─ TablesDB  — 32 tabelle (schema in src/lib/appwrite/schema.ts)
+   ├─ Auth      — utenti, sessioni, verifica email, recupero password
+   ├─ Storage   — documents (privato) e media (pubblico)
+   └─ Functions — tick: cron ogni 10 min → POST /api/cron/run
+   │
+   ├─ Brevo API/SMTP — email servizio e newsletter
+   ├─ Telegram Bot API — notifiche personali e canale
+   └─ Web Push (VAPID) — notifiche PWA
+```
+
+## Perché il server Next.js in mezzo
+
+- L'API key Appwrite e le chiavi Brevo/Telegram non raggiungono mai il browser.
+- Le regole di business (finestre ordini, capienze eventi, liste d'attesa, consensi, promo) sono applicate in un unico punto.
+- Le tabelle Appwrite sono create senza permessi: l'accesso avviene solo tramite API key lato server. È una scelta deliberata per avere RBAC applicativo (matrice permessi) senza duplicare policy a livello di riga.
+- Le sessioni sono cookie `HttpOnly` (`a_session_<PROJECT_ID>`) gestiti dalle route/server action; ogni richiesta costruisce un client Appwrite con `setSession`.
+
+## Bootstrap
+
+`src/instrumentation.ts` avvia `ensureAppReady()` in background all'avvio del server. La stessa promise è attesa dai data helper (`content.ts`, auth). Il bootstrap:
+
+1. crea database `pedale_bellariese` se manca;
+2. crea i bucket `documents` (privato, fileSecurity, 25 MB) e `media` (lettura pubblica, 10 MB);
+3. per ogni tabella dello schema crea tabella, colonne mancanti e indici mancanti (pool di 4 tabelle in parallelo);
+4. semina ruoli, permessi, tipi tesseramento, pagine di default e impostazioni;
+5. genera segreti interni (cron, webhook Telegram, chiavi VAPID) nella riga `settings/system`;
+6. distribuisce la Function `tick` (tar.gz in memoria) se `APP_URL` è impostata.
+
+È idempotente e sicuro da rilanciare (Impostazioni → Sistema).
+
+## Autenticazione
+
+- Registrazione atleta: `Users.create` (admin) → sessione → riga `members` in stato `in_attesa` → email di verifica Appwrite.
+- Primo admin: `BOOTSTRAP_ADMIN_EMAIL` + email verificata + nessun admin esistente → `user_roles(admin)`; poi la regola si disattiva.
+- Operatori: `Users.create` + `account.createRecovery` (email di invito) + `user_roles`.
+- Recupero password: `account.createRecovery` / `account.updateRecovery`.
+- Verifica email: link Appwrite → `/verifica-email` → `updateVerification`.
+
+## RBAC
+
+`roles`, `role_permissions`, `user_roles`. I permessi sono stringhe (`members.write`, `certificates.verify`, …). `getSessionUser` carica ruoli e permessi; `isAdmin` implica tutti i permessi. I ruoli preset sono in `src/lib/permissions.ts`; l'admin può crearne di nuovi e modificarne i permessi.
+
+## Comunicazioni
+
+`messages` (campagna) + `message_deliveries` (una riga per destinatario/canale). `dispatchCampaign` risolve l'audience, crea le consegne e per gli invii immediati chiama `processQueue`. Le campagne programmate vengono rilasciate dal cron (`releaseScheduledMessages`). Errori e tentativi sono tracciati; dopo 3 tentativi la consegna diventa `fallita`.
+
+Canali:
+
+- **Email** — Brevo API (`/v3/smtp/email`), template HTML brandizzato, `List-Unsubscribe` per il marketing.
+- **Telegram** — bot personale (`telegram_links`, collegamento con codice `/start`) e canale (`telegram_channel`).
+- **Push web** — VAPID + service worker; iscrizioni in `push_subscriptions`; pulizia automatica degli endpoint 404/410.
+- **In-app** — tabella `notifications`.
+
+## Promemoria
+
+`runReminders()` valuta certificati, tesseramenti, campagne vestiario e digest compleanni; la tabella `reminder_dispatches` evita duplicati per `(regola, entità, scadenza)`. Gira dal cron o manualmente da Impostazioni.
+
+## Import
+
+`src/lib/import.ts`: parsing CSV/XLSX con SheetJS, ZIP con fflate; mappatura colonne italiane, validazione, anteprima; import soci + certificati (stato `in_attesa`) + documenti; lotto tracciato in `import_batches`.
+
+## PWA e push web
+
+`public/manifest.webmanifest`, `public/sw.js`, `PwaRegister` (registrazione SW) e `PushSetup` (permesso + subscribe). Su iOS il push web è disponibile solo da PWA installata (iOS 16.4+). Appwrite Push non è usato perché sul web notifica solo a pagina aperta; il push in background usa Web Push standard.

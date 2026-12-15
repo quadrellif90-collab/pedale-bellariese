@@ -1,0 +1,186 @@
+import Link from "next/link";
+import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { requireStaffPage, hasPermission } from "@/lib/auth";
+import { listAllRows, listRows } from "@/lib/appwrite/server";
+import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
+import { adminCreateMemberAction } from "@/app/actions";
+import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Soci" };
+
+export default async function MembersAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const session = await requireStaffPage("members.read");
+  const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
+  const stato = typeof sp.stato === "string" ? sp.stato : "";
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  let members: any[] = [];
+  let certs: any[] = [];
+  let loadError = "";
+  try {
+    [members, certs] = await Promise.all([listAllRows("members", [], 5000), listAllRows("medical_certificates", [], 5000)]);
+  } catch (error) {
+    loadError = getErrorMessage(error);
+  }
+  const latest = latestCertificateByMember(certs);
+  let filtered = members;
+  if (q) {
+    filtered = filtered.filter((m) =>
+      [m.first_name, m.last_name, m.email, m.fiscal_code, m.city, fullName(m)].some((v) => String(v || "").toLowerCase().includes(q)),
+    );
+  }
+  if (stato) filtered = filtered.filter((m) => m.status === stato);
+  filtered.sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`));
+  const canWrite = hasPermission(session, "members.write");
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Anagrafiche"
+        title="Soci."
+        intro="Tutte le schede socio, lo stato del certificato e l'accesso rapido a tesseramenti, documenti e ordini."
+        actions={
+          <>
+            <a href="/gestione/importa" className="btn-outline btn-sm"><Icon name="upload" /> Importa</a>
+            <a href="#nuovo-socio" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo socio</a>
+          </>
+        }
+      />
+      {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
+        <div>
+          <label className="label" htmlFor="member-q">Cerca</label>
+          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, città…" />
+        </div>
+        <div>
+          <label className="label" htmlFor="member-status">Stato</label>
+          <select id="member-status" name="stato" defaultValue={stato} className="select">
+            <option value="">Tutti</option>
+            <option value="in_attesa">In attesa</option>
+            <option value="attivo">Attivo</option>
+            <option value="sospeso">Sospeso</option>
+            <option value="cessato">Cessato</option>
+          </select>
+        </div>
+        <div className="flex items-end">
+          <button type="submit" className="btn-dark w-full sm:w-auto"><Icon name="search" /> Filtra</button>
+        </div>
+      </form>
+
+      <div className="card">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="panel-title">Elenco soci</h2>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{filtered.length} risultati</span>
+        </div>
+        {filtered.length ? (
+          <div className="table-wrap">
+            <table className="table-pb">
+              <thead>
+                <tr>
+                  <th>Socio</th>
+                  <th>Contatti</th>
+                  <th>Stato</th>
+                  <th>Certificato</th>
+                  <th>Iscritto dal</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice(0, 300).map((m) => {
+                  const st = certificateStatus(latest[m.$id] || null);
+                  return (
+                    <tr key={m.$id}>
+                      <td>
+                        <div className="font-semibold">{fullName(m)}</div>
+                        <div className="text-xs text-ink/45">{m.fiscal_code || "—"}{m.city ? ` · ${m.city}` : ""}</div>
+                      </td>
+                      <td>
+                        <div className="text-sm">{m.email || "—"}</div>
+                        <div className="text-xs text-ink/45">{m.phone || "—"}</div>
+                      </td>
+                      <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
+                      <td><Badge tone={st.tone}>{st.label}</Badge></td>
+                      <td className="whitespace-nowrap text-ink/60">{m.joined_on ? formatDate(m.joined_on) : "—"}</td>
+                      <td><Link href={`/gestione/soci/${m.$id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filtered.length > 300 ? <p className="mt-3 text-xs text-ink/45">Mostrati i primi 300 risultati: affina la ricerca per trovare un socio specifico.</p> : null}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-ink/20 bg-paper/60 px-5 py-10 text-center text-sm text-ink/55">
+            {members.length ? "Nessun socio corrisponde ai filtri." : "Nessun socio ancora inserito. Crea la prima scheda o importa l'elenco dal file Excel."}
+          </div>
+        )}
+      </div>
+
+      {canWrite ? (
+        <details id="nuovo-socio" className="card mt-8" open={members.length === 0}>
+          <summary className="cursor-pointer list-none">
+            <span className="panel-title">Nuovo socio</span>
+            <span className="mt-1 block text-sm text-ink/55">Crea manualmente una scheda anagrafica. Per import in blocco usa Importa dati.</span>
+          </summary>
+          <form action={adminCreateMemberAction} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="nm-first">Nome *</label>
+              <input id="nm-first" name="first_name" required className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-last">Cognome *</label>
+              <input id="nm-last" name="last_name" required className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-email">Email</label>
+              <input id="nm-email" name="email" type="email" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-phone">Telefono</label>
+              <input id="nm-phone" name="phone" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-cf">Codice fiscale</label>
+              <input id="nm-cf" name="fiscal_code" className="input uppercase" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-birth">Data di nascita</label>
+              <input id="nm-birth" name="birth_date" type="date" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-status">Stato</label>
+              <select id="nm-status" name="status" className="select">
+                <option value="attivo">Attivo</option>
+                <option value="in_attesa">In attesa</option>
+                <option value="sospeso">Sospeso</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-joined">Iscritto dal</label>
+              <input id="nm-joined" name="joined_on" type="date" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-city">Città</label>
+              <input id="nm-city" name="city" className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="nm-size">Taglia</label>
+              <input id="nm-size" name="jersey_size" className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="nm-notes">Note</label>
+              <textarea id="nm-notes" name="notes" className="textarea" />
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" className="btn-primary">Crea scheda socio <Icon name="arrow" /></button>
+            </div>
+          </form>
+        </details>
+      ) : null}
+    </div>
+  );
+}

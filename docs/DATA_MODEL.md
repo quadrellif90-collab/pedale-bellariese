@@ -1,0 +1,72 @@
+# Modello dati
+
+Fonte di verità: `src/lib/appwrite/schema.ts`. Database Appwrite `pedale_bellariese` (TablesDB). Tutte le colonne sono opzionali lato schema (`required: false`) e validate lato applicazione; date e orari sono ISO UTC, le date “di calendario” sono stringhe `YYYY-MM-DD`, gli importi interi in centesimi.
+
+## Impostazioni, ruoli, sistema
+
+| Tabella | Contenuto |
+| --- | --- |
+| `settings` | Righe chiave-valore JSON con `$id` = chiave: `site`, `email`, `telegram`, `reminders`, `system` (segreti interni, stato bootstrap/cron). |
+| `roles` | Ruoli (`admin`, `segreteria`, `vestiario`, `eventi`, `comunicazioni`, `atleta` + personalizzati). |
+| `role_permissions` | Coppie `role_id` / `permission`. |
+| `user_roles` | Assegnazioni utente Appwrite → ruolo, con email e nome denormalizzati. |
+| `audit_log` | Registro attività (attore, azione, entità, riepilogo, metadata JSON). |
+
+## Soci, certificati, tesseramenti, pagamenti
+
+| Tabella | Contenuto |
+| --- | --- |
+| `members` | Anagrafica completa: stato (`in_attesa`, `attivo`, `sospeso`, `cessato`), dati personali, residenza, tutore, contatto emergenza, taglia, tag, note, `prefs` JSON (canali), `user_id` collegato all'account Auth. |
+| `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, file privato, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
+| `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), file privati. |
+| `membership_types` | Tipi di tesseramento con quota di default. |
+| `memberships` | Tesseramenti per stagione: tipo, federazione, tessera, validità, quota, stato, pagamento, note. |
+| `payments` | Incassi manuali (contanti/bonifico/POS) collegati a `membership`, `clothing_order` o `event_registration`. |
+
+## Vestiario
+
+| Tabella | Contenuto |
+| --- | --- |
+| `garments` / `garment_variants` | Catalogo capi e varianti (taglia, colore, SKU, prezzo). |
+| `order_campaigns` | Campagne con finestra `opens_at`/`closes_at`, stato (`draft`, `open`, `closed`, `completed`), info ritiro, condizioni. |
+| `campaign_items` | Capi inclusi in una campagna con prezzo, limite per socio, ordinamento. |
+| `clothing_orders` / `order_items` | Ordini dei soci con numero, stato, pagamento, totale e righe snapshot. |
+
+Stato effettivo campagna: `open` solo se `status=open` e `opens_at ≤ adesso ≤ closes_at`.
+
+## Eventi
+
+| Tabella | Contenuto |
+| --- | --- |
+| `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato. |
+| `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; risposte JSON, pettorale, note, pagamento. |
+
+Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene promosso e riceve una notifica in-app.
+
+## Contenuti e comunicazioni
+
+| Tabella | Contenuto |
+| --- | --- |
+| `news_posts` | Articoli: slug, titolo, sommario, Markdown, copertina, categoria, stato, data pubblicazione. |
+| `site_pages` | Pagine istituzionali (`chi-siamo`, `diventa-socio`, `privacy`) con Markdown e stato. |
+| `sponsors` | Sponsor del sito. |
+| `contact_messages` | Messaggi dal modulo contatti. |
+| `messages` | Campagne/comunicazioni: titolo, oggetto, Markdown, categoria (`servizio`, `informativa`, `marketing`), canali, audience JSON, stato, programmazione, statistiche JSON. |
+| `message_deliveries` | Una riga per consegna: canale, destinatario, indirizzo, stato, tentativi, ultimo errore, data invio. |
+| `communication_templates` | Template riutilizzabili (predisposto). |
+| `mailing_subscribers` | Iscritti pubblici: email, stato (`in_attesa`, `confermato`, `disiscritto`), token, origine, consenso. |
+| `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `user_id`), codice di collegamento temporaneo. |
+| `push_subscriptions` | Sottoscrizioni Web Push per utente/dispositivo. |
+| `notifications` | Centro notifiche interno per utente. |
+| `reminder_dispatches` | Deduplica promemoria inviati (`rule_key`, entità, `due_key`). |
+| `import_batches` | Lotti di importazione e risultato JSON. |
+
+## Indici principali
+
+Indici di ricerca su email, codice fiscale, stato, scadenze, date eventi, slug, token, `message_id`, `user_id`, `role_id`. Gli indici vengono creati dal bootstrap e quelli mancanti possono essere ricreati rilanciando il bootstrap.
+
+## Estensioni future
+
+- Tabella `migrations`/versioni per migrazioni dati distruttive.
+- Campi personalizzati configurabili per anagrafica ed eventi (la colonna `events.custom_fields` JSON è già predisposta).
+- Tracciamento consegne più granulare (webhook Brevo).

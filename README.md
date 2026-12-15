@@ -1,0 +1,86 @@
+# Pedale Bellariese — sito e gestionale del club
+
+Sito pubblico e suite gestionale per l'ASD Pedale Bellariese di Bellaria-Igea Marina: anagrafiche soci, certificati medici, tesseramenti, pagamenti manuali, vestiario, eventi, comunicazioni (email, Telegram, notifiche interne, push web), mailing list, importazione dati e documenti.
+
+## Stack
+
+- **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker per FreeMilk.
+- **Appwrite Cloud** (regione UE, default Francoforte): TablesDB, Auth, Storage, Function schedulata.
+- **Brevo** per le email transazionali e newsletter; **Telegram Bot API**; **Web Push VAPID** con PWA e service worker.
+- **PWA** installabile (manifest + service worker), notifiche push su Android/desktop e su iPhone/iPad solo con sito aggiunto alla schermata Home (iOS 16.4+).
+
+Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla mai direttamente con il backend e non riceve chiavi.
+
+## Avvio rapido (produzione FreeMilk)
+
+1. **Appwrite Cloud**: crea un progetto nella regione UE (es. Francoforte), poi crea una **API key** con gli scope per TablesDB/rows, Storage/bucket/files, Auth/users/sessions e Functions (per il cron). Annota Project ID e API key.
+2. **Web platform Appwrite**: in Auth → Platforms/Web aggiungi i domini del sito (preview FreeMilk, dominio pubblicato ed eventuale dominio personalizzato), altrimenti verifica email e recupero password non funzionano.
+3. **Chiavi in FreeMilk**: inserisci dalle schede chiavi dell'app (mai nel repo):
+   - `APPWRITE_PROJECT_ID`
+   - `APPWRITE_API_KEY`
+   - `APPWRITE_ENDPOINT` (opzionale, default `https://fra.cloud.appwrite.io/v1`)
+   - `APP_URL` (URL pubblico del sito, es. `https://tuo-slug.freemilk.app` o `https://tuo-slug--preview.freemilk.app`)
+   - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: dopo registrazione e verifica diventi Amministratore)
+   - `BREVO_API_KEY` (facoltativa finché non attivi le email)
+   - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
+4. **Primo avvio**: apri il sito su Run. Il bootstrap automatico crea database `pedale_bellariese`, 32 tabelle, bucket `documents` (privato) e `media` (pubblico), ruoli, impostazioni e Function `tick` (cron ogni 10 minuti). Controlla l'esito in Gestione → Impostazioni → Sistema.
+5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`, verifica l'email e accedi: il ruolo Amministratore viene assegnato automaticamente una sola volta (serve email verificata).
+6. **Email**: crea un account Brevo, verifica il dominio o il mittente, inserisci `BREVO_API_KEY` e imposta mittente in Gestione → Impostazioni → Email. Per le email di autenticazione brandizzate serve il piano Appwrite Start con SMTP personalizzato (Brevo SMTP).
+7. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
+8. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. La Function chiama `/api/cron/run` con un segreto generato e conservato in Appwrite. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
+9. **Backup**: Appwrite Cloud esegue backup giornalieri dal piano Start (10 $/mese, consigliato prima di caricare dati reali; include anche niente pausa dopo 7 giorni e più bucket).
+
+Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le 32 tabelle: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
+
+Senza chiavi il sito pubblico funziona con i contenuti di default; area soci e gestione richiedono Appwrite configurato.
+
+## Ruoli e permessi
+
+Ruoli predefiniti (modificabili da Gestione → Utenti e ruoli): Amministratore (tutti i permessi), Segreteria, Responsabile vestiario, Responsabile eventi, Comunicazioni, Atleta. I ruoli personalizzati si creano dalla stessa pagina e i permessi si assegnano con matrice a checkbox. Il ruolo `admin` mantiene sempre tutti i permessi e l'ultimo amministratore non è rimovibile.
+
+Gli atleti non hanno bisogno di ruoli gestionali: accedono ai propri dati tramite il collegamento `members.user_id` creato alla registrazione. Per diventare operatore, un amministratore crea l'account da Gestione → Utenti e ruoli.
+
+## Importazione dati
+
+Gestione → Importa dati:
+
+- File soci in **CSV o XLSX** (template scaricabile dalla pagina; massimo 500 righe per lotto).
+- Archivio **ZIP** (o singolo PDF) con certificati e documenti, nominati come nelle colonne `certificato_file` e `documento_file`.
+- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture), poi si ricaricano gli stessi file togliendo la spunta.
+- I certificati importati restano **in attesa** di verifica da parte di un operatore; le date vengono prese dal foglio, non estratte automaticamente dai PDF.
+- I file finiscono nel bucket privato `documents`; scaricamenti tracciati nel registro attività.
+
+## Sviluppo locale
+
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run test
+npm run build
+```
+
+Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere lanciato semplicemente avviando l'app con le variabili Appwrite impostate.
+
+## Struttura
+
+- `src/app/(sito)` — sito pubblico.
+- `src/app/(auth)` — login, registrazione, verifica email, recupero password.
+- `src/app/area` — area soci.
+- `src/app/gestione` — suite amministratori.
+- `src/app/actions.ts` — tutte le Server Actions (pubbliche, socio, gestione).
+- `src/app/api` — cron, webhook Telegram, push, documenti, conferma mailing, template import, health.
+- `src/lib/appwrite/schema.ts` — **schema canonico** del database.
+- `src/lib/appwrite/bootstrap.ts` — creazione idempotente di tabelle/colonne/indici/bucket e Function cron.
+- `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione.
+- `docs/` — architettura, modello dati, operazioni, decisioni, stato.
+- `AGENTS.md` / `CLAUDE.md` — guida per agenti AI.
+
+## Limiti noti di questa versione
+
+- Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online.
+- Nessuna MFA TOTP applicativa: si pianifica come estensione (Appwrite Auth la supporta).
+- Interfaccia solo in italiano.
+- Il push web su iPhone/iPad richiede l'aggiunta alla schermata Home.
+- La funzione cron viene creata via Server SDK; se la distribuzione fallisce, lo stato è visibile in Impostazioni → Sistema e il ciclo si può lanciare a mano.
+- Non sono presenti analytics o tracciamento di terze parti.

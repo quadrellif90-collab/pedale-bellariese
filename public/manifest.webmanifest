@@ -1,0 +1,15 @@
+{
+  "name": "Pedale Bellariese",
+  "short_name": "Pedale Bellariese",
+  "description": "Sito e area soci dell'ASD Pedale Bellariese di Bellaria-Igea Marina.",
+  "lang": "it",
+  "start_url": "/area",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3eee4",
+  "theme_color": "#111a22",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "any", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
