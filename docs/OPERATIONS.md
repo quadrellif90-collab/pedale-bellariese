@@ -55,13 +55,21 @@
 - I soci attivano il push da Area soci → Preferenze (serve HTTPS e, su iOS, PWA installata dalla schermata Home).
 - Endpoint 404/410 vengono disattivati automaticamente.
 
+## MFA TOTP operatori
+
+- Attivazione: l'operatore accede e apre Gestione → Sicurezza MFA. Serve l'email verificata (dalla stessa pagina si può inviare di nuovo il link di verifica); poi «Genera configurazione TOTP», inserisce il segreto nell'app di autenticazione (Google Authenticator, Authy, 1Password…) e conferma il primo codice a 6 cifre.
+- I codici di recupero vengono mostrati una sola volta: vanno salvati subito. Si possono rigenerare dalla stessa pagina (i vecchi smettono di funzionare).
+- Login: dopo email e password, se la MFA è attiva si apre `/mfa`; si inserisce il codice TOTP a 6 cifre oppure un codice di recupero monouso. Limite: 10 tentativi ogni 10 minuti.
+- Disattivazione: dalla pagina Sicurezza MFA con conferma `DISATTIVA`; rimuove l'autenticatore TOTP. Ogni attivazione, disattivazione e rigenerazione è nel registro attività.
+- Nota: l'email verificata è il primo fattore richiesto da Appwrite; senza email verificata la MFA non si attiva.
+
 ## Sicurezza e privacy
 
 - Certificati e documenti: bucket privato, download solo via `/api/documenti` con controllo proprietario/permesso e audit.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
 - Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
-- Rate limiting: login 10 tentativi/10 minuti per IP+email, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è in memoria per istanza del server.
-- MFA TOTP applicativa non ancora attiva.
+- Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è in memoria per istanza del server.
+- MFA TOTP applicativa attiva per gli operatori (vedi sezione sopra); Appwrite Auth gestisce authenticator, challenge e codici di recupero.
 
 ## Problemi comuni
 

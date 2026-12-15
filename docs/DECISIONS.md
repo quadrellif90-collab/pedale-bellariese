@@ -59,3 +59,9 @@
 **Scelta**: export JSON da area soci e da gestione; anonimizzazione da scheda socio che elimina file, account e dati anagrafici, conservando i soli movimenti contabili non identificativi.
 **Perché**: soddisfare accesso e cancellazione senza perdere la riconciliazione di quote e pagamenti.
 **Conseguenze**: l'azione di anonimizzazione non è annullabile, richiede conferma digitata e non può essere eseguita sul proprio account; i file vengono rimossi dal bucket privato.
+
+## 11. MFA TOTP con Appwrite Auth
+
+**Scelta**: usare gli endpoint MFA di Appwrite Account (TOTP, challenge, codici di recupero); attivazione per operatori da Gestione → Sicurezza MFA; challenge di login su `/mfa`.
+**Perché**: Appwrite Auth gestisce già segreti TOTP, verifica e recovery code; evitare una seconda libreria TOTP e una tabella di segreti.
+**Conseguenze**: serve email verificata come primo fattore (Appwrite richiede più di un fattore per attivare MFA); il segreto di setup e i codici di recupero restano solo in cookie HttpOnly temporanei e non nel database; un solo autenticatore TOTP per account.

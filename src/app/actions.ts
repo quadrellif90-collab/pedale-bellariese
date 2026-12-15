@@ -11,6 +11,7 @@ import {
   getSetting,
   listAllRows,
   listRows,
+  sessionAccount,
   setSetting,
   updateRow,
   upsertRow,
@@ -20,6 +21,7 @@ import {
 import { ensureAppReady } from "@/lib/appwrite/bootstrap";
 import {
   createOperatorAccount,
+  getSessionSecret,
   getSessionUser,
   hasPermission,
   logOutCurrent,
@@ -27,10 +29,22 @@ import {
   registerAthlete,
   requirePermission,
   sendVerificationEmail,
+  setSessionCookie,
 } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "@/lib/defaults";
 import { anonymizeMember } from "@/lib/gdpr";
+import {
+  clearMfaRecoveryCodes,
+  clearMfaSetup,
+  clearPendingMfa,
+  getMfaSetup,
+  getPendingMfa,
+  saveMfaRecoveryCodes,
+  saveMfaSetup,
+  savePendingMfa,
+  startMfaChallengeFor,
+} from "@/lib/mfa";
 import { RATE_LIMITS, clientKey, rateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import {
   campaignEffectiveStatus,
@@ -112,6 +126,15 @@ function friendlyAuthError(error: any): string {
 function emailOk(email: string): boolean {
   return isValidEmail(email);
 }
+function friendlyMfaError(error: any): string {
+  const type = error?.type || "";
+  if (type === "user_mfa_challenge_invalid" || type === "user_invalid_token" || type === "user_mfa_invalid_challenge") {
+    return "Codice non valido o scaduto. Riprova.";
+  }
+  if (type === "user_authenticator_not_found") return "Autenticatore non trovato.";
+  if (type === "user_more_factors_required") return "Completa la verifica a due fattori per accedere.";
+  return getErrorMessage(error) || "Verifica non riuscita.";
+}
 
 /* ---------------------------------- Auth ---------------------------------- */
 
@@ -130,13 +153,234 @@ export async function loginAction(fd: FormData) {
   } else {
     try {
       const res = await loginWithPassword(email, password);
-      target = res.staff ? "/gestione" : next || "/area";
+      if ("staff" in res) {
+        target = res.staff ? "/gestione" : next || "/area";
+      } else {
+        try {
+          const challenge = await startMfaChallengeFor(res.pendingSecret);
+          await savePendingMfa({
+            sessionSecret: res.pendingSecret,
+            challengeId: challenge.challengeId,
+            factor: challenge.factor,
+          });
+          target = withQuery("/mfa", { next: next || null });
+        } catch (mfaError) {
+          await clearPendingMfa().catch(() => undefined);
+          error = friendlyMfaError(mfaError);
+        }
+      }
     } catch (e) {
       error = friendlyAuthError(e);
     }
   }
   if (error) redirect(withQuery("/login", { errore: error, next: next || null }));
   redirect(target);
+}
+
+export async function verifyMfaAction(fd: FormData) {
+  const code = str(fd, "otp").replace(/\s+/g, "");
+  const next = safeBack(fd.get("next"), "");
+  let error = "";
+  let target = "";
+  try {
+    const pending = await getPendingMfa();
+    if (!pending) throw new Error("Verifica scaduta: accedi di nuovo.");
+    const limit = rateLimit(
+      `${await clientKey("mfa")}:${pending.sessionSecret.slice(0, 10)}`,
+      RATE_LIMITS.mfa.limit,
+      RATE_LIMITS.mfa.windowMs,
+    );
+    if (!limit.allowed) throw new Error(rateLimitMessage(limit));
+    if (!code) throw new Error("Inserisci il codice.");
+    if (pending.factor !== "recoveryCode" && !/^\d{6}$/.test(code)) {
+      throw new Error("Il codice deve avere 6 cifre.");
+    }
+    const session = await sessionAccount(pending.sessionSecret).updateMFAChallenge({
+      challengeId: pending.challengeId,
+      otp: code,
+    });
+    const finalSecret = session.secret || pending.sessionSecret;
+    await setSessionCookie(finalSecret, session.expire);
+    await clearPendingMfa();
+    const user = await sessionAccount(finalSecret).get();
+    let staff = false;
+    try {
+      const rows = await listRows("user_roles", [Query.equal("user_id", [user.$id])], 5);
+      staff = rows.length > 0;
+    } catch {
+      staff = false;
+    }
+    await logAudit({
+      actorUserId: user.$id,
+      actorName: user.name || user.email || "",
+      action: "auth.mfa",
+      entityType: "user",
+      entityId: user.$id,
+      summary: "Accesso confermato con verifica a due fattori",
+    });
+    target = staff ? "/gestione" : next || "/area";
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  if (error) redirect(withQuery("/mfa", { errore: error, next: next || null }));
+  redirect(target);
+}
+
+export async function mfaStartSetupAction() {
+  let error = "";
+  try {
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const secret = await getSessionSecret();
+    if (!secret) throw new Error("Sessione non trovata.");
+    if (!session.user?.emailVerification) {
+      throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
+    }
+    const account = sessionAccount(secret);
+    const factors = await account.listMFAFactors();
+    if (factors.totp && session.user?.mfa) throw new Error("La MFA è già attiva.");
+    if (!factors.totp) {
+      await account.deleteMFAAuthenticator({ type: "totp" as any }).catch(() => undefined);
+      const created = await account.createMFAAuthenticator({ type: "totp" as any });
+      await saveMfaSetup({ secret: created.secret, uri: created.uri });
+    }
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/sicurezza");
+  redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : "/gestione/sicurezza?setup=1");
+}
+
+export async function mfaVerifySetupAction(fd: FormData) {
+  const otp = str(fd, "otp").replace(/\s+/g, "");
+  let error = "";
+  let outcome = "mfa-attiva";
+  try {
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const secret = await getSessionSecret();
+    if (!secret) throw new Error("Sessione non trovata.");
+    const setup = await getMfaSetup();
+    if (!setup) throw new Error("Configurazione scaduta: ricomincia dalla pagina Sicurezza.");
+    if (!/^\d{6}$/.test(otp)) throw new Error("Inserisci il codice a 6 cifre.");
+    const account = sessionAccount(secret);
+    await account.updateMFAAuthenticator({ type: "totp" as any, otp });
+    const fresh = await account.get();
+    if (fresh?.emailVerification) {
+      await account.updateMFA({ mfa: true });
+      outcome = "mfa-attiva";
+    } else {
+      outcome = "totp-configurato";
+    }
+    const codes = await account.createMFARecoveryCodes().catch(() => null);
+    if (codes?.recoveryCodes?.length) await saveMfaRecoveryCodes(codes.recoveryCodes);
+    await clearMfaSetup();
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "utente.mfa-configura",
+      entityType: "user",
+      entityId: session.user.$id,
+      summary: outcome === "mfa-attiva" ? "Attivata MFA TOTP con codici di recupero" : "Verificato autenticatore TOTP",
+    });
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  revalidatePath("/gestione/sicurezza");
+  redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : withQuery("/gestione/sicurezza", { ok: outcome }));
+}
+
+export async function mfaEnableAction() {
+  let error = "";
+  try {
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const secret = await getSessionSecret();
+    if (!secret) throw new Error("Sessione non trovata.");
+    if (!session.user?.emailVerification) {
+      throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
+    }
+    const account = sessionAccount(secret);
+    const factors = await account.listMFAFactors();
+    if (!factors.totp) throw new Error("Configura prima l'autenticatore TOTP.");
+    await account.updateMFA({ mfa: true });
+    const codes = await account.createMFARecoveryCodes().catch(() => null);
+    if (codes?.recoveryCodes?.length) await saveMfaRecoveryCodes(codes.recoveryCodes);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "utente.mfa-attiva",
+      entityType: "user",
+      entityId: session.user.$id,
+      summary: "Attivata MFA con autenticatore TOTP già verificato",
+    });
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  revalidatePath("/gestione/sicurezza");
+  redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : "/gestione/sicurezza?ok=mfa-attiva");
+}
+
+export async function mfaDisableAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const secret = await getSessionSecret();
+    if (!secret) throw new Error("Sessione non trovata.");
+    if (str(fd, "confirm").toUpperCase() !== "DISATTIVA") {
+      throw new Error("Scrivi DISATTIVA per confermare.");
+    }
+    const account = sessionAccount(secret);
+    await account.updateMFA({ mfa: false });
+    await account.deleteMFAAuthenticator({ type: "totp" as any }).catch(() => undefined);
+    await clearMfaRecoveryCodes();
+    await clearMfaSetup();
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "utente.mfa-disattiva",
+      entityType: "user",
+      entityId: session.user.$id,
+      summary: "Disattivata MFA TOTP",
+    });
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  revalidatePath("/gestione/sicurezza");
+  redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : "/gestione/sicurezza?ok=mfa-disattiva");
+}
+
+export async function mfaRegenerateRecoveryCodesAction() {
+  let error = "";
+  try {
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const secret = await getSessionSecret();
+    if (!secret) throw new Error("Sessione non trovata.");
+    const account = sessionAccount(secret);
+    const codes = await account.createMFARecoveryCodes();
+    if (!codes?.recoveryCodes?.length) throw new Error("Codici di recupero non generati.");
+    await saveMfaRecoveryCodes(codes.recoveryCodes);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "utente.mfa-codici",
+      entityType: "user",
+      entityId: session.user.$id,
+      summary: "Rigenerati i codici di recupero MFA",
+    });
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  revalidatePath("/gestione/sicurezza");
+  redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : "/gestione/sicurezza?ok=codici");
+}
+
+export async function mfaDismissRecoveryCodesAction() {
+  await clearMfaRecoveryCodes();
+  revalidatePath("/gestione/sicurezza");
+  redirect("/gestione/sicurezza");
 }
 
 export async function registerAction(fd: FormData) {
@@ -1503,6 +1747,72 @@ export async function sendCampaignAction(fd: FormData) {
   }
   revalidatePath("/gestione/comunicazioni");
   redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok }));
+}
+
+export async function saveCommunicationTemplateAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "template_id");
+    const name = str(fd, "name");
+    const subject = str(fd, "subject");
+    const bodyMd = str(fd, "body_md");
+    if (!name) throw new Error("Nome template mancante.");
+    if (!bodyMd) throw new Error("Testo template mancante.");
+    const channel = str(fd, "channel") || "email";
+    const category = str(fd, "category") || "informativa";
+    if (!["email", "inapp", "telegram", "push", "telegram_channel"].includes(channel)) {
+      throw new Error("Canale template non valido.");
+    }
+    if (!["servizio", "informativa", "marketing"].includes(category)) {
+      throw new Error("Categoria template non valida.");
+    }
+    const data: Record<string, any> = {
+      name,
+      channel,
+      category,
+      subject: subject || name,
+      body_md: bodyMd,
+      active: bool(fd, "active"),
+    };
+    if (id) await updateRow("communication_templates", id, data);
+    else await createRow("communication_templates", data);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "template.salva",
+      entityType: "communication_template",
+      entityId: id || name,
+      summary: `${id ? "Modificato" : "Creato"} template "${name}" (${channel})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : "/gestione/comunicazioni?ok=template");
+}
+
+export async function deleteCommunicationTemplateAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "template_id");
+    if (!id) throw new Error("Template mancante.");
+    const template = await getRowSafe("communication_templates", id);
+    await deleteRowSafe("communication_templates", id);
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "template.elimina",
+      entityType: "communication_template",
+      entityId: id,
+      summary: `Eliminato template "${template?.name || id}"`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : "/gestione/comunicazioni?ok=template-eliminato");
 }
 
 export async function setupTelegramAction() {

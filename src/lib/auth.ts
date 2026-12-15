@@ -186,10 +186,23 @@ export async function requireMemberPage(): Promise<SessionUser & { member: AppRo
   return session as SessionUser & { member: AppRow };
 }
 
-export async function loginWithPassword(email: string, password: string) {
+export type LoginResult =
+  | { mfaRequired: false; session: any; user: any; staff: boolean }
+  | { mfaRequired: true; pendingSecret: string };
+
+export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
   const session = await adminAccount().createEmailPasswordSession({ email: normalizeEmail(email), password });
+  const account = sessionAccount(session.secret);
+  let user: any = null;
+  try {
+    user = await account.get();
+  } catch (error: any) {
+    if (error?.type === "user_more_factors_required" || /more factors required/i.test(String(error?.message || ""))) {
+      return { mfaRequired: true, pendingSecret: session.secret };
+    }
+    throw error;
+  }
   await setSessionCookie(session.secret, session.expire);
-  const user = await sessionAccount(session.secret).get();
   let staff = false;
   try {
     const rows = await listRows("user_roles", [inQuery("user_id", [user.$id])], 5);
@@ -197,7 +210,7 @@ export async function loginWithPassword(email: string, password: string) {
   } catch {
     staff = false;
   }
-  return { session, user, staff };
+  return { mfaRequired: false, session, user, staff };
 }
 
 export async function sendVerificationEmail(secret: string): Promise<void> {

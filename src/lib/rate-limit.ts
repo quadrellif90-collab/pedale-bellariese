@@ -55,6 +55,7 @@ export async function clientKey(prefix: string): Promise<string> {
 
 export const RATE_LIMITS = {
   login: { limit: 10, windowMs: 10 * 60 * 1000 },
+  mfa: { limit: 10, windowMs: 10 * 60 * 1000 },
   register: { limit: 5, windowMs: 60 * 60 * 1000 },
   forgot: { limit: 5, windowMs: 60 * 60 * 1000 },
   contact: { limit: 5, windowMs: 30 * 60 * 1000 },

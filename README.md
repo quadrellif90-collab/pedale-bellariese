@@ -29,6 +29,7 @@ Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla
 7. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
 8. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. La Function chiama `/api/cron/run` con un segreto generato e conservato in Appwrite. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
 9. **Backup**: Appwrite Cloud esegue backup giornalieri dal piano Start (10 $/mese, consigliato prima di caricare dati reali; include anche niente pausa dopo 7 giorni e più bucket).
+10. **Sicurezza operatori**: ogni operatore con email verificata attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
 Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le 32 tabelle: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 
@@ -79,7 +80,7 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 ## Limiti noti di questa versione
 
 - Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online; gli incassi si registrano da tesseramenti, ordini vestiario e iscrizioni eventi.
-- Nessuna MFA TOTP applicativa: si pianifica come estensione (Appwrite Auth la supporta).
+- MFA TOTP disponibile per gli operatori da Gestione → Sicurezza MFA (richiede email verificata; Appwrite Auth supporta un solo autenticatore TOTP per account).
 - Rate limiting applicativo in memoria per istanza (oltre ai limiti Appwrite); il webhook Brevo va configurato a mano in Brevo con l'URL mostrato in Impostazioni → Sistema.
 - Interfaccia solo in italiano.
 - Il push web su iPhone/iPad richiede l'aggiunta alla schermata Home.

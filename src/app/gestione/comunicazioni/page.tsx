@@ -2,7 +2,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
-import { sendCampaignAction } from "@/app/actions";
+import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
 import { formatDateTime, parseJson, truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,9 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   }
   messages.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   events.sort((a, b) => String(b.start_at || b.created_at || "").localeCompare(String(a.start_at || a.created_at || "")));
+  templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
+  const templateId = typeof sp.template === "string" ? sp.template : "";
+  const selectedTemplate = templates.find((t) => t.$id === templateId) || null;
   const messagesById: Record<string, any> = {};
   for (const m of messages) messagesById[m.$id] = m;
   const telegram = await getTelegramConfig().catch(() => ({ channel_id: "", channel_name: "" }));
@@ -46,6 +49,9 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {ok === "test-inviato" ? <Notice tone="ok" className="mb-6">Email di prova inviata al tuo indirizzo.</Notice> : null}
       {ok === "inviata" ? <Notice tone="ok" className="mb-6">Comunicazione messa in coda e inviata ai destinatari selezionati. Controlla il riepilogo qui sotto.</Notice> : null}
       {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà inviata alla data indicata dal cron del club.</Notice> : null}
+      {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
+      {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
+      {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-flat flex items-center justify-between gap-3">
@@ -63,7 +69,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <form action={sendCampaignAction} className="card space-y-5">
+        <form id="composer" action={sendCampaignAction} className="card space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="panel-title">Nuova comunicazione</h2>
             <Icon name="send" className="text-signal" />
@@ -71,24 +77,24 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="msg-title">Titolo *</label>
-              <input id="msg-title" name="title" required className="input" placeholder="Es. Certificati: scadenze di primavera" />
+              <input id="msg-title" name="title" required defaultValue={selectedTemplate?.name || ""} className="input" placeholder="Es. Certificati: scadenze di primavera" />
               <p className="hint">Visibile nel centro notifiche e come titolo delle notifiche push.</p>
             </div>
             <div>
               <label className="label" htmlFor="msg-subject">Oggetto email</label>
-              <input id="msg-subject" name="subject" className="input" placeholder="Se vuoto usa il titolo" />
+              <input id="msg-subject" name="subject" defaultValue={selectedTemplate?.subject || ""} className="input" placeholder="Se vuoto usa il titolo" />
             </div>
           </div>
           <div>
             <label className="label" htmlFor="msg-body">Testo (Markdown semplice) *</label>
-            <textarea id="msg-body" name="body_md" required rows={9} className="textarea" placeholder={"Ciao a tutti,\n\nsabato prossimo **si pedala insieme**...\n\n- Ritrovo ore 8:00\n- [Link utile](https://...)"} />
+            <textarea id="msg-body" name="body_md" required rows={9} defaultValue={selectedTemplate?.body_md || ""} className="textarea" placeholder={"Ciao a tutti,\n\nsabato prossimo **si pedala insieme**...\n\n- Ritrovo ore 8:00\n- [Link utile](https://...)"} />
             <p className="hint">Supporta paragrafi, **grassetto**, elenchi con - e link [testo](url). Niente HTML.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="msg-category">Tipo di comunicazione</label>
-              <select id="msg-category" name="category" className="select" defaultValue="informativa">
+              <select id="msg-category" name="category" className="select" defaultValue={selectedTemplate?.category || "informativa"}>
                 <option value="informativa">Informativa (newsletter interna / aggiornamenti)</option>
                 <option value="servizio">Di servizio (scadenze, conferme)</option>
                 <option value="marketing">Marketing (solo email, consenso marketing)</option>
@@ -157,7 +163,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 ["telegram_channel", "Canale Telegram del club"],
               ].map(([value, label]) => (
                 <label key={value} className="flex items-center gap-2.5 rounded-xl border border-ink/10 bg-paper/60 px-3.5 py-2.5 text-sm font-semibold">
-                  <input type="checkbox" name="channels" value={value} defaultChecked={value === "inapp" || value === "email"} className="checkbox" /> {label}
+                  <input type="checkbox" name="channels" value={value} defaultChecked={selectedTemplate ? selectedTemplate.channel === value : value === "inapp" || value === "email"} className="checkbox" /> {label}
                 </label>
               ))}
             </div>
@@ -192,22 +198,124 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-navy" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
           </section>
-          {templates.length ? (
-            <section className="card">
-              <h2 className="panel-title mb-3">Template disponibili</h2>
-              <div className="space-y-2">
-                {templates.map((t) => (
-                  <div key={t.$id} className="rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5 text-sm">
-                    <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-ink/45">{t.channel} · {t.category}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
           {telegram.channel_id && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
         </div>
       </div>
+
+      <section className="card mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Template riutilizzabili</div>
+            <h2 className="panel-title">Template comunicazioni</h2>
+          </div>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{templates.length} template</span>
+        </div>
+        {templates.length ? (
+          <div className="space-y-3">
+            {templates.map((t) => (
+              <article key={t.$id} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="font-semibold">{t.name}</div>
+                    <div className="text-xs text-ink/50">{t.channel} · {t.category}{t.subject ? ` · oggetto: ${t.subject}` : ""}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={t.active !== false ? "ok" : "neutral"}>{t.active !== false ? "Attivo" : "Disattivo"}</Badge>
+                    <a href={`/gestione/comunicazioni?template=${encodeURIComponent(t.$id)}#composer`} className="btn-outline btn-sm">Usa nel composer</a>
+                  </div>
+                </div>
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Modifica template</summary>
+                  <form action={saveCommunicationTemplateAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="template_id" value={t.$id} />
+                    <div>
+                      <label className="label">Nome *</label>
+                      <input name="name" defaultValue={t.name || ""} required className="input" />
+                    </div>
+                    <div>
+                      <label className="label">Canale</label>
+                      <select name="channel" defaultValue={t.channel || "email"} className="select">
+                        {[["email", "Email"], ["inapp", "Centro notifiche"], ["telegram", "Telegram personale"], ["push", "Push web"], ["telegram_channel", "Canale Telegram"]].map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label">Categoria</label>
+                      <select name="category" defaultValue={t.category || "informativa"} className="select">
+                        <option value="informativa">Informativa</option>
+                        <option value="servizio">Di servizio</option>
+                        <option value="marketing">Marketing</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label">Oggetto email</label>
+                      <input name="subject" defaultValue={t.subject || ""} className="input" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="label">Testo (Markdown semplice) *</label>
+                      <textarea name="body_md" defaultValue={t.body_md || ""} required rows={5} className="textarea" />
+                    </div>
+                    <div className="flex items-end">
+                      <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={t.active !== false} className="checkbox" /> Attivo</label>
+                    </div>
+                    <div className="flex flex-wrap items-end justify-end gap-2">
+                      <button type="submit" className="btn-primary btn-sm">Salva template</button>
+                    </div>
+                  </form>
+                  <form action={deleteCommunicationTemplateAction} className="mt-2">
+                    <input type="hidden" name="template_id" value={t.$id} />
+                    <button type="submit" className="btn-ghost btn-sm text-signal"><Icon name="trash" /> Elimina template</button>
+                  </form>
+                </details>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-ink/55">Nessun template salvato. Creane uno qui sotto per riusare testi ricorrenti.</p>
+        )}
+        <details className="mt-5 border-t border-ink/10 pt-4">
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-navy">Nuovo template</summary>
+          <form action={saveCommunicationTemplateAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label">Nome *</label>
+              <input name="name" required className="input" placeholder="Es. Promemoria certificati" />
+            </div>
+            <div>
+              <label className="label">Canale</label>
+              <select name="channel" defaultValue="email" className="select">
+                <option value="email">Email</option>
+                <option value="inapp">Centro notifiche</option>
+                <option value="telegram">Telegram personale</option>
+                <option value="push">Push web</option>
+                <option value="telegram_channel">Canale Telegram</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Categoria</label>
+              <select name="category" defaultValue="informativa" className="select">
+                <option value="informativa">Informativa</option>
+                <option value="servizio">Di servizio</option>
+                <option value="marketing">Marketing</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Oggetto email</label>
+              <input name="subject" className="input" placeholder="Se vuoto usa il nome" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Testo (Markdown semplice) *</label>
+              <textarea name="body_md" required rows={5} className="textarea" placeholder={"Ciao a tutti,\n\n..."} />
+            </div>
+            <div className="flex items-end">
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo</label>
+            </div>
+            <div className="flex items-end justify-end">
+              <button type="submit" className="btn-primary btn-sm"><Icon name="plus" /> Crea template</button>
+            </div>
+          </form>
+        </details>
+      </section>
 
       {failed.length ? (
         <section className="card mt-8">

@@ -14,7 +14,9 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] Notifiche: Brevo, Telegram (bot + canale + webhook), Web Push VAPID, centro notifiche interno; coda con retry e statistiche.
 - [x] Promemoria: certificati, tesseramenti, campagne vestiario, digest compleanni; deduplica.
 - [x] Mailing list pubblica con doppio opt-in, conferma e disiscrizione.
-- [x] Rate limiting applicativo su login, registrazione, recupero password, contatti e iscrizione mailing (in memoria per istanza).
+- [x] Rate limiting applicativo su login, registrazione, recupero password, contatti, iscrizione mailing e verifica MFA (in memoria per istanza).
+- [x] MFA TOTP per operatori: attivazione da Gestione → Sicurezza MFA con email verificata, challenge di login su `/mfa`, codici di recupero monouso, rigenerazione codici e disattivazione.
+- [x] Template comunicazioni editabili da UI: creazione, modifica, eliminazione e precompilazione del composer.
 - [x] Export dati socio in JSON da area soci e da gestione; anonimizzazione GDPR da scheda socio (elimina file e account, azzera anagrafica, disiscrive mailing list).
 - [x] Webhook Brevo per hard bounce, soft bounce, spam e disiscrizioni: aggiorna mailing list, consenso marketing, consegne e registro attività.
 - [x] Filtri audience per tag soci e iscritti a un evento, oltre a stato, certificati e quote.
@@ -23,13 +25,12 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 
 ## Non ancora implementato / limiti noti
 
-- [ ] MFA TOTP applicativa per operatori (Appwrite Auth la supporta; UI e flusso di login non ancora realizzati).
 - [ ] Webhook Brevo: configurazione manuale dell'URL in Brevo (l'URL con segreto è mostrato in Impostazioni → Sistema).
-- [ ] Template comunicazioni editabili da UI (tabella predisposta; oggi si inviano comunicazioni libere).
 - [ ] Test end-to-end browser automatizzati.
 - [ ] Concorrenza su capienze eventi e limiti ordini basata su conteggio applicativo (transazioni Appwrite non ancora usate); sufficiente per volumi di club, da rafforzare se necessario.
 - [ ] L'anteprima import non conserva i file: la conferma richiede di ricaricare gli stessi file.
 - [ ] Rate limiting distribuito: il contatore è in memoria, quindi con più istanze del server il limite è per istanza; Appwrite applica comunque i propri limiti su API e auth.
+- [ ] Recupero account con codice di recupero MFA solo dalla schermata `/mfa` (non esiste ancora una pagina dedicata «ho perso il telefono»).
 
 ## Verifiche eseguite
 
