@@ -8,6 +8,8 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 ## Regole non negoziabili
 
+0. **Capacità dell'agente**: usare sempre tutti i tool, gli agenti, i sub-agent (Task), le skill e i server MCP/plugin disponibili in Kilo, valutando per ogni task quali siano pertinenti (es. skill, Context7 per API di librerie, agenti specializzati, test, build) prima di agire. Le regole del repository e le richieste dell'utente restano prioritarie.
+
 1. **Schema canonico**: `src/lib/appwrite/schema.ts`. Ogni modifica a tabelle/colonne/indici va fatta lì e riportata in `docs/DATA_MODEL.md`. Il bootstrap in `src/lib/appwrite/bootstrap.ts` crea/aggiunge in modo idempotente; non cancellare colonne o tabelle senza una migrazione dati esplicita e un backup.
 2. **Nessun accesso diretto dal browser ad Appwrite**: il client usa solo Server Components, Server Actions e route handler. Le tabelle hanno permessi vuoti e si accede con API key dal server. Non introdurre `NEXT_PUBLIC_*` con chiavi segrete o SDK Appwrite client.
 3. **Permessi**: ogni pagina di gestione usa `requireStaffPage(permission)`; ogni Server Action di gestione usa `requirePermission(permission)`. I permessi sono in `src/lib/permissions.ts`. Un ruolo custom senza `admin.access` non entra in `/gestione`.
@@ -45,8 +47,11 @@ Repository GitHub: `quadrellif90-collab/pedale-bellariese` (remote `github`, ram
 | GDPR export/anonimizzazione | `src/lib/gdpr.ts`, `src/app/api/export/socio/route.ts` |
 | Rate limiting | `src/lib/rate-limit.ts` |
 | Messa in esercizio (Fase 0) | `src/lib/setup-check.ts`, `src/lib/setup.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |
+| Segreti di sistema | `src/lib/appwrite/bootstrap.ts` (`seedSystemSecrets`, `generateSystemSecret`, `deployTickFunction`), rotazione in `src/app/actions.ts` |
+| Allineamento servizi | `src/lib/services-sync.ts` (orchestrazione), `src/lib/services-check.ts` (stati puri), `src/lib/brevo.ts` (API webhook Brevo), `src/lib/webhook-sync.ts` (eventi e URL) |
 | MFA TOTP | `src/lib/mfa.ts`, `src/app/(auth)/mfa/page.tsx`, `src/app/gestione/sicurezza/page.tsx` |
 | Contenuti pubblici | `src/lib/content.ts`, `src/lib/defaults.ts` |
+| CSP e proxy | `src/proxy.ts`, `src/lib/csp.ts`, `src/app/api/csp-report/route.ts` |
 | Server Actions | `src/app/actions.ts` |
 | API | `src/app/api/**` |
 | PWA e push client | `public/sw.js`, `public/manifest.webmanifest`, `src/components/client/*` |

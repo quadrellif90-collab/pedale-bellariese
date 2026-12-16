@@ -5,11 +5,12 @@ import { listAllRows, listRows, updateRow } from "@/lib/appwrite/server";
 import { getSystemConfig } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { getErrorMessage, normalizeEmail, parseJson } from "@/lib/utils";
+import { normalizeBrevoEvent } from "@/lib/webhook-sync";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const HARD_EVENTS = new Set(["hard_bounce", "blocked", "spam", "invalid_email", "unsubscribed", "unsubscribe"]);
+const HARD_EVENTS = new Set(["hard_bounce", "blocked", "spam", "invalid_email", "unsubscribed"]);
 const SOFT_EVENTS = new Set(["soft_bounce", "deferred"]);
 
 export async function POST(req: NextRequest) {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
     let processed = 0;
     const now = new Date().toISOString();
     for (const item of items) {
-      const event = String(item?.event || item?.eventName || "").toLowerCase();
+      const event = normalizeBrevoEvent(item?.event || item?.eventName || item?.msg_status || "");
       const email = normalizeEmail(item?.email);
       if (!event || !email) continue;
       processed++;

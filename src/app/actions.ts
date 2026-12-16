@@ -60,16 +60,20 @@ import {
   getEmailConfig,
   getSystemConfig,
   getVapidKeys,
+  isTelegramConfigured,
   processQueue,
   releaseScheduledMessages,
   sendMailingConfirmation,
   sendTestEmail,
   sendVerificationApprovedEmail,
   setupTelegramWebhook,
+  verifyUnsubscribeToken,
   createNotification,
 } from "@/lib/notifications";
+import { syncAllServices } from "@/lib/services-sync";
+import { syncBrevoWebhook } from "@/lib/brevo";
 import { runReminders } from "@/lib/reminders";
-import { deployTickFunction, refreshTickFunctionStatus } from "@/lib/appwrite/bootstrap";
+import { deployTickFunction, generateSystemSecret, refreshTickFunctionStatus } from "@/lib/appwrite/bootstrap";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
   getBaseUrl,
@@ -601,10 +605,7 @@ export async function unsubscribeAction(fd: FormData) {
         ok = true;
       }
     } else if (kind === "m" && token && id) {
-      const system = await getSystemConfig();
-      const { verifyHmacToken } = await import("@/lib/utils");
-      const secret = `${system.cron_secret || "pedale-dev"}::unsub`;
-      if (verifyHmacToken(`member:${id}`, token, secret)) {
+      if (await verifyUnsubscribeToken(id, token)) {
         const member = await getRowSafe("members", id);
         if (member) {
           const prefs = mergePrefs(member.prefs);
@@ -1956,6 +1957,165 @@ export async function deployFunctionAction() {
   }
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+/* --------------------------- Segreti di sistema ---------------------------- */
+
+const ROTATE_CONFIRM = "RIGENERA";
+
+function requireRotateConfirmation(fd: FormData): void {
+  if (str(fd, "confirm").toUpperCase() !== ROTATE_CONFIRM) {
+    throw new Error(`Scrivi ${ROTATE_CONFIRM} per confermare la rigenerazione.`);
+  }
+}
+
+async function markSecretRotated(system: Record<string, any>, key: "cron" | "telegram_webhook" | "brevo_webhook") {
+  system.secrets_rotated_at = { ...(system.secrets_rotated_at || {}), [key]: new Date().toISOString() };
+}
+
+/** Rigenera `cron_secret` e ridistribuisce la Function (il nuovo segreto finisce nelle variabili). */
+export async function rotateCronSecretAction(fd: FormData) {
+  let message = "";
+  let ok = false;
+  try {
+    const session = await requirePermission("settings.manage");
+    requireRotateConfirmation(fd);
+    const system = await getSystemConfig();
+    // I link firmati col vecchio cron restano validi: il segreto legacy viene conservato e accettato in verifica.
+    if (system.cron_secret) system.unsubscribe_legacy_secret = `${system.cron_secret}::unsub`;
+    system.cron_secret = generateSystemSecret("cron");
+    await markSecretRotated(system, "cron");
+    await setSetting("system", system);
+    const deploy = await deployTickFunction({ force: true });
+    const base = await getBaseUrl().catch(() => "");
+    const telegram = isTelegramConfigured()
+      ? await setupTelegramWebhook(base).catch((error) => ({ ok: false, message: getErrorMessage(error) }))
+      : null;
+    ok = deploy.ok && (!telegram || telegram.ok);
+    message = deploy.ok
+      ? `${deploy.message}${telegram ? ` Telegram: ${telegram.message}` : ""} I link di disiscrizione già inviati restano validi.`
+      : `Segreto cron rigenerato, ma la Function non è stata aggiornata: ${deploy.message}`;
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto cron (Function: ${deploy.ok ? "ridistribuita" : "non aggiornata"})`,
+      metadata: { secret: "cron", deploy: deploy.ok },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+/** Rigenera il segreto del webhook Telegram e, se il token bot è presente, lo riconfigura. */
+export async function rotateTelegramWebhookSecretAction(fd: FormData) {
+  let message = "";
+  let ok = false;
+  try {
+    const session = await requirePermission("settings.manage");
+    requireRotateConfirmation(fd);
+    const system = await getSystemConfig();
+    system.telegram_webhook_secret = generateSystemSecret("telegram_webhook");
+    await markSecretRotated(system, "telegram_webhook");
+    await setSetting("system", system);
+    if (isTelegramConfigured()) {
+      const res = await setupTelegramWebhook(await getBaseUrl());
+      ok = res.ok;
+      message = res.ok
+        ? `${res.message} Il vecchio segreto non è più valido.`
+        : `Segreto rigenerato, ma il webhook non è stato aggiornato: ${res.message}`;
+    } else {
+      ok = true;
+      message = "Segreto rigenerato. TELEGRAM_BOT_TOKEN non è impostato: il webhook andrà configurato a mano quando colleghi il bot.";
+    }
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto del webhook Telegram${ok ? "" : " (webhook non aggiornato)"}`,
+      metadata: { secret: "telegram_webhook", webhook: ok },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+/** Rigenera il token del webhook Brevo: se la chiave API c'è, l'URL viene aggiornato su Brevo; altrimenti va incollato a mano. */
+export async function rotateBrevoWebhookSecretAction(fd: FormData) {
+  let message = "";
+  let ok = false;
+  try {
+    const session = await requirePermission("settings.manage");
+    requireRotateConfirmation(fd);
+    const system = await getSystemConfig();
+    system.brevo_webhook_secret = generateSystemSecret("brevo_webhook");
+    await markSecretRotated(system, "brevo_webhook");
+    await setSetting("system", system);
+    const base = await getBaseUrl();
+    const sync = await syncBrevoWebhook({ appUrl: base, secret: String(system.brevo_webhook_secret) }).catch((error) => ({
+      ok: false,
+      action: "failed" as const,
+      message: getErrorMessage(error),
+    }));
+    const manualUrl = `${base}/api/webhooks/brevo?token=${system.brevo_webhook_secret}`;
+    if (sync.ok) {
+      ok = true;
+      message = `${sync.message} Nessun intervento richiesto in Brevo.`;
+    } else {
+      ok = false;
+      message = `${sync.message} Aggiorna a mano il webhook in Brevo → Transactional → Webhook: ${manualUrl}`;
+    }
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto del webhook Brevo (Brevo: ${sync.action})`,
+      metadata: { secret: "brevo_webhook", brevo: sync.action },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+/** Allinea i servizi collegati: segreti mancanti, Function cron, webhook Telegram e webhook Brevo. */
+export async function syncServicesAction(fd: FormData) {
+  let message = "";
+  let ok = false;
+  try {
+    const session = await requirePermission("settings.manage");
+    if (str(fd, "confirm").toUpperCase() !== ROTATE_CONFIRM) {
+      throw new Error(`Scrivi ${ROTATE_CONFIRM} per confermare l'allineamento.`);
+    }
+    const result = await syncAllServices();
+    ok = result.summary.done;
+    message = result.actions.join(" ");
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sistema.servizi-allineati",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Allineamento servizi: ${result.summary.allineati} allineati, ${result.summary.daAllineare} da allineare, ${result.summary.errori} errori`,
+      metadata: { actions: result.actions, summary: result.summary },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "servizi", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
 
 /* ------------------------------ Admin sponsor e messaggi --------------------- */

@@ -1,0 +1,139 @@
+import "server-only";
+import { deployTickFunction, refreshTickFunctionStatus, seedSystemSecrets } from "./appwrite/bootstrap";
+import { isAppwriteConfigured, setSetting } from "./appwrite/server";
+import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
+import { getEmailConfig, getSystemConfig, getTelegramWebhookInfo, isEmailConfigured, isTelegramConfigured, setupTelegramWebhook } from "./notifications";
+import { buildServiceReport, servicesSummary, type ServiceItem } from "./services-check";
+import { BREVO_TRANSACTIONAL_EVENTS, isOurBrevoWebhook, tokenFromWebhookUrl } from "./webhook-sync";
+import { getBaseUrl, getErrorMessage } from "./utils";
+
+export type ServicesReport = {
+  appUrl: string;
+  items: ServiceItem[];
+  summary: ReturnType<typeof servicesSummary>;
+  checkedAt: string;
+};
+
+export type ServicesSyncResult = {
+  items: ServiceItem[];
+  summary: ReturnType<typeof servicesSummary>;
+  actions: string[];
+};
+
+async function readInputs(appUrl: string) {
+  const system = await getSystemConfig().catch(() => ({}) as any);
+  const [email, telegramInfo, brevoListing] = await Promise.all([
+    getEmailConfig().catch(() => ({ from_email: "", from_name: "", reply_to: "" })),
+    isTelegramConfigured() ? getTelegramWebhookInfo() : Promise.resolve({ ok: false, url: "", pending: 0, lastError: "" }),
+    isBrevoWebhookConfigured() ? listBrevoWebhooks() : Promise.resolve({ ok: true, webhooks: [], error: "" }),
+  ]);
+  const ourBrevo = brevoListing.webhooks.find((w) => isOurBrevoWebhook(w.url, appUrl));
+  const expectedToken = String(system.brevo_webhook_secret || "");
+  const missingEvents = ourBrevo ? BREVO_TRANSACTIONAL_EVENTS.filter((e) => !ourBrevo.events.includes(e)) : [];
+  const telegramError = telegramInfo.ok ? String(telegramInfo.lastError || "") : "";
+  return {
+    appUrl,
+    appwrite: isAppwriteConfigured(),
+    cron: {
+      secret: Boolean(system.cron_secret),
+      status: String(system.tick_function_status || ""),
+      deployHash: Boolean(system.tick_deploy_hash),
+    },
+    telegram: {
+      token: isTelegramConfigured(),
+      webhookUrl: telegramInfo.ok ? String(telegramInfo.url || "") : "",
+      pending: Number(telegramInfo.pending || 0),
+      lastError: telegramError,
+    },
+    brevo: {
+      key: isEmailConfigured(),
+      sender: Boolean(email.from_email),
+      webhook: {
+        found: Boolean(ourBrevo),
+        url: ourBrevo?.url || "",
+        tokenMatches: Boolean(ourBrevo && expectedToken && tokenFromWebhookUrl(ourBrevo.url) === expectedToken),
+        missingEvents,
+        error: brevoListing.error || "",
+      },
+    },
+    push: { keys: Boolean(system.vapid_public_key && system.vapid_private_key) },
+  };
+}
+
+async function collectReport(appUrlOverride?: string): Promise<ServicesReport> {
+  const appUrl = (appUrlOverride ?? (await getBaseUrl())).replace(/\/+$/, "");
+  const inputs = await readInputs(appUrl);
+  const items = buildServiceReport(inputs);
+  return { appUrl, items, summary: servicesSummary(items), checkedAt: new Date().toISOString() };
+}
+
+/**
+ * Lettura dello stato di allineamento con i servizi collegati.
+ * Interroga Appwrite, la Function cron, il webhook Telegram (getWebhookInfo) e l'elenco webhook Brevo.
+ * Non modifica nulla: aggiorna solo lo stato della Function cron in settings/system.
+ */
+export async function collectServicesReport(opts: { appUrl?: string } = {}): Promise<ServicesReport> {
+  if (isAppwriteConfigured()) await refreshTickFunctionStatus().catch(() => null);
+  return collectReport(opts.appUrl);
+}
+
+/**
+ * Allinea i servizi collegati con lo stato del sito:
+ * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
+ * - se APP_URL c'è, ridistribuisce la Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
+ * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
+ * - se BREVO_API_KEY c'è, crea/aggiorna il webhook transazionale Brevo con l'URL e il segreto attuali.
+ *
+ * Con `throttleMs` il riallineamento viene saltato se l'ultimo è più recente: serve al reconcile
+ * automatico all'avvio, che non deve martellare i servizi a ogni riavvio dell'istanza.
+ */
+export async function syncAllServices(opts: { force?: boolean; throttleMs?: number } = {}): Promise<ServicesSyncResult> {
+  const actions: string[] = [];
+  const appUrl = (await getBaseUrl()).replace(/\/+$/, "");
+  const force = opts.force ?? true;
+  const system = isAppwriteConfigured() ? await getSystemConfig().catch(() => ({}) as any) : ({} as any);
+
+  if (opts.throttleMs && system.services_synced_at) {
+    const elapsed = Date.now() - Date.parse(String(system.services_synced_at));
+    if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < opts.throttleMs) {
+      const report = await collectReport(appUrl);
+      return { items: report.items, summary: report.summary, actions: [] };
+    }
+  }
+
+  if (isAppwriteConfigured()) {
+    const before = JSON.stringify(system);
+    seedSystemSecrets(system);
+    if (JSON.stringify(system) !== before) {
+      await setSetting("system", system);
+      actions.push("Segreti interni mancanti generati.");
+    }
+  }
+
+  if (isAppwriteConfigured() && appUrl) {
+    const deploy = await deployTickFunction({ force }).catch((error) => ({ ok: false, message: getErrorMessage(error) }));
+    actions.push(deploy.message);
+  } else if (!appUrl) {
+    actions.push("APP_URL mancante: Function cron e webhook non allineati.");
+  }
+
+  if (isTelegramConfigured()) {
+    const res = await setupTelegramWebhook(appUrl);
+    actions.push(res.message);
+  }
+
+  if (isBrevoWebhookConfigured() && appUrl) {
+    const current = await getSystemConfig();
+    const res = await syncBrevoWebhook({ appUrl, secret: String(current.brevo_webhook_secret || "") });
+    actions.push(res.message);
+  }
+
+  if (isAppwriteConfigured() && actions.length) {
+    const updated = await getSystemConfig().catch(() => ({}) as any);
+    updated.services_synced_at = new Date().toISOString();
+    await setSetting("system", updated).catch(() => undefined);
+  }
+
+  const report = await collectReport(appUrl);
+  return { items: report.items, summary: report.summary, actions };
+}

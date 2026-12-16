@@ -277,6 +277,46 @@ async function seedMembershipTypes(warnings: string[]) {
   }
 }
 
+/** Lunghezza in byte dei segreti interni: unica fonte per bootstrap e rotazione. */
+export const SECRET_BYTES = {
+  cron: 24,
+  unsubscribe: 24,
+  telegram_webhook: 20,
+  brevo_webhook: 20,
+} as const;
+
+export type SystemSecretKey = keyof typeof SECRET_BYTES;
+
+export function generateSystemSecret(key: SystemSecretKey): string {
+  return randomToken(SECRET_BYTES[key]);
+}
+
+/**
+ * Genera i segreti interni mancanti nella riga `settings/system`.
+ * Usato dal bootstrap e dalla rotazione da Impostazioni → Segreti di sistema.
+ * Le chiavi VAPID non vengono rigenerate qui: la rotazione invaliderebbe tutte le sottoscrizioni push.
+ */
+export function seedSystemSecrets(system: Record<string, any>): boolean {
+  let changed = false;
+  if (!system.cron_secret) {
+    system.cron_secret = generateSystemSecret("cron");
+    changed = true;
+  }
+  if (!system.unsubscribe_secret) {
+    system.unsubscribe_secret = generateSystemSecret("unsubscribe");
+    changed = true;
+  }
+  if (!system.telegram_webhook_secret) {
+    system.telegram_webhook_secret = generateSystemSecret("telegram_webhook");
+    changed = true;
+  }
+  if (!system.brevo_webhook_secret) {
+    system.brevo_webhook_secret = generateSystemSecret("brevo_webhook");
+    changed = true;
+  }
+  return changed;
+}
+
 async function seedSettings(warnings: string[]) {
   if (!(await getRowSafe("settings", "site"))) await setSetting("site", DEFAULT_SITE);
   if (!(await getRowSafe("settings", "email"))) await setSetting("email", DEFAULT_EMAIL);
@@ -284,19 +324,7 @@ async function seedSettings(warnings: string[]) {
   if (!(await getRowSafe("settings", "reminders"))) await setSetting("reminders", DEFAULT_REMINDERS);
 
   let system = await getSetting<any>("system", {});
-  let changed = false;
-  if (!system.cron_secret) {
-    system.cron_secret = randomToken(24);
-    changed = true;
-  }
-  if (!system.telegram_webhook_secret) {
-    system.telegram_webhook_secret = randomToken(20);
-    changed = true;
-  }
-  if (!system.brevo_webhook_secret) {
-    system.brevo_webhook_secret = randomToken(20);
-    changed = true;
-  }
+  let changed = seedSystemSecrets(system);
   if (!system.vapid_public_key || !system.vapid_private_key) {
     try {
       const keys = webpush.generateVAPIDKeys();
@@ -421,7 +449,7 @@ function buildTarGz(files: Record<string, string>): Buffer {
   return zlib.gzipSync(Buffer.concat(chunks));
 }
 
-export async function deployTickFunction(): Promise<{ ok: boolean; message: string }> {
+export async function deployTickFunction(opts: { force?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
   if (!isAppwriteConfigured()) return { ok: false, message: "Appwrite non configurato" };
   const baseUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
   if (!baseUrl) return { ok: false, message: "APP_URL mancante: il cron verrà attivato quando inserisci l'URL pubblico." };
@@ -490,9 +518,10 @@ export async function deployTickFunction(): Promise<{ ok: boolean; message: stri
     .createHash("sha256")
     .update(TICK_FUNCTION_CODE)
     .update(baseUrl)
+    .update(cronSecret)
     .digest("hex");
 
-  if (fn?.deploymentId && system.tick_deploy_hash === codeHash) {
+  if (!opts.force && fn?.deploymentId && system.tick_deploy_hash === codeHash) {
     return { ok: true, message: "Function cron già aggiornata." };
   }
 
