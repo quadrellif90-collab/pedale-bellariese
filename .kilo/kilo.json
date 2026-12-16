@@ -1,0 +1,17 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "appwrite": {
+      "type": "remote",
+      "enabled": true,
+      "url": "https://mcp.appwrite.io/"
+    }
+  },
+  "permission": {
+    "appwrite_*": "ask",
+    "appwrite_get_context": "allow",
+    "appwrite_search_tools": "allow",
+    "appwrite_search_docs": "allow",
+    "appwrite_call_tool": "allow"
+  }
+}
