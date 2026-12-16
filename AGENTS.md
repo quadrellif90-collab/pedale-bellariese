@@ -4,7 +4,7 @@ Guida operativa per agenti AI che lavorano su questo repository. Leggere prima d
 
 ## Cos'è il progetto
 
-Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker su FreeMilk; Appwrite Cloud come backend (TablesDB, Auth, Storage, Function cron); Brevo, Telegram Bot API e Web Push VAPID per le comunicazioni.
+Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker su FreeMilk; Appwrite Cloud come backend (TablesDB, Auth, Storage, Function cron); Brevo, Telegram Bot API e Web Push VAPID per le comunicazioni. Prossimi passi pianificati: vedi `docs/ROADMAP.md` (le fasi 0–1 sono la priorità, poi le successive).
 
 ## Regole non negoziabili
 

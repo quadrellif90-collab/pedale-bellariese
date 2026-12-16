@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Aggiornare questo file a ogni modifica significativa (agenti: è la vostra checklist).
+Aggiornare questo file a ogni modifica significativa (agenti: è la vostra checklist). Prossimi passi pianificati: `docs/ROADMAP.md`.
 
 ## Implementato
 
