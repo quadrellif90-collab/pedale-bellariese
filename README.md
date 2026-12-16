@@ -2,6 +2,8 @@
 
 Sito pubblico e suite gestionale per l'ASD Pedale Bellariese di Bellaria-Igea Marina: anagrafiche soci, certificati medici, tesseramenti, pagamenti manuali, vestiario, eventi, comunicazioni (email, Telegram, notifiche interne, push web), mailing list, importazione dati e documenti.
 
+Repository: [quadrellif90-collab/pedale-bellariese](https://github.com/quadrellif90-collab/pedale-bellariese) (privata). Per chi continua il lavoro: [AGENTS.md](AGENTS.md) (regole e workflow GitHub), [docs/ROADMAP.md](docs/ROADMAP.md) (cosa fare e in che ordine), [docs/STATUS.md](docs/STATUS.md) (cosa è fatto e cosa manca). La CI in `.github/workflows/ci.yml` esegue typecheck, test e build a ogni push.
+
 ## Stack
 
 - **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker per FreeMilk.

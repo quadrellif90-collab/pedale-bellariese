@@ -44,4 +44,5 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - Build Docker completo e typecheck Next.js: **passato** tramite pubblicazione preview FreeMilk (`npm install`, `npm run build`).
 - Smoke test nel browser e test end-to-end: non eseguiti in questo ambiente.
 - Test Vitest: inclusi nel repo, non eseguiti qui (nessuna shell); eseguibili con `npm run test` in locale/CI.
+- CI GitHub Actions (`.github/workflows/ci.yml`): il workflow è nel repo, ma sul repository privato il job non è partito per fatturazione GitHub («recent account payments have failed or your spending limit needs to be increased»); va sistemato in GitHub → Settings → Billing oppure reso pubblico il repository (Actions gratuito).
 - Runtime con Appwrite reale (bootstrap, login, invii, webhook Brevo): da verificare dopo l'inserimento delle chiavi e il primo Run.
