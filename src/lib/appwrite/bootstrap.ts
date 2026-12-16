@@ -481,6 +481,7 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
   } catch (error: any) {
     if (error?.code !== 404) throw error;
   }
+  let canSchedule = true;
   if (!fn) {
     try {
       fn = await functions.create({
@@ -495,10 +496,35 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
         commands: "",
       });
     } catch (error: any) {
-      if (error?.code !== 409) throw error;
-      fn = await functions.get({ functionId: TICK_FUNCTION_ID });
+      const msg = String(error?.message || error);
+      if (error?.code === 409) {
+        fn = await functions.get({ functionId: TICK_FUNCTION_ID });
+        canSchedule = Boolean(fn?.schedule);
+      } else if (msg.includes("doesn't support cron schedules")) {
+        // Piano Appwrite Free: niente scheduli cron sulle Function.
+        // Si distribuisce la Function senza schedule; il ciclo va attivato esternamente
+        // su /api/cron/run (es. un servizio cron gratuito come cron-job.org).
+        canSchedule = false;
+        try {
+          fn = await functions.create({
+            functionId: TICK_FUNCTION_ID,
+            name: "Pedale Bellariese - Cron",
+            runtime,
+            timeout: 30,
+            enabled: true,
+            logging: true,
+            entrypoint: "index.js",
+            commands: "",
+          });
+        } catch (error2: any) {
+          if (error2?.code !== 409) throw error2;
+          fn = await functions.get({ functionId: TICK_FUNCTION_ID });
+        }
+      } else {
+        throw error;
+      }
     }
-  } else if (fn.schedule !== getCronSchedule()) {
+  } else if (fn.schedule !== getCronSchedule() && canSchedule) {
     // Lo schedule dipende dal piano Appwrite (Free: minimo 60 minuti) e va riallineato se cambia.
     try {
       fn = await functions.update({
