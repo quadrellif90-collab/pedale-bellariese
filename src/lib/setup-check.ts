@@ -68,11 +68,11 @@ export const EMPTY_LIVE: SetupLiveData = {
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
-  { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si inseriscono dalle schede dell'app, mai nel repository." },
+  { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
   { id: 2, title: "Primo avvio e primo amministratore", intro: "Bootstrap di Appwrite e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook Brevo", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
-  { id: 5, title: "Backup", intro: "Piano Appwrite con backup giornalieri e prova di ripristino." },
+  { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
   { id: 6, title: "Dominio pubblico e cron", intro: "Pubblicazione, APP_URL allineato e Function cron aggiornata." },
 ];
 
@@ -285,7 +285,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       detail: "Nessun amministratore in archivio.",
       hint: env.bootstrapAdminEmail
         ? `Registrati su /registrati con ${env.bootstrapAdminEmail}, verifica l'email e accedi: il ruolo Amministratore viene assegnato una sola volta.`
-        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle schede chiavi, poi registrati su /registrati con quella email e verificala.",
+        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email e verificala.",
       href: "/registrati",
     });
   } else if (live.adminVerified === false) {

@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si mettono dalle schede chiavi dell&apos;app, mai nel repository.
+          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d&apos;ambiente dell&apos;hosting, mai nel repository.
         </Notice>
       )}
 
@@ -149,10 +149,10 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <h2 className="panel-title mb-3">Come funziona la verifica</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-ink/60">
           <li>
-            <strong className="text-ink">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un nuovo Run/Publish.
+            <strong className="text-ink">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-ink">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket <code>documents</code> e <code>media</code>, gli amministratori e i soci.
+            <strong className="text-ink">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket dei file, gli amministratori e i soci.
           </li>
           <li>
             <strong className="text-ink">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.

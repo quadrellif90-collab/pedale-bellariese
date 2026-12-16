@@ -31,7 +31,7 @@ export function isAppwriteConfigured(): boolean {
 export function assertAppwriteConfigured() {
   if (!isAppwriteConfigured()) {
     throw new Error(
-      "Backend Appwrite non configurato. Inserisci APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle schede chiavi dell'app.",
+      "Backend Appwrite non configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d'ambiente dell'hosting.",
     );
   }
 }
