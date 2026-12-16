@@ -1,4 +1,4 @@
-import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+﻿import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { getSiteSettings } from "@/lib/content";
 import { getSessionUser, isStaff } from "@/lib/auth";
 
@@ -15,3 +15,4 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     </div>
   );
 }
+

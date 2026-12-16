@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { createHash } from "node:crypto";
 import {
   Query,
@@ -13,7 +13,7 @@ import {
 /**
  * Rate limiting condiviso tra istanze: contatore atomico nella tabella `rate_limits`.
  * Le chiavi (che possono contenere email o IP) sono salvate solo come hash.
- * Se Appwrite non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
+ * Se Appwrite non Ã¨ configurato o non risponde, ripiega su un contatore in memoria per istanza.
  * Appwrite applica comunque i propri limiti su API e auth.
  */
 type Bucket = { count: number; resetAt: number };
@@ -110,3 +110,4 @@ export function rateLimitMessage(result: RateLimitResult): string {
   const minutes = Math.max(1, Math.ceil(result.retryAfterSeconds / 60));
   return `Troppi tentativi ravvicinati. Riprova tra ${minutes} ${minutes === 1 ? "minuto" : "minuti"}.`;
 }
+

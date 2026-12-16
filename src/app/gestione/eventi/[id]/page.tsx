@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
@@ -39,12 +39,12 @@ export default async function AdminEventDetailPage({
   const renderReg = (r: any) => {
     const member = membersById[r.member_id];
     return (
-      <div key={r.$id} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+      <div key={r.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-navy">{fullName(member)}</Link> : "Socio non trovato"}</div>
-            <div className="text-xs text-ink/45">{member?.email || "—"} · iscritto {formatDateTime(r.registered_at)}</div>
-            {r.notes ? <div className="mt-1 text-xs text-ink/55">Note: {r.notes}</div> : null}
+            <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
+            <div className="text-xs text-nero/45">{member?.email || "â€”"} Â· iscritto {formatDateTime(r.registered_at)}</div>
+            {r.notes ? <div className="mt-1 text-xs text-nero/55">Note: {r.notes}</div> : null}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
@@ -52,7 +52,7 @@ export default async function AdminEventDetailPage({
           </div>
         </div>
         <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Gestisci iscrizione</summary>
+          <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Gestisci iscrizione</summary>
           <form action={updateRegistrationAdminAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <input type="hidden" name="registration_id" value={r.$id} />
             <input type="hidden" name="event_id" value={event.$id} />
@@ -85,13 +85,13 @@ export default async function AdminEventDetailPage({
             </div>
           </form>
           {canPay && !["pagato", "esente"].includes(r.payment_status) && Number(event.fee_cents || 0) > 0 ? (
-            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-ink/10 pt-4 sm:grid-cols-2 lg:grid-cols-5">
+            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4 sm:grid-cols-2 lg:grid-cols-5">
               <input type="hidden" name="member_id" value={r.member_id || ""} />
               <input type="hidden" name="target_type" value="event_registration" />
               <input type="hidden" name="target_id" value={r.$id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.$id}`} />
               <div>
-                <label className="label">Importo €</label>
+                <label className="label">Importo â‚¬</label>
                 <input name="amount" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
               </div>
               <div>
@@ -124,13 +124,13 @@ export default async function AdminEventDetailPage({
 
   return (
     <div>
-      <Link href="/gestione/eventi" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink/50 hover:text-ink">
+      <Link href="/gestione/eventi" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Elenco eventi
       </Link>
       <PageHeader
         kicker="Gestione evento"
         title={event.title}
-        intro={`${formatDateTime(event.start_at)}${event.location_name ? ` · ${event.location_name}` : ""}${Number(event.fee_cents || 0) > 0 ? ` · ${euro(event.fee_cents)}` : ""}`}
+        intro={`${formatDateTime(event.start_at)}${event.location_name ? ` Â· ${event.location_name}` : ""}${Number(event.fee_cents || 0) > 0 ? ` Â· ${euro(event.fee_cents)}` : ""}`}
         actions={<Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>}
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
@@ -139,7 +139,7 @@ export default async function AdminEventDetailPage({
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="stat-card"><div className="stat-value">{confirmed.length}</div><div className="stat-label">Confermati</div></div>
         <div className="stat-card"><div className="stat-value">{waitlist.length}</div><div className="stat-label">In lista d&apos;attesa</div></div>
-        <div className="stat-card"><div className="stat-value">{Number(event.max_participants || 0) > 0 ? event.max_participants : "∞"}</div><div className="stat-label">Posti disponibili</div></div>
+        <div className="stat-card"><div className="stat-value">{Number(event.max_participants || 0) > 0 ? event.max_participants : "âˆž"}</div><div className="stat-label">Posti disponibili</div></div>
         <div className="stat-card"><div className="stat-value">{cancelled.length}</div><div className="stat-label">Annullate</div></div>
       </div>
 
@@ -195,7 +195,7 @@ export default async function AdminEventDetailPage({
               <input name="max_participants" type="number" min={0} defaultValue={Number(event.max_participants || 0)} className="input" />
             </div>
             <div>
-              <label className="label">Quota €</label>
+              <label className="label">Quota â‚¬</label>
               <input name="fee" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
             </div>
             <div className="flex items-end">
@@ -222,11 +222,11 @@ export default async function AdminEventDetailPage({
         <section className="space-y-6">
           <div className="card">
             <h2 className="panel-title mb-4">Iscritti confermati</h2>
-            {confirmed.length ? <div className="space-y-3">{confirmed.map(renderReg)}</div> : <p className="text-sm text-ink/55">Nessun iscritto confermato.</p>}
+            {confirmed.length ? <div className="space-y-3">{confirmed.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessun iscritto confermato.</p>}
           </div>
           <div className="card">
             <h2 className="panel-title mb-4">Lista d&apos;attesa</h2>
-            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-ink/55">Nessuno in lista d&apos;attesa.</p>}
+            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessuno in lista d&apos;attesa.</p>}
           </div>
           {cancelled.length ? (
             <details className="card">
@@ -239,3 +239,4 @@ export default async function AdminEventDetailPage({
     </div>
   );
 }
+

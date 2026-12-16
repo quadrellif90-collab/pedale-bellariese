@@ -1,8 +1,8 @@
-/**
+﻿/**
  * Costruzione della Content-Security-Policy con nonce per request.
  *
  * Logica pura (nessun import di `server-only`, nessun `node:crypto`, nessun `Buffer`):
- * il file viene usato da `src/proxy.ts`, che può girare sul runtime edge, e dai test.
+ * il file viene usato da `src/proxy.ts`, che puÃ² girare sul runtime edge, e dai test.
  */
 
 export type CspMode = "report-only" | "enforce";
@@ -71,3 +71,4 @@ export function buildCsp(opts: CspOptions): string {
 
   return `${directives.join("; ")};`.replace(/\s{2,}/g, " ").trim();
 }
+

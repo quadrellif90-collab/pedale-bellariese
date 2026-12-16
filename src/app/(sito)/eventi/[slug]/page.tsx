@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverFrame, EventTypeBadge } from "@/components/site/Cards";
 import { Badge, Icon, Markdown } from "@/components/ui";
@@ -17,10 +17,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   const isPast = event.start_at && new Date(event.start_at).getTime() < Date.now();
   return (
     <article>
-      <header className="border-b border-ink/10 bg-cream">
+      <header className="border-b border-nero/10 bg-cream">
         <div className="container-pb grid gap-8 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
-            <Link href="/eventi" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink/50 hover:text-ink">
+            <Link href="/eventi" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
               <Icon name="arrow" className="rotate-180" /> Calendario
             </Link>
             <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -28,22 +28,22 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               {isPast ? <Badge tone="neutral">Concluso</Badge> : state.open ? <Badge tone="ok">Iscrizioni aperte</Badge> : <Badge tone="warn">{state.reason || "Iscrizioni chiuse"}</Badge>}
             </div>
             <h1 className="display mt-3 text-5xl sm:text-6xl">{event.title}</h1>
-            <div className="mt-5 space-y-2 text-[15px] text-ink/65">
+            <div className="mt-5 space-y-2 text-[15px] text-nero/65">
               {event.start_at ? (
                 <div className="flex items-center gap-2">
-                  <Icon name="calendar" className="text-signal" />
-                  <span>{formatDateLong(event.start_at)}{event.end_at ? ` · fino alle ${formatTime(event.end_at)}` : ""}</span>
+                  <Icon name="calendar" className="text-cyano" />
+                  <span>{formatDateLong(event.start_at)}{event.end_at ? ` Â· fino alle ${formatTime(event.end_at)}` : ""}</span>
                 </div>
               ) : null}
               {event.location_name ? (
                 <div className="flex items-center gap-2">
-                  <Icon name="flag" className="text-signal" />
-                  <span>{event.location_name}{event.address ? ` — ${event.address}` : ""}</span>
+                  <Icon name="flag" className="text-cyano" />
+                  <span>{event.location_name}{event.address ? ` â€” ${event.address}` : ""}</span>
                 </div>
               ) : null}
             </div>
           </div>
-          <CoverFrame fileId={event.cover_file_id} label={event.type || "Evento"} className="h-56 w-full rounded-2xl border border-ink/10 sm:h-72" />
+          <CoverFrame fileId={event.cover_file_id} label={event.type || "Evento"} className="h-56 w-full rounded-2xl border border-nero/10 sm:h-72" />
         </div>
       </header>
 
@@ -52,16 +52,16 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
           <Markdown content={event.description || "Dettagli in arrivo."} />
 
           {event.reg_opens_at || event.reg_closes_at ? (
-            <div className="mt-8 rounded-2xl border border-ink/10 bg-cream p-5">
+            <div className="mt-8 rounded-2xl border border-nero/10 bg-cream p-5">
               <div className="eyebrow mb-3">Finestra iscrizioni</div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-ink/45">Apertura</div>
-                  <div className="mt-1 font-semibold">{event.reg_opens_at ? formatDateLong(event.reg_opens_at) : "—"}</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Apertura</div>
+                  <div className="mt-1 font-semibold">{event.reg_opens_at ? formatDateLong(event.reg_opens_at) : "â€”"}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-ink/45">Chiusura</div>
-                  <div className="mt-1 font-semibold">{event.reg_closes_at ? formatDateLong(event.reg_closes_at) : "—"}</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Chiusura</div>
+                  <div className="mt-1 font-semibold">{event.reg_closes_at ? formatDateLong(event.reg_closes_at) : "â€”"}</div>
                 </div>
               </div>
             </div>
@@ -98,11 +98,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               )}
             </div>
           </div>
-          <div className="card-flat text-xs leading-relaxed text-ink/55">
-            Le iscrizioni sono riservate ai soci attivi. In caso di rinuncia, chi è in lista d&apos;attesa viene promosso automaticamente e avvisato dall&apos;area soci.
+          <div className="card-flat text-xs leading-relaxed text-nero/55">
+            Le iscrizioni sono riservate ai soci attivi. In caso di rinuncia, chi Ã¨ in lista d&apos;attesa viene promosso automaticamente e avvisato dall&apos;area soci.
           </div>
         </aside>
       </div>
     </article>
   );
 }
+

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Funzioni pure dell'importazione soci (nessuna dipendenza server): riconoscimento colonne
  * e lettura dei file allegati. Usate da `import.ts` e coperte dai test unitari.
  */
@@ -74,3 +74,4 @@ export function pickFile(files: Map<string, ExtractedFile>, reference: string): 
   if (!base) return null;
   return files.get(base) || null;
 }
+

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandMark, Badge, Icon, Notice } from "@/components/ui";
 import { getSessionUser, isStaff } from "@/lib/auth";
@@ -28,7 +28,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
   const verified = Boolean(session.user?.emailVerification);
   return (
     <div className="min-h-screen bg-paper">
-      <header className="bg-ink text-paper">
+      <header className="bg-nero text-paper">
         <div className="container-pb flex h-[64px] items-center justify-between gap-4">
           <Link href="/" aria-label="Torna al sito"><BrandMark light /></Link>
           <nav className="flex items-center gap-2 sm:gap-4" aria-label="Navigazione area soci">
@@ -37,7 +37,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
               <Link href="/gestione" className="hidden text-[12px] font-bold uppercase tracking-[0.1em] text-paper/65 hover:text-paper sm:inline">Gestione</Link>
             ) : null}
             <form action={logoutAction}>
-              <button type="submit" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-ink">
+              <button type="submit" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">
                 <Icon name="logout" /> Esci
               </button>
             </form>
@@ -45,7 +45,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
         </div>
       </header>
 
-      <div className="border-b border-ink/10 bg-cream">
+      <div className="border-b border-nero/10 bg-cream">
         <div className="container-pb flex items-center gap-3 overflow-x-auto py-3">
           {TABS.map((t) => (
             <Link key={t.href} href={t.href} className="tab-link shrink-0">
@@ -58,7 +58,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
       <main className="container-pb py-8 sm:py-10">
         {!verified ? (
           <Notice tone="warn" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Il tuo indirizzo email non è ancora verificato. Controlla la casella o richiedi un nuovo link.</span>
+            <span>Il tuo indirizzo email non Ã¨ ancora verificato. Controlla la casella o richiedi un nuovo link.</span>
             <form action={resendVerificationAction}>
               <input type="hidden" name="back" value="/area" />
               <button type="submit" className="btn-outline btn-sm shrink-0">Invia verifica</button>
@@ -70,7 +70,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="clock" />
               <span>
-                La tua scheda socio è <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi già completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l&apos;approvazione della segreteria.
+                La tua scheda socio Ã¨ <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi giÃ  completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l&apos;approvazione della segreteria.
               </span>
               <Badge tone="warn">Stato: {member.status}</Badge>
             </div>
@@ -81,3 +81,4 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
     </div>
   );
 }
+

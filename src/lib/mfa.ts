@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { cookies } from "next/headers";
 import { getProjectId, sessionAccount } from "./appwrite/server";
 
@@ -101,3 +101,4 @@ export async function startMfaChallengeFor(secret: string): Promise<{ challengeI
   const challenge = await sessionAccount(secret).createMFAChallenge({ factor: factor as any });
   return { challengeId: challenge.$id, factor };
 }
+

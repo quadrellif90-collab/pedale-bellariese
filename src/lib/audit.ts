@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { createRow } from "./appwrite/server";
 import { getErrorMessage } from "./utils";
 
@@ -26,3 +26,4 @@ export async function logAudit(input: {
     console.warn("[audit] impossibile scrivere il registro:", getErrorMessage(error));
   }
 }
+

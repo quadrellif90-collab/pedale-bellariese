@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+﻿import crypto from "node:crypto";
 
 export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -15,10 +15,10 @@ export function parseJson<T>(value: any, fallback: T): T {
 }
 
 export function getErrorMessage(error: any): string {
-  if (!error) return "Si è verificato un errore.";
+  if (!error) return "Si Ã¨ verificato un errore.";
   if (typeof error === "string") return error;
   if (typeof error.message === "string" && error.message) return error.message;
-  return "Si è verificato un errore.";
+  return "Si Ã¨ verificato un errore.";
 }
 
 export function escapeHtml(input: any): string {
@@ -113,7 +113,7 @@ export function renderMarkdown(markdown: any): string {
 export function markdownToText(markdown: any): string {
   return String(markdown ?? "")
     .replace(/^#{1,3}\s+/gm, "")
-    .replace(/^[-*]\s+/gm, "• ")
+    .replace(/^[-*]\s+/gm, "â€¢ ")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
@@ -157,7 +157,7 @@ export function euro(cents: any): string {
 }
 
 export function parseEuroToCents(input: any): number {
-  const raw = String(input ?? "").trim().replace(/\s|€/g, "");
+  const raw = String(input ?? "").trim().replace(/\s|â‚¬/g, "");
   if (!raw) return 0;
   const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
   const n = Number(normalized);
@@ -210,7 +210,7 @@ export function parseDateFlexible(input: any): string {
   return "";
 }
 
-export function formatDate(value: any, fallback = "—"): string {
+export function formatDate(value: any, fallback = "â€”"): string {
   if (!value) return fallback;
   const raw = String(value);
   const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -225,7 +225,7 @@ export function formatDate(value: any, fallback = "—"): string {
   }).format(dt);
 }
 
-export function formatDateLong(value: any, fallback = "—"): string {
+export function formatDateLong(value: any, fallback = "â€”"): string {
   if (!value) return fallback;
   const dt = new Date(value);
   if (Number.isNaN(dt.getTime())) return String(value);
@@ -238,7 +238,7 @@ export function formatDateLong(value: any, fallback = "—"): string {
   }).format(dt);
 }
 
-export function formatDateTime(value: any, fallback = "—"): string {
+export function formatDateTime(value: any, fallback = "â€”"): string {
   if (!value) return fallback;
   const dt = new Date(value);
   if (Number.isNaN(dt.getTime())) return String(value);
@@ -330,12 +330,12 @@ export function getInitials(first?: any, last?: any): string {
 }
 
 export function fullName(entity: any): string {
-  return `${entity?.first_name || ""} ${entity?.last_name || ""}`.trim() || entity?.name || entity?.email || "—";
+  return `${entity?.first_name || ""} ${entity?.last_name || ""}`.trim() || entity?.name || entity?.email || "â€”";
 }
 
 export function truncate(input: any, max = 120): string {
   const s = String(input ?? "");
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+  return s.length > max ? `${s.slice(0, max - 1)}â€¦` : s;
 }
 
 /** Base URL del sito: APP_URL oppure, in mancanza, l'host della richiesta corrente. */
@@ -374,3 +374,4 @@ export function ageFromBirthDate(ymd: any, today = todayInRome()): number | null
   if (tm < bm || (tm === bm && td < bd)) age--;
   return age;
 }
+

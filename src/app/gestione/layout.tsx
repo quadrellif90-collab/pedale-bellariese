@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandMark, Icon } from "@/components/ui";
 import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
@@ -23,7 +23,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
   { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
   { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
-  { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
+  { href: "/gestione/audit", label: "Registro attivitÃ ", icon: "bookmark", perm: "audit.read" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[252px_1fr]">
-      <aside className="hidden flex-col bg-ink text-paper lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="hidden flex-col bg-nero text-paper lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark light /></Link>
           <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/40">Suite gestione club</div>
@@ -64,7 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/95 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between px-5 py-3">
             <Link href="/gestione"><BrandMark /></Link>
             <div className="flex items-center gap-2">
@@ -87,3 +87,4 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </div>
   );
 }
+

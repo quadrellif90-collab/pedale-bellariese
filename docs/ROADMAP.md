@@ -11,7 +11,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
 5. **Backup**: sul piano Free non è automatico; salvare `/api/export/completo` e i file del bucket, e provare il ripristino su un progetto di prova (vedi `docs/MIGRATION.md`).
-6. **Dominio pubblico**: pubblicare, aggiornare `APP_URL`, cron ridistribuito e stato Function verificato con «Aggiorna stato Function».
+6. **Dominio pubblico**: pubblicato su Appwrite Sites (`https://pedalebellariese.appwrite.network`, deploy `ready` da `main`), `APP_URL=https://pedalebellariese.appwrite.network` configurato sia in `.env` locale che come site variable su Appwrite. La Function `tick` è distribuita (senza schedule: Appwrite Free non consente scheduli cron). Mancante: servizio cron esterno gratuito (es. cron-job.org) che chiami `POST /api/cron-run` con header `x-cron-secret` = il segreto in `settings/system` su Appwrite.
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 

@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -236,7 +236,7 @@ export async function registerAthlete(input: {
   await setSessionCookie(session.secret, session.expire);
   let member: AppRow | null = null;
   try {
-    // Se la segreteria ha già importato o creato la scheda con la stessa email, la colleghiamo all'account.
+    // Se la segreteria ha giÃ  importato o creato la scheda con la stessa email, la colleghiamo all'account.
     const existing = await listRows("members", [Query.equal("email", [email])], 5);
     const free = existing.find((m) => !m.user_id || m.user_id === userId);
     if (free) {
@@ -318,7 +318,7 @@ export async function logOutCurrent() {
     try {
       await sessionAccount(secret).deleteSession({ sessionId: "current" });
     } catch {
-      // sessione già scaduta
+      // sessione giÃ  scaduta
     }
   }
   await clearSessionCookie();
@@ -332,3 +332,4 @@ export async function getLinkedMember(userId: string): Promise<AppRow | null> {
     return null;
   }
 }
+

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { loginAction } from "@/app/actions";
 import { isAppwriteConfigured } from "@/lib/appwrite/server";
@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div>
       <div className="kicker mb-2">Area soci</div>
       <h1 className="display text-5xl">Bentornato in gruppo.</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink/60">Accedi con l&apos;email e la password del tuo account.</p>
+      <p className="mt-3 text-sm leading-relaxed text-nero/60">Accedi con l&apos;email e la password del tuo account.</p>
 
       {!configured ? (
         <Notice tone="warn" className="mt-6">
@@ -36,17 +36,18 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div>
           <div className="flex items-center justify-between">
             <label className="label" htmlFor="login-password">Password</label>
-            <Link href="/recupera-password" className="mb-1.5 text-xs font-semibold text-navy underline decoration-signal/60 underline-offset-4">Dimenticata?</Link>
+            <Link href="/recupera-password" className="mb-1.5 text-xs font-semibold text-nero underline decoration-cyano/60 underline-offset-4">Dimenticata?</Link>
           </div>
-          <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="••••••••" />
+          <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
         </div>
         <button type="submit" className="btn-primary w-full">Accedi <Icon name="arrow" /></button>
       </form>
 
-      <div className="mt-8 border-t border-ink/10 pt-6 text-sm text-ink/60">
+      <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
         Non hai ancora un account?{" "}
-        <Link href="/registrati" className="font-bold text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">Registrati come socio</Link>
+        <Link href="/registrati" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Registrati come socio</Link>
       </div>
     </div>
   );
 }
+

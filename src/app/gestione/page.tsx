@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
@@ -81,14 +81,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
         <StatCard label="Certificati da verificare" value={String(pendingCerts.length)} hint={`${expiring.length} soci da controllare`} href="/gestione/certificati" />
         <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
-        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
+        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda Â· ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Certificati da tenere d&apos;occhio</h2>
-            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Apri sezione</Link>
+            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Apri sezione</Link>
           </div>
           {expiring.length ? (
             <div className="table-wrap">
@@ -106,9 +106,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <tr key={member.$id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
-                        <div className="text-xs text-ink/45">{member.email || "—"}</div>
+                        <div className="text-xs text-nero/45">{member.email || "â€”"}</div>
                       </td>
-                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "—"}</td>
+                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "â€”"}</td>
                       <td><Badge tone={status.tone}>{status.label}</Badge></td>
                       <td><Link href={`/gestione/soci/${member.$id}`} className="btn-ghost btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
@@ -117,32 +117,32 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               </table>
             </div>
           ) : (
-            <p className="rounded-xl border border-moss/20 bg-moss/[0.06] px-4 py-4 text-sm text-moss">Tutti i soci attivi hanno un certificato in regola.</p>
+            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano">Tutti i soci attivi hanno un certificato in regola.</p>
           )}
         </section>
 
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Compleanni in arrivo</h2>
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/40">Prossimi 30 giorni</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/40">Prossimi 30 giorni</span>
           </div>
           {birthdays.length ? (
             <div className="space-y-2.5">
               {birthdays.map(({ member, date, days, turning }) => (
-                <div key={member.$id} className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5">
+                <div key={member.$id} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-signal/10 font-display text-lg font-bold text-signal">{String(member.first_name || "?").charAt(0)}</div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.first_name || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
-                      <div className="text-xs text-ink/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
+                      <div className="text-xs text-nero/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` Â· ${turning} anni` : ""}</div>
                     </div>
                   </div>
-                  <Icon name="calendar" className="text-signal" />
+                  <Icon name="calendar" className="text-cyano" />
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-ink/55">Nessun compleanno nei prossimi 30 giorni.</p>
+            <p className="text-sm text-nero/55">Nessun compleanno nei prossimi 30 giorni.</p>
           )}
         </section>
       </div>
@@ -151,47 +151,48 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Prossimi eventi</h2>
-            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Gestisci</Link>
+            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Gestisci</Link>
           </div>
           {upcomingEvents.length ? (
             <div className="space-y-2.5">
               {upcomingEvents.map((e) => (
-                <Link key={e.$id} href={`/gestione/eventi/${e.$id}`} className="flex items-center justify-between gap-4 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3 transition-colors hover:border-ink/30">
+                <Link key={e.$id} href={`/gestione/eventi/${e.$id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
                   <div>
                     <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                    <div className="mt-1 text-xs text-ink/50">{formatDate(e.start_at)} · {formatTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}</div>
+                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.start_at)} Â· {formatTime(e.start_at)}{e.location_name ? ` Â· ${e.location_name}` : ""}</div>
                   </div>
                   <Icon name="arrow" />
                 </Link>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-ink/55">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
+            <p className="text-sm text-nero/55">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
           )}
         </section>
 
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Quote e tesseramenti</h2>
-            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Apri sezione</Link>
+            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Apri sezione</Link>
           </div>
           {unpaidMemberships.length ? (
             <div className="space-y-2.5">
               {unpaidMemberships.slice(0, 6).map((ms) => (
-                <div key={ms.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5">
+                <div key={ms.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div>
                     <div className="text-sm font-semibold">{membersById[ms.member_id] ? fullName(membersById[ms.member_id]) : "Socio"}</div>
-                    <div className="text-xs text-ink/45">{ms.season_year} · {ms.membership_type_name || "Tesseramento"} · {(Number(ms.fee_cents || 0) / 100).toFixed(2)} €</div>
+                    <div className="text-xs text-nero/45">{ms.season_year} Â· {ms.membership_type_name || "Tesseramento"} Â· {(Number(ms.fee_cents || 0) / 100).toFixed(2)} â‚¬</div>
                   </div>
                   <Badge tone={ms.payment_status === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.payment_status)}</Badge>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="rounded-xl border border-moss/20 bg-moss/[0.06] px-4 py-4 text-sm text-moss">Nessuna quota {year} in attesa di incasso.</p>
+            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano">Nessuna quota {year} in attesa di incasso.</p>
           )}
         </section>
       </div>
     </div>
   );
 }
+

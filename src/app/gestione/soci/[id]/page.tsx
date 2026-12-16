@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
@@ -57,16 +57,16 @@ export default async function MemberDetailPage({
 
   return (
     <div>
-      <Link href="/gestione/soci" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink/50 hover:text-ink">
+      <Link href="/gestione/soci" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Elenco soci
       </Link>
       <PageHeader
         kicker="Scheda socio"
         title={fullName(member)}
-        intro={`${member.email || "Nessuna email"}${member.fiscal_code ? ` · ${member.fiscal_code}` : ""}${member.joined_on ? ` · socio dal ${formatDate(member.joined_on)}` : ""}`}
+        intro={`${member.email || "Nessuna email"}${member.fiscal_code ? ` Â· ${member.fiscal_code}` : ""}${member.joined_on ? ` Â· socio dal ${formatDate(member.joined_on)}` : ""}`}
         actions={
           <>
-            <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "—"}</Badge>
+            <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "â€”"}</Badge>
             {canWrite && member.status !== "attivo" ? (
               <form action={adminSetMemberStatusAction}>
                 <input type="hidden" name="member_id" value={member.$id} />
@@ -88,12 +88,12 @@ export default async function MemberDetailPage({
               {canWrite && member.status === "attivo" ? (
                 <details className="relative">
                   <summary className="btn-ghost btn-sm cursor-pointer list-none">Cambia stato</summary>
-                  <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-ink/10 bg-cream p-3 shadow-xl">
+                  <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-nero/10 bg-cream p-3 shadow-xl">
                     {["in_attesa", "sospeso", "cessato", "attivo"].map((s) => (
                       <form key={s} action={adminSetMemberStatusAction} className="mb-1 last:mb-0">
                         <input type="hidden" name="member_id" value={member.$id} />
                         <input type="hidden" name="status" value={s} />
-                        <button type="submit" className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-ink/[0.06]">{s}</button>
+                        <button type="submit" className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-nero/[0.06]">{s}</button>
                       </form>
                     ))}
                   </div>
@@ -129,7 +129,7 @@ export default async function MemberDetailPage({
               <div>
                 <label className="label">Genere</label>
                 <select name="gender" defaultValue={member.gender || ""} disabled={!canWrite} className="select">
-                  <option value="">—</option>
+                  <option value="">â€”</option>
                   <option value="M">Uomo</option>
                   <option value="F">Donna</option>
                   <option value="Altro">Altro</option>
@@ -149,7 +149,7 @@ export default async function MemberDetailPage({
                 <input name="address" defaultValue={member.address || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Città</label>
+                <label className="label">CittÃ </label>
                 <input name="city" defaultValue={member.city || ""} disabled={!canWrite} className="input" />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -213,18 +213,18 @@ export default async function MemberDetailPage({
           <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Certificati medici</h2>
-              <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Coda verifica</Link>
+              <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Coda verifica</Link>
             </div>
             {certs.length ? (
               <div className="space-y-2.5">
                 {certs.map((c) => {
                   const st = certificateStatus(c);
                   return (
-                    <div key={c.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3">
+                    <div key={c.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div>
-                        <div className="text-sm font-semibold capitalize">{c.cert_type || "certificato"} · scadenza {formatDate(c.expires_on)}</div>
-                        <div className="text-xs text-ink/45">Caricato {formatDate(c.uploaded_at)}{c.file_name ? ` · ${c.file_name}` : ""}</div>
-                        {c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-signal">{c.rejection_reason}</div> : null}
+                        <div className="text-sm font-semibold capitalize">{c.cert_type || "certificato"} Â· scadenza {formatDate(c.expires_on)}</div>
+                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploaded_at)}{c.file_name ? ` Â· ${c.file_name}` : ""}</div>
+                        {c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejection_reason}</div> : null}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={st.tone}>{st.label}</Badge>
@@ -236,10 +236,10 @@ export default async function MemberDetailPage({
                 })}
               </div>
             ) : (
-              <p className="text-sm text-ink/55">Nessun certificato caricato.</p>
+              <p className="text-sm text-nero/55">Nessun certificato caricato.</p>
             )}
             {canVerify ? (
-              <form action={adminUploadCertificateAction} className="mt-5 grid gap-3 border-t border-ink/10 pt-5 sm:grid-cols-2">
+              <form action={adminUploadCertificateAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
                 <input type="hidden" name="member_id" value={member.$id} />
                 <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
                 <div>
@@ -278,26 +278,26 @@ export default async function MemberDetailPage({
             {docs.length ? (
               <div className="space-y-2">
                 {docs.map((d) => (
-                  <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3">
+                  <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{d.title || d.file_name}</div>
-                      <div className="text-xs text-ink/45">{d.doc_type || "documento"}{d.expires_on ? ` · ${formatDate(d.expires_on)}` : ""} · caricato {formatDate(d.uploaded_at)}</div>
+                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` Â· ${formatDate(d.expires_on)}` : ""} Â· caricato {formatDate(d.uploaded_at)}</div>
                     </div>
                     {d.file_id ? <a href={`/api/documenti?tipo=documento&id=${d.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a> : null}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="mb-3 text-sm text-ink/55">Nessun documento aggiuntivo.</p>
+              <p className="mb-3 text-sm text-nero/55">Nessun documento aggiuntivo.</p>
             )}
             {canWrite ? (
-              <form action={adminUploadDocumentAction} className="mt-5 grid gap-3 border-t border-ink/10 pt-5 sm:grid-cols-2">
+              <form action={adminUploadDocumentAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
                 <input type="hidden" name="member_id" value={member.$id} />
                 <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
                 <div>
                   <label className="label">Tipo</label>
                   <select name="doc_type" className="select">
-                    <option value="identita">Documento di identità</option>
+                    <option value="identita">Documento di identitÃ </option>
                     <option value="modulistica">Modulistica firmata</option>
                     <option value="liberatoria">Liberatoria</option>
                     <option value="documento">Altro</option>
@@ -332,21 +332,21 @@ export default async function MemberDetailPage({
             {memberships.length ? (
               <div className="space-y-2.5">
                 {memberships.map((ms) => (
-                  <div key={ms.$id} className="rounded-xl border border-ink/10 bg-paper/60 px-4 py-3">
+                  <div key={ms.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold">{ms.season_year} · {ms.membership_type_name || "Tesseramento"}</div>
-                        <div className="text-xs text-ink/45">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.card_number ? ` · ${ms.card_number}` : ""}</div>
+                        <div className="text-sm font-semibold">{ms.season_year} Â· {ms.membership_type_name || "Tesseramento"}</div>
+                        <div className="text-xs text-nero/45">{formatDate(ms.valid_from)} â†’ {formatDate(ms.valid_until)}{ms.federation ? ` Â· ${ms.federation}` : ""}{ms.card_number ? ` Â· ${ms.card_number}` : ""}</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
                         <Badge tone={ms.payment_status === "pagato" || ms.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(ms.payment_status)}</Badge>
                       </div>
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-ink/60">{euro(ms.fee_cents)}</div>
+                    <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.fee_cents)}</div>
                     {canPay && !["pagato", "esente"].includes(ms.payment_status) ? (
                       <details className="mt-2">
-                        <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Registra pagamento</summary>
+                        <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra pagamento</summary>
                         <form action={adminRecordPaymentAction} className="mt-3 grid gap-2 rounded-xl bg-white/70 p-3">
                           <input type="hidden" name="member_id" value={member.$id} />
                           <input type="hidden" name="target_type" value="membership" />
@@ -354,7 +354,7 @@ export default async function MemberDetailPage({
                           <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="label">Importo €</label>
+                              <label className="label">Importo â‚¬</label>
                               <input name="amount" defaultValue={(Number(ms.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                             </div>
                             <div>
@@ -384,11 +384,11 @@ export default async function MemberDetailPage({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-ink/55">Nessun tesseramento registrato.</p>
+              <p className="text-sm text-nero/55">Nessun tesseramento registrato.</p>
             )}
             {canMembership ? (
-              <details className="mt-5 border-t border-ink/10 pt-4">
-                <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-navy">Nuovo tesseramento</summary>
+              <details className="mt-5 border-t border-nero/10 pt-4">
+                <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-nero">Nuovo tesseramento</summary>
                 <form action={adminAddMembershipAction} className="mt-4 grid gap-3 sm:grid-cols-2">
                   <input type="hidden" name="member_id" value={member.$id} />
                   <div>
@@ -398,7 +398,7 @@ export default async function MemberDetailPage({
                   <div>
                     <label className="label">Tipo</label>
                     <select name="membership_type_id" className="select">
-                      <option value="">—</option>
+                      <option value="">â€”</option>
                       {types.map((t) => <option key={t.$id} value={t.$id}>{t.name}</option>)}
                     </select>
                   </div>
@@ -419,7 +419,7 @@ export default async function MemberDetailPage({
                     <input name="valid_until" type="date" className="input" />
                   </div>
                   <div>
-                    <label className="label">Quota €</label>
+                    <label className="label">Quota â‚¬</label>
                     <input name="fee" className="input" placeholder="0,00" />
                   </div>
                   <div>
@@ -455,14 +455,14 @@ export default async function MemberDetailPage({
 
           <section className="card">
             <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
-            <p className="text-sm leading-relaxed text-ink/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L&apos;esportazione viene registrata nel log attività.</p>
+            <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L&apos;esportazione viene registrata nel log attivitÃ .</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href={`/api/export/socio?id=${member.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
             </div>
             {canWrite && !(Array.isArray(member.tags) ? member.tags : []).includes("anonimizzato") ? (
-              <details className="mt-4 rounded-xl border border-signal/20 bg-signal/[0.04] p-3">
-                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-signal">Anonimizza scheda (irreversibile)</summary>
-                <p className="mt-2 text-xs leading-relaxed text-ink/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L&apos;operazione non si può annullare.</p>
+              <details className="mt-4 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-3">
+                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Anonimizza scheda (irreversibile)</summary>
+                <p className="mt-2 text-xs leading-relaxed text-nero/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L&apos;operazione non si puÃ² annullare.</p>
                 <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
                   <input type="hidden" name="member_id" value={member.$id} />
                   <div>
@@ -480,32 +480,32 @@ export default async function MemberDetailPage({
             {payments.length ? (
               <div className="space-y-2">
                 {payments.map((p) => (
-                  <div key={p.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5 text-sm">
+                  <div key={p.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                     <div>
-                      <div className="font-semibold">{euro(p.amount_cents)} · {p.method || "—"}</div>
-                      <div className="text-xs text-ink/45">{formatDate(p.paid_on)} · {p.target_type || "pagamento"}{p.receipt_no ? ` · ricevuta ${p.receipt_no}` : ""}</div>
+                      <div className="font-semibold">{euro(p.amount_cents)} Â· {p.method || "â€”"}</div>
+                      <div className="text-xs text-nero/45">{formatDate(p.paid_on)} Â· {p.target_type || "pagamento"}{p.receipt_no ? ` Â· ricevuta ${p.receipt_no}` : ""}</div>
                     </div>
                     {p.target_type === "membership" ? <Badge tone="ok">Quota</Badge> : p.target_type === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-ink/55">Nessun pagamento registrato.</p>
+              <p className="text-sm text-nero/55">Nessun pagamento registrato.</p>
             )}
           </section>
 
           <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Ordini vestiario</h2>
-              <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-ink/50 hover:text-ink">Sezione</Link>
+              <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Sezione</Link>
             </div>
             {orders.length ? (
               <div className="space-y-2">
                 {orders.map((o) => (
-                  <div key={o.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5">
+                  <div key={o.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                     <div>
                       <div className="font-mono text-xs font-bold">{o.order_number}</div>
-                      <div className="text-xs text-ink/45">{formatDate(o.submitted_at)} · {euro(o.total_cents)}</div>
+                      <div className="text-xs text-nero/45">{formatDate(o.submitted_at)} Â· {euro(o.total_cents)}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge tone="info">{orderStatusLabel(o.status)}</Badge>
@@ -515,15 +515,16 @@ export default async function MemberDetailPage({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-ink/55">Nessun ordine.</p>
+              <p className="text-sm text-nero/55">Nessun ordine.</p>
             )}
           </section>
 
           {pendingMembership ? (
-            <p className="text-xs leading-relaxed text-ink/45">Ultimo aggiornamento scheda: {formatDateTime(member.updated_at || member.created_at)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
+            <p className="text-xs leading-relaxed text-nero/45">Ultimo aggiornamento scheda: {formatDateTime(member.updated_at || member.created_at)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
           ) : null}
         </div>
       </div>
     </div>
   );
 }
+

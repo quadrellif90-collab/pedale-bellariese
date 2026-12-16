@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** Un report CSP è piccolo: oltre questa soglia il corpo viene scartato. */
+/** Un report CSP Ã¨ piccolo: oltre questa soglia il corpo viene scartato. */
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_LOGGED_TEXT = 500;
 
@@ -24,7 +24,7 @@ function pick(value: any): string {
 }
 
 /**
- * Collettore delle violazioni CSP (solo in modalità `report-only`).
+ * Collettore delle violazioni CSP (solo in modalitÃ  `report-only`).
  * Nessuna autenticazione: il report arriva dal browser. Nessun dato personale,
  * nessuna scrittura su Appwrite, solo una riga di log troncata.
  */
@@ -58,3 +58,4 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ ok: true });
 }
+

@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
@@ -53,22 +53,22 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Messaggi ricevuti</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{messages.length} messaggi</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{messages.length} messaggi</span>
         </div>
         {messages.length ? (
           <div className="space-y-3">
             {messages.map((m) => {
               const status = m.status || "nuovo";
               return (
-                <article key={m.$id} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+                <article key={m.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold">{m.subject || "Messaggio dal sito"}</div>
-                      <div className="text-xs text-ink/50">{m.name || "—"}{m.email ? ` · ${m.email}` : ""}{m.phone ? ` · ${m.phone}` : ""} · {formatDateTime(m.created_at)}</div>
+                      <div className="text-xs text-nero/50">{m.name || "â€”"}{m.email ? ` Â· ${m.email}` : ""}{m.phone ? ` Â· ${m.phone}` : ""} Â· {formatDateTime(m.created_at)}</div>
                     </div>
                     <Badge tone={status === "nuovo" ? "warn" : status === "letto" ? "info" : "neutral"}>{STATUS_LABEL[status] || status}</Badge>
                   </div>
-                  <p className="mt-3 whitespace-pre-line rounded-lg bg-white/70 px-4 py-3 text-sm leading-relaxed text-ink/75">{m.message || ""}</p>
+                  <p className="mt-3 whitespace-pre-line rounded-lg bg-white/70 px-4 py-3 text-sm leading-relaxed text-nero/75">{m.message || ""}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {m.email ? <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject || "Messaggio dal sito"}`)}`} className="btn-outline btn-sm"><Icon name="mail" /> Rispondi</a> : null}
                     <form action={adminUpdateContactMessageAction} className="flex flex-wrap items-center gap-2">
@@ -82,7 +82,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                     </form>
                     <form action={adminDeleteContactMessageAction} className="ml-auto">
                       <input type="hidden" name="message_id" value={m.$id} />
-                      <button type="submit" className="btn-ghost btn-sm text-signal"><Icon name="trash" /> Elimina</button>
+                      <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina</button>
                     </form>
                   </div>
                 </article>
@@ -90,9 +90,10 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
             })}
           </div>
         ) : (
-          <p className="text-sm text-ink/55">Nessun messaggio ricevuto dal modulo contatti.</p>
+          <p className="text-sm text-nero/55">Nessun messaggio ricevuto dal modulo contatti.</p>
         )}
       </section>
     </div>
   );
 }
+

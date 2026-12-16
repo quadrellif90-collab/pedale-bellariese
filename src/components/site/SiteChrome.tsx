@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { BrandMark, Icon } from "@/components/ui";
 import type { SiteSettings } from "@/lib/defaults";
 import { subscribeMailingAction } from "@/app/actions";
@@ -22,9 +22,9 @@ export function SiteHeader({
   isStaff: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/95 text-paper backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/95 text-paper backdrop-blur">
       <div className="container-pb flex h-[70px] items-center justify-between gap-4">
-        <Link href="/" aria-label={`${settings.club_name} — home`} className="shrink-0">
+        <Link href="/" aria-label={`${settings.club_name} â€” home`} className="shrink-0">
           <BrandMark light />
         </Link>
 
@@ -40,7 +40,7 @@ export function SiteHeader({
           {loggedIn ? (
             <>
               {isStaff ? (
-                <Link href="/gestione" className="btn-outline btn-sm border-paper/25 text-paper hover:border-paper hover:bg-paper hover:text-ink">
+                <Link href="/gestione" className="btn-outline btn-sm border-paper/25 text-paper hover:border-paper hover:bg-paper hover:text-nero">
                   Gestione
                 </Link>
               ) : null}
@@ -59,15 +59,15 @@ export function SiteHeader({
           <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-paper/25 text-paper [&::-webkit-details-marker]:hidden" aria-label="Apri menu">
             <Icon name="menu" className="h-5 w-5" />
           </summary>
-          <div className="absolute right-0 top-12 w-[280px] rounded-2xl border border-ink/10 bg-cream p-3 text-ink shadow-2xl">
+          <div className="absolute right-0 top-12 w-[280px] rounded-2xl border border-nero/10 bg-cream p-3 text-nero shadow-2xl">
             <nav className="flex flex-col" aria-label="Navigazione mobile">
               {NAV.map((item) => (
-                <Link key={item.href} href={item.href} className="rounded-xl px-3 py-2.5 text-sm font-bold uppercase tracking-wide text-ink/75 hover:bg-ink/[0.06] hover:text-ink">
+                <Link key={item.href} href={item.href} className="rounded-xl px-3 py-2.5 text-sm font-bold uppercase tracking-wide text-nero/75 hover:bg-nero/[0.06] hover:text-nero">
                   {item.label}
                 </Link>
               ))}
             </nav>
-            <div className="mt-2 grid gap-2 border-t border-ink/10 pt-3">
+            <div className="mt-2 grid gap-2 border-t border-nero/10 pt-3">
               {loggedIn ? (
                 <>
                   <Link href="/area" className="btn-primary btn-sm w-full">
@@ -106,7 +106,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
   ].filter((s) => Boolean(s.href));
 
   return (
-    <footer className="mt-24 bg-ink text-paper">
+    <footer className="mt-24 bg-nero text-paper">
       <div className="route-rule" />
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>
@@ -116,7 +116,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <div>{settings.address}</div>
             {settings.email ? (
               <div>
-                <a href={`mailto:${settings.email}`} className="underline decoration-signal/60 underline-offset-4 hover:text-paper">
+                <a href={`mailto:${settings.email}`} className="underline decoration-cyano/60 underline-offset-4 hover:text-paper">
                   {settings.email}
                 </a>
               </div>
@@ -167,11 +167,11 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <label className="sr-only" htmlFor="footer-email">
               Email per la newsletter
             </label>
-            <input id="footer-email" name="email" type="email" required placeholder="la-tua@email.it" className="input border-paper/20 bg-white/95 text-ink" />
+            <input id="footer-email" name="email" type="email" required placeholder="la-tua@email.it" className="input border-paper/20 bg-white/95 text-nero" />
             <label className="sr-only" htmlFor="footer-name">
               Nome (facoltativo)
             </label>
-            <input id="footer-name" name="first_name" type="text" placeholder="Nome (facoltativo)" className="input border-paper/20 bg-white/95 text-ink" />
+            <input id="footer-name" name="first_name" type="text" placeholder="Nome (facoltativo)" className="input border-paper/20 bg-white/95 text-nero" />
             <label className="flex items-start gap-2 text-[11px] leading-relaxed text-paper/60">
               <input type="checkbox" name="consent" required className="checkbox mt-0.5" />
               <span>
@@ -190,10 +190,11 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
       </div>
       <div className="border-t border-paper/10">
         <div className="container-pb flex flex-col gap-2 py-5 text-[11px] uppercase tracking-[0.12em] text-paper/40 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} ASD Pedale Bellariese · {settings.city}</span>
+          <span>Â© {new Date().getFullYear()} ASD Pedale Bellariese Â· {settings.city}</span>
           <span>Costruito su strada, con cura.</span>
         </div>
       </div>
     </footer>
   );
 }
+

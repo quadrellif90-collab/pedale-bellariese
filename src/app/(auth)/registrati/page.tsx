@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { registerAction } from "@/app/actions";
 import { isAppwriteConfigured } from "@/lib/appwrite/server";
@@ -15,12 +15,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <div>
       <div className="kicker mb-2">Diventa socio</div>
       <h1 className="display text-5xl">Entra nel Pedale.</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink/60">
-        Crea il tuo account e compila i primi dati. La segreteria approverà la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
+      <p className="mt-3 text-sm leading-relaxed text-nero/60">
+        Crea il tuo account e compila i primi dati. La segreteria approverÃ  la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
       </p>
 
       {!configured ? (
-        <Notice tone="warn" className="mt-6">Backend Appwrite non ancora configurato: la registrazione sarà possibile dopo aver inserito Project ID e API key.</Notice>
+        <Notice tone="warn" className="mt-6">Backend Appwrite non ancora configurato: la registrazione sarÃ  possibile dopo aver inserito Project ID e API key.</Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
 
@@ -59,19 +59,20 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             <input id="reg-birth" name="birth_date" type="date" className="input" />
           </div>
         </div>
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink/65">
+        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-nero/65">
           <input type="checkbox" name="privacy" required className="checkbox mt-0.5" />
           <span>
-            Ho letto la <Link href="/privacy" target="_blank" className="font-semibold text-navy underline underline-offset-2">privacy policy</Link> e acconsento al trattamento dei dati per la gestione del rapporto associativo. Per i minorenni il consenso va confermato dal tutore.
+            Ho letto la <Link href="/privacy" target="_blank" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link> e acconsento al trattamento dei dati per la gestione del rapporto associativo. Per i minorenni il consenso va confermato dal tutore.
           </span>
         </label>
         <button type="submit" className="btn-primary w-full">Crea il mio account <Icon name="arrow" /></button>
       </form>
 
-      <div className="mt-8 border-t border-ink/10 pt-6 text-sm text-ink/60">
-        Hai già un account?{" "}
-        <Link href="/login" className="font-bold text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">Accedi</Link>
+      <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
+        Hai giÃ  un account?{" "}
+        <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Accedi</Link>
       </div>
     </div>
   );
 }
+

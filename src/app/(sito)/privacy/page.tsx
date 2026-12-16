@@ -1,4 +1,4 @@
-import { Markdown } from "@/components/ui";
+﻿import { Markdown } from "@/components/ui";
 import { getSitePage, getSiteSettings } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
       <div className="mb-10 max-w-3xl">
         <div className="kicker mb-3">Trasparenza</div>
         <h1 className="display text-5xl sm:text-6xl">{page.title || "Privacy e consensi."}</h1>
-        {page.subtitle ? <p className="mt-4 text-lg leading-relaxed text-ink/65">{page.subtitle}</p> : null}
+        {page.subtitle ? <p className="mt-4 text-lg leading-relaxed text-nero/65">{page.subtitle}</p> : null}
       </div>
       <article className="max-w-3xl">
         <Markdown content={body} />
@@ -21,3 +21,4 @@ export default async function PrivacyPage() {
     </div>
   );
 }
+

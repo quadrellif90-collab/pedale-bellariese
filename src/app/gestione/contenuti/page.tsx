@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
@@ -45,7 +45,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">News</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{news.length} articoli</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{news.length} articoli</span>
         </div>
         {news.length ? (
           <div className="table-wrap">
@@ -64,18 +64,18 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
                   <tr key={n.$id}>
                     <td>
                       <div className="font-semibold">{n.title}</div>
-                      <div className="text-xs text-ink/45">/{n.slug}</div>
+                      <div className="text-xs text-nero/45">/{n.slug}</div>
                     </td>
                     <td className="text-sm">{n.category || "Club"}</td>
                     <td><Badge tone={n.status === "published" ? "ok" : "warn"}>{n.status === "published" ? "Pubblicata" : "Bozza"}</Badge></td>
-                    <td className="whitespace-nowrap text-xs text-ink/55">{formatDateTime(n.published_at || n.created_at)}</td>
+                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(n.published_at || n.created_at)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/gestione/contenuti/news/${n.$id}`} className="btn-outline btn-sm">Modifica</Link>
                         {n.status === "published" ? <Link href={`/news/${n.slug}`} className="btn-ghost btn-sm">Apri <Icon name="external" /></Link> : null}
                         <form action={deleteNewsAction}>
                           <input type="hidden" name="news_id" value={n.$id} />
-                          <button type="submit" className="btn-ghost btn-sm text-signal"><Icon name="trash" /></button>
+                          <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /></button>
                         </form>
                       </div>
                     </td>
@@ -84,29 +84,29 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-ink/55">Nessuna news pubblicata. Crea il primo articolo dal modulo qui sotto.</p>}
+        ) : <p className="text-sm text-nero/55">Nessuna news pubblicata. Crea il primo articolo dal modulo qui sotto.</p>}
       </section>
 
       <section className="card mt-6">
         <h2 className="panel-title mb-4">Pagine del sito</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {allPages.map((p) => (
-            <div key={p.slug} className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3">
+            <div key={p.slug} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
               <div>
                 <div className="font-semibold">{p.title}</div>
-                <div className="text-xs text-ink/45">/{p.slug} · {p.status === "draft" ? "bozza" : "pubblicata"}</div>
+                <div className="text-xs text-nero/45">/{p.slug} Â· {p.status === "draft" ? "bozza" : "pubblicata"}</div>
               </div>
               <Link href={`/gestione/contenuti/pagina/${p.slug}`} className="btn-outline btn-sm">Modifica</Link>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-ink/45">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni → Sito.</p>
+        <p className="mt-4 text-xs text-nero/45">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni â†’ Sito.</p>
       </section>
 
       <details id="nuova-news" className="card mt-8" open={news.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuova news</span>
-          <span className="mt-1 block text-sm text-ink/55">Racconta una uscita, una gara o un avviso per il club. Puoi salvarla come bozza e pubblicarla dopo.</span>
+          <span className="mt-1 block text-sm text-nero/55">Racconta una uscita, una gara o un avviso per il club. Puoi salvarla come bozza e pubblicarla dopo.</span>
         </summary>
         <form action={saveNewsAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
@@ -145,3 +145,4 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
     </div>
   );
 }
+

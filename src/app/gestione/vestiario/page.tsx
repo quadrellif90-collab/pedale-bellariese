@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
@@ -84,14 +84,14 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : status === "draft" ? "warn" : "neutral"}>{campaignStatusLabel(status)}</Badge>
-                        {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/45">{c.season}</span> : null}
+                        {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">{c.season}</span> : null}
                       </div>
                       <h3 className="mt-2 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
-                      <div className="mt-2 text-xs text-ink/55">Apre {formatDateTime(c.opens_at)} · Chiude {formatDateTime(c.closes_at)}</div>
+                      <div className="mt-2 text-xs text-nero/55">Apre {formatDateTime(c.opens_at)} Â· Chiude {formatDateTime(c.closes_at)}</div>
                     </div>
-                    <span className="text-xs font-semibold text-ink/50">{cItems.length} articoli</span>
+                    <span className="text-xs font-semibold text-nero/50">{cItems.length} articoli</span>
                   </div>
-                  {c.description ? <p className="mt-2 text-sm leading-relaxed text-ink/60">{c.description}</p> : null}
+                  {c.description ? <p className="mt-2 text-sm leading-relaxed text-nero/60">{c.description}</p> : null}
                   {cItems.length ? (
                     <div className="mt-4 space-y-1.5">
                       {cItems.map((ci) => {
@@ -99,25 +99,25 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         return (
                           <div key={ci.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
                             <span className="font-semibold">{g?.name || "Capo"}</span>
-                            <span className="text-xs text-ink/55">{euro(Number(ci.price_cents || 0) > 0 ? ci.price_cents : g?.base_price_cents)} {ci.max_per_member ? `· max ${ci.max_per_member} pz` : ""}</span>
+                            <span className="text-xs text-nero/55">{euro(Number(ci.price_cents || 0) > 0 ? ci.price_cents : g?.base_price_cents)} {ci.max_per_member ? `Â· max ${ci.max_per_member} pz` : ""}</span>
                           </div>
                         );
                       })}
                     </div>
                   ) : null}
-                  <details className="mt-4 border-t border-ink/10 pt-3">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Aggiungi capo alla campagna</summary>
+                  <details className="mt-4 border-t border-nero/10 pt-3">
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi capo alla campagna</summary>
                     <form action={addCampaignItemAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_120px_120px_auto]">
                       <input type="hidden" name="campaign_id" value={c.$id} />
                       <div>
                         <label className="label">Capo</label>
                         <select name="garment_id" required className="select">
-                          <option value="">Seleziona…</option>
+                          <option value="">Selezionaâ€¦</option>
                           {garments.map((g) => <option key={g.$id} value={g.$id}>{g.name}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="label">Prezzo €</label>
+                        <label className="label">Prezzo â‚¬</label>
                         <input name="price" className="input" placeholder="0,00" />
                       </div>
                       <div>
@@ -130,7 +130,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     </form>
                   </details>
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-ink/50">Modifica campagna / apri / chiudi</summary>
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/50">Modifica campagna / apri / chiudi</summary>
                     <form action={saveCampaignAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="campaign_id" value={c.$id} />
                       <div>
@@ -177,13 +177,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   </details>
                 </article>
               );
-            }) : <p className="text-sm text-ink/55">Nessuna campagna creata.</p>}
+            }) : <p className="text-sm text-nero/55">Nessuna campagna creata.</p>}
           </div>
 
           <details id="nuova-campagna" className="card mt-6" open={campaigns.length === 0}>
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuova campagna ordini</span>
-              <span className="mt-1 block text-sm text-ink/55">Definisci la finestra: gli ordini dei soci sono accettati solo tra apertura e chiusura.</span>
+              <span className="mt-1 block text-sm text-nero/55">Definisci la finestra: gli ordini dei soci sono accettati solo tra apertura e chiusura.</span>
             </summary>
             <form action={saveCampaignAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -211,7 +211,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </div>
               <div>
                 <label className="label">Ritiro</label>
-                <input name="pickup_info" className="input" placeholder="Es. in sede il venerdì sera" />
+                <input name="pickup_info" className="input" placeholder="Es. in sede il venerdÃ¬ sera" />
               </div>
               <div className="sm:col-span-2">
                 <label className="label">Descrizione</label>
@@ -235,24 +235,24 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
                       <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none tracking-tight">{g.name}</h3>
-                      <div className="mt-1 text-sm text-ink/55">{euro(g.base_price_cents)} · {vs.length} varianti</div>
+                      <div className="mt-1 text-sm text-nero/55">{euro(g.base_price_cents)} Â· {vs.length} varianti</div>
                     </div>
                     <Badge tone={g.active !== false ? "ok" : "neutral"}>{g.active !== false ? "Attivo" : "Disattivo"}</Badge>
                   </div>
                   {vs.length ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {vs.map((v) => (
-                        <span key={v.$id} className="rounded-full border border-ink/15 px-2.5 py-1 text-[11px] font-semibold text-ink/65">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}{Number(v.price_cents || 0) > 0 ? ` · ${euro(v.price_cents)}` : ""}</span>
+                        <span key={v.$id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">{v.label || [v.size, v.color].filter(Boolean).join(" Â· ")}{Number(v.price_cents || 0) > 0 ? ` Â· ${euro(v.price_cents)}` : ""}</span>
                       ))}
                     </div>
                   ) : null}
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Aggiungi variante</summary>
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi variante</summary>
                     <form action={saveVariantAction} className="mt-3 grid gap-2 sm:grid-cols-2">
                       <input type="hidden" name="garment_id" value={g.$id} />
                       <div>
                         <label className="label">Etichetta</label>
-                        <input name="label" className="input" placeholder="Es. L · Blu notte" />
+                        <input name="label" className="input" placeholder="Es. L Â· Blu notte" />
                       </div>
                       <div>
                         <label className="label">SKU</label>
@@ -267,7 +267,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <input name="color" className="input" />
                       </div>
                       <div>
-                        <label className="label">Prezzo €</label>
+                        <label className="label">Prezzo â‚¬</label>
                         <input name="price" className="input" placeholder="0,00" />
                       </div>
                       <div className="flex items-end">
@@ -280,13 +280,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   </details>
                 </article>
               );
-            }) : <p className="text-sm text-ink/55">Nessun capo a catalogo.</p>}
+            }) : <p className="text-sm text-nero/55">Nessun capo a catalogo.</p>}
           </div>
 
           <details id="nuovo-capo" className="card mt-6" open={garments.length === 0}>
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuovo capo</span>
-              <span className="mt-1 block text-sm text-ink/55">Aggiungi un capo al catalogo; potrai inserirlo nelle campagne e aggiungere le varianti.</span>
+              <span className="mt-1 block text-sm text-nero/55">Aggiungi un capo al catalogo; potrai inserirlo nelle campagne e aggiungere le varianti.</span>
             </summary>
             <form action={saveGarmentAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -298,7 +298,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                 <input name="category" className="input" placeholder="Es. Maglie, Pantaloncini" />
               </div>
               <div>
-                <label className="label">Prezzo base €</label>
+                <label className="label">Prezzo base â‚¬</label>
                 <input name="base_price" className="input" placeholder="0,00" />
               </div>
               <div>
@@ -321,7 +321,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Ordini dei soci</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{orders.length} ordini</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{orders.length} ordini</span>
         </div>
         {orders.length ? (
           <div className="table-wrap">
@@ -342,16 +342,16 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                 {orders.slice(0, 200).map((o) => (
                   <tr key={o.$id}>
                     <td className="font-mono text-xs font-bold">{o.order_number}</td>
-                    <td className="font-semibold">{membersById[o.member_id] ? fullName(membersById[o.member_id]) : "—"}</td>
-                    <td>{campaignsById[o.campaign_id]?.name || "—"}</td>
-                    <td className="whitespace-nowrap text-ink/60">{formatDate(o.submitted_at)}</td>
+                    <td className="font-semibold">{membersById[o.member_id] ? fullName(membersById[o.member_id]) : "â€”"}</td>
+                    <td>{campaignsById[o.campaign_id]?.name || "â€”"}</td>
+                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submitted_at)}</td>
                     <td className="font-semibold">{euro(o.total_cents)}</td>
                     <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>
                     <td><Badge tone={o.payment_status === "pagato" || o.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.payment_status)}</Badge></td>
                     <td>
                       <details>
                         <summary className="btn-outline btn-sm cursor-pointer list-none">Gestisci</summary>
-                        <div className="mt-2 w-[280px] rounded-2xl border border-ink/10 bg-cream p-4 shadow-lg">
+                        <div className="mt-2 w-[280px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                           <form action={updateOrderStatusAction} className="grid gap-3">
                             <input type="hidden" name="order_id" value={o.$id} />
                             <div>
@@ -379,13 +379,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                             <button type="submit" className="btn-primary btn-sm">Aggiorna ordine</button>
                           </form>
                           {canPay && !["pagato", "esente"].includes(o.payment_status) && Number(o.total_cents || 0) > 0 ? (
-                            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-ink/10 pt-4">
+                            <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4">
                               <input type="hidden" name="member_id" value={o.member_id || ""} />
                               <input type="hidden" name="target_type" value="clothing_order" />
                               <input type="hidden" name="target_id" value={o.$id} />
                               <input type="hidden" name="back" value="/gestione/vestiario" />
                               <div>
-                                <label className="label">Importo €</label>
+                                <label className="label">Importo â‚¬</label>
                                 <input name="amount" defaultValue={(Number(o.total_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                               </div>
                               <div>
@@ -417,8 +417,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-ink/55">Nessun ordine ricevuto.</p>}
+        ) : <p className="text-sm text-nero/55">Nessun ordine ricevuto.</p>}
       </section>
     </div>
   );
 }
+

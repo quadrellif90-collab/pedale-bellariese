@@ -1,6 +1,6 @@
-/**
+﻿/**
  * Controlli della messa in esercizio (Fase 0 di docs/ROADMAP.md).
- * Funzioni pure, senza rete né Appwrite, così sono testabili con Vitest.
+ * Funzioni pure, senza rete nÃ© Appwrite, cosÃ¬ sono testabili con Vitest.
  * I dati dal vivo (tabelle, bucket, amministratori, Telegram) arrivano da `src/lib/setup.ts`.
  */
 
@@ -86,8 +86,8 @@ export function hostOf(url: string): string {
 
 /**
  * Host che non possono essere il dominio pubblico: indirizzi di anteprima degli
- * hosting gratuiti, localhost e IP. Il confronto è per suffisso, senza cablare
- * un singolo provider: `*.appwrite.site` è il default di Appwrite Sites, gli altri
+ * hosting gratuiti, localhost e IP. Il confronto Ã¨ per suffisso, senza cablare
+ * un singolo provider: `*.appwrite.site` Ã¨ il default di Appwrite Sites, gli altri
  * suffissi si aggiungono con `PREVIEW_HOST_SUFFIXES` (separati da virgola).
  */
 export function isPreviewHost(host: string): boolean {
@@ -127,7 +127,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     step: 1,
     title: "Appwrite Cloud: Project ID e API key",
     state: appwrite ? "ok" : "todo",
-    detail: appwrite ? `Progetto ${env.projectId} · ${env.endpoint}` : "Mancano APPWRITE_PROJECT_ID e/o APPWRITE_API_KEY.",
+    detail: appwrite ? `Progetto ${env.projectId} Â· ${env.endpoint}` : "Mancano APPWRITE_PROJECT_ID e/o APPWRITE_API_KEY.",
     hint: appwrite
       ? undefined
       : "Crea il progetto su Appwrite Cloud in regione UE (Francoforte) e una API key con gli scope TablesDB, Storage, Auth e Functions; inserisci i valori nelle variabili d'ambiente dell'hosting.",
@@ -142,7 +142,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: env.bootstrapAdminEmail ? env.bootstrapAdminEmail : "BOOTSTRAP_ADMIN_EMAIL mancante.",
     hint: env.bootstrapAdminEmail
       ? undefined
-      : "È l'email con cui ti registri sul sito: dopo la verifica il ruolo Amministratore viene assegnato una sola volta.",
+      : "Ãˆ l'email con cui ti registri sul sito: dopo la verifica il ruolo Amministratore viene assegnato una sola volta.",
   });
 
   if (!env.appUrl) {
@@ -170,7 +170,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "URL pubblico del sito (APP_URL)",
       state: "warn",
       detail: `APP_URL punta a ${appHost} ma stai navigando su ${env.currentHost}.`,
-      hint: "Se il sito è pubblicato su un altro dominio, aggiorna APP_URL e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema.",
+      hint: "Se il sito Ã¨ pubblicato su un altro dominio, aggiorna APP_URL e premi Â«Distribuisci / aggiorna cronÂ» in Impostazioni â†’ Sistema.",
     });
   } else {
     items.push({
@@ -188,12 +188,12 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     title: "Email transazionali (Brevo)",
     state: env.hasBrevoKey && env.fromEmail ? "ok" : "warn",
     detail: env.hasBrevoKey && env.fromEmail
-      ? `BREVO_API_KEY presente · mittente ${env.fromEmail}`
+      ? `BREVO_API_KEY presente Â· mittente ${env.fromEmail}`
       : !env.hasBrevoKey && !env.fromEmail
         ? "Email non ancora attive: mancano BREVO_API_KEY e il mittente."
         : !env.hasBrevoKey
           ? "Manca BREVO_API_KEY: le email restano in coda."
-          : "Manca l'email mittente in Impostazioni → Email.",
+          : "Manca l'email mittente in Impostazioni â†’ Email.",
     hint: env.hasBrevoKey && env.fromEmail ? undefined : "Senza Brevo il gestionale funziona, ma inviti, ricevute e comunicazioni restano in coda. Le email di autenticazione brandizzate richiedono il piano Appwrite Start con SMTP Brevo.",
     href: "/gestione/impostazioni#email",
   });
@@ -204,7 +204,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     title: "Bot Telegram",
     state: env.hasTelegramToken ? "ok" : "warn",
     detail: env.hasTelegramToken ? "TELEGRAM_BOT_TOKEN presente." : "Telegram non attivo (facoltativo).",
-    hint: env.hasTelegramToken ? undefined : "Crea il bot con @BotFather, inserisci il token e imposta il canale in Impostazioni → Telegram.",
+    hint: env.hasTelegramToken ? undefined : "Crea il bot con @BotFather, inserisci il token e imposta il canale in Impostazioni â†’ Telegram.",
     external: env.hasTelegramToken ? undefined : "https://t.me/BotFather",
     href: "/gestione/impostazioni#telegram",
   });
@@ -226,7 +226,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       step: 2,
       title: "Database e tabelle",
       state: "todo",
-      detail: "Premi «Esegui verifica» per controllare database, tabelle e bucket su Appwrite.",
+      detail: "Premi Â«Esegui verificaÂ» per controllare database, tabelle e bucket su Appwrite.",
       hint: "La verifica legge Appwrite dal server: non modifica nulla.",
     });
   } else if (live.error && live.tablesTotal === 0) {
@@ -236,7 +236,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "Database e tabelle",
       state: "warn",
       detail: `Verifica non riuscita: ${live.error}`,
-      hint: "Controlla Project ID, API key e endpoint, poi premi «Esegui bootstrap» in Impostazioni → Sistema.",
+      hint: "Controlla Project ID, API key e endpoint, poi premi Â«Esegui bootstrapÂ» in Impostazioni â†’ Sistema.",
       href: "/gestione/impostazioni#sistema",
     });
   } else if (live.tablesMissing.length) {
@@ -246,7 +246,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "Database e tabelle",
       state: "warn",
       detail: `Mancano ${live.tablesMissing.length} tabelle su ${live.tablesTotal}: ${listNames(live.tablesMissing)}.`,
-      hint: "Premi «Esegui bootstrap» in Impostazioni → Sistema: il bootstrap è idempotente e aggiunge solo quello che manca.",
+      hint: "Premi Â«Esegui bootstrapÂ» in Impostazioni â†’ Sistema: il bootstrap Ã¨ idempotente e aggiunge solo quello che manca.",
       href: "/gestione/impostazioni#sistema",
     });
   } else {
@@ -270,7 +270,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
         : bucketMode() === "unico"
           ? "Bucket unico dei file presente (documenti privati e immagini pubbliche per permesso di file)."
           : "Bucket documenti (privato) e media (pubblico) presenti.",
-      hint: live.bucketsMissing.length ? "Premi «Esegui bootstrap» in Impostazioni → Sistema." : undefined,
+      hint: live.bucketsMissing.length ? "Premi Â«Esegui bootstrapÂ» in Impostazioni â†’ Sistema." : undefined,
       href: live.bucketsMissing.length ? "/gestione/impostazioni#sistema" : undefined,
     });
   }
@@ -290,7 +290,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       step: 2,
       title: "Primo amministratore",
       state: "todo",
-      detail: "Premi «Esegui verifica» per controllare se esiste un amministratore.",
+      detail: "Premi Â«Esegui verificaÂ» per controllare se esiste un amministratore.",
     });
   } else if (live.admins === 0) {
     items.push({
@@ -331,8 +331,8 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail:
       env.cronSecret && env.brevoWebhookSecret && env.telegramWebhookSecret
         ? "Segreti cron, webhook Brevo e webhook Telegram presenti."
-        : "Segreti interni mancanti: il bootstrap non è ancora stato completato.",
-    hint: "Premi «Esegui bootstrap» in Impostazioni → Sistema.",
+        : "Segreti interni mancanti: il bootstrap non Ã¨ ancora stato completato.",
+    hint: "Premi Â«Esegui bootstrapÂ» in Impostazioni â†’ Sistema.",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -345,7 +345,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     state: live.checked && live.admins === 0 ? "todo" : "warn",
     manual: true,
     detail: live.checked && live.admins === 0 ? "Prima crea almeno un amministratore." : "Verifica a mano: chi opera deve avere un ruolo e la MFA attiva.",
-    hint: "Crea gli account operatori da Gestione → Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA con email verificata.",
+    hint: "Crea gli account operatori da Gestione â†’ Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione â†’ Sicurezza MFA con email verificata.",
     href: "/gestione/utenti",
   });
 
@@ -367,7 +367,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
         : "Webhook non verificato: token presente, controllo dal vivo non ancora eseguito.",
     hint: !env.hasTelegramToken
       ? "Solo se il club usa Telegram: crea il bot con @BotFather e inserisci TELEGRAM_BOT_TOKEN."
-      : "Imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram».",
+      : "Imposta il canale in Impostazioni â†’ Telegram e premi Â«Attiva / verifica webhook TelegramÂ».",
     href: "/gestione/impostazioni#telegram",
   });
 
@@ -378,9 +378,9 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     state: env.appUrl && env.brevoWebhookSecret ? "ok" : appwrite ? "todo" : "todo",
     detail:
       env.appUrl && env.brevoWebhookSecret
-        ? "URL pronto: va copiato in Brevo → Transactional → Impostazioni → Webhook."
+        ? "URL pronto: va copiato in Brevo â†’ Transactional â†’ Impostazioni â†’ Webhook."
         : "URL non disponibile: servono APP_URL e il segreto generato dal bootstrap.",
-    hint: "Incolla l'URL mostrato in Impostazioni → Sistema nella sezione Webhook di Brevo: aggiorna disiscrizioni, rimbalzi e consegne.",
+    hint: "Incolla l'URL mostrato in Impostazioni â†’ Sistema nella sezione Webhook di Brevo: aggiorna disiscrizioni, rimbalzi e consegne.",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -392,7 +392,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       step: 4,
       title: "Soci, certificati e tesseramenti",
       state: "todo",
-      detail: "Premi «Esegui verifica» per contare soci, certificati in attesa e quote da incassare.",
+      detail: "Premi Â«Esegui verificaÂ» per contare soci, certificati in attesa e quote da incassare.",
     });
   } else if (live.members === 0) {
     items.push({
@@ -401,7 +401,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "Soci, certificati e tesseramenti",
       state: "todo",
       detail: "Nessun socio in archivio.",
-      hint: "Importa l'anagrafica da Gestione → Importa dati (CSV/XLSX) con lo ZIP di certificati e documenti; prova prima in modalità «Solo analisi».",
+      hint: "Importa l'anagrafica da Gestione â†’ Importa dati (CSV/XLSX) con lo ZIP di certificati e documenti; prova prima in modalitÃ  Â«Solo analisiÂ».",
       href: "/gestione/importa",
     });
   } else {
@@ -428,7 +428,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "Quote da incassare",
       state: live.unpaidMemberships > 0 ? "warn" : "ok",
       detail: live.unpaidMemberships > 0 ? `Tesseramenti da pagare o parziali: ${live.unpaidMemberships}.` : "Nessuna quota in attesa di incasso.",
-      hint: live.unpaidMemberships > 0 ? "Registra gli incassi da Gestione → Tesseramenti (bonifico, contanti, POS)." : undefined,
+      hint: live.unpaidMemberships > 0 ? "Registra gli incassi da Gestione â†’ Tesseramenti (bonifico, contanti, POS)." : undefined,
       href: "/gestione/tesseramenti",
     });
   }
@@ -442,7 +442,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     state: "warn",
     manual: true,
     detail: "Non controllabile dal server: da confermare a mano.",
-    hint: "Piano Appwrite Start (backup giornalieri): in Appwrite Console → Backups verifica l'ultimo backup e prova un ripristino su un progetto di prova prima di caricare dati reali.",
+    hint: "Piano Appwrite Start (backup giornalieri): in Appwrite Console â†’ Backups verifica l'ultimo backup e prova un ripristino su un progetto di prova prima di caricare dati reali.",
     external: "https://cloud.appwrite.io",
   });
 
@@ -456,12 +456,12 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: !env.currentHost
       ? "Dominio non rilevato dalla richiesta."
       : previewHost
-        ? `Stai usando un indirizzo di preview (${env.currentHost}): non è il dominio pubblico.`
+        ? `Stai usando un indirizzo di preview (${env.currentHost}): non Ã¨ il dominio pubblico.`
         : `Dominio: ${env.currentHost}.`,
     hint: !env.currentHost
       ? "Apri la pagina dall'indirizzo pubblico del sito per confermare il dominio."
       : previewHost
-        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Appwrite → Auth → Platforms/Web."
+        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Appwrite â†’ Auth â†’ Platforms/Web."
         : "Verifica che il dominio sia tra le Web platforms di Appwrite, altrimenti verifica email e recupero password non funzionano.",
   });
 
@@ -481,7 +481,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     hint:
       cronStatus === "active"
         ? undefined
-        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Function» dopo qualche istante; nel frattempo puoi usare «Esegui ciclo ora».",
+        : "In Impostazioni â†’ Sistema premi Â«Distribuisci / aggiorna cronÂ», poi Â«Aggiorna stato FunctionÂ» dopo qualche istante; nel frattempo puoi usare Â«Esegui ciclo oraÂ».",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -496,3 +496,4 @@ export function setupSummary(items: SetupItem[]): { ok: number; warn: number; to
   const manual = items.length - auto.length;
   return { ok, warn, todo, manual, total: auto.length, done: todo === 0 && warn === 0 };
 }
+

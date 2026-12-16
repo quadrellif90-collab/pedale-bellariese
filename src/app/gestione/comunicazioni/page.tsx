@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
@@ -49,10 +49,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "test-inviato" ? <Notice tone="ok" className="mb-6">Email di prova inviata al tuo indirizzo.</Notice> : null}
       {ok === "inviata" ? <Notice tone="ok" className="mb-6">Comunicazione messa in coda e inviata ai destinatari selezionati. Controlla il riepilogo qui sotto.</Notice> : null}
-      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà inviata alla data indicata dal cron del club.</Notice> : null}
+      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrÃ  inviata alla data indicata dal cron del club.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
-      {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
+      {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template Â«{selectedTemplate.name}Â». Puoi modificarlo prima di inviare.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-flat flex items-center justify-between gap-3">
@@ -73,7 +73,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         <form id="composer" action={sendCampaignAction} className="card space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="panel-title">Nuova comunicazione</h2>
-            <Icon name="send" className="text-signal" />
+            <Icon name="send" className="text-cyano" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -113,8 +113,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             </div>
           </div>
 
-          <details className="rounded-xl border border-ink/10 bg-paper/60 p-4">
-            <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.1em] text-ink/60">Filtri per i soci (solo se destinatari = Soci)</summary>
+          <details className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+            <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Filtri per i soci (solo se destinatari = Soci)</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="aud-status">Stato soci</label>
@@ -141,7 +141,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <div>
                 <label className="label" htmlFor="aud-event">Evento (se filtro = Iscritti a un evento)</label>
                 <select id="aud-event" name="audience_event" className="select">
-                  <option value="">—</option>
+                  <option value="">â€”</option>
                   {events.map((ev) => (
                     <option key={ev.$id} value={ev.$id}>{ev.title} ({ev.status || "draft"})</option>
                   ))}
@@ -163,18 +163,18 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 ["push", "Push web (dispositivi attivi)"],
                 ["telegram_channel", "Canale Telegram del club"],
               ].map(([value, label]) => (
-                <label key={value} className="flex items-center gap-2.5 rounded-xl border border-ink/10 bg-paper/60 px-3.5 py-2.5 text-sm font-semibold">
+                <label key={value} className="flex items-center gap-2.5 rounded-xl border border-nero/10 bg-paper/60 px-3.5 py-2.5 text-sm font-semibold">
                   <input type="checkbox" name="channels" value={value} defaultChecked={selectedTemplate ? selectedTemplate.channel === value : value === "inapp" || value === "email"} className="checkbox" /> {label}
                 </label>
               ))}
             </div>
           </div>
 
-          <div className="grid gap-4 border-t border-ink/10 pt-4 sm:grid-cols-2">
+          <div className="grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="msg-schedule">Programma invio (opzionale)</label>
               <input id="msg-schedule" name="scheduled_at" type="datetime-local" className="input" />
-              <p className="hint">Usa il pulsante «Programma» per inviare alla data indicata.</p>
+              <p className="hint">Usa il pulsante Â«ProgrammaÂ» per inviare alla data indicata.</p>
             </div>
             <div>
               <label className="label" htmlFor="msg-test">Email per il test (opzionale)</label>
@@ -182,7 +182,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-nero/10 pt-4">
             <button type="submit" name="mode" value="send" className="btn-primary"><Icon name="send" /> Invia ora</button>
             <button type="submit" name="mode" value="schedule" className="btn-dark"><Icon name="clock" /> Programma</button>
             <button type="submit" name="mode" value="test" className="btn-outline"><Icon name="mail" /> Invia test a me</button>
@@ -192,11 +192,11 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         <div className="space-y-6">
           <section className="card">
             <h2 className="panel-title mb-3">Come funziona</h2>
-            <ul className="space-y-2.5 text-sm leading-relaxed text-ink/65">
-              <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-moss" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-signal" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
-              <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-sea" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
-              <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-navy" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
+            <ul className="space-y-2.5 text-sm leading-relaxed text-nero/65">
+              <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-cyano-dark" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
+              <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
           </section>
           {telegram.channel_id && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
@@ -209,16 +209,16 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <div className="kicker mb-1">Template riutilizzabili</div>
             <h2 className="panel-title">Template comunicazioni</h2>
           </div>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{templates.length} template</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{templates.length} template</span>
         </div>
         {templates.length ? (
           <div className="space-y-3">
             {templates.map((t) => (
-              <article key={t.$id} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+              <article key={t.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-ink/50">{t.channel} · {t.category}{t.subject ? ` · oggetto: ${t.subject}` : ""}</div>
+                    <div className="text-xs text-nero/50">{t.channel} Â· {t.category}{t.subject ? ` Â· oggetto: ${t.subject}` : ""}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={t.active !== false ? "ok" : "neutral"}>{t.active !== false ? "Attivo" : "Disattivo"}</Badge>
@@ -226,7 +226,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   </div>
                 </div>
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Modifica template</summary>
+                  <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica template</summary>
                   <form action={saveCommunicationTemplateAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="template_id" value={t.$id} />
                     <div>
@@ -266,17 +266,17 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   </form>
                   <form action={deleteCommunicationTemplateAction} className="mt-2">
                     <input type="hidden" name="template_id" value={t.$id} />
-                    <button type="submit" className="btn-ghost btn-sm text-signal"><Icon name="trash" /> Elimina template</button>
+                    <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina template</button>
                   </form>
                 </details>
               </article>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-ink/55">Nessun template salvato. Creane uno qui sotto per riusare testi ricorrenti.</p>
+          <p className="text-sm text-nero/55">Nessun template salvato. Creane uno qui sotto per riusare testi ricorrenti.</p>
         )}
-        <details className="mt-5 border-t border-ink/10 pt-4">
-          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-navy">Nuovo template</summary>
+        <details className="mt-5 border-t border-nero/10 pt-4">
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-nero">Nuovo template</summary>
           <form action={saveCommunicationTemplateAction} className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Nome *</label>
@@ -323,12 +323,12 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <h2 className="panel-title mb-4">Consegne da controllare</h2>
           <div className="space-y-2">
             {failed.slice(0, 12).map((d) => (
-              <div key={d.$id} className="rounded-xl border border-ink/10 bg-paper/60 px-4 py-2.5 text-sm">
+              <div key={d.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{d.recipient_name || d.address || d.recipient_id} <span className="font-normal text-ink/45">· {d.channel}</span></span>
+                  <span className="font-semibold">{d.recipient_name || d.address || d.recipient_id} <span className="font-normal text-nero/45">Â· {d.channel}</span></span>
                   <Badge tone={d.status === "fallita" ? "danger" : "warn"}>{d.status === "fallita" ? "Fallita" : `Tentativi ${d.attempts || 0}`}</Badge>
                 </div>
-                <div className="mt-1 text-xs text-ink/50">{messagesById[d.message_id]?.title || "Comunicazione"} — {truncate(d.last_error || "in attesa di invio", 180)}</div>
+                <div className="mt-1 text-xs text-nero/50">{messagesById[d.message_id]?.title || "Comunicazione"} â€” {truncate(d.last_error || "in attesa di invio", 180)}</div>
               </div>
             ))}
           </div>
@@ -338,7 +338,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Comunicazioni inviate</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{messages.length} messaggi</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{messages.length} messaggi</span>
         </div>
         {messages.length ? (
           <div className="table-wrap">
@@ -361,26 +361,27 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                     <tr key={m.$id}>
                       <td>
                         <div className="font-semibold">{m.title}</div>
-                        <div className="text-xs text-ink/45">{m.subject || ""}</div>
+                        <div className="text-xs text-nero/45">{m.subject || ""}</div>
                       </td>
-                      <td><Badge tone={m.category === "marketing" ? "info" : m.category === "servizio" ? "neutral" : "ok"}>{m.category || "—"}</Badge></td>
-                      <td className="text-xs text-ink/60">{(m.channels || []).join(", ")}</td>
-                      <td className="max-w-[220px] text-xs text-ink/60">{audienceLabel(m.audience)}</td>
-                      <td><Badge tone={m.status === "inviata" ? "ok" : m.status === "programmata" ? "info" : m.status === "annullata" ? "danger" : "warn"}>{m.status || "—"}</Badge></td>
+                      <td><Badge tone={m.category === "marketing" ? "info" : m.category === "servizio" ? "neutral" : "ok"}>{m.category || "â€”"}</Badge></td>
+                      <td className="text-xs text-nero/60">{(m.channels || []).join(", ")}</td>
+                      <td className="max-w-[220px] text-xs text-nero/60">{audienceLabel(m.audience)}</td>
+                      <td><Badge tone={m.status === "inviata" ? "ok" : m.status === "programmata" ? "info" : m.status === "annullata" ? "danger" : "warn"}>{m.status || "â€”"}</Badge></td>
                       <td className="text-xs">
                         <span className="font-semibold">{stats.sent ?? 0}</span>/{stats.total ?? 0} inviate
-                        {stats.failed ? <div className="text-signal">{stats.failed} fallite</div> : null}
+                        {stats.failed ? <div className="text-cyano">{stats.failed} fallite</div> : null}
                         {stats.queued ? <div className="text-amber-700">{stats.queued} in coda</div> : null}
                       </td>
-                      <td className="whitespace-nowrap text-xs text-ink/55">{m.scheduled_at && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduled_at)}` : formatDateTime(m.sent_at || m.created_at)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{m.scheduled_at && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduled_at)}` : formatDateTime(m.sent_at || m.created_at)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-ink/55">Nessuna comunicazione inviata finora.</p>}
+        ) : <p className="text-sm text-nero/55">Nessuna comunicazione inviata finora.</p>}
       </section>
     </div>
   );
 }
+

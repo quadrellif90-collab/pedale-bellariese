@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { BUCKETS, downloadFileFromBucket, getRowSafe } from "@/lib/appwrite/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -48,3 +48,4 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Errore nel recupero del file", { status: 500 });
   }
 }
+

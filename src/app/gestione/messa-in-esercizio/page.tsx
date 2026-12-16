@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { headers } from "next/headers";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { logAudit } from "@/lib/audit";
@@ -16,17 +16,17 @@ const STATE_TONE: Record<SetupState, string> = { ok: "ok", warn: "warn", todo: "
 
 function CheckItem({ item }: { item: SetupItem }) {
   return (
-    <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+    <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="text-sm font-semibold">{item.title}</div>
         <Badge tone={STATE_TONE[item.state]}>{STATE_LABEL[item.state]}</Badge>
       </div>
-      <div className="mt-1 break-words text-xs text-ink/60">{item.detail}</div>
-      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-ink/50">{item.hint}</p> : null}
+      <div className="mt-1 break-words text-xs text-nero/60">{item.detail}</div>
+      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-nero/50">{item.hint}</p> : null}
       {item.href || item.external ? (
         <div className="mt-3 flex flex-wrap gap-4">
           {item.href ? (
-            <Link href={item.href} className="text-xs font-bold uppercase tracking-[0.1em] text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">
+            <Link href={item.href} className="text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
               Apri
             </Link>
           ) : null}
@@ -35,7 +35,7 @@ function CheckItem({ item }: { item: SetupItem }) {
               href={item.external}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.1em] text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal"
+              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano"
             >
               Apri sito <Icon name="external" className="h-3.5 w-3.5" />
             </a>
@@ -71,7 +71,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Appwrite, la Function cron e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciÃ² che Ã¨ pronto e di ciÃ² che manca. I controlli dal vivo leggono Appwrite, la Function cron e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d&apos;ambiente dell&apos;hosting, mai nel repository.
+          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo Â«Esegui verificaÂ». Le chiavi non si inseriscono da qui: si impostano nelle variabili d&apos;ambiente dell&apos;hosting, mai nel repository.
         </Notice>
       )}
 
@@ -107,7 +107,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </div>
 
       {summary.manual > 0 ? (
-        <p className="mb-8 text-xs text-ink/50">
+        <p className="mb-8 text-xs text-nero/50">
           Verifiche manuali da confermare a mano, non conteggiate sopra: {summary.manual}. Sono il backup (passo 5) e lo stato di operatori e MFA (passo 3).
         </p>
       ) : null}
@@ -129,7 +129,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                 <div>
                   <div className="kicker mb-1">Passo {step.id}</div>
                   <h2 className="panel-title">{step.title}</h2>
-                  <p className="mt-1 text-sm text-ink/55">{step.intro}</p>
+                  <p className="mt-1 text-sm text-nero/55">{step.intro}</p>
                 </div>
                 <Badge tone={stepTodo ? "danger" : stepWarn ? "warn" : "ok"}>
                   {stepTodo ? "Da completare" : stepWarn ? "Da controllare" : "Pronto"}
@@ -147,27 +147,28 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
 
       <section className="card mt-8">
         <h2 className="panel-title mb-3">Come funziona la verifica</h2>
-        <ul className="space-y-2 text-sm leading-relaxed text-ink/60">
+        <ul className="space-y-2 text-sm leading-relaxed text-nero/60">
           <li>
-            <strong className="text-ink">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un riavvio o una nuova distribuzione.
+            <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-ink">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket dei file, gli amministratori e i soci.
+            <strong className="text-nero">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket dei file, gli amministratori e i soci.
           </li>
           <li>
-            <strong className="text-ink">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.
+            <strong className="text-nero">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni â†’ Sistema.
           </li>
           <li>
-            <strong className="text-ink">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
+            <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
           </li>
           <li>
-            <strong className="text-ink">Registro attività</strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
+            <strong className="text-nero">Registro attivitÃ </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
           </li>
         </ul>
-        <p className="mt-4 text-xs text-ink/45">
-          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Endpoint Appwrite: <code className="break-all">{env.endpoint}</code>
+        <p className="mt-4 text-xs text-nero/45">
+          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} Â· Endpoint Appwrite: <code className="break-all">{env.endpoint}</code>
         </p>
       </section>
     </div>
   );
 }
+

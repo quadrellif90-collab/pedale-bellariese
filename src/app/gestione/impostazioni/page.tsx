@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getSetting, isAppwriteConfigured } from "@/lib/appwrite/server";
 import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type SiteSettings } from "@/lib/defaults";
@@ -87,48 +87,48 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
           ].map(([label, good, hint]) => (
-            <div key={label as string} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+            <div key={label as string} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{label as string}</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{label as string}</span>
                 <Badge tone={good ? "ok" : "warn"}>{good ? "OK" : "Da fare"}</Badge>
               </div>
-              <div className="mt-2 break-all text-xs text-ink/60">{hint as string}</div>
+              <div className="mt-2 break-all text-xs text-nero/60">{hint as string}</div>
             </div>
           ))}
         </div>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+          <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
-            <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
-            <div className="mt-1 text-xs text-ink/55">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
-            <div className="mt-1 text-xs text-ink/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
-            {system.tick_function_error ? <div className="mt-2 rounded-lg bg-signal/10 px-3 py-2 text-xs text-signal">{system.tick_function_error}</div> : null}
+            <div className="text-sm font-semibold">Function Appwrite Â«{system.tick_function_id || "tick"}Â»</div>
+            <div className="mt-1 text-xs text-nero/55">Stato: <strong>{functionStatus}</strong> Â· cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
+            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "â€”"}</div>
+            {system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{system.tick_function_error}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Function</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa Â«Esegui ciclo oraÂ» manualmente.</p>
           </div>
-          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+          <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
-            <div className="break-all text-xs text-ink/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-ink/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} · chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
+            <div className="break-all text-xs text-nero/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
+            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} Â· chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
             <form action={setupTelegramAction} className="mt-4">
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci â†’ Preferenze.</p>
           </div>
-          <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+          <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Brevo</div>
-            <div className="break-all text-xs text-ink/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-ink/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo → Transactional → Impostazioni → Webhook.</p>
+            <div className="break-all text-xs text-nero/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
+            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo â†’ Transactional â†’ Impostazioni â†’ Webhook.</p>
           </div>
         </div>
 
-        <div id="allineamento" className="mt-6 rounded-xl border border-ink/10 bg-paper/60 p-4">
+        <div id="allineamento" className="mt-6 rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Allineamento servizi</div>
@@ -136,25 +136,25 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             {services ? (
               <Badge tone={services.summary.done ? "ok" : services.summary.errori ? "danger" : "warn"}>
-                {services.summary.done ? "Tutto allineato" : `${services.summary.daAllineare} da allineare · ${services.summary.errori} errori`}
+                {services.summary.done ? "Tutto allineato" : `${services.summary.daAllineare} da allineare Â· ${services.summary.errori} errori`}
               </Badge>
             ) : (
               <Badge tone="neutral">Verifica non eseguita</Badge>
             )}
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-ink/55">
-            «Allinea tutti i servizi» rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea o aggiorna il webhook Brevo via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
+          <p className="mb-4 text-xs leading-relaxed text-nero/55">
+            Â«Allinea tutti i serviziÂ» rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea o aggiorna il webhook Brevo via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
           </p>
           {services ? (
             <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {services.items.map((item) => (
-                <div key={item.id} className="rounded-lg border border-ink/10 bg-cream/60 p-3">
+                <div key={item.id} className="rounded-lg border border-nero/10 bg-cream/60 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{item.title}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{item.title}</span>
                     <Badge tone={stateTone(item.state)}>{SERVICE_STATE_LABEL[item.state]}</Badge>
                   </div>
-                  <div className="mt-2 text-xs leading-relaxed text-ink/60">{item.detail}</div>
-                  {item.hint ? <div className="mt-1 text-xs leading-relaxed text-ink/45">{item.hint}</div> : null}
+                  <div className="mt-2 text-xs leading-relaxed text-nero/60">{item.detail}</div>
+                  {item.hint ? <div className="mt-1 text-xs leading-relaxed text-nero/45">{item.hint}</div> : null}
                 </div>
               ))}
             </div>
@@ -168,13 +168,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {verify ? <a href="/gestione/impostazioni#allineamento" className="btn-outline btn-sm">Nascondi verifica</a> : null}
           </div>
           {services ? (
-            <div className="mt-3 text-xs text-ink/45">
-              Ultima verifica: {formatDateTime(services.checkedAt)} · APP_URL: {services.appUrl || "non impostato"}
+            <div className="mt-3 text-xs text-nero/45">
+              Ultima verifica: {formatDateTime(services.checkedAt)} Â· APP_URL: {services.appUrl || "non impostato"}
             </div>
           ) : null}
         </div>
 
-        <div id="segreti" className="mt-6 rounded-xl border border-ink/10 bg-paper/60 p-4">
+        <div id="segreti" className="mt-6 rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Segreti di sistema</div>
@@ -182,7 +182,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             <Badge tone="warn">Operazione irreversibile</Badge>
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-ink/55">
+          <p className="mb-4 text-xs leading-relaxed text-nero/55">
             Ogni rigenerazione sostituisce il segreto in <code>settings/system</code>. Per confermare scrivi <strong>RIGENERA</strong> nel campo di testo.
           </p>
           <div className="grid gap-4 lg:grid-cols-3">
@@ -191,14 +191,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "cron",
                 label: "Segreto cron",
                 value: system.cron_secret,
-                warning: "La Function cron viene ridistribuita; i link di disiscrizione già inviati restano validi.",
+                warning: "La Function cron viene ridistribuita; i link di disiscrizione giÃ  inviati restano validi.",
                 action: rotateCronSecretAction,
               },
               {
                 key: "telegram_webhook",
                 label: "Webhook Telegram",
                 value: system.telegram_webhook_secret,
-                warning: "Il webhook viene riconfigurato automaticamente; se il token bot non è impostato va rifatto a mano.",
+                warning: "Il webhook viene riconfigurato automaticamente; se il token bot non Ã¨ impostato va rifatto a mano.",
                 action: rotateTelegramWebhookSecretAction,
               },
               {
@@ -209,15 +209,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 action: rotateBrevoWebhookSecretAction,
               },
             ].map((item) => (
-              <div key={item.key} className="rounded-lg border border-ink/10 bg-cream/60 p-3">
+              <div key={item.key} className="rounded-lg border border-nero/10 bg-cream/60 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{item.label}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{item.label}</span>
                   <Badge tone={item.value ? "ok" : "warn"}>{item.value ? "generato" : "mancante"}</Badge>
                 </div>
-                <div className="mt-2 text-xs text-ink/55">
+                <div className="mt-2 text-xs text-nero/55">
                   Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-ink/50">{item.warning}</p>
+                <p className="mt-2 text-xs leading-relaxed text-nero/50">{item.warning}</p>
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
                   <button type="submit" className="btn-outline btn-sm"><Icon name="shield" /> Rigenera</button>
@@ -225,12 +225,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-lg border border-dashed border-ink/15 px-3 py-3">
+          <div className="mt-4 rounded-lg border border-dashed border-nero/15 px-3 py-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">Chiavi push VAPID</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Chiavi push VAPID</span>
               <Badge tone={system.vapid_public_key ? "ok" : "warn"}>{system.vapid_public_key ? "generata" : "mancante"}</Badge>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-ink/50">
+            <p className="mt-2 text-xs leading-relaxed text-nero/50">
               Solo lettura: la rotazione invaliderebbe tutte le sottoscrizioni push dei soci. Si fa solo su un progetto nuovo, rigenerando le chiavi dal bootstrap.
             </p>
           </div>
@@ -250,7 +250,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input name="club_name" defaultValue={site.club_name} className="input" />
             </div>
             <div>
-              <label className="label">Città / sede</label>
+              <label className="label">CittÃ  / sede</label>
               <input name="city" defaultValue={site.city} className="input" />
             </div>
             <div className="sm:col-span-2">
@@ -370,7 +370,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="telegram" />
               <div>
-                <label className="label">ID canale (es. -100…)</label>
+                <label className="label">ID canale (es. -100â€¦)</label>
                 <input name="channel_id" defaultValue={telegram.channel_id} className="input" />
               </div>
               <div>
@@ -381,7 +381,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l&apos;ID (puoi ottenere l&apos;ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell&apos;app.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l&apos;ID (puoi ottenere l&apos;ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell&apos;app.</p>
           </section>
 
           <section id="promemoria" className="card">
@@ -392,13 +392,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="reminders" />
               <div>
-                <label className="label">Soglia «in scadenza» certificati (giorni)</label>
+                <label className="label">Soglia Â«in scadenzaÂ» certificati (giorni)</label>
                 <input name="certificate_warning_days" type="number" min={1} max={365} defaultValue={reminders.certificate_warning_days} className="input" />
               </div>
               <div>
                 <label className="label">Giorno digest compleanni</label>
                 <select name="birthday_digest_day" defaultValue={String(reminders.birthday_digest_day || 1)} className="select">
-                  {["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+                  {["LunedÃ¬", "MartedÃ¬", "MercoledÃ¬", "GiovedÃ¬", "VenerdÃ¬", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
                 </select>
               </div>
               <div>
@@ -420,10 +420,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
           </section>
         </div>
       </div>
     </div>
   );
 }
+

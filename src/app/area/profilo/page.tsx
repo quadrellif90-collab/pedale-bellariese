@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { saveProfileAction } from "@/app/actions";
 
@@ -36,7 +36,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
             <div>
               <label className="label" htmlFor="p-email">Email di accesso</label>
-              <input id="p-email" value={session.user.email || m.email || ""} readOnly className="input bg-ink/[0.04] text-ink/60" />
+              <input id="p-email" value={session.user.email || m.email || ""} readOnly className="input bg-nero/[0.04] text-nero/60" />
               <p className="hint">Per cambiare l&apos;email di accesso contatta la segreteria.</p>
             </div>
             <div>
@@ -78,7 +78,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <input id="p-address" name="address" defaultValue={m.address || ""} className="input" autoComplete="street-address" />
             </div>
             <div>
-              <label className="label" htmlFor="p-city">Città</label>
+              <label className="label" htmlFor="p-city">CittÃ </label>
               <input id="p-city" name="city" defaultValue={m.city || ""} className="input" autoComplete="address-level2" />
             </div>
             <div>
@@ -124,13 +124,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className="btn-primary">Salva il profilo <Icon name="check" /></button>
-          <span className="text-xs text-ink/50">Le modifiche vengono registrate nel log attività.</span>
+          <span className="text-xs text-nero/50">Le modifiche vengono registrate nel log attivitÃ .</span>
         </div>
       </form>
 
       <section className="card mt-6">
         <h2 className="panel-title mb-2">I tuoi dati</h2>
-        <p className="text-sm leading-relaxed text-ink/60">Puoi scaricare una copia in formato JSON di tutti i dati collegati alla tua scheda socio: anagrafica, tesseramenti, certificati, documenti, ordini di vestiario, iscrizioni a eventi, pagamenti e notifiche. Per correzioni o cancellazione scrivi alla segreteria.</p>
+        <p className="text-sm leading-relaxed text-nero/60">Puoi scaricare una copia in formato JSON di tutti i dati collegati alla tua scheda socio: anagrafica, tesseramenti, certificati, documenti, ordini di vestiario, iscrizioni a eventi, pagamenti e notifiche. Per correzioni o cancellazione scrivi alla segreteria.</p>
         <div className="mt-4">
           <a href="/api/export/socio" className="btn-outline btn-sm"><Icon name="download" /> Scarica i miei dati</a>
         </div>
@@ -138,3 +138,4 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     </div>
   );
 }
+

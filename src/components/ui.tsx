@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type Tone = "neutral" | "ok" | "warn" | "danger" | "info" | "dark";
@@ -28,8 +28,8 @@ export function PageHeader({
     <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-3xl">
         {kicker ? <div className="kicker mb-2">{kicker}</div> : null}
-        <h1 className="display text-4xl text-ink sm:text-5xl">{title}</h1>
-        {intro ? <div className="mt-3 text-[15px] leading-relaxed text-ink/65">{intro}</div> : null}
+        <h1 className="display text-4xl text-nero sm:text-5xl">{title}</h1>
+        {intro ? <div className="mt-3 text-[15px] leading-relaxed text-nero/65">{intro}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -52,9 +52,9 @@ export function SectionHead({
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-2xl">
-        {kicker ? <div className={cn("kicker mb-2", light && "text-signal")}>{kicker}</div> : null}
-        <h2 className={cn("display text-4xl sm:text-5xl", light ? "text-paper" : "text-ink")}>{title}</h2>
-        {intro ? <div className={cn("mt-3 text-[15px] leading-relaxed", light ? "text-paper/65" : "text-ink/65")}>{intro}</div> : null}
+        {kicker ? <div className={cn("kicker mb-2", light && "text-cyano")}>{kicker}</div> : null}
+        <h2 className={cn("display text-4xl sm:text-5xl", light ? "text-paper" : "text-nero")}>{title}</h2>
+        {intro ? <div className={cn("mt-3 text-[15px] leading-relaxed", light ? "text-paper/65" : "text-nero/65")}>{intro}</div> : null}
       </div>
       {action ? <div>{action}</div> : null}
     </div>
@@ -63,12 +63,12 @@ export function SectionHead({
 
 export function EmptyState({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-ink/20 bg-cream/60 px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-ink/[0.06] text-ink/50">
+    <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center">
+      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-nero/[0.06] text-nero/50">
         <Icon name="bike" className="h-5 w-5" />
       </div>
-      <div className="font-display text-2xl font-bold uppercase tracking-tight text-ink">{title}</div>
-      {text ? <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/55">{text}</p> : null}
+      <div className="font-display text-2xl font-bold uppercase tracking-tight text-nero">{title}</div>
+      {text ? <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/55">{text}</p> : null}
       {children ? <div className="mt-4">{children}</div> : null}
     </div>
   );
@@ -79,11 +79,11 @@ export function StatCard({ label, value, hint, href }: { label: string; value: R
     <>
       <div className="stat-value">{value}</div>
       <div className="stat-label">{label}</div>
-      {hint ? <div className="mt-1 text-xs text-ink/50">{hint}</div> : null}
+      {hint ? <div className="mt-1 text-xs text-nero/50">{hint}</div> : null}
     </>
   );
   return href ? (
-    <a href={href} className="stat-card transition-colors hover:border-ink/25">
+    <a href={href} className="stat-card transition-colors hover:border-nero/25">
       {inner}
     </a>
   ) : (
@@ -291,22 +291,45 @@ export function Markdown({ content, className }: { content: any; className?: str
 import { renderMarkdown as renderMarkdownSafe } from "@/lib/utils";
 
 export function BrandMark({ light = false }: { light?: boolean }) {
+  const fg = light ? "#0a0a0a" : "#ffffff";
+  const accent = light ? "#00d4ff" : "#00d4ff";
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 40 40" aria-hidden="true" className="h-8 w-8 shrink-0">
-        <circle cx="20" cy="20" r="18.5" fill={light ? "#f3eee4" : "#e2402c"} />
-        <circle cx="20" cy="20" r="12" fill="none" stroke={light ? "#111a22" : "#fbf8f1"} strokeWidth="2" strokeDasharray="3.2 3.3" />
-        <circle cx="20" cy="20" r="3.2" fill={light ? "#111a22" : "#fbf8f1"} />
-        <path d="M8 25c5.5-1 7.5-6 12-6s5.5 4 12 2" fill="none" stroke={light ? "#e2402c" : "#111a22"} strokeWidth="2.2" strokeLinecap="round" />
+      <svg viewBox="0 0 44 44" aria-hidden="true" className="h-9 w-9 shrink-0">
+        <defs>
+          <linearGradient id="skullGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#b9c4cf" />
+          </linearGradient>
+        </defs>
+        {/* Pirate Pantani skull: bandana + skull + crossed handlebars */}
+        <g transform="translate(2 2)">
+          {/* Bandana / cycling cap */}
+          <path d="M24 6C24 4 20 2 14 2C8 2 4 4 4 6L2 14L4 24C4 26 6 28 8 28C10 28 12 26 12 24L12 16C12 14 14 12 16 12C18 12 20 14 20 16L20 24C20 26 22 28 24 28C26 28 28 26 28 24L30 14L32 6C32 4 28 2 24 6Z" fill="none" stroke={fg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8 20C6 20 4 22 4 24C4 26 6 28 8 28" fill="none" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M28 20C30 20 32 22 32 24C32 26 30 28 28 28" fill="none" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
+          {/* Skull */}
+          <ellipse cx="16" cy="13" rx="10" ry="8" fill="none" stroke={fg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="13" cy="11" r="1.4" fill={fg} />
+          <circle cx="19" cy="11" r="1.4" fill={fg} />
+          <path d="M13 15Q16 17 19 15" fill="none" stroke={fg} strokeWidth="1.8" strokeLinecap="round" />
+          {/* Crossed handlebars behind skull */}
+          <path d="M6 26L26 6" fill="none" stroke={fg} strokeWidth="1.6" opacity="0.5" />
+          <path d="M26 26L6 6" fill="none" stroke={fg} strokeWidth="1.6" opacity="0.5" />
+        </g>
+        {/* PB monogram EF style: solid connected letters, no cuts */}
+        <path d="M28 34H24V28C24 26 26 24 28 24C30 24 32 26 32 28V34H36V30C36 28 34 26 32 26C30 26 28 28 28 30V34Z" fill="none" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M32 34H28C26 34 24 32 24 30C24 28 26 26 28 26H32V34Z" fill="none" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="leading-none">
-        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-paper" : "text-ink")}>
+        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-paper" : "text-nero")}>
           Pedale
         </span>
-        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-signal" : "text-signal")}>
+        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-cyano" : "text-cyano")}>
           Bellariese
         </span>
       </span>
     </span>
   );
 }
+

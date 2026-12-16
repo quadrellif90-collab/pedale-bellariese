@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { listAllRows } from "@/lib/appwrite/server";
@@ -44,7 +44,7 @@ function stripedRow(tableId: string, row: Record<string, any>): Record<string, a
 }
 
 /**
- * Export completo del database in NDJSON (una riga JSON per record), per portabilità:
+ * Export completo del database in NDJSON (una riga JSON per record), per portabilitÃ :
  * un file leggibile riga per riga, importabile in un altro progetto Appwrite o altrove.
  * Richiede `settings.manage`; i segreti di sistema vengono oscurati.
  */
@@ -107,3 +107,4 @@ export async function GET(_req: NextRequest) {
     },
   });
 }
+

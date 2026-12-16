@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import * as webpush from "web-push";
 import {
   Query,
@@ -92,8 +92,8 @@ export async function getVapidKeys(): Promise<{ publicKey: string; privateKey: s
 
 /**
  * Segreto di firma dei link di disiscrizione.
- * Separato da `cron_secret` così ruotare il cron non invalida i link già spediti.
- * Fallback al vecchio schema `${cron_secret}::unsub` finché il bootstrap non ha creato `unsubscribe_secret`.
+ * Separato da `cron_secret` cosÃ¬ ruotare il cron non invalida i link giÃ  spediti.
+ * Fallback al vecchio schema `${cron_secret}::unsub` finchÃ© il bootstrap non ha creato `unsubscribe_secret`.
  */
 async function getSigningSecret(): Promise<string> {
   const system = await getSystemConfig();
@@ -101,7 +101,7 @@ async function getSigningSecret(): Promise<string> {
   return `${system.cron_secret || "pedale-dev"}::unsub`;
 }
 
-/** Accetta il segreto nuovo e, per i link già inviati, anche quello legacy derivato dal cron. */
+/** Accetta il segreto nuovo e, per i link giÃ  inviati, anche quello legacy derivato dal cron. */
 export async function verifyUnsubscribeToken(memberId: string, token: string): Promise<boolean> {
   if (!memberId || !token) return false;
   const system = await getSystemConfig();
@@ -143,7 +143,7 @@ export function emailLayout(opts: { title: string; bodyMd: string; unsubscribeUr
           ${unsub}
         </td></tr>
         <tr><td style="padding:18px 28px;background:#ece4d6;font-size:11px;line-height:1.6;color:#5d6670">
-          ASD Pedale Bellariese · Bellaria-Igea Marina (RN) · Messaggio inviato dal sito del club.
+          ASD Pedale Bellariese Â· Bellaria-Igea Marina (RN) Â· Messaggio inviato dal sito del club.
         </td></tr>
       </table>
     </td></tr>
@@ -162,9 +162,9 @@ export async function sendEmailNow(opts: {
   replyTo?: string;
 }): Promise<void> {
   const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) throw new Error("BREVO_API_KEY non configurata: il canale email non è attivo.");
+  if (!apiKey) throw new Error("BREVO_API_KEY non configurata: il canale email non Ã¨ attivo.");
   const cfg = await getEmailConfig();
-  if (!cfg.from_email) throw new Error("Mittente email non configurato in Impostazioni → Email.");
+  if (!cfg.from_email) throw new Error("Mittente email non configurato in Impostazioni â†’ Email.");
   const headers: Record<string, string> = {};
   if (opts.marketing && opts.unsubscribeUrl) {
     headers["List-Unsubscribe"] = `<${opts.unsubscribeUrl}>`;
@@ -235,7 +235,7 @@ export async function sendTelegramMessage(chatId: string, text: string) {
 
 export async function sendTelegramChannel(text: string) {
   const cfg = await getTelegramConfig();
-  if (!cfg.channel_id) throw new Error("Canale Telegram non configurato in Impostazioni → Telegram.");
+  if (!cfg.channel_id) throw new Error("Canale Telegram non configurato in Impostazioni â†’ Telegram.");
   await sendTelegramMessage(cfg.channel_id, text);
 }
 
@@ -437,15 +437,15 @@ export function audienceLabel(audience: any): string {
   const who = (a.status || "attivo") === "attivo" ? "Soci attivi" : "Tutti i soci";
   const filter =
     a.filter === "cert_expiring"
-      ? " · certificato in scadenza o scaduto"
+      ? " Â· certificato in scadenza o scaduto"
       : a.filter === "cert_missing"
-        ? " · senza certificato valido"
+        ? " Â· senza certificato valido"
         : a.filter === "membership_unpaid"
-          ? " · quota non pagata"
+          ? " Â· quota non pagata"
           : a.filter === "tag"
-            ? ` · tag ${a.tag || "—"}`
+            ? ` Â· tag ${a.tag || "â€”"}`
             : a.filter === "event"
-              ? ` · iscritti a ${a.event_title || "evento selezionato"}`
+              ? ` Â· iscritti a ${a.event_title || "evento selezionato"}`
               : "";
   return `${who}${filter}${a.includeSubscribers ? " + mailing list" : ""}`;
 }
@@ -847,7 +847,7 @@ Se non sei stato tu, ignora questa email: senza conferma non riceverai nessuna c
 export async function sendVerificationApprovedEmail(opts: { to: string; name: string; expiresOn: string }) {
   const bodyMd = `Ciao ${opts.name},
 
-il tuo certificato medico è stato verificato e approvato dalla segreteria. Scadenza registrata: **${formatDate(opts.expiresOn)}**.
+il tuo certificato medico Ã¨ stato verificato e approvato dalla segreteria. Scadenza registrata: **${formatDate(opts.expiresOn)}**.
 
 Ricorda di caricare il rinnovo prima della scadenza dalla tua area soci.`;
   await sendEmailNow({
@@ -863,3 +863,4 @@ export async function countDeliveriesForMessage(messageId: string) {
   const rows = await listAllRows("message_deliveries", [Query.equal("message_id", [messageId])], 5000).catch(() => []);
   return rows.length;
 }
+

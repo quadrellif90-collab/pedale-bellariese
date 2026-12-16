@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import {
   Account,
   Client,
@@ -286,3 +286,4 @@ export async function uploadMedia(buffer: Buffer | Uint8Array, name: string) {
 export async function uploadPrivateDocument(buffer: Buffer | Uint8Array, name: string) {
   return uploadFileToBucket(BUCKETS.documents, { buffer, name }, { publicRead: false });
 }
+
