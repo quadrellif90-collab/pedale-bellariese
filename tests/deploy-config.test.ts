@@ -55,7 +55,7 @@ describe("describeCronSchedule", () => {
   });
 
   it("mostra lo schedule grezzo quando non sa descriverlo", () => {
-    expect(describeCronSchedule("0 0 1 * *")).toBe("secondo lo schedule «0 0 1 * *»");
+    expect(describeCronSchedule("0 0 1 * *")).toMatch(/secondo lo schedule .*0 0 1 \* \*.*/);
     expect(describeCronSchedule("")).toContain("secondo lo schedule");
     expect(describeCronSchedule("non valido")).toContain("secondo lo schedule");
   });

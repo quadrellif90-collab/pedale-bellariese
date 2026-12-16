@@ -21,7 +21,7 @@ export function getCronSchedule(): string {
  */
 export function describeCronSchedule(schedule: string): string {
   const parts = String(schedule || "").trim().split(/\s+/);
-  if (parts.length !== 5) return `secondo lo schedule Â«${String(schedule || "").trim() || DEFAULT_CRON_SCHEDULE}Â»`;
+  if (parts.length !== 5) return `secondo lo schedule \u00ab${String(schedule || "").trim() || DEFAULT_CRON_SCHEDULE}\u00bb`;
   const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
 
   if (minute === "*" && hour === "*") return "ogni minuto";

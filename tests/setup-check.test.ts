@@ -190,7 +190,7 @@ describe("utility", () => {
   });
 
   it("maskValue mostra solo l'inizio del valore", () => {
-    expect(maskValue("abcdefgh", 4)).toBe("abcd…");
+    expect(maskValue("abcdefgh", 4)).toBe("abcd\u2026");
     expect(maskValue("abc", 4)).toBe("abc");
     expect(maskValue("")).toBe("");
   });

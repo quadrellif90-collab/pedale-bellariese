@@ -104,7 +104,7 @@ export function maskValue(value: string, visible = 6): string {
   const raw = String(value || "");
   if (!raw) return "";
   if (raw.length <= visible) return raw;
-  return `${raw.slice(0, visible)}â€¦`;
+  return `${raw.slice(0, visible)}…`;
 }
 
 function listNames(names: string[], max = 6): string {
