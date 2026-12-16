@@ -4,6 +4,8 @@
  * I dati dal vivo (tabelle, bucket, amministratori, Telegram) arrivano da `src/lib/setup.ts`.
  */
 
+import { bucketMode, describeCronSchedule, getCronSchedule } from "./deploy-config";
+
 export type SetupState = "ok" | "warn" | "todo";
 
 export type SetupItem = {
@@ -66,11 +68,11 @@ export const EMPTY_LIVE: SetupLiveData = {
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
-  { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si inseriscono dalle schede dell'app, mai nel repository." },
+  { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
   { id: 2, title: "Primo avvio e primo amministratore", intro: "Bootstrap di Appwrite e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook Brevo", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
-  { id: 5, title: "Backup", intro: "Piano Appwrite con backup giornalieri e prova di ripristino." },
+  { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
   { id: 6, title: "Dominio pubblico e cron", intro: "Pubblicazione, APP_URL allineato e Function cron aggiornata." },
 ];
 
@@ -80,6 +82,22 @@ export function hostOf(url: string): string {
   } catch {
     return "";
   }
+}
+
+/**
+ * Host che non possono essere il dominio pubblico: indirizzi di anteprima degli
+ * hosting gratuiti, localhost e IP. Il confronto è per suffisso, senza cablare
+ * un singolo provider: `*.appwrite.site` è il default di Appwrite Sites, gli altri
+ * suffissi si aggiungono con `PREVIEW_HOST_SUFFIXES` (separati da virgola).
+ */
+export function isPreviewHost(host: string): boolean {
+  const name = String(host || "").trim().toLowerCase().replace(/:\d+$/, "");
+  if (!name) return false;
+  if (name === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.endsWith(".local")) return true;
+  const suffixes = [".appwrite.site", ...(process.env.PREVIEW_HOST_SUFFIXES || "").split(",")]
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return suffixes.some((suffix) => name === suffix.replace(/^\./, "") || name.endsWith(suffix.startsWith(".") ? suffix : `.${suffix}`));
 }
 
 export function maskValue(value: string, visible = 6): string {
@@ -100,7 +118,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   const httpsUrl = /^https:\/\//i.test(env.appUrl);
   const appHost = hostOf(env.appUrl);
   const hostMismatch = Boolean(env.currentHost && appHost && env.currentHost !== appHost);
-  const freeHost = /\.freemilk\.app$/i.test(env.currentHost || "");
+  const previewHost = isPreviewHost(env.currentHost || "");
 
   /* ------------------------------ 1. Chiavi ------------------------------- */
 
@@ -112,7 +130,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: appwrite ? `Progetto ${env.projectId} · ${env.endpoint}` : "Mancano APPWRITE_PROJECT_ID e/o APPWRITE_API_KEY.",
     hint: appwrite
       ? undefined
-      : "Crea il progetto su Appwrite Cloud in regione UE (Francoforte) e una API key con gli scope TablesDB, Storage, Auth e Functions; inserisci i valori dalle schede chiavi di FreeMilk.",
+      : "Crea il progetto su Appwrite Cloud in regione UE (Francoforte) e una API key con gli scope TablesDB, Storage, Auth e Functions; inserisci i valori nelle variabili d'ambiente dell'hosting.",
     external: appwrite ? undefined : "https://cloud.appwrite.io",
   });
 
@@ -134,7 +152,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "URL pubblico del sito (APP_URL)",
       state: "todo",
       detail: "APP_URL non impostato.",
-      hint: "Serve per cron, webhook Telegram e Brevo e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-slug.freemilk.app.",
+      hint: "Serve per cron, webhook Telegram e Brevo e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-sito.example.com.",
     });
   } else if (!httpsUrl) {
     items.push({
@@ -249,7 +267,9 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       state: live.bucketsMissing.length ? "warn" : "ok",
       detail: live.bucketsMissing.length
         ? `Mancano i bucket: ${live.bucketsMissing.join(", ")}.`
-        : "Bucket documents (privato) e media (pubblico) presenti.",
+        : bucketMode() === "unico"
+          ? "Bucket unico dei file presente (documenti privati e immagini pubbliche per permesso di file)."
+          : "Bucket documenti (privato) e media (pubblico) presenti.",
       hint: live.bucketsMissing.length ? "Premi «Esegui bootstrap» in Impostazioni → Sistema." : undefined,
       href: live.bucketsMissing.length ? "/gestione/impostazioni#sistema" : undefined,
     });
@@ -281,7 +301,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       detail: "Nessun amministratore in archivio.",
       hint: env.bootstrapAdminEmail
         ? `Registrati su /registrati con ${env.bootstrapAdminEmail}, verifica l'email e accedi: il ruolo Amministratore viene assegnato una sola volta.`
-        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle schede chiavi, poi registrati su /registrati con quella email e verificala.",
+        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email e verificala.",
       href: "/registrati",
     });
   } else if (live.adminVerified === false) {
@@ -432,16 +452,16 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     id: "domain",
     step: 6,
     title: "Dominio pubblico",
-    state: !env.currentHost || freeHost ? "warn" : "ok",
+    state: !env.currentHost || previewHost ? "warn" : "ok",
     detail: !env.currentHost
       ? "Dominio non rilevato dalla richiesta."
-      : freeHost
-        ? `Stai usando il link FreeMilk (${env.currentHost}): è una preview, non il dominio pubblico.`
+      : previewHost
+        ? `Stai usando un indirizzo di preview (${env.currentHost}): non è il dominio pubblico.`
         : `Dominio: ${env.currentHost}.`,
     hint: !env.currentHost
       ? "Apri la pagina dall'indirizzo pubblico del sito per confermare il dominio."
-      : freeHost
-        ? "Da Project Details → Publish pubblichi il sito; se il club usa un dominio proprio aggiungilo in Appwrite → Auth → Platforms/Web."
+      : previewHost
+        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Appwrite → Auth → Platforms/Web."
         : "Verifica che il dominio sia tra le Web platforms di Appwrite, altrimenti verifica email e recupero password non funzionano.",
   });
 
@@ -454,7 +474,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: !env.appUrl
       ? "Imposta APP_URL, poi distribuisci il cron."
       : cronStatus === "active"
-        ? "Function attiva, cron ogni 10 minuti."
+        ? `Function attiva, ${describeCronSchedule(getCronSchedule())}.`
         : cronStatus
           ? `Stato Function: ${cronStatus}.`
           : "Function non ancora distribuita.",

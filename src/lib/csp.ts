@@ -9,7 +9,7 @@ export type CspMode = "report-only" | "enforce";
 
 export type CspOptions = {
   nonce: string;
-  /** `APPWRITE_ENDPOINT`: serve per consentire le immagini dal bucket `media`. */
+  /** `APPWRITE_ENDPOINT`: serve per consentire le immagini dai bucket Appwrite. */
   endpoint?: string;
   mode: CspMode;
   isDev: boolean;

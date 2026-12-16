@@ -1,0 +1,27 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "appwrite": {
+      "type": "remote",
+      "enabled": true,
+      "url": "https://mcp.appwrite.io/"
+    },
+    "brevo": {
+      "type": "remote",
+      "enabled": true,
+      "oauth": false,
+      "url": "https://mcp.brevo.com/v1/brevo/mcp",
+      "headers": {
+        "Authorization": "Bearer {env:BREVO_MCP_TOKEN}"
+      }
+    }
+  },
+  "permission": {
+    "appwrite_*": "ask",
+    "appwrite_get_context": "allow",
+    "appwrite_search_tools": "allow",
+    "appwrite_search_docs": "allow",
+    "appwrite_call_tool": "allow",
+    "brevo_*": "ask"
+  }
+}

@@ -141,9 +141,14 @@ describe("buildSetupChecklist", () => {
     expect(url.detail).toContain("altro.example.it");
   });
 
-  it("riconosce il link FreeMilk come preview e non come dominio pubblico", () => {
-    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.freemilk.app" }, OK_LIVE);
+  it("riconosce gli indirizzi di anteprima come non pubblici", () => {
+    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.appwrite.site" }, OK_LIVE);
     expect(byId(items, "domain").state).toBe("warn");
+  });
+
+  it("considera pubblico un dominio proprio", () => {
+    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "pedalebellariese.it" }, OK_LIVE);
+    expect(byId(items, "domain").state).toBe("ok");
   });
 
   it("segnala la Function cron fallita o non distribuita", () => {

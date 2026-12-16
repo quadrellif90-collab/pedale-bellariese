@@ -60,7 +60,7 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `push_subscriptions` | Sottoscrizioni Web Push per utente/dispositivo. |
 | `notifications` | Centro notifiche interno per utente. |
 | `reminder_dispatches` | Deduplica promemoria inviati (`rule_key`, entità, `due_key`). |
-| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket privato `documents`, rimossi alla conferma). |
+| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket documenti, rimossi alla conferma). |
 
 ## Indici principali
 

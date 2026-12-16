@@ -98,7 +98,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
           </div>
           <div className="card-flat text-xs leading-relaxed text-ink/55">
             <div className="eyebrow mb-2">Stato email</div>
-            Le email partono tramite Brevo. Se la chiave API o il mittente non sono configurati, le consegne restano in coda e vengono segnalate in Comunicazioni → Consegne da controllare. Configura mittente e chiave in <Link href="/gestione/impostazioni" className="font-semibold text-navy underline underline-offset-2">Impostazioni</Link> e nelle schede chiavi dell&apos;app.
+            Le email partono tramite Brevo. Se la chiave API o il mittente non sono configurati, le consegne restano in coda e vengono segnalate in Comunicazioni → Consegne da controllare. Configura mittente e chiave in <Link href="/gestione/impostazioni" className="font-semibold text-navy underline underline-offset-2">Impostazioni</Link> e nelle variabili d&apos;ambiente dell&apos;hosting.
           </div>
         </aside>
       </div>

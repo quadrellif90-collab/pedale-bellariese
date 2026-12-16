@@ -4,7 +4,7 @@
 
 **Scelta**: Appwrite Cloud (TablesDB, Auth, Storage, Functions) in regione UE.
 **Perché**: scelta dell'utente; offre in un solo prodotto database relazionale a tabelle, autenticazione, storage e cron. Rispetto a Oracle (solo infrastruttura) riduce di molto il lavoro operativo. Il progetto Supabase già collegato (usato da altri progetti) non viene toccato.
-**Conseguenze**: il piano Start è consigliato per backup, SMTP personalizzato e niente pausa; lo schema è gestito dal bootstrap applicativo, non da migrazioni SQL.
+**Conseguenze**: il piano Free basta al club, con i vincoli descritti in `docs/MIGRATION.md` (un bucket, cron minimo 60 minuti, pausa dopo una settimana di inattività, niente backup automatici); il piano Start serve solo per backup nativi, SMTP personalizzato o più bucket. Lo schema è gestito dal bootstrap applicativo, non da migrazioni SQL.
 
 ## 2. Next.js server app invece di client SDK nel browser
 
@@ -32,14 +32,14 @@
 
 ## 6. Scheduler tramite Function Appwrite
 
-**Scelta**: Function `tick` ogni 10 minuti che chiama `/api/cron/run`; logica nel server Next.js.
-**Perché**: FreeMilk non offre uno scheduler e Appwrite Functions è incluso nel backend scelto; tenere la logica nel server evita duplicazione.
+**Scelta**: Function `tick` con schedule letto da `CRON_SCHEDULE` (default `0 * * * *`, il minimo del piano Free) che chiama `/api/cron/run`; logica nel server Next.js.
+**Perché**: Appwrite Functions è incluso nel backend scelto e offre lo scheduler; tenere la logica nel server evita duplicazione. Lo schedule configurabile permette di passare a `*/10 * * * *` su piani superiori senza toccare il codice.
 **Conseguenze**: serve `APP_URL` pubblico e un segreto condiviso; deploy della Function fatto dal bootstrap via Server SDK. In caso di errore si può lanciare il ciclo manualmente.
 
 ## 7. Schema nel codice e bootstrap idempotente
 
 **Scelta**: `schema.ts` come fonte di verità; bootstrap crea tabelle/colonne/indici/bucket; nessuna migrazione SQL.
-**Perché**: niente terminale/CLI nel flusso FreeMilk; il bootstrap rende il progetto replicabile e CI-friendly. Il repository resta la fonte di verità per agenti.
+**Perché**: niente terminale/CLI nel flusso di pubblicazione; il bootstrap rende il progetto replicabile e CI-friendly. Il repository resta la fonte di verità per agenti.
 **Conseguenze**: modifiche distruttive richiedono procedure manuali/backup; le colonne sono tutte opzionali e validate dall'app.
 
 ## 8. Import con anteprima
@@ -89,3 +89,9 @@
 **Scelta**: una sola azione, «Allinea tutti i servizi» (Impostazioni → Sistema → `#allineamento`, conferma `RIGENERA`), porta tutti i servizi allo stato del sito: genera i segreti `settings/system` mancanti, ridistribuisce la Function cron (`deployTickFunction({ force: true })`), riesegue `setWebhook` di Telegram e crea/aggiorna il webhook transazionale Brevo via API v3 (`GET /v3/webhooks?type=transactional`, `PUT /v3/webhooks/{id}`, `POST /v3/webhooks`). Lo stato per servizio (`allineato`, `da_allineare`, `non_configurato`, `errore`) viene calcolato da dati reali (`getWebhookInfo`, elenco webhook Brevo, stato deployment) da funzioni pure in `src/lib/services-check.ts`; l'orchestrazione sta in `src/lib/services-sync.ts` e l'accesso HTTP a Brevo in `src/lib/brevo.ts`.
 **Perché**: l'utente ha chiesto che la configurazione resti «sempre allineata a tutti i servizi collegati», senza copia-incolla di URL fra pannelli. Il webhook Brevo è l'unico punto che prima richiedeva un passaggio manuale obbligatorio: con l'API si elimina l'errore umano e la rotazione del segreto resta sicura. Mettere la logica di confronto fuori dalla rete la rende testabile.
 **Conseguenze**: il riallineamento è idempotente (eventi già sottoscritti conservati, nessun webhook estraneo toccato) e registrato nel registro attività (`sistema.servizi-allineati`). Se `BREVO_API_KEY` manca, la chiave non ha permessi sui webhook o l'API risponde con errore, lo stato diventa `da_allineare`/`errore` e la UI mostra il fallback manuale; il resto dei servizi viene comunque allineato. La verifica (`?verifica=1`) è di sola lettura e non consuma la conferma.
+
+## 16. Stack gratuito e portabilità totale
+
+**Scelta**: usare solo servizi gratuiti (Appwrite Cloud Free, Appwrite Sites, Brevo Free, Telegram Bot, Web Push standard) e tenere tutto ciò che dipende dall'infrastruttura in variabili d'ambiente: endpoint, project ID, database, bucket, id della Function, `APP_URL`, `CRON_SCHEDULE`, `DEPLOY_TARGET`. Un solo bucket (`files`) con permessi per singolo file; build `standalone` in un `Dockerfile` multi-stage con utente non-root e healthcheck; export completo del database in NDJSON (`/api/export/completo`, permesso `settings.manage`, segreti oscurati). Nessun URL o nome di hosting è cablato nel codice.
+**Perché**: l'utente ha chiesto espressamente che non ci siano costi ricorrenti e che sito, progetto e database si possano spostare altrove senza riscrivere l'app. Il piano Free di Appwrite impone un solo bucket e un cron minimo di 60 minuti: invece di aggirarli con servizi a pagamento, l'app si adatta (bucket unico con permessi per file, cron orario di default) e resta pronta a usare più bucket e cron più frequenti se il club passa a un piano superiore.
+**Conseguenze**: sul piano Free non ci sono backup automatici (si usa l'export NDJSON e il download dei file), il progetto va «svegliato» dopo una settimana di inattività e le email di autenticazione usano il mittente Appwrite. La portabilità è verificata solo con typecheck/test/build: il passaggio reale a un altro progetto Appwrite va provato con le chiavi del club (vedi `docs/MIGRATION.md`).

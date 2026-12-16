@@ -10,7 +10,7 @@ import {
   Users,
 } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
-import { BUCKETS, DATABASE_ID } from "./schema";
+import { BUCKETS, DATABASE_ID, LEGACY_BUCKETS } from "./schema";
 
 export { Query, ID, BUCKETS, DATABASE_ID };
 
@@ -31,7 +31,7 @@ export function isAppwriteConfigured(): boolean {
 export function assertAppwriteConfigured() {
   if (!isAppwriteConfigured()) {
     throw new Error(
-      "Backend Appwrite non configurato. Inserisci APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle schede chiavi dell'app.",
+      "Backend Appwrite non configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d'ambiente dell'hosting.",
     );
   }
 }
@@ -252,14 +252,30 @@ export async function uploadFileToBucket(
 }
 
 export async function downloadFileFromBucket(bucketId: string, fileId: string): Promise<ArrayBuffer> {
-  return (await adminStorage().getFileDownload({ bucketId, fileId })) as ArrayBuffer;
+  try {
+    return (await adminStorage().getFileDownload({ bucketId, fileId })) as ArrayBuffer;
+  } catch (error: any) {
+    // Fallback per i file caricati prima dell'unificazione dei bucket (documents/media).
+    if (error?.code !== 404) throw error;
+    const legacy = Object.values(LEGACY_BUCKETS).find((id) => id !== bucketId);
+    if (!legacy) throw error;
+    return (await adminStorage().getFileDownload({ bucketId: legacy, fileId })) as ArrayBuffer;
+  }
 }
 
 export async function deleteFileFromBucket(bucketId: string, fileId: string): Promise<void> {
   try {
     await adminStorage().deleteFile({ bucketId, fileId });
+    return;
   } catch (error: any) {
-    if (error?.code !== 404) throw error;
+    if (error?.code === 404) {
+      const legacy = Object.values(LEGACY_BUCKETS).find((id) => id !== bucketId);
+      if (legacy) {
+        await adminStorage().deleteFile({ bucketId: legacy, fileId }).catch(() => undefined);
+      }
+      return;
+    }
+    throw error;
   }
 }
 

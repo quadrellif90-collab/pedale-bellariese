@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {!configured ? (
         <Notice tone="warn" className="mt-6">
-          Backend Appwrite non ancora configurato. Inserisci Project ID e API key nelle schede chiavi dell&apos;app e ricarica la pagina.
+          Backend Appwrite non ancora configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d&apos;ambiente dell&apos;hosting e ricarica la pagina.
         </Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
