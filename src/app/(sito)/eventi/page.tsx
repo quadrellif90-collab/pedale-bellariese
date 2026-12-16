@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { EventCard } from "@/components/site/Cards";
 import { EmptyState, Icon, SectionHead } from "@/components/ui";
 import { getPublishedEvents } from "@/lib/content";
@@ -38,9 +38,9 @@ export default async function EventsPage() {
 
       {past.length ? (
         <div className="mt-20">
-          <div className="mb-6 flex items-center justify-between gap-4 border-b border-ink/10 pb-4">
+          <div className="mb-6 flex items-center justify-between gap-4 border-b border-nero/10 pb-4">
             <h2 className="font-display text-3xl font-bold uppercase tracking-tight">Eventi passati</h2>
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{past.length} appuntamenti</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{past.length} appuntamenti</span>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {past.map((event) => (
@@ -52,3 +52,4 @@ export default async function EventsPage() {
     </div>
   );
 }
+

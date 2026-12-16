@@ -1,4 +1,4 @@
-import { Query } from "node-appwrite";
+﻿import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
 import { listAllRows } from "@/lib/appwrite/server";
@@ -39,13 +39,13 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       <PageHeader
         kicker="Persone e permessi"
         title="Utenti e ruoli."
-        intro="Invita gli operatori, assegna i ruoli e decidi con precisione cosa può fare ciascuno. Il ruolo Amministratore ha sempre tutti i permessi; gli atleti accedono ai propri dati tramite la scheda socio."
+        intro="Invita gli operatori, assegna i ruoli e decidi con precisione cosa puÃ² fare ciascuno. Il ruolo Amministratore ha sempre tutti i permessi; gli atleti accedono ai propri dati tramite la scheda socio."
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "permessi" ? <Notice tone="ok" className="mb-6">Permessi del ruolo aggiornati.</Notice> : null}
       {ok === "ruolo" ? <Notice tone="ok" className="mb-6">Nuovo ruolo creato.</Notice> : null}
-      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non è partita: l'operatore può usare «Password dimenticata» con la sua email."}</Notice> : null}
+      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non Ã¨ partita: l'operatore puÃ² usare Â«Password dimenticataÂ» con la sua email."}</Notice> : null}
       {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall&apos;utente.</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -58,21 +58,21 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{role.name}</div>
-                    <div className="mt-1 text-xs text-ink/50">{role.description || "—"}</div>
+                    <div className="mt-1 text-xs text-nero/50">{role.description || "â€”"}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.$id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
-                    <Icon name="arrow" className="rotate-90 text-ink/40" />
+                    <Icon name="arrow" className="rotate-90 text-nero/40" />
                   </div>
                 </summary>
-                <form action={saveRolePermissionsAction} className="mt-5 space-y-4 border-t border-ink/10 pt-4">
+                <form action={saveRolePermissionsAction} className="mt-5 space-y-4 border-t border-nero/10 pt-4">
                   <input type="hidden" name="role_id" value={role.$id} />
                   {role.slug === "admin" ? (
                     <Notice tone="info">Il ruolo Amministratore mantiene sempre tutti i permessi, compresa la gestione di utenti e ruoli.</Notice>
                   ) : (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {Object.entries(groups).map(([group, perms]) => (
-                        <div key={group} className="rounded-xl border border-ink/10 bg-paper/60 p-3.5">
+                        <div key={group} className="rounded-xl border border-nero/10 bg-paper/60 p-3.5">
                           <div className="eyebrow mb-2">{group}</div>
                           <div className="space-y-2">
                             {perms.map((p) => (
@@ -95,7 +95,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
           <details className="card">
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuovo ruolo personalizzato</span>
-              <span className="mt-1 block text-sm text-ink/55">Crea un ruolo su misura (es. «Allenatore» o «Revisore certificati») e assegna i permessi dopo averlo creato.</span>
+              <span className="mt-1 block text-sm text-nero/55">Crea un ruolo su misura (es. Â«AllenatoreÂ» o Â«Revisore certificatiÂ») e assegna i permessi dopo averlo creato.</span>
             </summary>
             <form action={createRoleAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -119,30 +119,30 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             {userRoles.length ? (
               <div className="space-y-2.5">
                 {userRoles.map((r) => (
-                  <div key={r.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-paper/60 px-4 py-3">
+                  <div key={r.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{r.user_name || r.user_email || r.user_id}{r.user_id === session.user.$id ? " (tu)" : ""}</div>
-                      <div className="text-xs text-ink/45">{r.user_email || "—"} · dal {formatDate(r.created_at)}</div>
+                      <div className="text-xs text-nero/45">{r.user_email || "â€”"} Â· dal {formatDate(r.created_at)}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={r.role_id === "admin" ? "dark" : "info"}>{rolesById[r.role_id]?.name || r.role_id}</Badge>
                       <form action={removeUserRoleAction}>
                         <input type="hidden" name="role_row_id" value={r.$id} />
-                        <button type="submit" className="btn-ghost btn-sm text-signal" title="Rimuovi ruolo"><Icon name="trash" /></button>
+                        <button type="submit" className="btn-ghost btn-sm text-cyano" title="Rimuovi ruolo"><Icon name="trash" /></button>
                       </form>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-ink/55">Nessun operatore aggiunto. Il primo amministratore è quello configurato con l&apos;email di bootstrap.</p>
+              <p className="text-sm text-nero/55">Nessun operatore aggiunto. Il primo amministratore Ã¨ quello configurato con l&apos;email di bootstrap.</p>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">La rimozione di un ruolo toglie l&apos;accesso alla gestione ma non cancella l&apos;account né la scheda socio. L&apos;ultimo amministratore non può essere rimosso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l&apos;accesso alla gestione ma non cancella l&apos;account nÃ© la scheda socio. L&apos;ultimo amministratore non puÃ² essere rimosso.</p>
           </div>
 
           <div className="card">
             <h2 className="panel-title mb-2">Aggiungi operatore</h2>
-            <p className="mb-4 text-sm leading-relaxed text-ink/60">Creiamo l&apos;account e inviamo un&apos;email per impostare la password. L&apos;operatore potrà accedere subito dopo.</p>
+            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l&apos;account e inviamo un&apos;email per impostare la password. L&apos;operatore potrÃ  accedere subito dopo.</p>
             <form action={addOperatorAction} className="grid gap-4">
               <div>
                 <label className="label">Nome e cognome *</label>
@@ -160,10 +160,11 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">L&apos;invio dell&apos;email di invito usa il servizio email di Appwrite: verifica che il dominio del sito sia tra le Web platform del progetto e che l&apos;email sia configurata.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">L&apos;invio dell&apos;email di invito usa il servizio email di Appwrite: verifica che il dominio del sito sia tra le Web platform del progetto e che l&apos;email sia configurata.</p>
           </div>
         </section>
       </div>
     </div>
   );
 }
+

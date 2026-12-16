@@ -1,4 +1,4 @@
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllRows, mediaUrl } from "@/lib/appwrite/server";
 import { deleteSponsorAction, saveSponsorAction } from "@/app/actions";
@@ -37,22 +37,22 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Sponsor registrati</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{sponsors.length} sponsor</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{sponsors.length} sponsor</span>
         </div>
         {sponsors.length ? (
           <div className="space-y-4">
             {sponsors.map((s) => {
               const logo = mediaUrl(s.logo_file_id);
               return (
-                <article key={s.$id} className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+                <article key={s.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       {logo ? (
-                        <img src={logo} alt={s.name || "Sponsor"} className="h-12 w-12 rounded-lg border border-ink/10 bg-white object-contain p-1" />
+                        <img src={logo} alt={s.name || "Sponsor"} className="h-12 w-12 rounded-lg border border-nero/10 bg-white object-contain p-1" />
                       ) : null}
                       <div>
                         <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{s.name}</div>
-                        <div className="mt-1 text-xs text-ink/50">{s.tier || "Sponsor"}{s.url ? ` · ${s.url}` : ""}</div>
+                        <div className="mt-1 text-xs text-nero/50">{s.tier || "Sponsor"}{s.url ? ` Â· ${s.url}` : ""}</div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -61,7 +61,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                     </div>
                   </div>
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-navy">Modifica sponsor</summary>
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica sponsor</summary>
                     <form action={saveSponsorAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="sponsor_id" value={s.$id} />
                       <div>
@@ -93,7 +93,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                     </form>
                     <form action={deleteSponsorAction} className="mt-2">
                       <input type="hidden" name="sponsor_id" value={s.$id} />
-                      <button type="submit" className="btn-ghost btn-sm text-signal"><Icon name="trash" /> Elimina sponsor</button>
+                      <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina sponsor</button>
                     </form>
                   </details>
                 </article>
@@ -101,14 +101,14 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
             })}
           </div>
         ) : (
-          <p className="text-sm text-ink/55">Nessuno sponsor inserito. Aggiungi il primo dal modulo qui sotto.</p>
+          <p className="text-sm text-nero/55">Nessuno sponsor inserito. Aggiungi il primo dal modulo qui sotto.</p>
         )}
       </section>
 
       <details id="nuovo-sponsor" className="card mt-8" open={sponsors.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuovo sponsor</span>
-          <span className="mt-1 block text-sm text-ink/55">Nella home compare con il nome e, se caricato, il logo. I link si aprono in una nuova scheda.</span>
+          <span className="mt-1 block text-sm text-nero/55">Nella home compare con il nome e, se caricato, il logo. I link si aprono in una nuova scheda.</span>
         </summary>
         <form action={saveSponsorAction} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
@@ -142,3 +142,4 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
     </div>
   );
 }
+

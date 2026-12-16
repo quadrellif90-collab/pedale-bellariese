@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/barlow-condensed/800.css";
@@ -8,8 +8,8 @@ import { PwaRegister } from "@/components/client/PwaRegister";
 
 export const metadata: Metadata = {
   title: {
-    default: "Pedale Bellariese · Ciclismo a Bellaria-Igea Marina",
-    template: "%s · Pedale Bellariese",
+    default: "Pedale Bellariese Â· Ciclismo a Bellaria-Igea Marina",
+    template: "%s Â· Pedale Bellariese",
   },
   description:
     "ASD Pedale Bellariese: uscite in gruppo, eventi, tesseramento e area soci. Sito e gestionale del club di Bellaria-Igea Marina.",
@@ -44,3 +44,4 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
+

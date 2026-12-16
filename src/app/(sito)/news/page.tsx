@@ -1,4 +1,4 @@
-import { NewsCard } from "@/components/site/Cards";
+﻿import { NewsCard } from "@/components/site/Cards";
 import { EmptyState, SectionHead } from "@/components/ui";
 import { getPublishedNews } from "@/lib/content";
 
@@ -16,7 +16,7 @@ export default async function NewsPage() {
         <div className="space-y-12">
           <NewsCard post={featured} featured />
           {rest.length ? (
-            <div className="grid gap-10 border-t border-ink/10 pt-12 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-10 border-t border-nero/10 pt-12 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((post) => (
                 <NewsCard key={post.$id} post={post} />
               ))}
@@ -29,3 +29,4 @@ export default async function NewsPage() {
     </div>
   );
 }
+

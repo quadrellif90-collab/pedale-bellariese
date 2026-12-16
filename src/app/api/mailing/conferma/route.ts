@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { Query, listRows, updateRow } from "@/lib/appwrite/server";
 
 export const dynamic = "force-dynamic";
@@ -26,3 +26,4 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.redirect(new URL(target, origin));
 }
+

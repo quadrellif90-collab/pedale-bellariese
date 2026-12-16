@@ -1,6 +1,6 @@
-/**
+﻿/**
  * Schema canonico del database Appwrite TablesDB.
- * Unica fonte di verità: il bootstrap crea/aggiorna tabelle, colonne e indici da qui.
+ * Unica fonte di veritÃ : il bootstrap crea/aggiorna tabelle, colonne e indici da qui.
  * Ogni modifica va riportata anche in docs/DATA_MODEL.md.
  */
 
@@ -39,9 +39,9 @@ export const DATABASE_ID = process.env.APPWRITE_DATABASE_ID?.trim() || "pedale_b
  * Bucket dei file. Il piano Appwrite Cloud Free consente **un solo bucket per progetto**:
  * per questo documenti e immagini condividono lo stesso bucket `files`, con i documenti
  * privati e le immagini leggibili da chiunque tramite i permessi del singolo file
- * (vedi `server.ts` e `bootstrap.ts`). Su piani con più bucket (o self-hosted) si possono
+ * (vedi `server.ts` e `bootstrap.ts`). Su piani con piÃ¹ bucket (o self-hosted) si possono
  * impostare `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` diversi e restare in
- * modalità `separati`. I vecchi id `documents`/`media` restano validi come fallback in lettura.
+ * modalitÃ  `separati`. I vecchi id `documents`/`media` restano validi come fallback in lettura.
  */
 export const FILES_BUCKET = process.env.APPWRITE_BUCKET_DOCUMENTS?.trim() || "files";
 export const BUCKETS = {
@@ -524,10 +524,11 @@ export const TABLES: TableDef[] = [
   },
   {
     id: "audit_log",
-    name: "Registro attività",
+    name: "Registro attivitÃ ",
     columns: [s("actor_user_id", 64), s("actor_name", 200), s("action", 80), s("entity_type", 60), s("entity_id", 64), s("summary", 255), tx("metadata"), dt("created_at")],
     indexes: [{ key: "al_created", type: "key", columns: ["created_at"] }],
   },
 ];
 
 export const TABLE_IDS = TABLES.map((t) => t.id);
+

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { resetPasswordAction } from "@/app/actions";
 
@@ -25,7 +25,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         </Notice>
       ) : (
         <>
-          <p className="mt-3 text-sm leading-relaxed text-ink/60">La nuova password deve avere almeno 8 caratteri.</p>
+          <p className="mt-3 text-sm leading-relaxed text-nero/60">La nuova password deve avere almeno 8 caratteri.</p>
           <form action={resetPasswordAction} className="mt-6 space-y-4">
             <input type="hidden" name="userId" value={userId} />
             <input type="hidden" name="secret" value={secret} />
@@ -45,3 +45,4 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
     </div>
   );
 }
+

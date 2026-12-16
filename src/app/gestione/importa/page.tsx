@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getRowSafe, listAllRows } from "@/lib/appwrite/server";
@@ -45,7 +45,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         <form action={runImportAction} className="card space-y-5">
           <div>
             <h2 className="panel-title">Nuovo lotto</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink/60">Scarica il template, compila i dati dei soci e salva il file come XLSX o CSV. Metti i file PDF/immagine in uno ZIP con gli stessi nomi indicati nelle colonne <code className="rounded bg-ink/[0.06] px-1.5 py-0.5">certificato_file</code> e <code className="rounded bg-ink/[0.06] px-1.5 py-0.5">documento_file</code>.</p>
+            <p className="mt-2 text-sm leading-relaxed text-nero/60">Scarica il template, compila i dati dei soci e salva il file come XLSX o CSV. Metti i file PDF/immagine in uno ZIP con gli stessi nomi indicati nelle colonne <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">certificato_file</code> e <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">documento_file</code>.</p>
           </div>
           <div>
             <label className="label" htmlFor="imp-file">File soci (CSV o XLSX) *</label>
@@ -54,16 +54,16 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <div>
             <label className="label" htmlFor="imp-archive">Archivio certificati e documenti (ZIP o singolo PDF, facoltativo)</label>
             <input id="imp-archive" name="archive" type="file" accept=".zip,.pdf,.jpg,.jpeg,.png,.webp,application/zip,application/pdf,image/*" className="input py-2" />
-            <p className="hint">Limiti: 15 MB per il foglio, 25 MB per l&apos;archivio, massimo 500 soci per lotto. I certificati importati restano «in attesa» finché la segreteria non li verifica.</p>
+            <p className="hint">Limiti: 15 MB per il foglio, 25 MB per l&apos;archivio, massimo 500 soci per lotto. I certificati importati restano Â«in attesaÂ» finchÃ© la segreteria non li verifica.</p>
           </div>
           <div className="space-y-2.5">
-            <label className="flex items-start gap-2.5 rounded-xl border border-ink/10 bg-paper/60 p-3.5 text-sm">
+            <label className="flex items-start gap-2.5 rounded-xl border border-nero/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="dry_run" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-ink/55">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Dopo l&apos;analisi puoi confermare dalla pagina del lotto (i file restano temporaneamente nel bucket privato) oppure ricaricarli togliendo la spunta.</span></span>
+              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-nero/55">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Dopo l&apos;analisi puoi confermare dalla pagina del lotto (i file restano temporaneamente nel bucket privato) oppure ricaricarli togliendo la spunta.</span></span>
             </label>
-            <label className="flex items-start gap-2.5 rounded-xl border border-ink/10 bg-paper/60 p-3.5 text-sm">
+            <label className="flex items-start gap-2.5 rounded-xl border border-nero/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="update_existing" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Aggiorna soci già esistenti</strong><span className="mt-0.5 block text-xs text-ink/55">Riconoscimento per codice fiscale o email. Se disattivato, i soci già presenti vengono saltati.</span></span>
+              <span><strong>Aggiorna soci giÃ  esistenti</strong><span className="mt-0.5 block text-xs text-nero/55">Riconoscimento per codice fiscale o email. Se disattivato, i soci giÃ  presenti vengono saltati.</span></span>
             </label>
           </div>
           <button type="submit" className="btn-primary w-full"><Icon name="upload" /> Elabora file</button>
@@ -72,13 +72,13 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         <div className="space-y-6">
           <section className="card">
             <h2 className="panel-title mb-3">Come preparare i file</h2>
-            <ol className="space-y-3 text-sm leading-relaxed text-ink/65">
+            <ol className="space-y-3 text-sm leading-relaxed text-nero/65">
               <li><strong>1.</strong> Scarica il template Excel e compila una riga per socio: nome e cognome sono obbligatori; gli altri campi sono facoltativi ma utili.</li>
-              <li><strong>2.</strong> Per i certificati compila tipo, date e il nome del file PDF (es. <code className="rounded bg-ink/[0.06] px-1.5 py-0.5 text-xs">RSSMRA85M01H294X_certificato.pdf</code>).</li>
+              <li><strong>2.</strong> Per i certificati compila tipo, date e il nome del file PDF (es. <code className="rounded bg-nero/[0.06] px-1.5 py-0.5 text-xs">RSSMRA85M01H294X_certificato.pdf</code>).</li>
               <li><strong>3.</strong> Metti tutti i PDF e le immagini in uno ZIP con gli stessi nomi di file. Puoi caricare anche solo un PDF senza ZIP, se il foglio lo referenzia.</li>
-              <li><strong>4.</strong> Esegui prima l&apos;analisi, correggi eventuali errori, poi rilancia senza la spunta «Solo analisi».</li>
+              <li><strong>4.</strong> Esegui prima l&apos;analisi, correggi eventuali errori, poi rilancia senza la spunta Â«Solo analisiÂ».</li>
             </ol>
-            <div className="mt-4 rounded-xl border border-sea/20 bg-sea/[0.06] px-4 py-3 text-xs leading-relaxed text-navy">
+            <div className="mt-4 rounded-xl border border-cyano-dark/20 bg-cyano-dark/[0.06] px-4 py-3 text-xs leading-relaxed text-nero">
               I certificati importati vengono salvati nel bucket privato e marcati <strong>in attesa</strong>: la verifica resta sempre a un operatore. Le date vengono prese dal foglio; non estraiamo dati sanitari automaticamente dai PDF.
             </div>
           </section>
@@ -89,14 +89,14 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 <div>
                   <div className="eyebrow">Esito lotto</div>
                   <h2 className="mt-1 font-display text-3xl font-bold uppercase tracking-tight">{batch.file_name}</h2>
-                  <div className="mt-1 text-xs text-ink/45">{formatDateTime(batch.created_at)} · {batch.status}</div>
+                  <div className="mt-1 text-xs text-nero/45">{formatDateTime(batch.created_at)} Â· {batch.status}</div>
                 </div>
                 <Badge tone={result.dryRun ? "info" : "ok"}>{result.dryRun ? "Analisi" : "Import completato"}</Badge>
               </div>
               {result.dryRun ? (
                 batch.files ? (
-                  <div className="mb-4 rounded-xl border border-moss/25 bg-moss/[0.06] p-4">
-                    <p className="text-sm leading-relaxed text-ink/65">
+                  <div className="mb-4 rounded-xl border border-cyano/25 bg-cyano/[0.06] p-4">
+                    <p className="text-sm leading-relaxed text-nero/65">
                       I file di questa analisi sono conservati temporaneamente nel bucket privato: puoi confermare l&apos;import senza ricaricarli. Al termine i file temporanei vengono rimossi.
                     </p>
                     <form action={runImportAction} className="mt-3">
@@ -105,7 +105,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                     </form>
                   </div>
                 ) : (
-                  <Notice tone="info" className="mb-4">Questa è solo un&apos;anteprima: nessun dato è stato scritto. Per confermare, ricarica gli stessi file e togli la spunta «Solo analisi» (oppure rilancia l&apos;analisi per conservare i file temporanei).</Notice>
+                  <Notice tone="info" className="mb-4">Questa Ã¨ solo un&apos;anteprima: nessun dato Ã¨ stato scritto. Per confermare, ricarica gli stessi file e togli la spunta Â«Solo analisiÂ» (oppure rilancia l&apos;analisi per conservare i file temporanei).</Notice>
                 )
               ) : null}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -119,16 +119,16 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                   ["Documenti", result.documents],
                   ["Errori", result.errors?.length || 0],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-xl border border-ink/10 bg-paper/60 px-3 py-2.5">
+                  <div key={label} className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
                     <div className="font-display text-2xl font-bold leading-none">{value as any}</div>
-                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-ink/45">{label}</div>
+                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/45">{label}</div>
                   </div>
                 ))}
               </div>
               {result.errors?.length ? (
                 <div className="mt-4">
-                  <div className="eyebrow mb-2 text-signal">Errori ({result.errors.length})</div>
-                  <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-signal">
+                  <div className="eyebrow mb-2 text-cyano">Errori ({result.errors.length})</div>
+                  <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-cyano">
                     {result.errors.slice(0, 50).map((e: any, i: number) => <li key={i}>Riga {e.row}: {e.message}</li>)}
                   </ul>
                 </div>
@@ -150,10 +150,10 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                     <tbody>
                       {result.preview.slice(0, 12).map((r: any, i: number) => (
                         <tr key={i}>
-                          <td className="text-xs text-ink/45">{r.row}</td>
+                          <td className="text-xs text-nero/45">{r.row}</td>
                           <td className="font-semibold">{r.name}</td>
-                          <td className="text-xs">{r.email || "—"}</td>
-                          <td className="text-xs">{r.cert_expires ? formatDate(r.cert_expires) : "—"}</td>
+                          <td className="text-xs">{r.email || "â€”"}</td>
+                          <td className="text-xs">{r.cert_expires ? formatDate(r.cert_expires) : "â€”"}</td>
                           <td>{r.errors?.length ? <Badge tone="danger">Errore</Badge> : r.warnings?.length ? <Badge tone="warn">Avviso</Badge> : <Badge tone="ok">OK</Badge>}</td>
                         </tr>
                       ))}
@@ -182,8 +182,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                       <td className="font-semibold">{b.file_name}</td>
                       <td className="text-xs">{b.kind}</td>
                       <td><Badge tone={b.status === "completato" ? "ok" : b.status === "analisi" ? "info" : "warn"}>{b.status}</Badge></td>
-                      <td className="whitespace-nowrap text-xs text-ink/55">{formatDate(b.created_at)}</td>
-                      <td className="text-xs text-ink/60">{st.importedMembers != null ? `${st.importedMembers} creati · ${st.updatedMembers} agg. · ${st.certificates} cert.` : st.totalRows != null ? `${st.totalRows} righe · ${st.validRows} valide` : "—"}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(b.created_at)}</td>
+                      <td className="text-xs text-nero/60">{st.importedMembers != null ? `${st.importedMembers} creati Â· ${st.updatedMembers} agg. Â· ${st.certificates} cert.` : st.totalRows != null ? `${st.totalRows} righe Â· ${st.validRows} valide` : "â€”"}</td>
                       <td><a href={`/gestione/importa?batch=${b.$id}`} className="btn-ghost btn-sm">Dettagli <Icon name="arrow" /></a></td>
                     </tr>
                   );
@@ -191,8 +191,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-ink/55">Nessun lotto importato finora.</p>}
+        ) : <p className="text-sm text-nero/55">Nessun lotto importato finora.</p>}
       </section>
     </div>
   );
 }
+

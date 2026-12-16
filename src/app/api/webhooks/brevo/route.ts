@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import { ensureAppReady } from "@/lib/appwrite/bootstrap";
 import { listAllRows, listRows, updateRow } from "@/lib/appwrite/server";
@@ -92,3 +92,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: getErrorMessage(error) }, { status: 500 });
   }
 }
+

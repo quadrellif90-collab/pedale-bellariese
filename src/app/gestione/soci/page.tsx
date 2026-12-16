@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { listAllRows, listRows } from "@/lib/appwrite/server";
@@ -54,7 +54,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
         <div>
           <label className="label" htmlFor="member-q">Cerca</label>
-          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, città…" />
+          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, cittÃ â€¦" />
         </div>
         <div>
           <label className="label" htmlFor="member-status">Stato</label>
@@ -74,7 +74,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco soci</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/40">{filtered.length} risultati</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
         </div>
         {filtered.length ? (
           <div className="table-wrap">
@@ -96,25 +96,25 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                     <tr key={m.$id}>
                       <td>
                         <div className="font-semibold">{fullName(m)}</div>
-                        <div className="text-xs text-ink/45">{m.fiscal_code || "—"}{m.city ? ` · ${m.city}` : ""}</div>
+                        <div className="text-xs text-nero/45">{m.fiscal_code || "â€”"}{m.city ? ` Â· ${m.city}` : ""}</div>
                       </td>
                       <td>
-                        <div className="text-sm">{m.email || "—"}</div>
-                        <div className="text-xs text-ink/45">{m.phone || "—"}</div>
+                        <div className="text-sm">{m.email || "â€”"}</div>
+                        <div className="text-xs text-nero/45">{m.phone || "â€”"}</div>
                       </td>
-                      <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
+                      <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "â€”"}</Badge></td>
                       <td><Badge tone={st.tone}>{st.label}</Badge></td>
-                      <td className="whitespace-nowrap text-ink/60">{m.joined_on ? formatDate(m.joined_on) : "—"}</td>
+                      <td className="whitespace-nowrap text-nero/60">{m.joined_on ? formatDate(m.joined_on) : "â€”"}</td>
                       <td><Link href={`/gestione/soci/${m.$id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            {filtered.length > 300 ? <p className="mt-3 text-xs text-ink/45">Mostrati i primi 300 risultati: affina la ricerca per trovare un socio specifico.</p> : null}
+            {filtered.length > 300 ? <p className="mt-3 text-xs text-nero/45">Mostrati i primi 300 risultati: affina la ricerca per trovare un socio specifico.</p> : null}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-ink/20 bg-paper/60 px-5 py-10 text-center text-sm text-ink/55">
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/55">
             {members.length ? "Nessun socio corrisponde ai filtri." : "Nessun socio ancora inserito. Crea la prima scheda o importa l'elenco dal file Excel."}
           </div>
         )}
@@ -124,7 +124,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         <details id="nuovo-socio" className="card mt-8" open={members.length === 0}>
           <summary className="cursor-pointer list-none">
             <span className="panel-title">Nuovo socio</span>
-            <span className="mt-1 block text-sm text-ink/55">Crea manualmente una scheda anagrafica. Per import in blocco usa Importa dati.</span>
+            <span className="mt-1 block text-sm text-nero/55">Crea manualmente una scheda anagrafica. Per import in blocco usa Importa dati.</span>
           </summary>
           <form action={adminCreateMemberAction} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div>
@@ -164,7 +164,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
               <input id="nm-joined" name="joined_on" type="date" className="input" />
             </div>
             <div>
-              <label className="label" htmlFor="nm-city">Città</label>
+              <label className="label" htmlFor="nm-city">CittÃ </label>
               <input id="nm-city" name="city" className="input" />
             </div>
             <div>
@@ -184,3 +184,4 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
     </div>
   );
 }
+

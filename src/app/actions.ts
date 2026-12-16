@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -125,9 +125,9 @@ function safeBack(input: any, fallback: string): string {
 function friendlyAuthError(error: any): string {
   const type = error?.type || "";
   if (type === "user_invalid_credentials") return "Email o password non corretti.";
-  if (type === "user_already_exists") return "Esiste già un account con questa email.";
+  if (type === "user_already_exists") return "Esiste giÃ  un account con questa email.";
   if (type === "user_password_mismatch" || type === "user_invalid_password") return "La password non rispetta i requisiti (almeno 8 caratteri).";
-  if (type === "user_session_already_exists") return "Sei già autenticato.";
+  if (type === "user_session_already_exists") return "Sei giÃ  autenticato.";
   if (type === "general_argument_invalid") return "Controlla i dati inseriti.";
   return getErrorMessage(error) || "Operazione non riuscita.";
 }
@@ -272,7 +272,7 @@ export async function mfaStartSetupAction() {
     }
     const account = sessionAccount(secret);
     const factors = await account.listMFAFactors();
-    if (factors.totp && session.user?.mfa) throw new Error("La MFA è già attiva.");
+    if (factors.totp && session.user?.mfa) throw new Error("La MFA Ã¨ giÃ  attiva.");
     if (!factors.totp) {
       await account.deleteMFAAuthenticator({ type: "totp" as any }).catch(() => undefined);
       const created = await account.createMFAAuthenticator({ type: "totp" as any });
@@ -346,7 +346,7 @@ export async function mfaEnableAction() {
       action: "utente.mfa-attiva",
       entityType: "user",
       entityId: session.user.$id,
-      summary: "Attivata MFA con autenticatore TOTP già verificato",
+      summary: "Attivata MFA con autenticatore TOTP giÃ  verificato",
     });
   } catch (e) {
     error = friendlyMfaError(e);
@@ -478,7 +478,7 @@ export async function resetPasswordAction(fd: FormData) {
     ok = true;
   } catch (e) {
     const type = e?.type || "";
-    const msg = type === "user_invalid_token" ? "Il link di recupero è scaduto o non è valido: richiedine uno nuovo." : friendlyAuthError(e);
+    const msg = type === "user_invalid_token" ? "Il link di recupero Ã¨ scaduto o non Ã¨ valido: richiedine uno nuovo." : friendlyAuthError(e);
     redirect(withQuery("/reimposta-password", { errore: msg }));
   }
   if (ok) redirect("/login?ok=password-aggiornata");
@@ -626,7 +626,7 @@ export async function unsubscribeAction(fd: FormData) {
 async function requireMemberSession() {
   const session = await getSessionUser();
   if (!session) throw new Error("Devi effettuare l'accesso.");
-  if (!session.member) throw new Error("La tua scheda socio non è ancora collegata all'account.");
+  if (!session.member) throw new Error("La tua scheda socio non Ã¨ ancora collegata all'account.");
   return { session, member: session.member };
 }
 
@@ -716,7 +716,7 @@ export async function uploadCertificateAction(fd: FormData) {
       throw new Error("Formato non supportato: carica un PDF o un'immagine JPG/PNG/WebP.");
     }
     if (!expiresOn) throw new Error("Inserisci la data di scadenza del certificato.");
-    if (issuedOn && expiresOn < issuedOn) throw new Error("La scadenza non può precedere la data di emissione.");
+    if (issuedOn && expiresOn < issuedOn) throw new Error("La scadenza non puÃ² precedere la data di emissione.");
     await ensureAppReady();
     const uploaded = await uploadPrivateDocument(Buffer.from(await file.arrayBuffer()), file.name);
     const { guessMime } = await import("@/lib/import");
@@ -791,13 +791,13 @@ export async function submitOrderAction(fd: FormData) {
   let error = "";
   try {
     const { session, member } = await requireMemberSession();
-    if (member.status !== "attivo") throw new Error("La tua iscrizione non è ancora attiva: contatta la segreteria.");
+    if (member.status !== "attivo") throw new Error("La tua iscrizione non Ã¨ ancora attiva: contatta la segreteria.");
     await ensureAppReady();
     const campaign = await getRowSafe("order_campaigns", campaignId);
     if (!campaign) throw new Error("Campagna ordini non trovata.");
-    if (campaignEffectiveStatus(campaign) !== "open") throw new Error("La campagna ordini non è aperta in questo momento.");
+    if (campaignEffectiveStatus(campaign) !== "open") throw new Error("La campagna ordini non Ã¨ aperta in questo momento.");
     const items = (await listAllRows("campaign_items", [Query.equal("campaign_id", [campaignId])], 200)).filter((i) => i.active !== false);
-    // Quantità esistenti per questo socio (ordini non annullati)
+    // QuantitÃ  esistenti per questo socio (ordini non annullati)
     const existingOrders = (await listAllRows("clothing_orders", [Query.equal("campaign_id", [campaignId]), Query.equal("member_id", [member.$id])], 500)).filter(
       (o) => o.status !== "annullata",
     );
@@ -832,7 +832,7 @@ export async function submitOrderAction(fd: FormData) {
           garment_id: garment.$id,
           variant_id: variant.$id,
           name_snapshot: garment.name || "Capo",
-          variant_label: variant.label || [variant.size, variant.color].filter(Boolean).join(" · "),
+          variant_label: variant.label || [variant.size, variant.color].filter(Boolean).join(" Â· "),
           unit_price_cents: unit,
           quantity: qty,
           line_total_cents: unit * qty,
@@ -840,7 +840,7 @@ export async function submitOrderAction(fd: FormData) {
         total += unit * qty;
       }
     }
-    if (!lines.length) throw new Error("Seleziona almeno un capo e una quantità.");
+    if (!lines.length) throw new Error("Seleziona almeno un capo e una quantitÃ .");
     const order = await createRow("clothing_orders", {
       campaign_id: campaignId,
       member_id: member.$id,
@@ -886,7 +886,7 @@ export async function submitOrderAction(fd: FormData) {
       action: "ordine.crea",
       entityType: "clothing_order",
       entityId: order.$id,
-      summary: `Ordine ${order.order_number} inviato (${lines.length} righe, totale ${(total / 100).toFixed(2)} €)`,
+      summary: `Ordine ${order.order_number} inviato (${lines.length} righe, totale ${(total / 100).toFixed(2)} â‚¬)`,
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -900,14 +900,14 @@ export async function registerEventAction(fd: FormData) {
   let error = "";
   try {
     const { session, member } = await requireMemberSession();
-    if (member.status !== "attivo") throw new Error("La tua iscrizione non è ancora attiva: contatta la segreteria.");
+    if (member.status !== "attivo") throw new Error("La tua iscrizione non Ã¨ ancora attiva: contatta la segreteria.");
     await ensureAppReady();
     const event = await getRowSafe("events", eventId);
     if (!event) throw new Error("Evento non trovato.");
     const state = eventRegistrationState(event);
     if (!state.open) throw new Error(state.reason || "Iscrizioni chiuse.");
     const mine = await listRows("event_registrations", [Query.equal("event_id", [eventId]), Query.equal("member_id", [member.$id])], 10);
-    if (mine.some((r) => r.status !== "annullata")) throw new Error("Sei già iscritto a questo evento.");
+    if (mine.some((r) => r.status !== "annullata")) throw new Error("Sei giÃ  iscritto a questo evento.");
     let status = "confermata";
     const max = Number(event.max_participants || 0);
     if (max > 0) {
@@ -928,7 +928,7 @@ export async function registerEventAction(fd: FormData) {
       payment_status: Number(event.fee_cents || 0) > 0 ? "da_pagare" : "esente",
     });
     if (status === "confermata" && max > 0) {
-      // Verifica dopo la scrittura: con richieste concorrenti vince chi si è registrato prima (ordine deterministico).
+      // Verifica dopo la scrittura: con richieste concorrenti vince chi si Ã¨ registrato prima (ordine deterministico).
       const confirmed = await listAllRows("event_registrations", [Query.equal("event_id", [eventId]), Query.equal("status", ["confermata"])], 5000);
       confirmed.sort(
         (a, b) => String(a.registered_at || a.$createdAt || "").localeCompare(String(b.registered_at || b.$createdAt || "")) || a.$id.localeCompare(b.$id),
@@ -968,7 +968,7 @@ export async function cancelRegistrationAction(fd: FormData) {
     const reg = await getRowSafe("event_registrations", regId);
     if (!reg) throw new Error("Iscrizione non trovata.");
     if (reg.member_id !== member.$id && !hasPermission(session, "events.manage")) throw new Error("Non autorizzato.");
-    if (reg.status === "annullata") throw new Error("Iscrizione già annullata.");
+    if (reg.status === "annullata") throw new Error("Iscrizione giÃ  annullata.");
     const wasConfirmed = reg.status === "confermata";
     await updateRow("event_registrations", regId, { status: "annullata", cancelled_at: new Date().toISOString() });
     if (wasConfirmed) {
@@ -983,7 +983,7 @@ export async function cancelRegistrationAction(fd: FormData) {
           await createNotification({
             userId: pm.user_id,
             title: "Sei stato ammesso dall'elenco d'attesa",
-            body: `Il tuo posto per ${event?.title || "l'evento"} è stato confermato.`,
+            body: `Il tuo posto per ${event?.title || "l'evento"} Ã¨ stato confermato.`,
             link: "/area/eventi",
           });
         }
@@ -1288,7 +1288,7 @@ export async function adminRecordPaymentAction(fd: FormData) {
       action: "pagamento.registra",
       entityType: targetType,
       entityId: targetId,
-      summary: `Registrato pagamento ${(amount / 100).toFixed(2)} € (${method})`,
+      summary: `Registrato pagamento ${(amount / 100).toFixed(2)} â‚¬ (${method})`,
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -1392,8 +1392,8 @@ export async function reviewCertificateAction(fd: FormData) {
         title: decision === "approve" ? "Certificato approvato" : "Certificato rifiutato",
         body:
           decision === "approve"
-            ? `Il tuo certificato è stato verificato. Scadenza: ${cert.expires_on || "—"}.`
-            : `Il tuo certificato è stato rifiutato: ${patch.rejection_reason}`,
+            ? `Il tuo certificato Ã¨ stato verificato. Scadenza: ${cert.expires_on || "â€”"}.`
+            : `Il tuo certificato Ã¨ stato rifiutato: ${patch.rejection_reason}`,
         link: "/area/certificati",
         category: "servizio",
       });
@@ -1533,7 +1533,7 @@ export async function saveVariantAction(fd: FormData) {
     const session = await requirePermission("clothing.manage");
     const garmentId = str(fd, "garment_id");
     if (!garmentId) throw new Error("Capo mancante.");
-    const label = str(fd, "label") || [str(fd, "size"), str(fd, "color")].filter(Boolean).join(" · ");
+    const label = str(fd, "label") || [str(fd, "size"), str(fd, "color")].filter(Boolean).join(" Â· ");
     if (!label) throw new Error("Inserisci almeno taglia o colore.");
     await createRow("garment_variants", {
       garment_id: garmentId,
@@ -1677,7 +1677,7 @@ export async function saveEventAction(fd: FormData) {
     }
     const startAt = localInputToIso(fd.get("start_at"));
     const endAt = localInputToIso(fd.get("end_at"));
-    if (endAt && startAt && endAt < startAt) throw new Error("La fine non può precedere l'inizio.");
+    if (endAt && startAt && endAt < startAt) throw new Error("La fine non puÃ² precedere l'inizio.");
     const status = str(fd, "status") || "draft";
     const data: Record<string, any> = {
       slug,
@@ -1993,8 +1993,8 @@ export async function rotateCronSecretAction(fd: FormData) {
       : null;
     ok = deploy.ok && (!telegram || telegram.ok);
     message = deploy.ok
-      ? `${deploy.message}${telegram ? ` Telegram: ${telegram.message}` : ""} I link di disiscrizione già inviati restano validi.`
-      : `Segreto cron rigenerato, ma la Function non è stata aggiornata: ${deploy.message}`;
+      ? `${deploy.message}${telegram ? ` Telegram: ${telegram.message}` : ""} I link di disiscrizione giÃ  inviati restano validi.`
+      : `Segreto cron rigenerato, ma la Function non Ã¨ stata aggiornata: ${deploy.message}`;
     await logAudit({
       actorUserId: session.user.$id,
       actorName: session.user.name || session.user.email,
@@ -2011,7 +2011,7 @@ export async function rotateCronSecretAction(fd: FormData) {
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
 
-/** Rigenera il segreto del webhook Telegram e, se il token bot è presente, lo riconfigura. */
+/** Rigenera il segreto del webhook Telegram e, se il token bot Ã¨ presente, lo riconfigura. */
 export async function rotateTelegramWebhookSecretAction(fd: FormData) {
   let message = "";
   let ok = false;
@@ -2026,11 +2026,11 @@ export async function rotateTelegramWebhookSecretAction(fd: FormData) {
       const res = await setupTelegramWebhook(await getBaseUrl());
       ok = res.ok;
       message = res.ok
-        ? `${res.message} Il vecchio segreto non è più valido.`
-        : `Segreto rigenerato, ma il webhook non è stato aggiornato: ${res.message}`;
+        ? `${res.message} Il vecchio segreto non Ã¨ piÃ¹ valido.`
+        : `Segreto rigenerato, ma il webhook non Ã¨ stato aggiornato: ${res.message}`;
     } else {
       ok = true;
-      message = "Segreto rigenerato. TELEGRAM_BOT_TOKEN non è impostato: il webhook andrà configurato a mano quando colleghi il bot.";
+      message = "Segreto rigenerato. TELEGRAM_BOT_TOKEN non Ã¨ impostato: il webhook andrÃ  configurato a mano quando colleghi il bot.";
     }
     await logAudit({
       actorUserId: session.user.$id,
@@ -2048,7 +2048,7 @@ export async function rotateTelegramWebhookSecretAction(fd: FormData) {
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
 
-/** Rigenera il token del webhook Brevo: se la chiave API c'è, l'URL viene aggiornato su Brevo; altrimenti va incollato a mano. */
+/** Rigenera il token del webhook Brevo: se la chiave API c'Ã¨, l'URL viene aggiornato su Brevo; altrimenti va incollato a mano. */
 export async function rotateBrevoWebhookSecretAction(fd: FormData) {
   let message = "";
   let ok = false;
@@ -2071,7 +2071,7 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
       message = `${sync.message} Nessun intervento richiesto in Brevo.`;
     } else {
       ok = false;
-      message = `${sync.message} Aggiorna a mano il webhook in Brevo → Transactional → Webhook: ${manualUrl}`;
+      message = `${sync.message} Aggiorna a mano il webhook in Brevo â†’ Transactional â†’ Webhook: ${manualUrl}`;
     }
     await logAudit({
       actorUserId: session.user.$id,
@@ -2359,7 +2359,7 @@ export async function createRoleAction(fd: FormData) {
     const name = str(fd, "name");
     if (!name) throw new Error("Nome ruolo mancante.");
     const slug = (slugify(str(fd, "slug") || name) || `ruolo-${Date.now()}`).slice(0, 36).replace(/-+$/g, "");
-    if (await getRowSafe("roles", slug)) throw new Error("Esiste già un ruolo con questo nome.");
+    if (await getRowSafe("roles", slug)) throw new Error("Esiste giÃ  un ruolo con questo nome.");
     await createRow(
       "roles",
       { name, slug, description: str(fd, "description"), is_system: false, sort_order: 50 },
@@ -2530,7 +2530,7 @@ export async function runImportAction(fd: FormData) {
       const manifest = parseJson<any>(existingBatch.files, null);
       const sheet = manifest?.sheet;
       if (!sheet?.fileId) {
-        throw new Error("I file di questa analisi non sono più disponibili: ricarica i file e rilancia l'analisi.");
+        throw new Error("I file di questa analisi non sono piÃ¹ disponibili: ricarica i file e rilancia l'analisi.");
       }
       const sheetBuffer = Buffer.from(await downloadFileFromBucket(BUCKETS.documents, sheet.fileId));
       let archiveBuffer: Buffer | null = null;
@@ -2633,3 +2633,18 @@ export async function runImportAction(fd: FormData) {
   }
   redirect(withQuery("/gestione/importa", { batch: batchId }));
 }
+
+export async function seedDemoDataAction(): Promise<{ ok: boolean; message: string; created: number; skipped: number }> {
+  "use server";
+  await requirePermission("settings.manage");
+  await ensureAppReady();
+  const { seedDemoData } = await import("@/lib/demo-seed");
+  const result = await seedDemoData();
+  return {
+    ok: result.ok,
+    message: result.message,
+    created: result.created,
+    skipped: result.skipped,
+  };
+}
+

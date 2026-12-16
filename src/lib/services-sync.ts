@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { deployTickFunction, refreshTickFunctionStatus, seedSystemSecrets } from "./appwrite/bootstrap";
 import { isAppwriteConfigured, setSetting } from "./appwrite/server";
 import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
@@ -80,11 +80,11 @@ export async function collectServicesReport(opts: { appUrl?: string } = {}): Pro
 /**
  * Allinea i servizi collegati con lo stato del sito:
  * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
- * - se APP_URL c'è, ridistribuisce la Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
- * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
- * - se BREVO_API_KEY c'è, crea/aggiorna il webhook transazionale Brevo con l'URL e il segreto attuali.
+ * - se APP_URL c'Ã¨, ridistribuisce la Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
+ * - se il bot Ã¨ configurato, reimposta il webhook Telegram con lo stesso URL del sito;
+ * - se BREVO_API_KEY c'Ã¨, crea/aggiorna il webhook transazionale Brevo con l'URL e il segreto attuali.
  *
- * Con `throttleMs` il riallineamento viene saltato se l'ultimo è più recente: serve al reconcile
+ * Con `throttleMs` il riallineamento viene saltato se l'ultimo Ã¨ piÃ¹ recente: serve al reconcile
  * automatico all'avvio, che non deve martellare i servizi a ogni riavvio dell'istanza.
  */
 export async function syncAllServices(opts: { force?: boolean; throttleMs?: number } = {}): Promise<ServicesSyncResult> {
@@ -137,3 +137,4 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
   const report = await collectReport(appUrl);
   return { items: report.items, summary: report.summary, actions };
 }
+

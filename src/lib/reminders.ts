@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { Query, listAllRows, listRows, createRow, updateRow, getSetting } from "./appwrite/server";
 import { parseOffsets, remindersFromSetting } from "./domain";
 import {
@@ -47,7 +47,7 @@ function birthdayBody(rows: Array<{ member: any; date: string; days: number; tur
       const name = `${r.member.first_name || ""} ${r.member.last_name || ""}`.trim();
       const when = r.days === 0 ? "oggi" : r.days === 1 ? "domani" : `il ${formatDate(r.date)}`;
       const age = r.turning ? ` (${r.turning} anni)` : "";
-      return `- **${name}** — ${when}${age}`;
+      return `- **${name}** â€” ${when}${age}`;
     })
     .join("\n");
 }
@@ -82,7 +82,7 @@ export async function runReminders(): Promise<{
 
 il tuo certificato medico **${cert.cert_type || ""}** ${offset === 0 ? "scade oggi" : `scade il **${formatDate(cert.expires_on)}**`}.
 
-Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria potrà verificarlo in tempo.`;
+Carica il rinnovo dalla tua area soci, sezione Certificati, cosÃ¬ la segreteria potrÃ  verificarlo in tempo.`;
 
       const res = await queueBulkMessage({
         title,
@@ -169,7 +169,7 @@ Per rinnovare contatta la segreteria o passa in sede: trovi lo stato del tessera
         const ruleKey = `campaign_open_${offset}`;
         if (!(await alreadyDispatched(ruleKey, "campaign", c.$id, c.opens_at.slice(0, 10)))) {
           const title = offset === 0 ? `Ordini vestiario aperti: ${c.name}` : `Ordini vestiario: ${c.name} apre tra ${offset} giorni`;
-          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "è aperta da oggi" : `apre il **${formatDate(c.opens_at)}**`}.
+          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "Ã¨ aperta da oggi" : `apre il **${formatDate(c.opens_at)}**`}.
 
 Consulta capi, taglie e scadenze nella sezione Vestiario della tua area soci.`;
           const res = await queueBulkMessage({
@@ -239,7 +239,7 @@ Se vuoi fare un ordine, entra nella sezione Vestiario della tua area soci.`;
           if (staff.length) {
             const res = await queueBulkMessage({
               title: "Compleanni della settimana",
-              subject: "Pedale Bellariese · compleanni della settimana",
+              subject: "Pedale Bellariese Â· compleanni della settimana",
               bodyMd: `Ecco i compleanni dei soci nei prossimi 7 giorni:\n\n${birthdayBody(rows)}`,
               category: "servizio",
               channels: ["email"],
@@ -259,3 +259,4 @@ Se vuoi fare un ordine, entra nella sezione Vestiario della tua area soci.`;
   summary.queued = processed.sent + processed.retry;
   return summary;
 }
+

@@ -1,4 +1,4 @@
-export const PERMISSIONS = [
+﻿export const PERMISSIONS = [
   { key: "admin.access", label: "Accesso alla gestione", group: "Generale" },
   { key: "members.read", label: "Vedere le anagrafiche", group: "Soci" },
   { key: "members.write", label: "Creare e modificare anagrafiche", group: "Soci" },
@@ -13,7 +13,7 @@ export const PERMISSIONS = [
   { key: "users.manage", label: "Gestire utenti e ruoli", group: "Sistema" },
   { key: "settings.manage", label: "Modificare impostazioni", group: "Sistema" },
   { key: "import.manage", label: "Importare dati e documenti", group: "Sistema" },
-  { key: "audit.read", label: "Consultare il registro attività", group: "Sistema" },
+  { key: "audit.read", label: "Consultare il registro attivitÃ ", group: "Sistema" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -82,8 +82,9 @@ export const ROLE_PRESETS: RolePreset[] = [
   {
     slug: "atleta",
     name: "Atleta",
-    description: "Ruolo base: l'accesso ai propri dati è legato alla scheda socio.",
+    description: "Ruolo base: l'accesso ai propri dati Ã¨ legato alla scheda socio.",
     permissions: [],
     sortOrder: 6,
   },
 ];
+

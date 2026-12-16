@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { unsubscribeAction } from "@/app/actions";
 
@@ -16,17 +16,17 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   return (
     <div className="container-pb flex min-h-[55vh] items-center justify-center py-16">
       <div className="card w-full max-w-lg text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-ink/[0.06] text-ink/60">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-nero/[0.06] text-nero/60">
           <Icon name="mail" className="h-5 w-5" />
         </div>
         <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Disiscrizione</h1>
         {ok ? (
-          <Notice tone="ok" className="mt-5 text-left">Fatto: non riceverai più email promozionali. Le comunicazioni di servizio legate alla tua iscrizione al club restano attive.</Notice>
+          <Notice tone="ok" className="mt-5 text-left">Fatto: non riceverai piÃ¹ email promozionali. Le comunicazioni di servizio legate alla tua iscrizione al club restano attive.</Notice>
         ) : errore ? (
-          <Notice tone="error" className="mt-5 text-left">Non è stato possibile completare la disiscrizione: il link potrebbe essere non valido. Scrivici dal modulo contatti.</Notice>
+          <Notice tone="error" className="mt-5 text-left">Non Ã¨ stato possibile completare la disiscrizione: il link potrebbe essere non valido. Scrivici dal modulo contatti.</Notice>
         ) : k && t ? (
           <>
-            <p className="mt-4 text-sm leading-relaxed text-ink/65">
+            <p className="mt-4 text-sm leading-relaxed text-nero/65">
               Confermi di voler rimuovere la tua email dalle comunicazioni promozionali del Pedale Bellariese? Continuerai a ricevere solo gli avvisi di servizio legati alla tua iscrizione.
             </p>
             <form action={unsubscribeAction} className="mt-6">
@@ -37,7 +37,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
             </form>
           </>
         ) : (
-          <p className="mt-4 text-sm leading-relaxed text-ink/65">
+          <p className="mt-4 text-sm leading-relaxed text-nero/65">
             Per disiscriverti usa il link presente in fondo a ogni email promozionale, oppure modifica le tue preferenze dall&apos;area soci.
           </p>
         )}
@@ -49,3 +49,4 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import * as XLSX from "xlsx";
 import {
   BUCKETS,
@@ -128,7 +128,7 @@ export function buildImportTemplate(): Buffer {
     certificato_scadenza: "12/01/2027",
     certificato_file: "RSSMRA85M01H294X_certificato.pdf",
     documento_tipo: "identita",
-    documento_titolo: "Documento di identità",
+    documento_titolo: "Documento di identitÃ ",
     documento_scadenza: "31/12/2030",
     documento_file: "RSSMRA85M01H294X_identita.pdf",
   };
@@ -181,14 +181,14 @@ export async function importMembersAndDocuments(opts: {
   try {
     workbook = XLSX.read(opts.fileBuffer, { type: "buffer", cellDates: true });
   } catch {
-    throw new Error("Il file non è un CSV o Excel valido.");
+    throw new Error("Il file non Ã¨ un CSV o Excel valido.");
   }
   const sheetName = workbook.SheetNames[0];
   const sheet = workbook.Sheets[sheetName];
-  if (!sheet) throw new Error("Il foglio di calcolo è vuoto.");
+  if (!sheet) throw new Error("Il foglio di calcolo Ã¨ vuoto.");
   const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "", raw: true });
   if (!rawRows.length) throw new Error("Nessuna riga trovata nel foglio.");
-  if (rawRows.length > 500) throw new Error("Massimo 500 soci per importazione: dividi il file in più parti.");
+  if (rawRows.length > 500) throw new Error("Massimo 500 soci per importazione: dividi il file in piÃ¹ parti.");
   result.totalRows = rawRows.length;
 
   const headers = Object.keys(rawRows[0] || {});
@@ -539,7 +539,7 @@ export function guessMime(name: string): string {
 
 export function importReportText(result: ImportResult): string {
   const rows: string[] = [];
-  rows.push(`Importazione ${result.fileName} — ${result.dryRun ? "analisi" : "completata"}`);
+  rows.push(`Importazione ${result.fileName} â€” ${result.dryRun ? "analisi" : "completata"}`);
   rows.push(`Righe: ${result.totalRows}, valide: ${result.validRows}`);
   if (!result.dryRun) {
     rows.push(`Soci creati: ${result.importedMembers}, aggiornati: ${result.updatedMembers}, saltati: ${result.skippedMembers}`);
@@ -555,3 +555,4 @@ export function importReportText(result: ImportResult): string {
   }
   return rows.join("\n");
 }
+

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { Query, createRow, listRows, updateRow } from "@/lib/appwrite/server";
 import { getSessionUser } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/utils";
@@ -59,3 +59,4 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
+

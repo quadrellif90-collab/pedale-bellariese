@@ -1,4 +1,4 @@
-import {
+﻿import {
   addDays,
   ageFromBirthDate,
   diffDays,
@@ -171,7 +171,7 @@ export function membershipStatusLabel(status: string): string {
     case "cessata":
       return "Cessata";
     default:
-      return status || "—";
+      return status || "â€”";
   }
 }
 
@@ -205,7 +205,7 @@ export function orderStatusLabel(status: string): string {
     case "consegnata":
       return "Consegnata";
     default:
-      return status || "—";
+      return status || "â€”";
   }
 }
 
@@ -218,10 +218,11 @@ export function registrationStatusLabel(status: string): string {
     case "annullata":
       return "Annullata";
     default:
-      return status || "—";
+      return status || "â€”";
   }
 }
 
 export function nextDateOrEmpty(offset: number): string {
   return addDays(todayInRome(), offset);
 }
+

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Icon, Markdown } from "@/components/ui";
 import { getSitePage, getSiteSettings } from "@/lib/content";
 import { getSessionUser } from "@/lib/auth";
@@ -11,19 +11,19 @@ export default async function JoinPage() {
   const [page, settings, session] = await Promise.all([getSitePage("diventa-socio"), getSiteSettings(), getSessionUser()]);
   return (
     <>
-      <section className="border-b border-ink/10 bg-cream">
+      <section className="border-b border-nero/10 bg-cream">
         <div className="container-pb grid gap-8 py-16 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
           <div>
             <div className="kicker mb-4">Diventa socio</div>
             <h1 className="display text-5xl sm:text-7xl">{page.title}</h1>
-            {page.subtitle ? <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink/65">{page.subtitle}</p> : null}
+            {page.subtitle ? <p className="mt-5 max-w-2xl text-lg leading-relaxed text-nero/65">{page.subtitle}</p> : null}
             <div className="mt-7 flex flex-wrap gap-3">
               {session ? (
                 <Link href="/area" className="btn-primary">Vai alla tua area soci <Icon name="arrow" /></Link>
               ) : (
                 <>
                   <Link href="/registrati" className="btn-primary">Registrati ora <Icon name="arrow" /></Link>
-                  <Link href="/login" className="btn-outline">Ho già un account</Link>
+                  <Link href="/login" className="btn-outline">Ho giÃ  un account</Link>
                 </>
               )}
             </div>
@@ -49,25 +49,26 @@ export default async function JoinPage() {
         <aside className="space-y-4">
           <div className="card-flat">
             <div className="eyebrow mb-3">Cosa ti serve</div>
-            <ul className="space-y-3 text-sm text-ink/70">
+            <ul className="space-y-3 text-sm text-nero/70">
               {[
                 "Un indirizzo email per creare l'account",
                 "I tuoi dati anagrafici e un contatto di emergenza",
-                "Certificato medico valido (per l'attività sportiva)",
+                "Certificato medico valido (per l'attivitÃ  sportiva)",
                 "Il consenso privacy; per i minorenni serve il tutore",
               ].map((t) => (
                 <li key={t} className="flex gap-2.5">
-                  <Icon name="check" className="mt-0.5 text-moss" /> <span>{t}</span>
+                  <Icon name="check" className="mt-0.5 text-cyano" /> <span>{t}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="card-flat text-sm leading-relaxed text-ink/60">
-            <div className="eyebrow mb-2">Hai già pedalato con noi?</div>
-            Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-navy underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l&apos;iscrizione.
+          <div className="card-flat text-sm leading-relaxed text-nero/60">
+            <div className="eyebrow mb-2">Hai giÃ  pedalato con noi?</div>
+            Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-nero underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l&apos;iscrizione.
           </div>
         </aside>
       </section>
     </>
   );
 }
+

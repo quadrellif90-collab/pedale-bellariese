@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, Icon } from "@/components/ui";
 import { adminAccount, isAppwriteConfigured, sessionAccount } from "@/lib/appwrite/server";
@@ -40,9 +40,9 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       <div className="kicker mb-2">Verifica email</div>
       <h1 className="display text-5xl">{error ? "Link non valido." : "Controlla la tua casella."}</h1>
       {error ? (
-        <Notice tone="error" className="mt-6">Non è stato possibile verificare l&apos;email: il link potrebbe essere scaduto o già utilizzato.</Notice>
+        <Notice tone="error" className="mt-6">Non Ã¨ stato possibile verificare l&apos;email: il link potrebbe essere scaduto o giÃ  utilizzato.</Notice>
       ) : (
-        <p className="mt-3 text-sm leading-relaxed text-ink/60">
+        <p className="mt-3 text-sm leading-relaxed text-nero/60">
           Dopo la registrazione ti abbiamo inviato una email con il link di verifica. Apri il link dallo stesso browser in cui hai fatto l&apos;accesso.
         </p>
       )}
@@ -57,3 +57,4 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
     </div>
   );
 }
+

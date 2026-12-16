@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { buildImportTemplate } from "@/lib/import";
 
@@ -19,3 +19,4 @@ export async function GET() {
     },
   });
 }
+

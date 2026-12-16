@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { ensureAppReady } from "@/lib/appwrite/bootstrap";
 import { getSystemConfig, processQueue, releaseScheduledMessages } from "@/lib/notifications";
 import { runReminders } from "@/lib/reminders";
@@ -39,3 +39,4 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   return run(req);
 }
+

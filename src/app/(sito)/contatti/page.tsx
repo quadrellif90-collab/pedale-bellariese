@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Notice, Icon, SectionHead } from "@/components/ui";
 import { getSiteSettings } from "@/lib/content";
 import { contactAction, subscribeMailingAction } from "@/app/actions";
@@ -20,11 +20,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       : mailing === "conferma-inviata"
         ? { tone: "ok", text: "Ti abbiamo inviato una email: conferma l'iscrizione con il link." }
         : mailing === "gia-iscritto"
-          ? { tone: "info", text: "Questa email è già iscritta alla mailing list." }
+          ? { tone: "info", text: "Questa email Ã¨ giÃ  iscritta alla mailing list." }
           : mailing === "token-non-valido"
-            ? { tone: "error", text: "Link di conferma non valido o già utilizzato." }
+            ? { tone: "error", text: "Link di conferma non valido o giÃ  utilizzato." }
             : mailing === "conferma-non-inviata"
-              ? { tone: "warn", text: "Iscrizione registrata, ma non è stato possibile inviare l'email di conferma. Riprova più tardi o scrivici." }
+              ? { tone: "warn", text: "Iscrizione registrata, ma non Ã¨ stato possibile inviare l'email di conferma. Riprova piÃ¹ tardi o scrivici." }
               : mailing.startsWith("errore")
                 ? { tone: "error", text: "Iscrizione non riuscita: controlla i dati e riprova." }
                 : null;
@@ -69,10 +69,10 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           </div>
           <div>
             <label className="label" htmlFor="c-message">Messaggio *</label>
-            <textarea id="c-message" name="message" required minLength={10} rows={6} className="textarea" placeholder="Scrivi qui la tua richiesta…" />
+            <textarea id="c-message" name="message" required minLength={10} rows={6} className="textarea" placeholder="Scrivi qui la tua richiestaâ€¦" />
           </div>
-          <p className="text-xs leading-relaxed text-ink/50">
-            Inviando il modulo accetti il trattamento dei dati per rispondere alla richiesta. Vedi la <Link href="/privacy" className="font-semibold text-navy underline underline-offset-2">privacy policy</Link>.
+          <p className="text-xs leading-relaxed text-nero/50">
+            Inviando il modulo accetti il trattamento dei dati per rispondere alla richiesta. Vedi la <Link href="/privacy" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link>.
           </p>
           <button type="submit" className="btn-primary">Invia messaggio <Icon name="send" /></button>
         </form>
@@ -81,22 +81,22 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <div className="card-dark">
             <div className="kicker mb-2">ASD Pedale Bellariese</div>
             <div className="space-y-3 text-sm text-paper/75">
-              <div className="flex items-start gap-3"><Icon name="flag" className="mt-0.5 text-signal" /><span>{settings.address || settings.city}</span></div>
+              <div className="flex items-start gap-3"><Icon name="flag" className="mt-0.5 text-cyano" /><span>{settings.address || settings.city}</span></div>
               {settings.email ? (
                 <div className="flex items-start gap-3">
-                  <Icon name="mail" className="mt-0.5 text-signal" />
-                  <a href={`mailto:${settings.email}`} className="underline decoration-signal/60 underline-offset-4 hover:text-paper">{settings.email}</a>
+                  <Icon name="mail" className="mt-0.5 text-cyano" />
+                  <a href={`mailto:${settings.email}`} className="underline decoration-cyano/60 underline-offset-4 hover:text-paper">{settings.email}</a>
                 </div>
               ) : null}
-              {settings.phone ? <div className="flex items-start gap-3"><Icon name="user" className="mt-0.5 text-signal" /><span>{settings.phone}</span></div> : null}
-              <div className="flex items-start gap-3"><Icon name="clock" className="mt-0.5 text-signal" /><span>{settings.weekly_ride || "Uscite domenicali in gruppo"}</span></div>
+              {settings.phone ? <div className="flex items-start gap-3"><Icon name="user" className="mt-0.5 text-cyano" /><span>{settings.phone}</span></div> : null}
+              <div className="flex items-start gap-3"><Icon name="clock" className="mt-0.5 text-cyano" /><span>{settings.weekly_ride || "Uscite domenicali in gruppo"}</span></div>
             </div>
             {settings.instagram || settings.facebook || settings.strava || settings.youtube ? (
               <div className="mt-5 flex flex-wrap gap-2">
-                {settings.instagram ? <a href={settings.instagram} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-ink">Instagram</a> : null}
-                {settings.facebook ? <a href={settings.facebook} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-ink">Facebook</a> : null}
-                {settings.strava ? <a href={settings.strava} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-ink">Strava</a> : null}
-                {settings.youtube ? <a href={settings.youtube} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-ink">YouTube</a> : null}
+                {settings.instagram ? <a href={settings.instagram} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Instagram</a> : null}
+                {settings.facebook ? <a href={settings.facebook} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Facebook</a> : null}
+                {settings.strava ? <a href={settings.strava} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Strava</a> : null}
+                {settings.youtube ? <a href={settings.youtube} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">YouTube</a> : null}
               </div>
             ) : null}
           </div>
@@ -104,7 +104,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <div className="card">
             <div className="eyebrow mb-1">Newsletter</div>
             <h3 className="font-display text-2xl font-bold uppercase tracking-tight">Resta in gruppo</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink/60">{settings.newsletter_text}</p>
+            <p className="mt-2 text-sm leading-relaxed text-nero/60">{settings.newsletter_text}</p>
             <form action={subscribeMailingAction} className="mt-4 space-y-3">
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
               <input type="hidden" name="redirect_to" value="/contatti" />
@@ -117,7 +117,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 <label className="label" htmlFor="m-email">Email *</label>
                 <input id="m-email" name="email" type="email" required className="input" />
               </div>
-              <label className="flex items-start gap-2 text-xs leading-relaxed text-ink/60">
+              <label className="flex items-start gap-2 text-xs leading-relaxed text-nero/60">
                 <input type="checkbox" name="consent" required className="checkbox mt-0.5" />
                 <span>Acconsento a ricevere la newsletter e ho letto la <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.</span>
               </label>
@@ -129,3 +129,4 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
     </div>
   );
 }
+

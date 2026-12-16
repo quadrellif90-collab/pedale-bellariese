@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { cache } from "react";
 import { Query, getRowSafe, getSetting, isAppwriteConfigured, listRows, safeListRows, type AppRow } from "./appwrite/server";
 import { ensureAppReady } from "./appwrite/bootstrap";
@@ -128,3 +128,4 @@ export async function getMemberMemberships(memberId: string): Promise<AppRow[]> 
   const rows = await safeListRows<AppRow>("memberships", [Query.equal("member_id", [memberId])], 100);
   return rows.sort((a, b) => Number(b.season_year || 0) - Number(a.season_year || 0));
 }
+

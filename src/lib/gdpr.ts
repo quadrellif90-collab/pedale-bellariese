@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { Query } from "node-appwrite";
 import {
   BUCKETS,
@@ -179,3 +179,4 @@ export async function findMembersByEmail(email: string): Promise<Array<Record<st
   if (!normalized) return [];
   return listRows("members", [Query.equal("email", [normalized])], 5).catch(() => []);
 }
+

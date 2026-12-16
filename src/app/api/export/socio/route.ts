@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { buildMemberExport } from "@/lib/gdpr";
 import { logAudit } from "@/lib/audit";
@@ -45,3 +45,4 @@ export async function GET(req: NextRequest) {
     return new NextResponse(getErrorMessage(error), { status: 500 });
   }
 }
+

@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { Query } from "node-appwrite";
 import {
   adminStorage,
@@ -29,7 +29,7 @@ export type SetupReport = {
 /**
  * Legge la configurazione (variabili d'ambiente e impostazioni salvate) e, solo se `verify`,
  * interroga Appwrite e Telegram. La verifica non modifica dati: aggiorna solo lo stato della
- * Function cron in Impostazioni → Sistema.
+ * Function cron in Impostazioni â†’ Sistema.
  */
 export async function collectSetup(opts: { verify: boolean; currentHost?: string }): Promise<SetupReport> {
   const [system, email, telegram] = await Promise.all([
@@ -131,3 +131,4 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
 
   return live;
 }
+

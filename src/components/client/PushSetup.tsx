@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 
@@ -97,7 +97,7 @@ export function PushSetup({ vapidPublicKey }: { vapidPublicKey: string }) {
     <div className="space-y-3">
       {iosHint ? (
         <p className="hint">
-          Su iPhone e iPad le notifiche push funzionano solo dopo aver aggiunto il sito alla schermata Home: tocca Condividi → Aggiungi alla schermata Home, poi riapri l&apos;app da lì.
+          Su iPhone e iPad le notifiche push funzionano solo dopo aver aggiunto il sito alla schermata Home: tocca Condividi â†’ Aggiungi alla schermata Home, poi riapri l&apos;app da lÃ¬.
         </p>
       ) : null}
       {supported === false ? (
@@ -106,16 +106,17 @@ export function PushSetup({ vapidPublicKey }: { vapidPublicKey: string }) {
         <div className="flex flex-wrap items-center gap-2">
           {subscribed ? (
             <button type="button" onClick={disable} disabled={busy} className="btn-outline btn-sm">
-              {busy ? "Attendere…" : "Disattiva push su questo dispositivo"}
+              {busy ? "Attendereâ€¦" : "Disattiva push su questo dispositivo"}
             </button>
           ) : (
             <button type="button" onClick={enable} disabled={busy || supported === null} className="btn-dark btn-sm">
-              {busy ? "Attendere…" : "Attiva notifiche push"}
+              {busy ? "Attendereâ€¦" : "Attiva notifiche push"}
             </button>
           )}
         </div>
       )}
-      {message ? <p className="text-xs font-semibold text-navy">{message}</p> : null}
+      {message ? <p className="text-xs font-semibold text-nero">{message}</p> : null}
     </div>
   );
 }
+
