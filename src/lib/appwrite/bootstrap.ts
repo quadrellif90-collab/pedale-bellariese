@@ -17,6 +17,7 @@ import {
 import { BUCKETS, DATABASE_ID, TABLES, TICK_FUNCTION_ID, type ColumnDef, type TableDef } from "./schema";
 import { DEFAULT_EMAIL, DEFAULT_PAGES, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM } from "../defaults";
 import { ROLE_PRESETS } from "../permissions";
+import { describeCronSchedule, getCronSchedule } from "../deploy-config";
 import { getErrorMessage, randomToken } from "../utils";
 
 export type BootstrapResult = {
@@ -55,8 +56,19 @@ export function getBootstrapSnapshot(): BootstrapResult | null {
   return lastResult;
 }
 
-const MIME_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp", "doc", "docx", "zip", "csv", "xls", "xlsx"];
+const MIME_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp", "svg", "doc", "docx", "zip", "csv", "xls", "xlsx"];
+const MEDIA_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "svg"];
 
+/**
+ * Crea i bucket mancanti.
+ *
+ * Sul piano Appwrite Cloud Free è disponibile un solo bucket: documenti e immagini
+ * convivono nel bucket `files`, con `fileSecurity` attivo. I documenti si caricano
+ * senza permessi (privati), le immagini con `read("any")` a livello di file: così
+ * un certificato non diventa pubblico solo perché sta nello stesso bucket.
+ * Se `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` sono diversi (piano a
+ * pagamento o self-hosted) si creano due bucket separati come prima.
+ */
 async function ensureBuckets(warnings: string[]) {
   const storage = adminStorage();
   let existing: any[] = [];
@@ -68,23 +80,27 @@ async function ensureBuckets(warnings: string[]) {
   }
   const existingIds = new Set(existing.map((b: any) => b.$id));
 
-  if (!existingIds.has(BUCKETS.documents)) {
-    try {
+  const shared = BUCKETS.documents === BUCKETS.media;
+  try {
+    if (!existingIds.has(BUCKETS.documents)) {
       await storage.createBucket({
         bucketId: BUCKETS.documents,
-        name: "Documenti privati",
+        name: shared ? "File del sito e documenti privati" : "Documenti privati",
         permissions: [],
         fileSecurity: true,
         enabled: true,
         maximumFileSize: 25_000_000,
-        allowedFileExtensions: MIME_EXTENSIONS,
+        allowedFileExtensions: shared ? MIME_EXTENSIONS : MIME_EXTENSIONS.filter((e) => !MEDIA_EXTENSIONS.includes(e)),
       });
-    } catch (error: any) {
-      if (error?.code !== 409) warnings.push(`Bucket documenti: ${getErrorMessage(error)}`);
     }
+  } catch (error: any) {
+    if (error?.code !== 409) warnings.push(`Bucket documenti: ${getErrorMessage(error)}`);
   }
-  if (!existingIds.has(BUCKETS.media)) {
-    try {
+
+  if (shared) return;
+
+  try {
+    if (!existingIds.has(BUCKETS.media)) {
       await storage.createBucket({
         bucketId: BUCKETS.media,
         name: "Immagini pubbliche",
@@ -92,11 +108,11 @@ async function ensureBuckets(warnings: string[]) {
         fileSecurity: false,
         enabled: true,
         maximumFileSize: 10_000_000,
-        allowedFileExtensions: ["jpg", "jpeg", "png", "webp", "svg"],
+        allowedFileExtensions: MEDIA_EXTENSIONS,
       });
-    } catch (error: any) {
-      if (error?.code !== 409) warnings.push(`Bucket media: ${getErrorMessage(error)}`);
     }
+  } catch (error: any) {
+    if (error?.code !== 409) warnings.push(`Bucket media: ${getErrorMessage(error)}`);
   }
 }
 
@@ -471,7 +487,7 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
         functionId: TICK_FUNCTION_ID,
         name: "Pedale Bellariese - Cron",
         runtime,
-        schedule: "*/10 * * * *",
+        schedule: getCronSchedule(),
         timeout: 30,
         enabled: true,
         logging: true,
@@ -481,6 +497,17 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
     } catch (error: any) {
       if (error?.code !== 409) throw error;
       fn = await functions.get({ functionId: TICK_FUNCTION_ID });
+    }
+  } else if (fn.schedule !== getCronSchedule()) {
+    // Lo schedule dipende dal piano Appwrite (Free: minimo 60 minuti) e va riallineato se cambia.
+    try {
+      fn = await functions.update({
+        functionId: TICK_FUNCTION_ID,
+        name: fn.name || "Pedale Bellariese - Cron",
+        schedule: getCronSchedule(),
+      });
+    } catch (error) {
+      console.warn("[tick] aggiornamento schedule:", getErrorMessage(error));
     }
   }
 
@@ -519,6 +546,7 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
     .update(TICK_FUNCTION_CODE)
     .update(baseUrl)
     .update(cronSecret)
+    .update(getCronSchedule())
     .digest("hex");
 
   if (!opts.force && fn?.deploymentId && system.tick_deploy_hash === codeHash) {
@@ -572,7 +600,7 @@ export async function refreshTickFunctionStatus(): Promise<{ ok: boolean; status
     if (status === "active") delete system.tick_function_error;
     await setSetting("system", system);
     const messages: Record<string, string> = {
-      active: "Function cron attiva: gira ogni 10 minuti.",
+      active: `Function cron attiva: ${describeCronSchedule(getCronSchedule())}.`,
       ready: "Deployment pronto ma non ancora attivo: attivalo da Appwrite Console → Functions → tick.",
       building: "Function cron in costruzione: riprova fra poco.",
       processing: "Deployment cron in elaborazione: riprova fra poco.",

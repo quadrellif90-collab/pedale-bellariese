@@ -6,12 +6,12 @@ Roadmap operativa per il prossimo agente (o per il club). Fonti di verità: `AGE
 
 Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`), con stato «Pronto / Da controllare / Da fare» e pulsante «Esegui verifica». Le voci qui sotto si spuntano quando il club ha finito il passaggio; fino ad allora restano il lavoro da fare (non si possono completare da qui: servono le chiavi).
 
-1. **Chiavi FreeMilk**: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `BREVO_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram.
-2. **Primo Run**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrare il primo admin con l'email di bootstrap e verificare l'email.
+1. **Variabili d'ambiente dell'hosting**: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `BREVO_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram. Vedi `.env.example`.
+2. **Primo avvio**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrare il primo admin con l'email di bootstrap e verificare l'email.
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
-5. **Backup**: piano Appwrite Start (backup giornalieri) e prova di ripristino su un progetto di prova.
-6. **Dominio pubblico**: Publish, aggiornamento `APP_URL`, cron ridistribuito e stato Function verificato con «Aggiorna stato Function».
+5. **Backup**: sul piano Free non è automatico; salvare `/api/export/completo` e i file del bucket, e provare il ripristino su un progetto di prova (vedi `docs/MIGRATION.md`).
+6. **Dominio pubblico**: pubblicare, aggiornare `APP_URL`, cron ridistribuito e stato Function verificato con «Aggiorna stato Function».
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 
@@ -23,6 +23,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - [x] **Recupero account MFA**
 - [x] **Gestione segreti di sistema**: card «Segreti di sistema» in Impostazioni con rigenerazione di `cron_secret` (che ridistribuisce la Function), webhook Telegram e webhook Brevo (URL aggiornato via API), conferma digitata `RIGENERA`, data di rotazione e audit; VAPID in sola lettura. Il segreto di firma delle disiscrizioni è separato (`unsubscribe_secret`) e i link già inviati restano validi.
 - [x] **Allineamento servizi**: card «Allineamento servizi» in Impostazioni con stato per Appwrite, Function cron, webhook Telegram, webhook Brevo e chiavi VAPID (verifica live da dati reali), azione «Allinea tutti i servizi» che genera i segreti mancanti, ridistribuisce la Function, reimposta `setWebhook` e crea/aggiorna il webhook Brevo via API v3; logica pura testata (`src/lib/services-check.ts`, `src/lib/webhook-sync.ts`). Da verificare con le chiavi reali in preview.
+- [x] **Stack gratuito e portabilità**: configurazione da variabili d'ambiente (`src/lib/deploy-config.ts`), unico bucket `files` con permessi per file (piano Free), cron configurabile con default orario, `Dockerfile` multi-stage `standalone` non-root con healthcheck, export completo del database in NDJSON (`/api/export/completo`), `docs/MIGRATION.md`. Da verificare il passaggio reale a un altro progetto Appwrite con le chiavi del club.
 
 ## Fase 2 — Lavoro d'ufficio in meno (report e documenti)
 

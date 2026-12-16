@@ -4,6 +4,7 @@ import { listAllRows } from "@/lib/appwrite/server";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
 import { formatDateTime, parseJson, truncate } from "@/lib/utils";
+import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 
 export const dynamic = "force-dynamic";
 
@@ -193,7 +194,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <h2 className="panel-title mb-3">Come funziona</h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-ink/65">
               <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-moss" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-signal" /> <span>Il cron del club gira ogni 10 minuti (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-signal" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
               <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-sea" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-navy" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>

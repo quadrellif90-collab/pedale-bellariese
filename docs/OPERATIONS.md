@@ -5,22 +5,22 @@
 Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Appwrite (tabelle, bucket, amministratori, soci), la Function cron e Telegram senza modificare dati.
 
 1. **Appwrite Cloud** (regione UE, default Francoforte): progetto creato; API key con scope TablesDB/rows, Storage/buckets/files, Auth/users/sessions, Functions; domini del sito aggiunti come Web platform.
-2. **Piano Appwrite Start** consigliato prima di dati reali (backup giornalieri, nessuna pausa, SMTP personalizzato, più bucket).
-3. **Chiavi FreeMilk** inserite: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APPWRITE_ENDPOINT` (se non fra), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `BREVO_API_KEY`, `TELEGRAM_BOT_TOKEN` (e `TELEGRAM_BOT_USERNAME` se vuoi il link diretto al bot).
-4. **Primo Run**: controllare Gestione → Impostazioni → Sistema (bootstrap, Function cron, chiavi VAPID, webhook).
+2. **Piano Appwrite**: il piano **Free** basta per il club (un bucket, cron orario, niente backup automatici); il piano Start è consigliato solo se serve backup nativo, SMTP personalizzato o più bucket.
+3. **Variabili d'ambiente dell'hosting** inserite (vedi `.env.example`): `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APPWRITE_ENDPOINT` (se non fra), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `BREVO_API_KEY`, `TELEGRAM_BOT_TOKEN` (e `TELEGRAM_BOT_USERNAME` se vuoi il link diretto al bot).
+4. **Primo avvio**: controllare Gestione → Impostazioni → Sistema (bootstrap, Function cron, chiavi VAPID, webhook).
 5. **Primo admin**: registrarsi con l'email di bootstrap, verificare l'email, accedere. Se l'email di verifica non arriva: controllare Web platform/domini in Appwrite e spam; in alternativa verificare manualmente l'utente dalla Console Appwrite.
 6. **Email**: verificare mittente/dominio su Brevo e impostare mittente in Impostazioni → Email; inviare un test da Comunicazioni.
 7. **Telegram**: impostare canale, premere «Attiva / verifica webhook Telegram», controllare che il bot sia amministratore del canale.
 8. **Cron**: premere «Distribuisci / aggiorna cron»; dopo qualche minuto premere «Aggiorna stato Function» (stato Appwrite: waiting, processing, building, ready, active, failed). In assenza di Function, usare «Esegui ciclo ora».
 9. **Contenuti**: completare pagine e impostazioni sito; pubblicare le prime news/eventi.
 10. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
-11. **Backup**: attivare il backup giornaliero su Appwrite (piano Start) e salvare periodicamente un export dei dati (vedi sotto).
+11. **Backup**: sul piano Free non c'è backup automatico. Salvare periodicamente `/api/export/completo` (NDJSON) e i file del bucket; procedura in `docs/MIGRATION.md`.
 
 ## Backup e ripristino
 
-- Backup database: Appwrite Console → Databases → database `pedale_bellariese` → Backups (piano Start+); ripristino su un nuovo database dalla Console.
-- File: bucket `documents` e `media` da Appwrite Console/Storage.
-- Export rapido: i dati sono interrogabili con gli SDK/Console Appwrite; per un export completo si può aggiungere un job dedicato (non incluso).
+- **Piano Free**: nessun backup automatico. Usare `GET /api/export/completo` (permesso `settings.manage`, NDJSON, segreti oscurati) e scaricare i file del bucket da Appwrite Console → Storage; conservare tutto fuori dal progetto, con la data nel nome. Procedura completa in `docs/MIGRATION.md`.
+- **Piano Start+**: Appwrite Console → Databases → database `pedale_bellariese` → Backups; ripristino su un nuovo database dalla Console.
+- File: bucket `files` (o `documents`/`media` se configurati separati) da Appwrite Console/Storage.
 - Evitare modifiche distruttive allo schema (rimozione colonne/tabelle) senza backup e script di migrazione.
 
 ## Comunicazioni e code
@@ -32,7 +32,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Cron e Function Appwrite
 
-- Function `tick` (runtime Node 22) con schedule `*/10 * * * *`; chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret`.
+- Function `tick` (runtime Node 22) con schedule da `CRON_SCHEDULE` (default `0 * * * *`, il minimo del piano Free); chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret`.
 - Variabili della Function: `APP_URL`, `CRON_SECRET`. Il segreto è in `settings/system.cron_secret`.
 - Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora»; distribuzione: «Distribuisci / aggiorna cron»; stato reale del deployment: «Aggiorna stato Function» (salvato in `settings/system.tick_function_status`).
 - Se `APP_URL` cambia, aggiornare la chiave e ridistribuire la Function.
@@ -85,7 +85,7 @@ Dopo una rotazione: verificare la Function cron («Aggiorna stato Function»), i
 
 - La CSP è generata a ogni richiesta in `src/proxy.ts`, con nonce; l'header si chiama `Content-Security-Policy-Report-Only` fino a quando `CSP_MODE` non vale `enforce`.
 - Le violazioni in modalità `report-only` non bloccano nulla: il browser le invia a `POST /api/csp-report`, che le scrive in log (troncate, senza dati personali). Le stesse violazioni si vedono nella console del browser.
-- Dopo la verifica in preview con zero violazioni reali, impostare `CSP_MODE=enforce` fra le variabili FreeMilk, riavviare/Run e ripetere lo smoke test.
+- Dopo la verifica in preview con zero violazioni reali, impostare `CSP_MODE=enforce` fra le variabili d'ambiente dell'hosting, ridistribuire e ripetere lo smoke test.
 - Se un componente inserisce stili inline non previsti, il browser segnala `style-src`; la correzione preferita è spostare lo stile nel CSS, non allentare la policy.
 
 ## MFA TOTP operatori
@@ -98,7 +98,7 @@ Dopo una rotazione: verificare la Function cron («Aggiorna stato Function»), i
 
 ## Sicurezza e privacy
 
-- Certificati e documenti: bucket privato, download solo via `/api/documenti` con controllo proprietario/permesso e audit.
+- Certificati e documenti: file nel bucket privato (per file), download solo via `/api/documenti` con controllo proprietario/permesso e audit.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
 - Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
 - Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è condiviso tra istanze nella tabella `rate_limits` (incremento atomico, chiave salvata come hash); se Appwrite non risponde si usa un contatore in memoria per istanza. Le righe scadute da oltre un giorno le rimuove il cron.
@@ -108,7 +108,7 @@ Dopo una rotazione: verificare la Function cron («Aggiorna stato Function»), i
 
 | Sintomo | Causa probabile | Rimedio |
 | --- | --- | --- |
-| Login Fallisce / backend non configurato | mancano `APPWRITE_PROJECT_ID` o `APPWRITE_API_KEY` | inserire le chiavi e riavviare/Run |
+| Login Fallisce / backend non configurato | mancano `APPWRITE_PROJECT_ID` o `APPWRITE_API_KEY` | inserire le variabili d'ambiente e riavviare/ridistribuire |
 | Email di verifica non arriva | dominio non tra le Web platform Appwrite o email non configurata | aggiungere il dominio, controllare spam, verificare l'utente in Console |
 | Le email non partono | `BREVO_API_KEY` o mittente mancante/non verificato | configurare chiave e mittente; inviare test |
 | Cron non parte | `APP_URL` mancante o Function non distribuita | impostare APP_URL, premere «Distribuisci / aggiorna cron», controllare lo stato |
@@ -118,7 +118,8 @@ Dopo una rotazione: verificare la Function cron («Aggiorna stato Function»), i
 | Import: «file dell'analisi non più disponibili» | file temporanei rimossi o lotto già confermato | ricaricare i file e rilanciare l'analisi |
 | Import: file `.xls` non conservati per la conferma | il bucket documenti consente `xlsx`/`csv`, non `xls` | usare XLSX o CSV, oppure ricaricare i file in conferma |
 | Webhook Brevo 401 | token URL diverso da `settings.system.brevo_webhook_secret` | rigenerare/copiare l'URL da Impostazioni → Sistema |
-| Violazioni CSP in console o in `/api/csp-report` | risorsa non consentita dalla policy (di solito un'immagine esterna o uno stile inline introdotto di recente) | leggere `violated-directive` e `blocked-uri`; usare le immagini del bucket `media` o spostare lo stile nel CSS. In emergenza si torna a `CSP_MODE=report-only` |
+| Violazioni CSP in console o in `/api/csp-report` | risorsa non consentita dalla policy (di solito un'immagine esterna o uno stile inline introdotto di recente) | leggere `violated-directive` e `blocked-uri`; usare le immagini del bucket media o spostare lo stile nel CSS. In emergenza si torna a `CSP_MODE=report-only` |
 | Webhook Brevo 401 dopo una rotazione | l'URL in Brevo è ancora quello vecchio | copiare il nuovo URL mostrato da Impostazioni → Sistema dopo la rotazione |
 | Function cron «già aggiornata» ma secret diverso | hash del deployment calcolato senza il segreto (comportamento delle versioni precedenti) | usare «Rigenera» dal segreto cron, che forza il redeploy (`deployTickFunction({ force: true })`) |
+| Se il progetto Appwrite si sospende | piano Free: pausa dopo una settimana di inattività | aprire il sito per riattivarlo; prevedere almeno una visita al mese o passare a un piano superiore |
 | Export dati 404 | account senza scheda socio collegata | usare l'export da Gestione → Scheda socio |

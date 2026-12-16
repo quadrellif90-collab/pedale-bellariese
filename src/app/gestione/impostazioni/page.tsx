@@ -15,6 +15,7 @@ import {
   syncServicesAction,
 } from "@/app/actions";
 import { formatDateTime } from "@/lib/utils";
+import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 
@@ -100,7 +101,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
             <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
-            <div className="mt-1 text-xs text-ink/55">Stato: <strong>{functionStatus}</strong> · cron ogni 10 minuti verso <code className="break-all">/api/cron/run</code></div>
+            <div className="mt-1 text-xs text-ink/55">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
             <div className="mt-1 text-xs text-ink/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
             {system.tick_function_error ? <div className="mt-2 rounded-lg bg-signal/10 px-3 py-2 text-xs text-signal">{system.tick_function_error}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">

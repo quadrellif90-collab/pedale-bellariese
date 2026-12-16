@@ -6,15 +6,15 @@
 Browser (PWA)
    │  HTML / Server Actions / fetch JSON (push, cron, webhook)
    ▼
-Next.js 16 — server app Docker su FreeMilk
+Next.js 16 — server app (Docker standalone o Appwrite Sites)
    │  src/proxy.ts: nonce + Content-Security-Policy per request
    │  node-appwrite (API key, solo server)
    ▼
 Appwrite Cloud (regione UE)
    ├─ TablesDB  — 33 tabelle (schema in src/lib/appwrite/schema.ts)
    ├─ Auth      — utenti, sessioni, verifica email, recupero password
-   ├─ Storage   — documents (privato) e media (pubblico)
-   └─ Functions — tick: cron ogni 10 min → POST /api/cron/run
+   ├─ Storage   — bucket `files`: documenti privati e immagini pubbliche per permesso di file
+   └─ Functions — tick: cron da CRON_SCHEDULE (default ogni ora) → POST /api/cron/run
    │
    ├─ Brevo API/SMTP — email servizio e newsletter
    ├─ Telegram Bot API — notifiche personali e canale
@@ -37,13 +37,17 @@ Appwrite Cloud (regione UE)
 `src/instrumentation.ts` avvia `ensureAppReady()` in background all'avvio del server. La stessa promise è attesa dai data helper (`content.ts`, auth). Il bootstrap:
 
 1. crea database `pedale_bellariese` se manca;
-2. crea i bucket `documents` (privato, fileSecurity, 25 MB) e `media` (lettura pubblica, 10 MB);
+2. crea il bucket dei file: **uno solo** (`files`) quando `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` coincidono (piano Free), con `fileSecurity` e permessi vuoti a livello di bucket — documenti privati e immagini pubbliche si distinguono per i permessi del singolo file; se i due id sono diversi crea i due bucket separati come prima;
 3. per ogni tabella dello schema crea tabella, colonne mancanti e indici mancanti (pool di 4 tabelle in parallelo);
 4. semina ruoli, permessi, tipi tesseramento, pagine di default e impostazioni;
 5. genera segreti interni (cron, firma disiscrizioni, webhook Telegram, webhook Brevo, chiavi VAPID) nella riga `settings/system`; i primi quattro si possono rigenerare da Impostazioni → Segreti di sistema;
-6. distribuisce la Function `tick` (tar.gz in memoria) se `APP_URL` è impostata.
+6. distribuisce la Function `tick` (tar.gz in memoria) se `APP_URL` è impostata; lo schedule viene letto da `CRON_SCHEDULE` (default `0 * * * *`) e riallineato se il piano lo richiede.
 
 È idempotente e sicuro da rilanciare (Impostazioni → Sistema).
+
+## Portabilità
+
+Nessun nome di hosting è cablato: endpoint, progetto, database, bucket, id della Function cron, URL pubblico e schedule arrivano da variabili d'ambiente (`src/lib/deploy-config.ts`, `src/lib/appwrite/schema.ts`). Il sito gira come app Next.js `standalone` (Docker multi-stage, utente non-root, healthcheck `/api/health`) su qualunque host, oppure su Appwrite Sites. Per il passaggio a un altro progetto Appwrite o a un'istanza self-hosted c'è l'export completo del database in NDJSON (`/api/export/completo`); dettagli in `docs/MIGRATION.md`.
 
 ## Autenticazione
 

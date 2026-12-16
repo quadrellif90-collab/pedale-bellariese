@@ -5,6 +5,7 @@
  */
 
 import { BREVO_TRANSACTIONAL_EVENTS } from "./webhook-sync";
+import { describeCronSchedule, getCronSchedule } from "./deploy-config";
 
 export type ServiceState = "allineato" | "da_allineare" | "non_configurato" | "errore";
 
@@ -68,7 +69,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
     detail: input.appwrite
       ? "Project ID e API key presenti: il bootstrap crea ciò che manca a ogni avvio."
       : "Mancano APPWRITE_PROJECT_ID e/o APPWRITE_API_KEY.",
-    hint: input.appwrite ? undefined : "Inserisci le chiavi dalle schede di FreeMilk e fai un nuovo Run.",
+    hint: input.appwrite ? undefined : "Inserisci APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d'ambiente, poi riavvia l'app.",
   });
 
   const cronStatus = String(input.cron.status || "");
@@ -117,7 +118,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       id: "cron",
       title: "Function cron",
       state: "allineato",
-      detail: "Function attiva, variabili APP_URL e CRON_SECRET allineate, cron ogni 10 minuti.",
+      detail: `Function attiva, variabili APP_URL e CRON_SECRET allineate, ${describeCronSchedule(getCronSchedule())}.`,
     });
   }
 
@@ -171,7 +172,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Brevo",
       state: "non_configurato",
       detail: "BREVO_API_KEY non impostata: le email restano in coda.",
-      hint: "Inserisci la chiave API di Brevo dalle schede di FreeMilk.",
+      hint: "Inserisci la chiave API di Brevo nelle variabili d'ambiente dell'hosting.",
     });
   } else if (input.brevo.webhook.error) {
     items.push({

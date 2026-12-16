@@ -33,9 +33,23 @@ const i = (key: string): ColumnDef => ({ key, type: "integer" });
 const b = (key: string): ColumnDef => ({ key, type: "boolean" });
 const dt = (key: string): ColumnDef => ({ key, type: "datetime" });
 
-export const DATABASE_ID = "pedale_bellariese";
-export const BUCKETS = { documents: "documents", media: "media" } as const;
-export const TICK_FUNCTION_ID = "tick";
+export const DATABASE_ID = process.env.APPWRITE_DATABASE_ID?.trim() || "pedale_bellariese";
+
+/**
+ * Bucket dei file. Il piano Appwrite Cloud Free consente **un solo bucket per progetto**:
+ * per questo documenti e immagini condividono lo stesso bucket `files`, con i documenti
+ * privati e le immagini leggibili da chiunque tramite i permessi del singolo file
+ * (vedi `server.ts` e `bootstrap.ts`). Su piani con più bucket (o self-hosted) si possono
+ * impostare `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` diversi e restare in
+ * modalità `separati`. I vecchi id `documents`/`media` restano validi come fallback in lettura.
+ */
+export const FILES_BUCKET = process.env.APPWRITE_BUCKET_DOCUMENTS?.trim() || "files";
+export const BUCKETS = {
+  documents: FILES_BUCKET,
+  media: process.env.APPWRITE_BUCKET_MEDIA?.trim() || FILES_BUCKET,
+} as const;
+export const LEGACY_BUCKETS = { documents: "documents", media: "media" } as const;
+export const TICK_FUNCTION_ID = process.env.APPWRITE_TICK_FUNCTION_ID?.trim() || "tick";
 
 export const TABLES: TableDef[] = [
   {

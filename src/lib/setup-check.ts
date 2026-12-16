@@ -4,6 +4,8 @@
  * I dati dal vivo (tabelle, bucket, amministratori, Telegram) arrivano da `src/lib/setup.ts`.
  */
 
+import { bucketMode, describeCronSchedule, getCronSchedule } from "./deploy-config";
+
 export type SetupState = "ok" | "warn" | "todo";
 
 export type SetupItem = {
@@ -100,7 +102,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   const httpsUrl = /^https:\/\//i.test(env.appUrl);
   const appHost = hostOf(env.appUrl);
   const hostMismatch = Boolean(env.currentHost && appHost && env.currentHost !== appHost);
-  const freeHost = /\.freemilk\.app$/i.test(env.currentHost || "");
+  const previewHost = /\.freemilk\.app$|\.appwrite\.site$/i.test(env.currentHost || "");
 
   /* ------------------------------ 1. Chiavi ------------------------------- */
 
@@ -112,7 +114,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: appwrite ? `Progetto ${env.projectId} · ${env.endpoint}` : "Mancano APPWRITE_PROJECT_ID e/o APPWRITE_API_KEY.",
     hint: appwrite
       ? undefined
-      : "Crea il progetto su Appwrite Cloud in regione UE (Francoforte) e una API key con gli scope TablesDB, Storage, Auth e Functions; inserisci i valori dalle schede chiavi di FreeMilk.",
+      : "Crea il progetto su Appwrite Cloud in regione UE (Francoforte) e una API key con gli scope TablesDB, Storage, Auth e Functions; inserisci i valori nelle variabili d'ambiente dell'hosting.",
     external: appwrite ? undefined : "https://cloud.appwrite.io",
   });
 
@@ -134,7 +136,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "URL pubblico del sito (APP_URL)",
       state: "todo",
       detail: "APP_URL non impostato.",
-      hint: "Serve per cron, webhook Telegram e Brevo e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-slug.freemilk.app.",
+      hint: "Serve per cron, webhook Telegram e Brevo e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-sito.example.com.",
     });
   } else if (!httpsUrl) {
     items.push({
@@ -249,7 +251,9 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       state: live.bucketsMissing.length ? "warn" : "ok",
       detail: live.bucketsMissing.length
         ? `Mancano i bucket: ${live.bucketsMissing.join(", ")}.`
-        : "Bucket documents (privato) e media (pubblico) presenti.",
+        : bucketMode() === "unico"
+          ? "Bucket unico dei file presente (documenti privati e immagini pubbliche per permesso di file)."
+          : "Bucket documenti (privato) e media (pubblico) presenti.",
       hint: live.bucketsMissing.length ? "Premi «Esegui bootstrap» in Impostazioni → Sistema." : undefined,
       href: live.bucketsMissing.length ? "/gestione/impostazioni#sistema" : undefined,
     });
@@ -432,16 +436,16 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     id: "domain",
     step: 6,
     title: "Dominio pubblico",
-    state: !env.currentHost || freeHost ? "warn" : "ok",
+    state: !env.currentHost || previewHost ? "warn" : "ok",
     detail: !env.currentHost
       ? "Dominio non rilevato dalla richiesta."
-      : freeHost
-        ? `Stai usando il link FreeMilk (${env.currentHost}): è una preview, non il dominio pubblico.`
+      : previewHost
+        ? `Stai usando un indirizzo di preview (${env.currentHost}): non è il dominio pubblico.`
         : `Dominio: ${env.currentHost}.`,
     hint: !env.currentHost
       ? "Apri la pagina dall'indirizzo pubblico del sito per confermare il dominio."
-      : freeHost
-        ? "Da Project Details → Publish pubblichi il sito; se il club usa un dominio proprio aggiungilo in Appwrite → Auth → Platforms/Web."
+      : previewHost
+        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Appwrite → Auth → Platforms/Web."
         : "Verifica che il dominio sia tra le Web platforms di Appwrite, altrimenti verifica email e recupero password non funzionano.",
   });
 
@@ -454,7 +458,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: !env.appUrl
       ? "Imposta APP_URL, poi distribuisci il cron."
       : cronStatus === "active"
-        ? "Function attiva, cron ogni 10 minuti."
+        ? `Function attiva, ${describeCronSchedule(getCronSchedule())}.`
         : cronStatus
           ? `Stato Function: ${cronStatus}.`
           : "Function non ancora distribuita.",

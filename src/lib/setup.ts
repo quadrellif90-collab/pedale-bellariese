@@ -81,7 +81,7 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   try {
     const res: any = await adminStorage().listBuckets();
     const present = new Set<string>((res?.buckets || []).map((b: any) => String(b.$id || "")));
-    live.bucketsMissing = Object.values(BUCKETS).filter((id) => !present.has(id));
+    live.bucketsMissing = [...new Set(Object.values(BUCKETS))].filter((id) => !present.has(id));
   } catch (error) {
     if (!live.error) live.error = getErrorMessage(error);
   }

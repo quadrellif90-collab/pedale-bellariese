@@ -22,7 +22,7 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] Allineamento servizi da Gestione → Impostazioni (`#allineamento`): stato per Appwrite, Function cron, webhook Telegram, webhook Brevo e chiavi push VAPID (`src/lib/services-check.ts`), verifica live (`?verifica=1` → `collectServicesReport`) e «Allinea tutti i servizi» (`syncAllServices`: genera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram, crea/aggiorna il webhook Brevo via API con `src/lib/brevo.ts` e `src/lib/webhook-sync.ts`); audit `sistema.servizi-allineati`. All'avvio del server (`src/instrumentation.ts`) un reconcile in background allinea i servizi con throttle di 6 ore (`settings/system.services_synced_at`). La route webhook Brevo normalizza gli eventi camelCase/snake_case con `normalizeBrevoEvent`. Test: `tests/webhook-sync.test.ts` (10) e `tests/services-check.test.ts` (9).
 - [x] Recupero account MFA: dalla schermata `/mfa` si passa al codice di recupero («Ho perso il telefono»), con rate limit e voce nel registro attività.
 - [x] Test unitari del parser di import (`tests/import-parse.test.ts`): riconoscimento intestazioni e sinonimi, file ZIP con metadati macOS, singolo file, limite di dimensione, ricerca allegati. La logica pura è in `src/lib/import-parse.ts`, usata da `src/lib/import.ts`.
-- [x] CI GitHub Actions (`.github/workflows/ci.yml`): `npm ci`, `typecheck`, `test`, `build` a ogni push e pull request.
+- [x] CI GitHub Actions (`.github/workflows/ci.yml`): `npm install`, `typecheck`, `test`, `build` a ogni push e pull request.
 - [x] MFA TOTP per operatori: attivazione da Gestione → Sicurezza MFA con email verificata, challenge di login su `/mfa`, codici di recupero monouso, rigenerazione codici e disattivazione.
 - [x] Template comunicazioni editabili da UI: creazione, modifica, eliminazione e precompilazione del composer.
 - [x] Import con anteprima che conserva i file temporanei nel bucket privato: conferma dell'import dalla pagina del lotto senza ricaricarli; il cron rimuove i file temporanei delle analisi più vecchie di 7 giorni.
@@ -34,11 +34,14 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] Pagina Gestione → **Messa in esercizio** (Fase 0): controlli guidati con stato reale di Appwrite (tabelle, bucket, amministratori, soci, certificati in attesa, quote da incassare), Function cron e Telegram; «Esegui verifica» lascia una voce nel registro attività (`src/lib/setup-check.ts`, `src/lib/setup.ts`).
 - [x] Stato reale della Function cron: `refreshTickFunctionStatus` legge i deployment Appwrite (`waiting`, `processing`, `building`, `ready`, `active`, `failed`) e lo salva in `settings/system`; pulsante «Aggiorna stato Function» in Impostazioni → Sistema.
 - [x] Workflow GitHub per agenti in `AGENTS.md` (ramo, PR, commit, CI, preview, aggiornamento STATUS/ROADMAP/DATA_MODEL).
+- [x] **Stack gratuito e portabilità**: endpoint/progetto/database/bucket/id Function/URL/cron da variabili d'ambiente (`src/lib/deploy-config.ts`, `src/lib/appwrite/schema.ts`); unico bucket `files` con permessi per singolo file sul piano Free e fallback di lettura sui vecchi bucket `documents`/`media`; cron configurabile (`CRON_SCHEDULE`, default `0 * * * *`) riallineato dal bootstrap; `Dockerfile` multi-stage `standalone` non-root con healthcheck `/api/health`; export completo del database in NDJSON (`/api/export/completo`, permesso `settings.manage`, segreti oscurati); `.env.example` riscritto; `docs/MIGRATION.md` con procedura di spostamento e backup; test `tests/deploy-config.test.ts` (17).
 
 ## Non ancora implementato / limiti noti
 
 - [ ] Webhook Brevo: senza `BREVO_API_KEY` (o con chiave senza permessi sui webhook) resta la configurazione manuale dell'URL in Brevo; con chiave valida creazione/aggiornamento sono automatici.
-- [ ] Allineamento servizi non verificato in preview FreeMilk: creazione/aggiornamento webhook Brevo via API e visibilità dei 7 eventi (`hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `deferred`, `unsubscribed`) vanno provati con le chiavi reali del club.
+- [ ] Allineamento servizi non verificato contro i servizi reali: creazione/aggiornamento webhook Brevo via API e visibilità dei 7 eventi (`hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `deferred`, `unsubscribed`) vanno provati con le chiavi reali del club.
+- [ ] Portabilità non verificata end-to-end: il passaggio a un altro progetto Appwrite (bootstrap + reimport dell'export NDJSON) e il container Docker su un host reale non sono stati provati; serve un progetto di prova con le chiavi del club.
+- [ ] Piano Free: nessun backup automatico (usare l'export NDJSON) e progetto in pausa dopo una settimana di inattività (serve almeno una visita periodica al sito).
 - [ ] Test end-to-end browser automatizzati.
 - [ ] Capienze e limiti: la verifica post-scrittura non è una transazione; in caso di richieste simultanee si può avere un passaggio temporaneo sopra il limite, poi corretto. Da provare sul runtime reale.
 - [ ] Content-Security-Policy in modalità `report-only`: va osservata in preview (media Appwrite, service worker, push) e portata a `enforce` con `CSP_MODE=enforce` solo dopo zero violazioni reali.
@@ -48,10 +51,11 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 ## Verifiche eseguite
 
 - Build Docker completo e typecheck Next.js: **passato** tramite pubblicazione preview FreeMilk (`npm install`, `npm run build`).
-- Su questa macchina (Node 26, `npm install` senza lockfile): `npm run typecheck`, `npm run test` (75 test in 7 file, inclusi `tests/csp.test.ts`, `tests/webhook-sync.test.ts` e `tests/services-check.test.ts`) e `npm run build` **passati**; build senza route statiche, `Proxy (Middleware)` presente.
+- Su questa macchina (Node 26, `npm install` senza lockfile): `npm run typecheck`, `npm run test` (92 test in 8 file, inclusi `tests/deploy-config.test.ts`, `tests/csp.test.ts`, `tests/webhook-sync.test.ts` e `tests/services-check.test.ts`) e `npm run build` **passati** con `output: "standalone"`; build senza route statiche, `Proxy (Middleware)` presente.
+- Immagine Docker `standalone` (multi-stage, non-root, healthcheck): `Dockerfile` aggiornato ma **non costruita** in questo ambiente; da provare con `docker build` su un host con Docker.
+- Export completo `/api/export/completo`: verificato con typecheck e build, **non provato** contro Appwrite reale.
 - CSP provata con `next start` locale: `report-only` e `enforce` restituiscono l'header atteso, il nonce dell'header compare nell'HTML, `/api/*` non riceve la CSP e `/api/csp-report` accetta un report e lo scrive in log.
 - Allineamento servizi (API Brevo, `setWebhook`, deploy Function) non eseguito contro i servizi reali: verificato solo con typecheck/test/build; da provare in preview.
 - Smoke test nel browser e test end-to-end: non eseguiti in questo ambiente.
-- Test Vitest: inclusi nel repo, non eseguiti qui (nessuna shell); eseguibili con `npm run test` in locale/CI.
 - CI GitHub Actions (`.github/workflows/ci.yml`): sul sito pubblico il job «verify» è partito e passato (45s) sulla PR #1 (`feat/fase1-csp-segreti-allineamento-servizi`), con `npm install`, `typecheck`, `test`, `build`.
 - Runtime con Appwrite reale (bootstrap, login, invii, webhook Brevo): da verificare dopo l'inserimento delle chiavi e il primo Run.
