@@ -41,7 +41,7 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 
 ## Non ancora implementato / limiti noti
 
-- [ ] **API key persistente del progetto**: va creata **solo dalla Appwrite Console** (Settings → API keys). CLI e MCP non possono crearla: la sessione OAuth è un JWT e Appwrite risponde `key_creation_denied`. Scope consigliati: `databases.read/write`, `tables.read/write`, `rows.read/write`, `buckets.read/write`, `files.read/write`, `functions.read/write`, `executions.read/write`, `users.read/write`, `teams.read/write`, `locale.read`. Il bootstrap qui è stato eseguito con una chiave *ephemeral* (1 ora, non riutilizzabile).
+- [x] **API key persistente del progetto collegata** (16/12/2026): creata dalla Appwrite Console (non creabile da CLI/MCP: la sessione OAuth è un JWT e risponde `key_creation_denied`), 130 scope, salvata **fuori dal repo** (file credenziali sul Desktop, `.env` locale gitignorato e variabili utente Windows). Verifica con `next start`: `/api/health` `backendConfigured:true`, bootstrap idempotente con 33 tabelle e **0 avvisi**, pagine pubbliche 200, `/gestione` e `/area` 307 verso il login. Chiave ephemeral usata per il primo bootstrap rimossa.
 - [ ] Webhook Brevo: senza `BREVO_API_KEY` (o con chiave senza permessi sui webhook) resta la configurazione manuale dell'URL in Brevo; con chiave valida creazione/aggiornamento sono automatici.
 - [ ] Allineamento servizi non verificato contro i servizi reali: creazione/aggiornamento webhook Brevo via API e visibilità dei 7 eventi (`hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `deferred`, `unsubscribed`) vanno provati con le chiavi reali del club.
 - [ ] Portabilità non verificata end-to-end: il passaggio a un altro progetto Appwrite (bootstrap + reimport dell'export NDJSON) e il container Docker su un host reale non sono stati provati; serve un progetto di prova con le chiavi del club.
@@ -60,6 +60,7 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - Export completo `/api/export/completo`: verificato con typecheck e build, **non provato** contro Appwrite reale.
 - CSP provata con `next start` locale: `report-only` e `enforce` restituiscono l'header atteso, il nonce dell'header compare nell'HTML, `/api/*` non riceve la CSP e `/api/csp-report` accetta un report e lo scrive in log.
 - Allineamento servizi (API Brevo, `setWebhook`, deploy Function) non eseguito contro i servizi reali: verificato solo con typecheck/test/build; da provare in preview.
-- Smoke test nel browser e test end-to-end: non eseguiti in questo ambiente.
+- Smoke test con `next start` e chiave Appwrite reale (16/12/2026): `/api/health` `backendConfigured:true`, bootstrap idempotente (33 tabelle, 0 avvisi), `/`, `/news`, `/eventi`, `/club`, `/contatti`, `/login` rispondono 200; `/gestione` e `/area` 307 verso il login; `/api/csp-report` accetta un report.
+- Test end-to-end browser automatizzati: da eseguire.
 - CI GitHub Actions (`.github/workflows/ci.yml`): sul sito pubblico il job «verify» è partito e passato (45s) sulla PR #1 (`feat/fase1-csp-segreti-allineamento-servizi`), con `npm install`, `typecheck`, `test`, `build`.
 - Runtime con Appwrite reale (bootstrap, login, invii, webhook Brevo): da verificare dopo l'inserimento delle chiavi e il primo Run.

@@ -11,7 +11,7 @@ next-env.d.ts
 # production
 /build
 
-# local env files (secrets are managed by FreeMilk, never commit them)
+# local env files (secrets stay in env vars, never commit them)
 .env
 .env*.local
 
