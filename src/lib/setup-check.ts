@@ -84,6 +84,22 @@ export function hostOf(url: string): string {
   }
 }
 
+/**
+ * Host che non possono essere il dominio pubblico: indirizzi di anteprima degli
+ * hosting gratuiti, localhost e IP. Il confronto è per suffisso, senza cablare
+ * un singolo provider: `*.appwrite.site` è il default di Appwrite Sites, gli altri
+ * suffissi si aggiungono con `PREVIEW_HOST_SUFFIXES` (separati da virgola).
+ */
+export function isPreviewHost(host: string): boolean {
+  const name = String(host || "").trim().toLowerCase().replace(/:\d+$/, "");
+  if (!name) return false;
+  if (name === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.endsWith(".local")) return true;
+  const suffixes = [".appwrite.site", ...(process.env.PREVIEW_HOST_SUFFIXES || "").split(",")]
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return suffixes.some((suffix) => name === suffix.replace(/^\./, "") || name.endsWith(suffix.startsWith(".") ? suffix : `.${suffix}`));
+}
+
 export function maskValue(value: string, visible = 6): string {
   const raw = String(value || "");
   if (!raw) return "";
@@ -102,7 +118,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   const httpsUrl = /^https:\/\//i.test(env.appUrl);
   const appHost = hostOf(env.appUrl);
   const hostMismatch = Boolean(env.currentHost && appHost && env.currentHost !== appHost);
-  const previewHost = /\.freemilk\.app$|\.appwrite\.site$/i.test(env.currentHost || "");
+  const previewHost = isPreviewHost(env.currentHost || "");
 
   /* ------------------------------ 1. Chiavi ------------------------------- */
 
