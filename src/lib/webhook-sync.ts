@@ -72,3 +72,12 @@ export function isOurBrevoWebhook(raw: string, appUrl: string): boolean {
 export function brevoWebhookUrl(appUrl: string, secret: string): string {
   return `${String(appUrl || "").replace(/\/+$/, "")}/api/webhooks/brevo?token=${secret}`;
 }
+
+/**
+ * Brevo non restituisce una lista vuota: se l'account non ha webhook risponde
+ * `400` con `code: "document_not_found"`. Va trattato come «nessun webhook»,
+ * altrimenti la creazione automatica non partirebbe mai sul primo allineamento.
+ */
+export function isBrevoEmptyWebhookList(status: number, code: unknown): boolean {
+  return Number(status) === 400 && String(code ?? "").trim().toLowerCase() === "document_not_found";
+}

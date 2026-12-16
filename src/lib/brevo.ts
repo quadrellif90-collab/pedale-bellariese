@@ -2,6 +2,7 @@ import "server-only";
 import {
   BREVO_TRANSACTIONAL_EVENTS,
   brevoWebhookUrl,
+  isBrevoEmptyWebhookList,
   isOurBrevoWebhook,
   mergeBrevoEvents,
   tokenFromWebhookUrl,
@@ -56,6 +57,9 @@ export async function listBrevoWebhooks(): Promise<{ ok: boolean; webhooks: Brev
   if (!apiKey) return { ok: false, webhooks: [], error: "BREVO_API_KEY non configurata." };
   try {
     const res = await brevoCall({ apiKey, path: "/webhooks?type=transactional" });
+    if (isBrevoEmptyWebhookList(res.status, res.data?.code)) {
+      return { ok: true, webhooks: [], error: "" };
+    }
     if (!res.ok) {
       return { ok: false, webhooks: [], error: `Brevo webhooks (${res.status}): ${res.text.slice(0, 200)}` };
     }

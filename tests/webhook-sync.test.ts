@@ -2,11 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   BREVO_TRANSACTIONAL_EVENTS,
   brevoWebhookUrl,
+  isBrevoEmptyWebhookList,
   isOurBrevoWebhook,
   mergeBrevoEvents,
   normalizeBrevoEvent,
   tokenFromWebhookUrl,
 } from "../src/lib/webhook-sync";
+
+describe("isBrevoEmptyWebhookList", () => {
+  it("tratta il 400 document_not_found come lista vuota", () => {
+    expect(isBrevoEmptyWebhookList(400, "document_not_found")).toBe(true);
+    expect(isBrevoEmptyWebhookList(400, "Document_Not_Found")).toBe(true);
+  });
+
+  it("non nasconde altri errori di Brevo", () => {
+    expect(isBrevoEmptyWebhookList(400, "invalid_parameter")).toBe(false);
+    expect(isBrevoEmptyWebhookList(401, "document_not_found")).toBe(false);
+    expect(isBrevoEmptyWebhookList(200, undefined)).toBe(false);
+  });
+});
 
 describe("normalizeBrevoEvent", () => {
   it("porta le varianti camelCase di Brevo allo stesso identificativo", () => {
