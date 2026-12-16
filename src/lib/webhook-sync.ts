@@ -1,6 +1,6 @@
 ﻿/**
  * Logica pura per tenere allineati i webhook esterni (Brevo) con il sito.
- * Niente rete nÃ© Appwrite: cosÃ¬ Ã¨ testabile con Vitest e riusabile dalla route.
+ * Niente rete né Appwrite: cosÃ¬ è testabile con Vitest e riusabile dalla route.
  */
 
 /** Eventi transazionali Brevo che il gestionale sa gestire (o che servono per la Fase 3). */
@@ -48,7 +48,7 @@ export function mergeBrevoEvents(existing: string[] | undefined | null, desired:
   return [...set];
 }
 
-/** Token `?token=` contenuto nell'URL del webhook (stringa vuota se manca o non Ã¨ un URL). */
+/** Token `?token=` contenuto nell'URL del webhook (stringa vuota se manca o non è un URL). */
 export function tokenFromWebhookUrl(raw: string): string {
   try {
     return new URL(String(raw || "")).searchParams.get("token") || "";
@@ -75,7 +75,7 @@ export function brevoWebhookUrl(appUrl: string, secret: string): string {
 
 /**
  * Brevo non restituisce una lista vuota: se l'account non ha webhook risponde
- * `400` con `code: "document_not_found"`. Va trattato come Â«nessun webhookÂ»,
+ * `400` con `code: "document_not_found"`. Va trattato come «nessun webhook»,
  * altrimenti la creazione automatica non partirebbe mai sul primo allineamento.
  */
 export function isBrevoEmptyWebhookList(status: number, code: unknown): boolean {

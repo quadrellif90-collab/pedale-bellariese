@@ -36,10 +36,10 @@ export default async function ClothingPublicPage() {
             <div className="kicker mb-3">Vestiario ufficiale</div>
             <h1 className="display text-5xl sm:text-7xl">La maglia del Pedale.</h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-paper/65">
-              Capi tecnici e linee club. Gli ordini si effettuano dall&apos;area soci nelle finestre indicate: scegli variante e quantitÃ , invia l&apos;ordine e segui lo stato fino al ritiro.
+              Capi tecnici e linee club. Gli ordini si effettuano dall'area soci nelle finestre indicate: scegli variante e quantità, invia l'ordine e segui lo stato fino al ritiro.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/area/vestiario" className="btn-primary">Ordina dall&apos;area soci <Icon name="arrow" /></Link>
+              <Link href="/area/vestiario" className="btn-primary">Ordina dall'area soci <Icon name="arrow" /></Link>
               <Link href="/contatti" className="btn-outline border-paper/30 text-paper hover:bg-paper hover:text-nero">Info taglie e ritiro</Link>
             </div>
           </div>
@@ -81,7 +81,7 @@ export default async function ClothingPublicPage() {
                               {variants.length ? (
                                 variants.slice(0, 8).map((v) => (
                                   <span key={v.$id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">
-                                    {v.label || [v.size, v.color].filter(Boolean).join(" Â· ")}
+                                    {v.label || [v.size, v.color].filter(Boolean).join(" · ")}
                                   </span>
                                 ))
                               ) : (
@@ -116,10 +116,10 @@ export default async function ClothingPublicPage() {
             </div>
             <div className="font-display text-3xl font-bold uppercase tracking-tight">Nessuna campagna aperta in questo momento.</div>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-nero/55">
-              Le finestre di ordine vengono aperte piÃ¹ volte l&apos;anno. I soci attivi ricevono un avviso via email, Telegram e notifica push all&apos;apertura.
+              Le finestre di ordine vengono aperte più volte l'anno. I soci attivi ricevono un avviso via email, Telegram e notifica push all'apertura.
             </p>
             <div className="mt-5">
-              <Link href="/login?next=/area/vestiario" className="btn-outline btn-sm">Vai all&apos;area soci</Link>
+              <Link href="/login?next=/area/vestiario" className="btn-outline btn-sm">Vai all'area soci</Link>
             </div>
           </div>
         )}

@@ -45,6 +45,7 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] **Crediti Appwrite NON esauriti** (16/12/2026): verifica uso organizzazione (ciclo Dec 8–Jan 7, piano Free): banda 222.61 MB / 5 GB, storage 324.12 MB / 2 GB, MAU 1 / 75 K, letture DB 7.8 K / 500 K, scritture DB 1.5 K / 250 K, esecuzioni 4.2 K / 750 K, GB-ore compute **0** / 100. Tutti i limiti sono ampiamente rispettati. Il blocco del deploy Function era il mancato supporto cron sul piano Free, non esaurimento crediti.
 - [x] **Sito pubblicato su Appwrite Sites da `main`** (16/12/2026): sito id `6b229542000ef7fe56e7`, live su **https://pedalebellariese.appwrite.network**, 12 site variables (incluse `APP_URL=https://pedalebellariese.appwrite.network`, `APPWRITE_API_KEY` e `BREVO_API_KEY` come secret). Deploy VCS da branch `main` (merge PR #2, commit `d747143`) arrivato a `ready`. `/api/health` → `backendConfigured:true`, tutte le pagine pubbliche 200. APP_URL ora presente anche in `.env` locale.
 - [x] **PR #1 e PR #2 mergeate su `main`** (16/12/2026): CI verde su entrambe (`npm install`, `typecheck`, `test`, `build`). PR #1 (CSP nonce, rotazione segreti, allineamento servizi) e PR #2 (stack gratuito e portabilità, fix deploy Function cron su piano Free).
+- [x] **PR #3 mergeata su `main`** (16/12/2026): Redesign UI/UX Pedale Bellariese — colori cyano/nero/bianco, BrandMark teschio Pirate Pantani + monogramma PB stile EF Education First, homepage riscritta, pagine sito aggiornate, dati demo su Appwrite live. CI verde (typecheck, test 95/95, build). Deploy su Appwrite Sites da `main`.
 
 ## Non ancora implementato / limiti noti
 
@@ -78,3 +79,5 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - Crediti Appwrite Free verificati via Console (ciclo Dec 8–Jan 7): tutti ampiamente nei limiti (banda 222 MB/5 GB, storage 324 MB/2 GB, MAU 1/75 K, letture DB 7.8 K/500 K, scritture DB 1.5 K/250 K, esecuzioni 4.2 K/750 K, GB-ore compute 0/100) — **non esauriti** (16/12/2026).
 - Dati demo verificati su Appwrite live: tutte le righe create correttamente via `seed-demo.ts` (script temporaneo rimosso). `demo-seed.ts` corretta e typecheck/build/test passati.
 - **Smoke test sito live completato** (16/12/2026): home, /eventi, /news, /vestiario, /club, /diventa-socio, /contatti rispondono 200 con i contenuti demo visibili (5 soci, 4 eventi, 3 news, 3 capi vestiario). `/api/health` → `backendConfigured:true`. `/gestione` e `/area` 307 verso login (richiedono primo admin).
+
+- [x] **Audit UI/UX e fix leggibilità** (16/12/2026): rimossi tutti i mojibake da 58 file TS/TSX; corretto BrandMark su sfondo nero (teschio e testo invisibili su nero); typecheck e build passati; tutte le 40+ route generate.

@@ -81,13 +81,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
         <StatCard label="Certificati da verificare" value={String(pendingCerts.length)} hint={`${expiring.length} soci da controllare`} href="/gestione/certificati" />
         <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
-        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda Â· ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
+        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="panel-title">Certificati da tenere d&apos;occhio</h2>
+            <h2 className="panel-title">Certificati da tenere d'occhio</h2>
             <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Apri sezione</Link>
           </div>
           {expiring.length ? (
@@ -106,9 +106,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <tr key={member.$id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
-                        <div className="text-xs text-nero/45">{member.email || "â€”"}</div>
+                        <div className="text-xs text-nero/45">{member.email || "—"}</div>
                       </td>
-                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "â€”"}</td>
+                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "—"}</td>
                       <td><Badge tone={status.tone}>{status.label}</Badge></td>
                       <td><Link href={`/gestione/soci/${member.$id}`} className="btn-ghost btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
@@ -134,7 +134,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.first_name || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
-                      <div className="text-xs text-nero/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` Â· ${turning} anni` : ""}</div>
+                      <div className="text-xs text-nero/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
                     </div>
                   </div>
                   <Icon name="calendar" className="text-cyano" />
@@ -159,7 +159,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <Link key={e.$id} href={`/gestione/eventi/${e.$id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
                   <div>
                     <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.start_at)} Â· {formatTime(e.start_at)}{e.location_name ? ` Â· ${e.location_name}` : ""}</div>
+                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.start_at)} · {formatTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}</div>
                   </div>
                   <Icon name="arrow" />
                 </Link>
@@ -181,7 +181,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <div key={ms.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div>
                     <div className="text-sm font-semibold">{membersById[ms.member_id] ? fullName(membersById[ms.member_id]) : "Socio"}</div>
-                    <div className="text-xs text-nero/45">{ms.season_year} Â· {ms.membership_type_name || "Tesseramento"} Â· {(Number(ms.fee_cents || 0) / 100).toFixed(2)} â‚¬</div>
+                    <div className="text-xs text-nero/45">{ms.season_year} · {ms.membership_type_name || "Tesseramento"} · {(Number(ms.fee_cents || 0) / 100).toFixed(2)} €</div>
                   </div>
                   <Badge tone={ms.payment_status === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.payment_status)}</Badge>
                 </div>

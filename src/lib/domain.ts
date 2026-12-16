@@ -171,7 +171,7 @@ export function membershipStatusLabel(status: string): string {
     case "cessata":
       return "Cessata";
     default:
-      return status || "â€”";
+      return status || "—";
   }
 }
 
@@ -205,7 +205,7 @@ export function orderStatusLabel(status: string): string {
     case "consegnata":
       return "Consegnata";
     default:
-      return status || "â€”";
+      return status || "—";
   }
 }
 
@@ -218,7 +218,7 @@ export function registrationStatusLabel(status: string): string {
     case "annullata":
       return "Annullata";
     default:
-      return status || "â€”";
+      return status || "—";
   }
 }
 

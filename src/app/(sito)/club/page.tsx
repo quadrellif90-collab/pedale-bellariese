@@ -11,7 +11,7 @@ export default async function ClubPage() {
       <section className="border-b border-nero/10 bg-cream">
         <div className="container-pb grid gap-8 py-16 sm:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div>
-            <div className="kicker mb-4">Il club Â· dal {settings.founded_year}</div>
+            <div className="kicker mb-4">Il club · dal {settings.founded_year}</div>
             <h1 className="display text-5xl sm:text-7xl">{page.title}</h1>
             {page.subtitle ? <p className="mt-5 max-w-2xl text-lg leading-relaxed text-nero/65">{page.subtitle}</p> : null}
           </div>
@@ -21,12 +21,12 @@ export default async function ClubPage() {
               {[
                 ["Dove", settings.city],
                 ["Ritrovo", settings.weekly_ride || "Lungomare di Bellaria"],
-                ["Anno di fondazione", settings.founded_year || "â€”"],
+                ["Anno di fondazione", settings.founded_year || "—"],
                 ["Contatti", settings.email],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-4 border-b border-nero/10 pb-3 last:border-0 last:pb-0">
                   <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">{k}</dt>
-                  <dd className="text-right font-semibold text-nero">{v || "â€”"}</dd>
+                  <dd className="text-right font-semibold text-nero">{v || "—"}</dd>
                 </div>
               ))}
             </dl>

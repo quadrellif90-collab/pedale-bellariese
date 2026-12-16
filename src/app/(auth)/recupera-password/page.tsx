@@ -14,11 +14,11 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
     <div>
       <div className="kicker mb-2">Accesso</div>
       <h1 className="display text-5xl">Password smarrita?</h1>
-      <p className="mt-3 text-sm leading-relaxed text-nero/60">Inserisci l&apos;email del tuo account: ti invieremo un link per scegliere una nuova password.</p>
+      <p className="mt-3 text-sm leading-relaxed text-nero/60">Inserisci l'email del tuo account: ti invieremo un link per scegliere una nuova password.</p>
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
       {inviato ? (
         <Notice tone="ok" className="mt-6">
-          Se l&apos;email Ã¨ registrata, riceverai a breve un messaggio con il link per reimpostare la password. Controlla anche la cartella spam.
+          Se l'email è registrata, riceverai a breve un messaggio con il link per reimpostare la password. Controlla anche la cartella spam.
         </Notice>
       ) : null}
       <form action={forgotPasswordAction} className="mt-6 space-y-4">

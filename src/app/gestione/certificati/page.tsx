@@ -48,8 +48,8 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
               {member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}
             </h2>
             <div className="mt-2 text-sm text-nero/60">
-              {member?.email || "â€”"} Â· <span className="capitalize">{c.cert_type || "certificato"}</span> Â· scadenza <strong>{formatDate(c.expires_on)}</strong>
-              {c.issued_on ? ` Â· emesso ${formatDate(c.issued_on)}` : ""}
+              {member?.email || "—"} · <span className="capitalize">{c.cert_type || "certificato"}</span> · scadenza <strong>{formatDate(c.expires_on)}</strong>
+              {c.issued_on ? ` · emesso ${formatDate(c.issued_on)}` : ""}
             </div>
             {c.doctor_name ? <div className="mt-1 text-xs text-nero/45">Medico: {c.doctor_name}</div> : null}
             {c.rejection_reason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejection_reason}</div> : null}

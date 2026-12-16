@@ -8,8 +8,8 @@ import { PwaRegister } from "@/components/client/PwaRegister";
 
 export const metadata: Metadata = {
   title: {
-    default: "Pedale Bellariese Â· Ciclismo a Bellaria-Igea Marina",
-    template: "%s Â· Pedale Bellariese",
+    default: "Pedale Bellariese · Ciclismo a Bellaria-Igea Marina",
+    template: "%s · Pedale Bellariese",
   },
   description:
     "ASD Pedale Bellariese: uscite in gruppo, eventi, tesseramento e area soci. Sito e gestionale del club di Bellaria-Igea Marina.",

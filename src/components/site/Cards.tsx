@@ -59,7 +59,7 @@ export function CoverFrame({
 
 export function EventCard({ event }: { event: any }) {
   const start = event.start_at ? new Date(event.start_at) : null;
-  const day = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit" }).format(start) : "â€”";
+  const day = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit" }).format(start) : "—";
   const month = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", month: "short" }).format(start).replace(".", "") : "";
   const state = eventRegistrationState(event);
   return (
@@ -81,7 +81,7 @@ export function EventCard({ event }: { event: any }) {
           {start ? (
             <div className="flex items-center gap-2">
               <Icon name="calendar" className="text-cyano" />
-              <span>{formatDateLong(event.start_at)} Â· {formatTime(event.start_at)}</span>
+              <span>{formatDateLong(event.start_at)} · {formatTime(event.start_at)}</span>
             </div>
           ) : null}
           {event.location_name ? (
@@ -112,7 +112,7 @@ export function NewsCard({ post, featured = false }: { post: any; featured?: boo
       <div className={featured ? "py-2" : "flex flex-1 flex-col pt-4"}>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">
           <span className="text-cyano">{post.category || "Club"}</span>
-          <span>Â·</span>
+          <span>·</span>
           <span>{formatDateTime(post.published_at || post.created_at)}</span>
         </div>
         <h3 className={`mt-2 font-display font-bold uppercase leading-[0.98] tracking-tight text-nero ${featured ? "text-4xl sm:text-5xl" : "text-2xl"}`}>

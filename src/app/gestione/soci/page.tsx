@@ -54,7 +54,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
         <div>
           <label className="label" htmlFor="member-q">Cerca</label>
-          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, cittÃ â€¦" />
+          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, cittÃ …" />
         </div>
         <div>
           <label className="label" htmlFor="member-status">Stato</label>
@@ -96,15 +96,15 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                     <tr key={m.$id}>
                       <td>
                         <div className="font-semibold">{fullName(m)}</div>
-                        <div className="text-xs text-nero/45">{m.fiscal_code || "â€”"}{m.city ? ` Â· ${m.city}` : ""}</div>
+                        <div className="text-xs text-nero/45">{m.fiscal_code || "—"}{m.city ? ` · ${m.city}` : ""}</div>
                       </td>
                       <td>
-                        <div className="text-sm">{m.email || "â€”"}</div>
-                        <div className="text-xs text-nero/45">{m.phone || "â€”"}</div>
+                        <div className="text-sm">{m.email || "—"}</div>
+                        <div className="text-xs text-nero/45">{m.phone || "—"}</div>
                       </td>
-                      <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "â€”"}</Badge></td>
+                      <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
                       <td><Badge tone={st.tone}>{st.label}</Badge></td>
-                      <td className="whitespace-nowrap text-nero/60">{m.joined_on ? formatDate(m.joined_on) : "â€”"}</td>
+                      <td className="whitespace-nowrap text-nero/60">{m.joined_on ? formatDate(m.joined_on) : "—"}</td>
                       <td><Link href={`/gestione/soci/${m.$id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
                   );

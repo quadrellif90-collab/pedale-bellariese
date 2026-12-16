@@ -52,7 +52,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrÃ  inviata alla data indicata dal cron del club.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
-      {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template Â«{selectedTemplate.name}Â». Puoi modificarlo prima di inviare.</Notice> : null}
+      {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-flat flex items-center justify-between gap-3">
@@ -141,7 +141,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <div>
                 <label className="label" htmlFor="aud-event">Evento (se filtro = Iscritti a un evento)</label>
                 <select id="aud-event" name="audience_event" className="select">
-                  <option value="">â€”</option>
+                  <option value="">—</option>
                   {events.map((ev) => (
                     <option key={ev.$id} value={ev.$id}>{ev.title} ({ev.status || "draft"})</option>
                   ))}
@@ -174,7 +174,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <div>
               <label className="label" htmlFor="msg-schedule">Programma invio (opzionale)</label>
               <input id="msg-schedule" name="scheduled_at" type="datetime-local" className="input" />
-              <p className="hint">Usa il pulsante Â«ProgrammaÂ» per inviare alla data indicata.</p>
+              <p className="hint">Usa il pulsante «Programma» per inviare alla data indicata.</p>
             </div>
             <div>
               <label className="label" htmlFor="msg-test">Email per il test (opzionale)</label>
@@ -218,7 +218,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-nero/50">{t.channel} Â· {t.category}{t.subject ? ` Â· oggetto: ${t.subject}` : ""}</div>
+                    <div className="text-xs text-nero/50">{t.channel} · {t.category}{t.subject ? ` · oggetto: ${t.subject}` : ""}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={t.active !== false ? "ok" : "neutral"}>{t.active !== false ? "Attivo" : "Disattivo"}</Badge>
@@ -325,10 +325,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             {failed.slice(0, 12).map((d) => (
               <div key={d.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{d.recipient_name || d.address || d.recipient_id} <span className="font-normal text-nero/45">Â· {d.channel}</span></span>
+                  <span className="font-semibold">{d.recipient_name || d.address || d.recipient_id} <span className="font-normal text-nero/45">· {d.channel}</span></span>
                   <Badge tone={d.status === "fallita" ? "danger" : "warn"}>{d.status === "fallita" ? "Fallita" : `Tentativi ${d.attempts || 0}`}</Badge>
                 </div>
-                <div className="mt-1 text-xs text-nero/50">{messagesById[d.message_id]?.title || "Comunicazione"} â€” {truncate(d.last_error || "in attesa di invio", 180)}</div>
+                <div className="mt-1 text-xs text-nero/50">{messagesById[d.message_id]?.title || "Comunicazione"} — {truncate(d.last_error || "in attesa di invio", 180)}</div>
               </div>
             ))}
           </div>
@@ -363,10 +363,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                         <div className="font-semibold">{m.title}</div>
                         <div className="text-xs text-nero/45">{m.subject || ""}</div>
                       </td>
-                      <td><Badge tone={m.category === "marketing" ? "info" : m.category === "servizio" ? "neutral" : "ok"}>{m.category || "â€”"}</Badge></td>
+                      <td><Badge tone={m.category === "marketing" ? "info" : m.category === "servizio" ? "neutral" : "ok"}>{m.category || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{(m.channels || []).join(", ")}</td>
                       <td className="max-w-[220px] text-xs text-nero/60">{audienceLabel(m.audience)}</td>
-                      <td><Badge tone={m.status === "inviata" ? "ok" : m.status === "programmata" ? "info" : m.status === "annullata" ? "danger" : "warn"}>{m.status || "â€”"}</Badge></td>
+                      <td><Badge tone={m.status === "inviata" ? "ok" : m.status === "programmata" ? "info" : m.status === "annullata" ? "danger" : "warn"}>{m.status || "—"}</Badge></td>
                       <td className="text-xs">
                         <span className="font-semibold">{stats.sent ?? 0}</span>/{stats.total ?? 0} inviate
                         {stats.failed ? <div className="text-cyano">{stats.failed} fallite</div> : null}

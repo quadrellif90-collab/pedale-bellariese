@@ -25,7 +25,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
         <div className="kicker mb-2">Accesso riservato</div>
         <h1 className="display text-5xl">Verifica scaduta.</h1>
         <Notice tone="warn" className="mt-6">
-          La verifica a due fattori non Ã¨ piÃ¹ valida o non Ã¨ stata avviata. Torna al login e inserisci di nuovo email e password.
+          La verifica a due fattori non è più valida o non è stata avviata. Torna al login e inserisci di nuovo email e password.
         </Notice>
         <div className="mt-6">
           <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="btn-primary w-full">Torna al login <Icon name="arrow" /></Link>
@@ -36,7 +36,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
 
   const hint =
     factor === "totp"
-      ? "Apri l'app di autenticazione (Google Authenticator, Authy, 1Passwordâ€¦) e inserisci il codice a 6 cifre del Pedale Bellariese."
+      ? "Apri l'app di autenticazione (Google Authenticator, Authy, 1Password…) e inserisci il codice a 6 cifre del Pedale Bellariese."
       : factor === "email"
         ? "Abbiamo inviato un codice alla tua email verificata: inseriscilo qui sotto."
         : "Inserisci uno dei codici di recupero che hai salvato quando hai attivato la MFA.";
@@ -49,7 +49,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
       {sp.ok === "codice-recupero" ? (
         <Notice tone="info" className="mt-6">
-          Inserisci uno dei codici di recupero salvati all&apos;attivazione. Ogni codice vale una volta sola: dopo l&apos;accesso riconfigura la MFA da Gestione â†’ Sicurezza MFA. Se non hai piÃ¹ i codici, contatta un amministratore.
+          Inserisci uno dei codici di recupero salvati all'attivazione. Ogni codice vale una volta sola: dopo l'accesso riconfigura la MFA da Gestione → Sicurezza MFA. Se non hai più i codici, contatta un amministratore.
         </Notice>
       ) : null}
 

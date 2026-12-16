@@ -24,8 +24,8 @@ export function SiteHeader({
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/95 text-paper backdrop-blur">
       <div className="container-pb flex h-[70px] items-center justify-between gap-4">
-        <Link href="/" aria-label={`${settings.club_name} â€” home`} className="shrink-0">
-          <BrandMark light />
+        <Link href="/" aria-label={`${settings.club_name} — home`} className="shrink-0">
+          <BrandMark light={false} />
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigazione principale">
@@ -81,7 +81,7 @@ export function SiteHeader({
                 </>
               ) : (
                 <Link href="/login" className="btn-primary btn-sm w-full">
-                  Accedi all&apos;area soci
+                  Accedi all'area soci
                 </Link>
               )}
               {!loggedIn ? (
@@ -110,7 +110,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
       <div className="route-rule" />
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>
-          <BrandMark light />
+          <BrandMark light={false} />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/60">{settings.about_short}</p>
           <div className="mt-5 space-y-1.5 text-sm text-paper/70">
             <div>{settings.address}</div>
@@ -190,7 +190,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
       </div>
       <div className="border-t border-paper/10">
         <div className="container-pb flex flex-col gap-2 py-5 text-[11px] uppercase tracking-[0.12em] text-paper/40 sm:flex-row sm:items-center sm:justify-between">
-          <span>Â© {new Date().getFullYear()} ASD Pedale Bellariese Â· {settings.city}</span>
+          <span>© {new Date().getFullYear()} ASD Pedale Bellariese · {settings.city}</span>
           <span>Costruito su strada, con cura.</span>
         </div>
       </div>

@@ -44,7 +44,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                 <input type="checkbox" name="email_service" defaultChecked={prefs.email_service} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Email di servizio</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Scadenze di certificati e tessere, conferme d&apos;ordine, avvisi importanti del club.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Scadenze di certificati e tessere, conferme d'ordine, avvisi importanti del club.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
@@ -58,7 +58,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                 <input type="checkbox" name="inapp" defaultChecked={prefs.inapp} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Notifiche interne</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Le trovi sempre nel centro notifiche dell&apos;area soci.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Le trovi sempre nel centro notifiche dell'area soci.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
@@ -88,7 +88,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
               <Icon name="bell" className="text-cyano" />
             </div>
             <p className="mb-4 text-sm leading-relaxed text-nero/60">
-              Installa il sito dalla schermata Home del telefono e attiva le notifiche push per ricevere avvisi anche quando l&apos;app non Ã¨ aperta. Su iPhone e iPad il push web funziona solo con il sito aggiunto alla schermata Home (iOS 16.4 o successivo).
+              Installa il sito dalla schermata Home del telefono e attiva le notifiche push per ricevere avvisi anche quando l'app non è aperta. Su iPhone e iPad il push web funziona solo con il sito aggiunto alla schermata Home (iOS 16.4 o successivo).
             </p>
             <PushSetup vapidPublicKey={vapid?.publicKey || ""} />
           </section>

@@ -20,11 +20,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       : mailing === "conferma-inviata"
         ? { tone: "ok", text: "Ti abbiamo inviato una email: conferma l'iscrizione con il link." }
         : mailing === "gia-iscritto"
-          ? { tone: "info", text: "Questa email Ã¨ giÃ  iscritta alla mailing list." }
+          ? { tone: "info", text: "Questa email è giÃ  iscritta alla mailing list." }
           : mailing === "token-non-valido"
             ? { tone: "error", text: "Link di conferma non valido o giÃ  utilizzato." }
             : mailing === "conferma-non-inviata"
-              ? { tone: "warn", text: "Iscrizione registrata, ma non Ã¨ stato possibile inviare l'email di conferma. Riprova piÃ¹ tardi o scrivici." }
+              ? { tone: "warn", text: "Iscrizione registrata, ma non è stato possibile inviare l'email di conferma. Riprova più tardi o scrivici." }
               : mailing.startsWith("errore")
                 ? { tone: "error", text: "Iscrizione non riuscita: controlla i dati e riprova." }
                 : null;
@@ -63,13 +63,13 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 <option>Tesseramento</option>
                 <option>Vestiario</option>
                 <option>Eventi e gare</option>
-                <option>Problema con l&apos;area soci</option>
+                <option>Problema con l'area soci</option>
               </select>
             </div>
           </div>
           <div>
             <label className="label" htmlFor="c-message">Messaggio *</label>
-            <textarea id="c-message" name="message" required minLength={10} rows={6} className="textarea" placeholder="Scrivi qui la tua richiestaâ€¦" />
+            <textarea id="c-message" name="message" required minLength={10} rows={6} className="textarea" placeholder="Scrivi qui la tua richiesta…" />
           </div>
           <p className="text-xs leading-relaxed text-nero/50">
             Inviando il modulo accetti il trattamento dei dati per rispondere alla richiesta. Vedi la <Link href="/privacy" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link>.

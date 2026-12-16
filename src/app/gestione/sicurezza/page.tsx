@@ -75,7 +75,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
               <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Ho salvato i codici</button>
             </form>
           </div>
-          <p className="mt-2 text-sm leading-relaxed text-nero/60">Usa un codice di recupero al posto del TOTP se perdi il telefono. Ogni codice funziona una sola volta; senza questi codici potresti non riuscire piÃ¹ ad accedere.</p>
+          <p className="mt-2 text-sm leading-relaxed text-nero/60">Usa un codice di recupero al posto del TOTP se perdi il telefono. Ogni codice funziona una sola volta; senza questi codici potresti non riuscire più ad accedere.</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {recoveryCodes.map((code) => (
               <code key={code} className="rounded-lg border border-nero/10 bg-white/70 px-3 py-2 text-center font-mono text-sm font-bold tracking-wider">{code}</code>
@@ -110,9 +110,9 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
 
       {!emailVerified ? (
         <section className="card mt-8">
-          <h2 className="panel-title mb-3">Prima verifica l&apos;email</h2>
+          <h2 className="panel-title mb-3">Prima verifica l'email</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            Per attivare la MFA servono due fattori: email verificata e autenticatore TOTP. Il tuo account non ha ancora l&apos;email verificata: invia il link di verifica, aprilo dallo stesso browser e poi torna qui.
+            Per attivare la MFA servono due fattori: email verificata e autenticatore TOTP. Il tuo account non ha ancora l'email verificata: invia il link di verifica, aprilo dallo stesso browser e poi torna qui.
           </p>
           <form action={resendVerificationAction} className="mt-4">
             <input type="hidden" name="back" value="/gestione/sicurezza" />
@@ -124,18 +124,18 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
       {emailVerified && setup ? (
         <section className="card mt-8">
           <div className="kicker mb-1">Configurazione TOTP</div>
-          <h2 className="panel-title mb-3">Collega l&apos;app di autenticazione</h2>
+          <h2 className="panel-title mb-3">Collega l'app di autenticazione</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            Aggiungi un account all&apos;app di autenticazione usando il codice segreto qui sotto (oppure apri il link <code>otpauth://</code> dal telefono), poi inserisci il codice a 6 cifre che compare per confermare.
+            Aggiungi un account all'app di autenticazione usando il codice segreto qui sotto (oppure apri il link <code>otpauth://</code> dal telefono), poi inserisci il codice a 6 cifre che compare per confermare.
           </p>
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
               <div className="eyebrow mb-2">Codice segreto</div>
               <code className="block break-all font-mono text-sm font-bold tracking-wider">{setup.secret}</code>
               <div className="mt-3">
-                <a href={setup.uri} className="btn-outline btn-sm"><Icon name="external" /> Apri nell&apos;app di autenticazione</a>
+                <a href={setup.uri} className="btn-outline btn-sm"><Icon name="external" /> Apri nell'app di autenticazione</a>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-nero/45">Se il pulsante non apre nulla, copia il segreto nella tua app (tipo Â«inserisci chiave manualmenteÂ», basata su tempo).</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-nero/45">Se il pulsante non apre nulla, copia il segreto nella tua app (tipo «inserisci chiave manualmente», basata su tempo).</p>
             </div>
             <form action={mfaVerifySetupAction} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
               <label className="label" htmlFor="mfa-setup-otp">Codice a 6 cifre</label>
@@ -159,9 +159,9 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
       {emailVerified && !totpReady && !setup ? (
         <section className="card mt-8">
           <div className="kicker mb-1">Configurazione TOTP</div>
-          <h2 className="panel-title mb-3">Attiva l&apos;autenticatore</h2>
+          <h2 className="panel-title mb-3">Attiva l'autenticatore</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            Genera un segreto TOTP da inserire nell&apos;app di autenticazione (Google Authenticator, Authy, 1Password o simile). Ti mostreremo il codice da copiare e poi ti chiederemo il primo codice a 6 cifre.
+            Genera un segreto TOTP da inserire nell'app di autenticazione (Google Authenticator, Authy, 1Password o simile). Ti mostreremo il codice da copiare e poi ti chiederemo il primo codice a 6 cifre.
           </p>
           <form action={mfaStartSetupAction} className="mt-4">
             <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Genera configurazione TOTP</button>
@@ -174,7 +174,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           <div className="kicker mb-1">MFA pronta</div>
           <h2 className="panel-title mb-3">Attiva la richiesta a ogni login</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            L&apos;autenticatore TOTP Ã¨ giÃ  verificato. Attivando la MFA, ai prossimi accessi serviranno password e codice a 6 cifre; ti verranno mostrati anche i codici di recupero.
+            L'autenticatore TOTP è giÃ  verificato. Attivando la MFA, ai prossimi accessi serviranno password e codice a 6 cifre; ti verranno mostrati anche i codici di recupero.
           </p>
           <form action={mfaEnableAction} className="mt-4">
             <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Attiva MFA</button>
@@ -193,7 +193,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           </div>
           <details className="mt-5 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-4">
             <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Disattiva MFA (temporaneamente)</summary>
-            <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l&apos;accesso richiederÃ  solo email e password e l&apos;autenticatore TOTP verrÃ  rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
+            <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l'accesso richiederÃ  solo email e password e l'autenticatore TOTP verrÃ  rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
             <form action={mfaDisableAction} className="mt-3 grid gap-2">
               <div>
                 <label className="label">Scrivi DISATTIVA per confermare</label>

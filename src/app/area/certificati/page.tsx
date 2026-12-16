@@ -25,10 +25,10 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       <PageHeader
         kicker="Salute e sicurezza"
         title="Certificati e documenti."
-        intro="Carica qui il certificato medico per l'attivitÃ  sportiva. La segreteria lo verifica e ti avvisa appena Ã¨ approvato."
+        intro="Carica qui il certificato medico per l'attivitÃ  sportiva. La segreteria lo verifica e ti avvisa appena è approvato."
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {sp.ok === "caricato" ? <Notice tone="ok" className="mb-6">Certificato caricato: ora Ã¨ in attesa di verifica da parte della segreteria.</Notice> : null}
+      {sp.ok === "caricato" ? <Notice tone="ok" className="mb-6">Certificato caricato: ora è in attesa di verifica da parte della segreteria.</Notice> : null}
       {sp.ok === "documento" ? <Notice tone="ok" className="mb-6">Documento caricato correttamente.</Notice> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
@@ -55,7 +55,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                       return (
                         <tr key={c.$id}>
                           <td>
-                            <div className="font-semibold capitalize">{c.cert_type || "â€”"}</div>
+                            <div className="font-semibold capitalize">{c.cert_type || "—"}</div>
                             <div className="text-xs text-nero/45">Caricato il {formatDate(c.uploaded_at)}</div>
                             {c.review_status === "rifiutato" && c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejection_reason}</div> : null}
                           </td>
@@ -94,7 +94,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                   <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{d.title || d.file_name || "Documento"}</div>
-                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` Â· scade il ${formatDate(d.expires_on)}` : ""}</div>
+                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` · scade il ${formatDate(d.expires_on)}` : ""}</div>
                     </div>
                     {d.file_id ? (
                       <a href={`/api/documenti?tipo=documento&id=${d.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a>
@@ -161,7 +161,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
             </div>
             <div>
               <label className="label" htmlFor="cert-doctor">Medico certificatore (facoltativo)</label>
-              <input id="cert-doctor" name="doctor_name" className="input" placeholder="Dott. â€¦" />
+              <input id="cert-doctor" name="doctor_name" className="input" placeholder="Dott. …" />
             </div>
             <div>
               <label className="label" htmlFor="cert-file">File del certificato *</label>

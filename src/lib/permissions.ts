@@ -82,7 +82,7 @@ export const ROLE_PRESETS: RolePreset[] = [
   {
     slug: "atleta",
     name: "Atleta",
-    description: "Ruolo base: l'accesso ai propri dati Ã¨ legato alla scheda socio.",
+    description: "Ruolo base: l'accesso ai propri dati è legato alla scheda socio.",
     permissions: [],
     sortOrder: 6,
   },

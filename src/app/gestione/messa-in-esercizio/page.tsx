@@ -71,7 +71,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciÃ² che Ã¨ pronto e di ciÃ² che manca. I controlli dal vivo leggono Appwrite, la Function cron e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciÃ² che è pronto e di ciÃ² che manca. I controlli dal vivo leggono Appwrite, la Function cron e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo Â«Esegui verificaÂ». Le chiavi non si inseriscono da qui: si impostano nelle variabili d&apos;ambiente dell&apos;hosting, mai nel repository.
+          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
         </Notice>
       )}
 
@@ -149,13 +149,13 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <h2 className="panel-title mb-3">Come funziona la verifica</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-nero/60">
           <li>
-            <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un riavvio o una nuova distribuzione.
+            <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
             <strong className="text-nero">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket dei file, gli amministratori e i soci.
           </li>
           <li>
-            <strong className="text-nero">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni â†’ Sistema.
+            <strong className="text-nero">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.
           </li>
           <li>
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
@@ -165,7 +165,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/45">
-          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} Â· Endpoint Appwrite: <code className="break-all">{env.endpoint}</code>
+          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Endpoint Appwrite: <code className="break-all">{env.endpoint}</code>
         </p>
       </section>
     </div>

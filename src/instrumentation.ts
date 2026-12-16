@@ -9,7 +9,7 @@
       .then(async (result) => {
         if (!result.ok) return;
         // Riallineamento in background di cron, webhook Telegram e webhook Brevo.
-        // Con throttle: non piÃ¹ di una volta ogni 6 ore per istanza/avvio.
+        // Con throttle: non più di una volta ogni 6 ore per istanza/avvio.
         const { syncAllServices } = await import("./lib/services-sync");
         await syncAllServices({ force: false, throttleMs: 6 * 60 * 60 * 1000 });
       })

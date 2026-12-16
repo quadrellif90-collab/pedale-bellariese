@@ -96,18 +96,18 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                         ) : (
                           <span className="text-nero/45">Socio non trovato</span>
                         )}
-                        <div className="text-xs text-nero/45">{member?.email || "â€”"}</div>
+                        <div className="text-xs text-nero/45">{member?.email || "—"}</div>
                       </td>
                       <td>
                         <div className="font-semibold">{ms.season_year}</div>
-                        <div className="text-xs text-nero/45">{ms.membership_type_name || "â€”"}{ms.federation ? ` Â· ${ms.federation}` : ""}{ms.card_number ? ` Â· ${ms.card_number}` : ""}</div>
+                        <div className="text-xs text-nero/45">{ms.membership_type_name || "—"}{ms.federation ? ` · ${ms.federation}` : ""}{ms.card_number ? ` · ${ms.card_number}` : ""}</div>
                       </td>
-                      <td className="whitespace-nowrap text-xs text-nero/60">{formatDate(ms.valid_from)} â†’ {formatDate(ms.valid_until)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/60">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}</td>
                       <td className="font-semibold">{euro(ms.fee_cents)}</td>
                       <td><Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge></td>
                       <td>
                         <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(ms.payment_status)}</Badge>
-                        {ms.paid_on ? <div className="mt-1 text-[11px] text-nero/45">{formatDate(ms.paid_on)}{ms.payment_method ? ` Â· ${ms.payment_method}` : ""}</div> : null}
+                        {ms.paid_on ? <div className="mt-1 text-[11px] text-nero/45">{formatDate(ms.paid_on)}{ms.payment_method ? ` · ${ms.payment_method}` : ""}</div> : null}
                       </td>
                       <td>
                         {canPay && unpaid ? (
@@ -121,7 +121,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                 <input type="hidden" name="back" value="/gestione/tesseramenti" />
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>
-                                    <label className="label">Importo â‚¬</label>
+                                    <label className="label">Importo €</label>
                                     <input name="amount" defaultValue={(Number(ms.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                                   </div>
                                   <div>
@@ -144,7 +144,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                 </div>
                                 <div>
                                   <label className="label">Riferimento</label>
-                                  <input name="reference" className="input" placeholder="CRO, noteâ€¦" />
+                                  <input name="reference" className="input" placeholder="CRO, note…" />
                                 </div>
                                 <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                                 <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
@@ -152,7 +152,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                             </div>
                           </details>
                         ) : (
-                          <span className="text-xs text-nero/35">â€”</span>
+                          <span className="text-xs text-nero/35">—</span>
                         )}
                       </td>
                     </tr>
@@ -187,7 +187,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
             {types.map((t) => (
               <div key={t.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <span className="font-semibold">{t.name}</span>
-                <span className="ml-2 text-xs text-nero/45">{euro(t.default_fee_cents)}{t.active === false ? " Â· disattivo" : ""}</span>
+                <span className="ml-2 text-xs text-nero/45">{euro(t.default_fee_cents)}{t.active === false ? " · disattivo" : ""}</span>
               </div>
             ))}
           </div>
@@ -203,7 +203,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
               <input name="name" required className="input" />
             </div>
             <div>
-              <label className="label">Quota â‚¬</label>
+              <label className="label">Quota €</label>
               <input name="default_fee" className="input" placeholder="0,00" />
             </div>
             <div className="flex items-end">

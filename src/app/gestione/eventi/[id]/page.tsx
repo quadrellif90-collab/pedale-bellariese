@@ -43,7 +43,7 @@ export default async function AdminEventDetailPage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
-            <div className="text-xs text-nero/45">{member?.email || "â€”"} Â· iscritto {formatDateTime(r.registered_at)}</div>
+            <div className="text-xs text-nero/45">{member?.email || "—"} · iscritto {formatDateTime(r.registered_at)}</div>
             {r.notes ? <div className="mt-1 text-xs text-nero/55">Note: {r.notes}</div> : null}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -60,7 +60,7 @@ export default async function AdminEventDetailPage({
               <label className="label">Stato</label>
               <select name="status" defaultValue={r.status || "confermata"} className="select">
                 <option value="confermata">Confermata</option>
-                <option value="lista_attesa">Lista d&apos;attesa</option>
+                <option value="lista_attesa">Lista d'attesa</option>
                 <option value="annullata">Annullata</option>
               </select>
             </div>
@@ -91,7 +91,7 @@ export default async function AdminEventDetailPage({
               <input type="hidden" name="target_id" value={r.$id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.$id}`} />
               <div>
-                <label className="label">Importo â‚¬</label>
+                <label className="label">Importo €</label>
                 <input name="amount" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
               </div>
               <div>
@@ -130,7 +130,7 @@ export default async function AdminEventDetailPage({
       <PageHeader
         kicker="Gestione evento"
         title={event.title}
-        intro={`${formatDateTime(event.start_at)}${event.location_name ? ` Â· ${event.location_name}` : ""}${Number(event.fee_cents || 0) > 0 ? ` Â· ${euro(event.fee_cents)}` : ""}`}
+        intro={`${formatDateTime(event.start_at)}${event.location_name ? ` · ${event.location_name}` : ""}${Number(event.fee_cents || 0) > 0 ? ` · ${euro(event.fee_cents)}` : ""}`}
         actions={<Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>}
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
@@ -138,7 +138,7 @@ export default async function AdminEventDetailPage({
 
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="stat-card"><div className="stat-value">{confirmed.length}</div><div className="stat-label">Confermati</div></div>
-        <div className="stat-card"><div className="stat-value">{waitlist.length}</div><div className="stat-label">In lista d&apos;attesa</div></div>
+        <div className="stat-card"><div className="stat-value">{waitlist.length}</div><div className="stat-label">In lista d'attesa</div></div>
         <div className="stat-card"><div className="stat-value">{Number(event.max_participants || 0) > 0 ? event.max_participants : "âˆž"}</div><div className="stat-label">Posti disponibili</div></div>
         <div className="stat-card"><div className="stat-value">{cancelled.length}</div><div className="stat-label">Annullate</div></div>
       </div>
@@ -195,11 +195,11 @@ export default async function AdminEventDetailPage({
               <input name="max_participants" type="number" min={0} defaultValue={Number(event.max_participants || 0)} className="input" />
             </div>
             <div>
-              <label className="label">Quota â‚¬</label>
+              <label className="label">Quota €</label>
               <input name="fee" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlist_enabled !== false} className="checkbox" /> Lista d&apos;attesa</label>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlist_enabled !== false} className="checkbox" /> Lista d'attesa</label>
             </div>
             <div className="sm:col-span-2">
               <label className="label">Descrizione</label>
@@ -225,8 +225,8 @@ export default async function AdminEventDetailPage({
             {confirmed.length ? <div className="space-y-3">{confirmed.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessun iscritto confermato.</p>}
           </div>
           <div className="card">
-            <h2 className="panel-title mb-4">Lista d&apos;attesa</h2>
-            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessuno in lista d&apos;attesa.</p>}
+            <h2 className="panel-title mb-4">Lista d'attesa</h2>
+            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessuno in lista d'attesa.</p>}
           </div>
           {cancelled.length ? (
             <details className="card">

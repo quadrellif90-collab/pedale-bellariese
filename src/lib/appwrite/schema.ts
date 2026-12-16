@@ -39,7 +39,7 @@ export const DATABASE_ID = process.env.APPWRITE_DATABASE_ID?.trim() || "pedale_b
  * Bucket dei file. Il piano Appwrite Cloud Free consente **un solo bucket per progetto**:
  * per questo documenti e immagini condividono lo stesso bucket `files`, con i documenti
  * privati e le immagini leggibili da chiunque tramite i permessi del singolo file
- * (vedi `server.ts` e `bootstrap.ts`). Su piani con piÃ¹ bucket (o self-hosted) si possono
+ * (vedi `server.ts` e `bootstrap.ts`). Su piani con più bucket (o self-hosted) si possono
  * impostare `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` diversi e restare in
  * modalitÃ  `separati`. I vecchi id `documents`/`media` restano validi come fallback in lettura.
  */

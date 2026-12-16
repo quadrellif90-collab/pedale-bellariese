@@ -58,7 +58,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
       <main className="container-pb py-8 sm:py-10">
         {!verified ? (
           <Notice tone="warn" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Il tuo indirizzo email non Ã¨ ancora verificato. Controlla la casella o richiedi un nuovo link.</span>
+            <span>Il tuo indirizzo email non è ancora verificato. Controlla la casella o richiedi un nuovo link.</span>
             <form action={resendVerificationAction}>
               <input type="hidden" name="back" value="/area" />
               <button type="submit" className="btn-outline btn-sm shrink-0">Invia verifica</button>
@@ -70,7 +70,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="clock" />
               <span>
-                La tua scheda socio Ã¨ <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi giÃ  completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l&apos;approvazione della segreteria.
+                La tua scheda socio è <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi giÃ  completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l'approvazione della segreteria.
               </span>
               <Badge tone="warn">Stato: {member.status}</Badge>
             </div>

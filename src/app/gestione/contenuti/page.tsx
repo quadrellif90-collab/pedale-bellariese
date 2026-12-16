@@ -94,13 +94,13 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
             <div key={p.slug} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
               <div>
                 <div className="font-semibold">{p.title}</div>
-                <div className="text-xs text-nero/45">/{p.slug} Â· {p.status === "draft" ? "bozza" : "pubblicata"}</div>
+                <div className="text-xs text-nero/45">/{p.slug} · {p.status === "draft" ? "bozza" : "pubblicata"}</div>
               </div>
               <Link href={`/gestione/contenuti/pagina/${p.slug}`} className="btn-outline btn-sm">Modifica</Link>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-nero/45">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni â†’ Sito.</p>
+        <p className="mt-4 text-xs text-nero/45">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni → Sito.</p>
       </section>
 
       <details id="nuova-news" className="card mt-8" open={news.length === 0}>

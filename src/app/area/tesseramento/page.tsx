@@ -34,7 +34,7 @@ export default async function MembershipPage() {
                   <div>
                     <div className="eyebrow">Stagione {ms.season_year}</div>
                     <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{ms.membership_type_name || "Tesseramento"}</h2>
-                    {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.card_number ? ` Â· Tessera ${ms.card_number}` : ""}</div> : null}
+                    {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.card_number ? ` · Tessera ${ms.card_number}` : ""}</div> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge tone={ms.status === "attiva" ? "ok" : ms.status === "in_attesa" ? "warn" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
@@ -44,7 +44,7 @@ export default async function MembershipPage() {
                 <div className="mt-5 grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-3">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">ValiditÃ </div>
-                    <div className="mt-1 text-sm font-semibold">{formatDate(ms.valid_from)} â†’ {formatDate(ms.valid_until)}</div>
+                    <div className="mt-1 text-sm font-semibold">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}</div>
                   </div>
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Quota</div>
@@ -54,7 +54,7 @@ export default async function MembershipPage() {
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Pagamento</div>
                     <div className="mt-1 text-sm font-semibold">
                       {ms.payment_status === "pagato" || ms.payment_status === "esente"
-                        ? `${paymentStatusLabel(ms.payment_status)}${ms.paid_on ? ` il ${formatDate(ms.paid_on)}` : ""}${ms.payment_method ? ` Â· ${ms.payment_method}` : ""}`
+                        ? `${paymentStatusLabel(ms.payment_status)}${ms.paid_on ? ` il ${formatDate(ms.paid_on)}` : ""}${ms.payment_method ? ` · ${ms.payment_method}` : ""}`
                         : "In attesa di pagamento"}
                     </div>
                   </div>
@@ -65,7 +65,7 @@ export default async function MembershipPage() {
           ) : (
             <div className="card text-sm leading-relaxed text-nero/60">
               <div className="eyebrow mb-2">Come funziona</div>
-              La segreteria registra il tesseramento annuale dopo aver verificato anagrafica, certificato medico e pagamento. Lo stato diventa <strong>attivo</strong> quando tutto Ã¨ in regola; riceverai un avviso prima della scadenza.
+              La segreteria registra il tesseramento annuale dopo aver verificato anagrafica, certificato medico e pagamento. Lo stato diventa <strong>attivo</strong> quando tutto è in regola; riceverai un avviso prima della scadenza.
             </div>
           )}
         </section>
@@ -87,7 +87,7 @@ export default async function MembershipPage() {
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/60">
             <div className="eyebrow mb-2">Hai pagato ma risulta ancora da pagare?</div>
-            <p>La registrazione dei pagamenti Ã¨ manuale: se hai appena bonificato, invia la ricevuta alla segreteria o <Link href="/contatti" className="font-semibold text-nero underline underline-offset-2">scrivici dal modulo contatti</Link>. Lo stato si aggiorna appena l&apos;operatore registra l&apos;incasso.</p>
+            <p>La registrazione dei pagamenti è manuale: se hai appena bonificato, invia la ricevuta alla segreteria o <Link href="/contatti" className="font-semibold text-nero underline underline-offset-2">scrivici dal modulo contatti</Link>. Lo stato si aggiorna appena l'operatore registra l'incasso.</p>
           </div>
         </aside>
       </div>

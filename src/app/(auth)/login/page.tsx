@@ -17,11 +17,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div>
       <div className="kicker mb-2">Area soci</div>
       <h1 className="display text-5xl">Bentornato in gruppo.</h1>
-      <p className="mt-3 text-sm leading-relaxed text-nero/60">Accedi con l&apos;email e la password del tuo account.</p>
+      <p className="mt-3 text-sm leading-relaxed text-nero/60">Accedi con l'email e la password del tuo account.</p>
 
       {!configured ? (
         <Notice tone="warn" className="mt-6">
-          Backend Appwrite non ancora configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d&apos;ambiente dell&apos;hosting e ricarica la pagina.
+          Backend Appwrite non ancora configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d'ambiente dell'hosting e ricarica la pagina.
         </Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
@@ -38,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <label className="label" htmlFor="login-password">Password</label>
             <Link href="/recupera-password" className="mb-1.5 text-xs font-semibold text-nero underline decoration-cyano/60 underline-offset-4">Dimenticata?</Link>
           </div>
-          <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
+          <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="••••••••" />
         </div>
         <button type="submit" className="btn-primary w-full">Accedi <Icon name="arrow" /></button>
       </form>

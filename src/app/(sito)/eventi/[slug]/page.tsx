@@ -32,13 +32,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               {event.start_at ? (
                 <div className="flex items-center gap-2">
                   <Icon name="calendar" className="text-cyano" />
-                  <span>{formatDateLong(event.start_at)}{event.end_at ? ` Â· fino alle ${formatTime(event.end_at)}` : ""}</span>
+                  <span>{formatDateLong(event.start_at)}{event.end_at ? `· fino alle ${formatTime(event.end_at)}` : ""}</span>
                 </div>
               ) : null}
               {event.location_name ? (
                 <div className="flex items-center gap-2">
                   <Icon name="flag" className="text-cyano" />
-                  <span>{event.location_name}{event.address ? ` â€” ${event.address}` : ""}</span>
+                  <span>{event.location_name}{event.address ? `— ${event.address}` : ""}</span>
                 </div>
               ) : null}
             </div>
@@ -57,11 +57,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Apertura</div>
-                  <div className="mt-1 font-semibold">{event.reg_opens_at ? formatDateLong(event.reg_opens_at) : "â€”"}</div>
+                  <div className="mt-1 font-semibold">{event.reg_opens_at ? formatDateLong(event.reg_opens_at) : "—"}</div>
                 </div>
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Chiusura</div>
-                  <div className="mt-1 font-semibold">{event.reg_closes_at ? formatDateLong(event.reg_closes_at) : "â€”"}</div>
+                  <div className="mt-1 font-semibold">{event.reg_closes_at ? formatDateLong(event.reg_closes_at) : "—"}</div>
                 </div>
               </div>
             </div>
@@ -81,7 +81,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
                 <span className="font-semibold text-paper">{Number(event.max_participants || 0) > 0 ? event.max_participants : "Nessun limite"}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-paper/50">Lista d&apos;attesa</span>
+                <span className="text-paper/50">Lista d'attesa</span>
                 <span className="font-semibold text-paper">{event.waitlist_enabled ? "Prevista" : "Non prevista"}</span>
               </div>
             </div>
@@ -92,14 +92,14 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               ) : isPast ? (
                 <span className="block rounded-full bg-white/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.1em] text-paper/60">Evento concluso</span>
               ) : state.open ? (
-                <Link href="/area/eventi" className="btn-primary btn-sm w-full">Vai all&apos;iscrizione <Icon name="arrow" /></Link>
+                <Link href="/area/eventi" className="btn-primary btn-sm w-full">Vai all'iscrizione <Icon name="arrow" /></Link>
               ) : (
                 <span className="block rounded-full bg-white/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.1em] text-paper/60">{state.reason || "Iscrizioni chiuse"}</span>
               )}
             </div>
           </div>
           <div className="card-flat text-xs leading-relaxed text-nero/55">
-            Le iscrizioni sono riservate ai soci attivi. In caso di rinuncia, chi Ã¨ in lista d&apos;attesa viene promosso automaticamente e avvisato dall&apos;area soci.
+            Le iscrizioni sono riservate ai soci attivi. In caso di rinuncia, chi è in lista d'attesa viene promosso automaticamente e avvisato dall'area soci.
           </div>
         </aside>
       </div>

@@ -52,7 +52,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                       ) : null}
                       <div>
                         <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{s.name}</div>
-                        <div className="mt-1 text-xs text-nero/50">{s.tier || "Sponsor"}{s.url ? ` Â· ${s.url}` : ""}</div>
+                        <div className="mt-1 text-xs text-nero/50">{s.tier || "Sponsor"}{s.url ? ` · ${s.url}` : ""}</div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">

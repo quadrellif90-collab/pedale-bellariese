@@ -9,10 +9,10 @@ export default function NotFound() {
       <div className="hero-grid" />
       <div className="container-pb relative flex flex-1 flex-col justify-center py-20">
         <Link href="/" className="mb-12 w-fit"><BrandMark light /></Link>
-        <div className="kicker mb-4 text-paper/70">Errore 404 Â· fuori percorso</div>
+        <div className="kicker mb-4 text-paper/70">Errore 404 · fuori percorso</div>
         <h1 className="display text-6xl text-paper sm:text-8xl">Questa strada<br />non porta al mare.</h1>
         <p className="mt-6 max-w-lg text-base leading-relaxed text-paper/65">
-          La pagina che cercavi non esiste, Ã¨ stata spostata o il link non Ã¨ piÃ¹ valido. Torna al percorso principale e riparti da lÃ¬.
+          La pagina che cercavi non esiste, è stata spostata o il link non è più valido. Torna al percorso principale e riparti da lÃ¬.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/" className="btn-primary">Torna alla home <Icon name="arrow" /></Link>

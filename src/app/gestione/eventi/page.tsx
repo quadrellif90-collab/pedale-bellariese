@@ -68,12 +68,12 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                     <tr key={e.$id}>
                       <td>
                         <div className="font-semibold">{e.title}</div>
-                        <div className="text-xs text-nero/45 capitalize">{e.type || "evento"}{e.location_name ? ` Â· ${e.location_name}` : ""}</div>
+                        <div className="text-xs text-nero/45 capitalize">{e.type || "evento"}{e.location_name ? ` · ${e.location_name}` : ""}</div>
                       </td>
-                      <td className="whitespace-nowrap text-sm">{formatDate(e.start_at)}{e.start_at ? ` Â· ${formatTime(e.start_at)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
+                      <td className="whitespace-nowrap text-sm">{formatDate(e.start_at)}{e.start_at ? ` · ${formatTime(e.start_at)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
                       <td className="text-sm">
                         <span className="font-semibold">{counts.confirmed}</span> confermati
-                        {counts.waitlist ? <div className="text-xs text-nero/45">{counts.waitlist} in lista d&apos;attesa</div> : null}
+                        {counts.waitlist ? <div className="text-xs text-nero/45">{counts.waitlist} in lista d'attesa</div> : null}
                       </td>
                       <td className="text-sm">{Number(e.max_participants || 0) > 0 ? e.max_participants : "âˆž"}</td>
                       <td><Badge tone={e.status === "published" ? "ok" : e.status === "cancelled" ? "danger" : "warn"}>{e.status || "draft"}</Badge></td>
@@ -92,7 +92,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       <details id="nuovo-evento" className="card mt-8" open={events.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuovo evento</span>
-          <span className="mt-1 block text-sm text-nero/55">Puoi salvare come bozza e pubblicare quando Ã¨ pronto. Le iscrizioni si aprono e chiudono nelle date indicate.</span>
+          <span className="mt-1 block text-sm text-nero/55">Puoi salvare come bozza e pubblicare quando è pronto. Le iscrizioni si aprono e chiudono nelle date indicate.</span>
         </summary>
         <form action={saveEventAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
@@ -138,7 +138,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <input name="max_participants" type="number" min={0} defaultValue={0} className="input" />
           </div>
           <div>
-            <label className="label">Quota â‚¬</label>
+            <label className="label">Quota €</label>
             <input name="fee" className="input" placeholder="0,00" />
           </div>
           <div>
@@ -149,11 +149,11 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             </select>
           </div>
           <div className="flex items-end">
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked className="checkbox" /> Lista d&apos;attesa se pieno</label>
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked className="checkbox" /> Lista d'attesa se pieno</label>
           </div>
           <div className="sm:col-span-2">
             <label className="label">Descrizione</label>
-            <textarea name="description" className="textarea" placeholder="Ritrovo, percorso, noteâ€¦" />
+            <textarea name="description" className="textarea" placeholder="Ritrovo, percorso, note…" />
           </div>
           <div className="sm:col-span-2">
             <label className="label">Note pagamento</label>

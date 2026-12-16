@@ -49,7 +49,7 @@ export default async function OrderCampaignPage({
         <Icon name="arrow" className="rotate-180" /> Vestiario
       </Link>
       <PageHeader
-        kicker={`Campagna ordini${campaign.season ? ` Â· ${campaign.season}` : ""}`}
+        kicker={`Campagna ordini${campaign.season ? ` · ${campaign.season}` : ""}`}
         title={campaign.name || "Campagna"}
         intro={campaign.description || undefined}
         actions={<Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : "neutral"}>{campaignStatusLabel(status)}</Badge>}
@@ -76,7 +76,7 @@ export default async function OrderCampaignPage({
           {status === "scheduled" ? `Gli ordini apriranno il ${formatDateTime(campaign.opens_at)}.` : "Questa campagna non accetta nuovi ordini in questo momento."} Puoi comunque consultare i tuoi ordini qui sotto.
         </Notice>
       ) : session.member.status !== "attivo" ? (
-        <Notice tone="warn" className="mb-6">La tua scheda socio non Ã¨ ancora attiva: potrai ordinare dopo l&apos;approvazione della segreteria.</Notice>
+        <Notice tone="warn" className="mb-6">La tua scheda socio non è ancora attiva: potrai ordinare dopo l'approvazione della segreteria.</Notice>
       ) : null}
 
       {canOrder && expanded.length ? (
@@ -103,8 +103,8 @@ export default async function OrderCampaignPage({
                       return (
                         <div key={v.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                           <div>
-                            <div className="font-semibold">{v.label || [v.size, v.color].filter(Boolean).join(" Â· ")}</div>
-                            <div className="text-xs text-nero/50">{v.sku ? `Cod. ${v.sku} Â· ` : ""}{euro(price)}</div>
+                            <div className="font-semibold">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}</div>
+                            <div className="text-xs text-nero/50">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}</div>
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/50" htmlFor={`qty_${ci.$id}_${v.$id}`}>QuantitÃ </label>
@@ -115,16 +115,16 @@ export default async function OrderCampaignPage({
                     })}
                   </div>
                 ) : (
-                  <p className="mt-4 text-sm text-nero/55">Varianti in definizione: questo capo non Ã¨ ancora ordinabile.</p>
+                  <p className="mt-4 text-sm text-nero/55">Varianti in definizione: questo capo non è ancora ordinabile.</p>
                 )}
               </section>
             ) : null,
           )}
           <section className="card">
             <label className="label" htmlFor="order-notes">Note per la segreteria (facoltative)</label>
-            <textarea id="order-notes" name="notes" className="textarea" placeholder="Es. ritiro in sede, esigenze particolariâ€¦" />
+            <textarea id="order-notes" name="notes" className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-xl text-xs leading-relaxed text-nero/50">Inviando l&apos;ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
+              <p className="max-w-xl text-xs leading-relaxed text-nero/50">Inviando l'ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
               <button type="submit" className="btn-primary">Invia ordine <Icon name="arrow" /></button>
             </div>
           </section>
@@ -155,7 +155,7 @@ export default async function OrderCampaignPage({
                 <ul className="mt-4 space-y-1.5 border-t border-nero/10 pt-3 text-sm text-nero/70">
                   {(orderItemsByOrder[o.$id] || []).map((it) => (
                     <li key={it.$id} className="flex justify-between gap-4">
-                      <span>{it.quantity}Ã— {it.name_snapshot}{it.variant_label ? ` Â· ${it.variant_label}` : ""}</span>
+                      <span>{it.quantity}Ã— {it.name_snapshot}{it.variant_label ? ` · ${it.variant_label}` : ""}</span>
                       <span className="font-semibold">{euro(it.line_total_cents)}</span>
                     </li>
                   ))}

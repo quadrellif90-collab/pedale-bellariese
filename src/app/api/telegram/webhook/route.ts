@@ -39,10 +39,10 @@ export async function POST(req: NextRequest) {
             code_expires_at: null,
             created_at: existing?.created_at || new Date().toISOString(),
           });
-          await sendTelegramMessage(chatId, "Fatto! Il tuo account Ã¨ collegato al Pedale Bellariese. Da ora riceverai qui gli avvisi del club.").catch(() => undefined);
+          await sendTelegramMessage(chatId, "Fatto! Il tuo account è collegato al Pedale Bellariese. Da ora riceverai qui gli avvisi del club.").catch(() => undefined);
           return NextResponse.json({ ok: true });
         }
-        await sendTelegramMessage(chatId, "Il codice Ã¨ scaduto. Generane uno nuovo dalla tua area soci, sezione Preferenze.").catch(() => undefined);
+        await sendTelegramMessage(chatId, "Il codice è scaduto. Generane uno nuovo dalla tua area soci, sezione Preferenze.").catch(() => undefined);
         return NextResponse.json({ ok: true });
       }
       await sendTelegramMessage(chatId, "Codice non valido. Genera un nuovo collegamento dalla tua area soci, sezione Preferenze.").catch(() => undefined);
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     await sendTelegramMessage(
       chatId,
-      "Ciao! Sono il bot del Pedale Bellariese. Per collegare il tuo account, apri Area soci â†’ Preferenze sul sito e invia qui il codice che trovi nella sezione Telegram.",
+      "Ciao! Sono il bot del Pedale Bellariese. Per collegare il tuo account, apri Area soci → Preferenze sul sito e invia qui il codice che trovi nella sezione Telegram.",
     ).catch(() => undefined);
     return NextResponse.json({ ok: true });
   } catch (error) {

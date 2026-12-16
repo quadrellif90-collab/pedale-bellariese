@@ -20,11 +20,11 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
           </Link>
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">
             <span className="text-cyano">{post.category || "Club"}</span>
-            <span>Â·</span>
+            <span>·</span>
             <span>{formatDateLong(post.published_at || post.created_at)}</span>
             {post.author_name ? (
               <>
-                <span>Â·</span>
+                <span>·</span>
                 <span>{post.author_name}</span>
               </>
             ) : null}

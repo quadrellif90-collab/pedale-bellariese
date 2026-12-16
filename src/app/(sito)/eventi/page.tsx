@@ -20,7 +20,7 @@ export default async function EventsPage() {
         intro="Uscite del gruppo, gare, trasferte e serate del club. Le iscrizioni si aprono e si chiudono online, con posti limitati e lista d'attesa quando serve."
         action={
           <Link href="/login?next=/area/eventi" className="btn-primary btn-sm">
-            Iscriviti dall&apos;area soci <Icon name="arrow" />
+            Iscriviti dall'area soci <Icon name="arrow" />
           </Link>
         }
       />

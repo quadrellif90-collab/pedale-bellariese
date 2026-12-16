@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />
             entra
             <br />
-            <span className="text-cyano">nell&apos;area soci.</span>
+            <span className="text-cyano">nell'area soci.</span>
           </div>
           <p className="mt-6 max-w-md text-sm leading-relaxed text-paper/60">
             Certificati, tesseramento, ordini vestiario, eventi e comunicazioni: tutto quello che serve per pedalare con il Pedale Bellariese, in un unico posto.

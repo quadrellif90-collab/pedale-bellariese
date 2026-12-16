@@ -5,7 +5,7 @@ import { truncate } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** Un report CSP Ã¨ piccolo: oltre questa soglia il corpo viene scartato. */
+/** Un report CSP è piccolo: oltre questa soglia il corpo viene scartato. */
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_LOGGED_TEXT = 500;
 

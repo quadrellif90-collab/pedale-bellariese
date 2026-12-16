@@ -7,7 +7,7 @@
  * quindi si possono cambiare senza ricompilare quando l'hosting lo consente.
  */
 
-/** Schedule del cron quando `CRON_SCHEDULE` non Ã¨ impostato (piano Appwrite Free: minimo 60 minuti). */
+/** Schedule del cron quando `CRON_SCHEDULE` non è impostato (piano Appwrite Free: minimo 60 minuti). */
 export const DEFAULT_CRON_SCHEDULE = "0 * * * *";
 
 export function getCronSchedule(): string {
@@ -17,7 +17,7 @@ export function getCronSchedule(): string {
 
 /**
  * Descrizione leggibile di uno schedule cron a 5 campi.
- * Riconosce i casi usati dal progetto e, per il resto, mostra lo schedule cosÃ¬ com'Ã¨.
+ * Riconosce i casi usati dal progetto e, per il resto, mostra lo schedule cosÃ¬ com'è.
  */
 export function describeCronSchedule(schedule: string): string {
   const parts = String(schedule || "").trim().split(/\s+/);
@@ -38,10 +38,10 @@ export function describeCronSchedule(schedule: string): string {
     const mm = String(Number(minute)).padStart(2, "0");
     return `ogni giorno alle ${hh}:${mm}`;
   }
-  return `secondo lo schedule Â«${schedule.trim()}Â»`;
+  return `secondo lo schedule «${schedule.trim()}»`;
 }
 
-/** Minuti fra due esecuzioni, quando lo schedule Ã¨ nel formato semplice `*â€‹/N` o ogni ora. */
+/** Minuti fra due esecuzioni, quando lo schedule è nel formato semplice `*⁄N` o ogni ora. */
 export function cronIntervalMinutes(schedule = DEFAULT_CRON_SCHEDULE): number | null {
   const parts = String(schedule || "").trim().split(/\s+/);
   if (parts.length !== 5) return null;

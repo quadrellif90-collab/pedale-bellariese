@@ -63,10 +63,10 @@ export default async function MemberDetailPage({
       <PageHeader
         kicker="Scheda socio"
         title={fullName(member)}
-        intro={`${member.email || "Nessuna email"}${member.fiscal_code ? ` Â· ${member.fiscal_code}` : ""}${member.joined_on ? ` Â· socio dal ${formatDate(member.joined_on)}` : ""}`}
+        intro={`${member.email || "Nessuna email"}${member.fiscal_code ? ` · ${member.fiscal_code}` : ""}${member.joined_on ? ` · socio dal ${formatDate(member.joined_on)}` : ""}`}
         actions={
           <>
-            <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "â€”"}</Badge>
+            <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "—"}</Badge>
             {canWrite && member.status !== "attivo" ? (
               <form action={adminSetMemberStatusAction}>
                 <input type="hidden" name="member_id" value={member.$id} />
@@ -129,7 +129,7 @@ export default async function MemberDetailPage({
               <div>
                 <label className="label">Genere</label>
                 <select name="gender" defaultValue={member.gender || ""} disabled={!canWrite} className="select">
-                  <option value="">â€”</option>
+                  <option value="">—</option>
                   <option value="M">Uomo</option>
                   <option value="F">Donna</option>
                   <option value="Altro">Altro</option>
@@ -222,8 +222,8 @@ export default async function MemberDetailPage({
                   return (
                     <div key={c.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div>
-                        <div className="text-sm font-semibold capitalize">{c.cert_type || "certificato"} Â· scadenza {formatDate(c.expires_on)}</div>
-                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploaded_at)}{c.file_name ? ` Â· ${c.file_name}` : ""}</div>
+                        <div className="text-sm font-semibold capitalize">{c.cert_type || "certificato"} · scadenza {formatDate(c.expires_on)}</div>
+                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploaded_at)}{c.file_name ? ` · ${c.file_name}` : ""}</div>
                         {c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejection_reason}</div> : null}
                       </div>
                       <div className="flex items-center gap-2">
@@ -281,7 +281,7 @@ export default async function MemberDetailPage({
                   <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{d.title || d.file_name}</div>
-                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` Â· ${formatDate(d.expires_on)}` : ""} Â· caricato {formatDate(d.uploaded_at)}</div>
+                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` · ${formatDate(d.expires_on)}` : ""} · caricato {formatDate(d.uploaded_at)}</div>
                     </div>
                     {d.file_id ? <a href={`/api/documenti?tipo=documento&id=${d.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a> : null}
                   </div>
@@ -335,8 +335,8 @@ export default async function MemberDetailPage({
                   <div key={ms.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold">{ms.season_year} Â· {ms.membership_type_name || "Tesseramento"}</div>
-                        <div className="text-xs text-nero/45">{formatDate(ms.valid_from)} â†’ {formatDate(ms.valid_until)}{ms.federation ? ` Â· ${ms.federation}` : ""}{ms.card_number ? ` Â· ${ms.card_number}` : ""}</div>
+                        <div className="text-sm font-semibold">{ms.season_year} · {ms.membership_type_name || "Tesseramento"}</div>
+                        <div className="text-xs text-nero/45">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.card_number ? ` · ${ms.card_number}` : ""}</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
@@ -354,7 +354,7 @@ export default async function MemberDetailPage({
                           <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="label">Importo â‚¬</label>
+                              <label className="label">Importo €</label>
                               <input name="amount" defaultValue={(Number(ms.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                             </div>
                             <div>
@@ -398,7 +398,7 @@ export default async function MemberDetailPage({
                   <div>
                     <label className="label">Tipo</label>
                     <select name="membership_type_id" className="select">
-                      <option value="">â€”</option>
+                      <option value="">—</option>
                       {types.map((t) => <option key={t.$id} value={t.$id}>{t.name}</option>)}
                     </select>
                   </div>
@@ -419,7 +419,7 @@ export default async function MemberDetailPage({
                     <input name="valid_until" type="date" className="input" />
                   </div>
                   <div>
-                    <label className="label">Quota â‚¬</label>
+                    <label className="label">Quota €</label>
                     <input name="fee" className="input" placeholder="0,00" />
                   </div>
                   <div>
@@ -455,14 +455,14 @@ export default async function MemberDetailPage({
 
           <section className="card">
             <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
-            <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L&apos;esportazione viene registrata nel log attivitÃ .</p>
+            <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L'esportazione viene registrata nel log attivitÃ .</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href={`/api/export/socio?id=${member.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
             </div>
             {canWrite && !(Array.isArray(member.tags) ? member.tags : []).includes("anonimizzato") ? (
               <details className="mt-4 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-3">
                 <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Anonimizza scheda (irreversibile)</summary>
-                <p className="mt-2 text-xs leading-relaxed text-nero/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L&apos;operazione non si puÃ² annullare.</p>
+                <p className="mt-2 text-xs leading-relaxed text-nero/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L'operazione non si puÃ² annullare.</p>
                 <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
                   <input type="hidden" name="member_id" value={member.$id} />
                   <div>
@@ -482,8 +482,8 @@ export default async function MemberDetailPage({
                 {payments.map((p) => (
                   <div key={p.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                     <div>
-                      <div className="font-semibold">{euro(p.amount_cents)} Â· {p.method || "â€”"}</div>
-                      <div className="text-xs text-nero/45">{formatDate(p.paid_on)} Â· {p.target_type || "pagamento"}{p.receipt_no ? ` Â· ricevuta ${p.receipt_no}` : ""}</div>
+                      <div className="font-semibold">{euro(p.amount_cents)} · {p.method || "—"}</div>
+                      <div className="text-xs text-nero/45">{formatDate(p.paid_on)} · {p.target_type || "pagamento"}{p.receipt_no ? ` · ricevuta ${p.receipt_no}` : ""}</div>
                     </div>
                     {p.target_type === "membership" ? <Badge tone="ok">Quota</Badge> : p.target_type === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
                   </div>
@@ -505,7 +505,7 @@ export default async function MemberDetailPage({
                   <div key={o.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                     <div>
                       <div className="font-mono text-xs font-bold">{o.order_number}</div>
-                      <div className="text-xs text-nero/45">{formatDate(o.submitted_at)} Â· {euro(o.total_cents)}</div>
+                      <div className="text-xs text-nero/45">{formatDate(o.submitted_at)} · {euro(o.total_cents)}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge tone="info">{orderStatusLabel(o.status)}</Badge>

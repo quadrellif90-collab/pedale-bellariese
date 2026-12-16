@@ -62,10 +62,10 @@ const MEDIA_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "svg"];
 /**
  * Crea i bucket mancanti.
  *
- * Sul piano Appwrite Cloud Free Ã¨ disponibile un solo bucket: documenti e immagini
+ * Sul piano Appwrite Cloud Free è disponibile un solo bucket: documenti e immagini
  * convivono nel bucket `files`, con `fileSecurity` attivo. I documenti si caricano
  * senza permessi (privati), le immagini con `read("any")` a livello di file: cosÃ¬
- * un certificato non diventa pubblico solo perchÃ© sta nello stesso bucket.
+ * un certificato non diventa pubblico solo perché sta nello stesso bucket.
  * Se `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` sono diversi (piano a
  * pagamento o self-hosted) si creano due bucket separati come prima.
  */
@@ -309,7 +309,7 @@ export function generateSystemSecret(key: SystemSecretKey): string {
 
 /**
  * Genera i segreti interni mancanti nella riga `settings/system`.
- * Usato dal bootstrap e dalla rotazione da Impostazioni â†’ Segreti di sistema.
+ * Usato dal bootstrap e dalla rotazione da Impostazioni → Segreti di sistema.
  * Le chiavi VAPID non vengono rigenerate qui: la rotazione invaliderebbe tutte le sottoscrizioni push.
  */
 export function seedSystemSecrets(system: Record<string, any>): boolean {
@@ -597,7 +597,7 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
     system.tick_deployment_id = (deployment as any)?.$id || "";
     await setSetting("system", system);
     void refreshTickFunctionStatus().catch(() => null);
-    return { ok: true, message: "Function cron in distribuzione su Appwrite. Fra un minuto premi Â«Aggiorna stato FunctionÂ» per controllare." };
+    return { ok: true, message: "Function cron in distribuzione su Appwrite. Fra un minuto premi «Aggiorna stato Function» per controllare." };
   } catch (error) {
     system.tick_function_status = "errore";
     system.tick_function_error = getErrorMessage(error);
@@ -607,7 +607,7 @@ export async function deployTickFunction(opts: { force?: boolean } = {}): Promis
 }
 
 /**
- * Legge lo stato reale del deployment della Function cron e lo salva in Impostazioni â†’ Sistema.
+ * Legge lo stato reale del deployment della Function cron e lo salva in Impostazioni → Sistema.
  * Stati Appwrite: waiting, processing, building, ready, active, failed.
  */
 export async function refreshTickFunctionStatus(): Promise<{ ok: boolean; status: string; message: string }> {
@@ -627,11 +627,11 @@ export async function refreshTickFunctionStatus(): Promise<{ ok: boolean; status
     await setSetting("system", system);
     const messages: Record<string, string> = {
       active: `Function cron attiva: ${describeCronSchedule(getCronSchedule())}.`,
-      ready: "Deployment pronto ma non ancora attivo: attivalo da Appwrite Console â†’ Functions â†’ tick.",
+      ready: "Deployment pronto ma non ancora attivo: attivalo da Appwrite Console → Functions → tick.",
       building: "Function cron in costruzione: riprova fra poco.",
       processing: "Deployment cron in elaborazione: riprova fra poco.",
       waiting: "Deployment cron in coda: riprova fra poco.",
-      failed: "Deployment cron non riuscito: apri Appwrite Console â†’ Functions â†’ tick â†’ Deployments â†’ Logs.",
+      failed: "Deployment cron non riuscito: apri Appwrite Console → Functions → tick → Deployments → Logs.",
       non_distribuita: "Function cron non ancora distribuita.",
     };
     return { ok: status === "active", status, message: messages[status] || `Stato Function: ${status}` };

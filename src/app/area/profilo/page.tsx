@@ -37,7 +37,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <div>
               <label className="label" htmlFor="p-email">Email di accesso</label>
               <input id="p-email" value={session.user.email || m.email || ""} readOnly className="input bg-nero/[0.04] text-nero/60" />
-              <p className="hint">Per cambiare l&apos;email di accesso contatta la segreteria.</p>
+              <p className="hint">Per cambiare l'email di accesso contatta la segreteria.</p>
             </div>
             <div>
               <label className="label" htmlFor="p-phone">Telefono</label>

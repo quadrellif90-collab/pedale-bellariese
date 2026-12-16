@@ -67,7 +67,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-8 text-center text-sm text-nero/55">
-            Nessuna campagna ordini disponibile al momento. Ti avviseremo all&apos;apertura del prossimo ordine.
+            Nessuna campagna ordini disponibile al momento. Ti avviseremo all'apertura del prossimo ordine.
           </div>
         )}
       </section>
@@ -91,7 +91,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                 {sortedOrders.map((o) => (
                   <tr key={o.$id}>
                     <td className="font-mono text-xs font-bold">{o.order_number || o.$id.slice(0, 8)}</td>
-                    <td className="font-semibold">{campaignNames[o.campaign_id] || "â€”"}</td>
+                    <td className="font-semibold">{campaignNames[o.campaign_id] || "—"}</td>
                     <td className="whitespace-nowrap text-nero/60">{formatDate(o.submitted_at)}</td>
                     <td className="font-semibold">{euro(o.total_cents)}</td>
                     <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>

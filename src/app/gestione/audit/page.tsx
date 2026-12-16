@@ -43,9 +43,9 @@ export default async function AuditPage() {
                   <tr key={r.$id}>
                     <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(r.created_at)}</td>
                     <td className="text-sm font-semibold">{r.actor_name || "Sistema"}</td>
-                    <td className="text-xs font-mono text-nero/65">{r.action || "â€”"}</td>
-                    <td className="text-xs text-nero/55">{r.entity_type || "â€”"}{r.entity_id ? ` Â· ${truncate(r.entity_id, 14)}` : ""}</td>
-                    <td className="max-w-[420px] text-sm text-nero/70">{r.summary || "â€”"}</td>
+                    <td className="text-xs font-mono text-nero/65">{r.action || "—"}</td>
+                    <td className="text-xs text-nero/55">{r.entity_type || "—"}{r.entity_id ? ` · ${truncate(r.entity_id, 14)}` : ""}</td>
+                    <td className="max-w-[420px] text-sm text-nero/70">{r.summary || "—"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -293,6 +293,7 @@ import { renderMarkdown as renderMarkdownSafe } from "@/lib/utils";
 export function BrandMark({ light = false }: { light?: boolean }) {
   const fg = light ? "#0a0a0a" : "#ffffff";
   const accent = light ? "#00d4ff" : "#00d4ff";
+  const textColor = light ? "text-nero" : "text-bianco";
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg viewBox="0 0 44 44" aria-hidden="true" className="h-9 w-9 shrink-0">
@@ -322,10 +323,10 @@ export function BrandMark({ light = false }: { light?: boolean }) {
         <path d="M32 34H28C26 34 24 32 24 30C24 28 26 26 28 26H32V34Z" fill="none" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="leading-none">
-        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-paper" : "text-nero")}>
+        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", textColor)}>
           Pedale
         </span>
-        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", light ? "text-cyano" : "text-cyano")}>
+        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight text-cyano")}>
           Bellariese
         </span>
       </span>

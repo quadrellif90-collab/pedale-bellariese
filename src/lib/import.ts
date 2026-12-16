@@ -181,14 +181,14 @@ export async function importMembersAndDocuments(opts: {
   try {
     workbook = XLSX.read(opts.fileBuffer, { type: "buffer", cellDates: true });
   } catch {
-    throw new Error("Il file non Ã¨ un CSV o Excel valido.");
+    throw new Error("Il file non è un CSV o Excel valido.");
   }
   const sheetName = workbook.SheetNames[0];
   const sheet = workbook.Sheets[sheetName];
-  if (!sheet) throw new Error("Il foglio di calcolo Ã¨ vuoto.");
+  if (!sheet) throw new Error("Il foglio di calcolo è vuoto.");
   const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "", raw: true });
   if (!rawRows.length) throw new Error("Nessuna riga trovata nel foglio.");
-  if (rawRows.length > 500) throw new Error("Massimo 500 soci per importazione: dividi il file in piÃ¹ parti.");
+  if (rawRows.length > 500) throw new Error("Massimo 500 soci per importazione: dividi il file in più parti.");
   result.totalRows = rawRows.length;
 
   const headers = Object.keys(rawRows[0] || {});
@@ -539,7 +539,7 @@ export function guessMime(name: string): string {
 
 export function importReportText(result: ImportResult): string {
   const rows: string[] = [];
-  rows.push(`Importazione ${result.fileName} â€” ${result.dryRun ? "analisi" : "completata"}`);
+  rows.push(`Importazione ${result.fileName} — ${result.dryRun ? "analisi" : "completata"}`);
   rows.push(`Righe: ${result.totalRows}, valide: ${result.validRows}`);
   if (!result.dryRun) {
     rows.push(`Soci creati: ${result.importedMembers}, aggiornati: ${result.updatedMembers}, saltati: ${result.skippedMembers}`);

@@ -37,7 +37,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {sp.ok === "iscritto" ? <Notice tone="ok" className="mb-6">Iscrizione registrata! Trovi lo stato qui sotto.</Notice> : null}
       {sp.ok === "annullata" ? <Notice tone="ok" className="mb-6">Iscrizione annullata.</Notice> : null}
-      {sp.ok === "annullata-promosso" ? <Notice tone="ok" className="mb-6">Iscrizione annullata. Il primo socio in lista d&apos;attesa Ã¨ stato promosso e avvisato.</Notice> : null}
+      {sp.ok === "annullata-promosso" ? <Notice tone="ok" className="mb-6">Iscrizione annullata. Il primo socio in lista d'attesa è stato promosso e avvisato.</Notice> : null}
 
       {upcoming.length ? (
         <div className="space-y-5">
@@ -57,12 +57,12 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                       <Link href={`/eventi/${event.slug || event.$id}`} className="hover:text-nero">{event.title}</Link>
                     </h2>
                     <div className="mt-3 space-y-1.5 text-sm text-nero/60">
-                      {event.start_at ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> {formatDateLong(event.start_at)}{event.end_at ? ` Â· fino alle ${formatTime(event.end_at)}` : ""}</div> : null}
-                      {event.location_name ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano" /> {event.location_name}{event.address ? ` â€” ${event.address}` : ""}</div> : null}
+                      {event.start_at ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> {formatDateLong(event.start_at)}{event.end_at ? ` · fino alle ${formatTime(event.end_at)}` : ""}</div> : null}
+                      {event.location_name ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano" /> {event.location_name}{event.address ? ` — ${event.address}` : ""}</div> : null}
                     </div>
                     {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{event.description.replace(/[#*_`]/g, "").slice(0, 220)}</p> : null}
-                    {mine?.status === "lista_attesa" ? <p className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs leading-relaxed text-amber-900">Sei in lista d&apos;attesa. Se un partecipante annulla, il sistema ti promuove automaticamente e ti invia una notifica.</p> : null}
-                    {lastCancelled && state.open ? <p className="mt-3 text-xs text-nero/50">Hai annullato questa iscrizione: puoi iscriverti di nuovo finchÃ© le iscrizioni sono aperte.</p> : null}
+                    {mine?.status === "lista_attesa" ? <p className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs leading-relaxed text-amber-900">Sei in lista d'attesa. Se un partecipante annulla, il sistema ti promuove automaticamente e ti invia una notifica.</p> : null}
+                    {lastCancelled && state.open ? <p className="mt-3 text-xs text-nero/50">Hai annullato questa iscrizione: puoi iscriverti di nuovo finché le iscrizioni sono aperte.</p> : null}
                   </div>
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-nero/10 bg-paper/70 p-4">
                     <div className="space-y-2 text-sm">

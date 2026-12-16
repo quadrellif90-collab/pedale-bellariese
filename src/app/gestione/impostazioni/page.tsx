@@ -100,31 +100,31 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
-            <div className="text-sm font-semibold">Function Appwrite Â«{system.tick_function_id || "tick"}Â»</div>
-            <div className="mt-1 text-xs text-nero/55">Stato: <strong>{functionStatus}</strong> Â· cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
-            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "â€”"}</div>
+            <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
+            <div className="mt-1 text-xs text-nero/55">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
+            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
             {system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{system.tick_function_error}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Function</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa Â«Esegui ciclo oraÂ» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
             <div className="break-all text-xs text-nero/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} Â· chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
+            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} · chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
             <form action={setupTelegramAction} className="mt-4">
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci â†’ Preferenze.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Brevo</div>
             <div className="break-all text-xs text-nero/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo â†’ Transactional â†’ Impostazioni â†’ Webhook.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo → Transactional → Impostazioni → Webhook.</p>
           </div>
         </div>
 
@@ -136,14 +136,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             {services ? (
               <Badge tone={services.summary.done ? "ok" : services.summary.errori ? "danger" : "warn"}>
-                {services.summary.done ? "Tutto allineato" : `${services.summary.daAllineare} da allineare Â· ${services.summary.errori} errori`}
+                {services.summary.done ? "Tutto allineato" : `${services.summary.daAllineare} da allineare · ${services.summary.errori} errori`}
               </Badge>
             ) : (
               <Badge tone="neutral">Verifica non eseguita</Badge>
             )}
           </div>
           <p className="mb-4 text-xs leading-relaxed text-nero/55">
-            Â«Allinea tutti i serviziÂ» rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea o aggiorna il webhook Brevo via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
+            «Allinea tutti i servizi» rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea o aggiorna il webhook Brevo via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
           </p>
           {services ? (
             <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -169,7 +169,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           {services ? (
             <div className="mt-3 text-xs text-nero/45">
-              Ultima verifica: {formatDateTime(services.checkedAt)} Â· APP_URL: {services.appUrl || "non impostato"}
+              Ultima verifica: {formatDateTime(services.checkedAt)} · APP_URL: {services.appUrl || "non impostato"}
             </div>
           ) : null}
         </div>
@@ -198,7 +198,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "telegram_webhook",
                 label: "Webhook Telegram",
                 value: system.telegram_webhook_secret,
-                warning: "Il webhook viene riconfigurato automaticamente; se il token bot non Ã¨ impostato va rifatto a mano.",
+                warning: "Il webhook viene riconfigurato automaticamente; se il token bot non è impostato va rifatto a mano.",
                 action: rotateTelegramWebhookSecretAction,
               },
               {
@@ -370,7 +370,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="telegram" />
               <div>
-                <label className="label">ID canale (es. -100â€¦)</label>
+                <label className="label">ID canale (es. -100…)</label>
                 <input name="channel_id" defaultValue={telegram.channel_id} className="input" />
               </div>
               <div>
@@ -381,7 +381,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l&apos;ID (puoi ottenere l&apos;ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell&apos;app.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l'ID (puoi ottenere l'ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell'app.</p>
           </section>
 
           <section id="promemoria" className="card">
@@ -392,7 +392,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="reminders" />
               <div>
-                <label className="label">Soglia Â«in scadenzaÂ» certificati (giorni)</label>
+                <label className="label">Soglia «in scadenza» certificati (giorni)</label>
                 <input name="certificate_warning_days" type="number" min={1} max={365} defaultValue={reminders.certificate_warning_days} className="input" />
               </div>
               <div>

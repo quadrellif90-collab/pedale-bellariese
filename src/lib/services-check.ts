@@ -1,6 +1,6 @@
 ﻿/**
  * Controlli di allineamento con i servizi collegati (Fase 1).
- * Funzioni pure, senza rete nÃ© Appwrite: testabili con Vitest.
+ * Funzioni pure, senza rete né Appwrite: testabili con Vitest.
  * I dati reali (Function cron, webhook Telegram, webhook Brevo) arrivano da `src/lib/services-sync.ts`.
  */
 
@@ -79,7 +79,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Function cron",
       state: "da_allineare",
       detail: "APP_URL mancante: la Function non puÃ² chiamare /api/cron/run.",
-      hint: "Imposta APP_URL, poi premi Â«Allinea tutti i serviziÂ».",
+      hint: "Imposta APP_URL, poi premi «Allinea tutti i servizi».",
     });
   } else if (!input.cron.secret) {
     items.push({
@@ -87,7 +87,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Function cron",
       state: "da_allineare",
       detail: "Segreto cron mancante in settings/system.",
-      hint: "Premi Â«Allinea tutti i serviziÂ»: il segreto viene generato e la Function ridistribuita.",
+      hint: "Premi «Allinea tutti i servizi»: il segreto viene generato e la Function ridistribuita.",
     });
   } else if (!cronStatus || cronStatus === "non_distribuita" || cronStatus === "errore") {
     items.push({
@@ -95,7 +95,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Function cron",
       state: "da_allineare",
       detail: cronStatus === "errore" ? "Ultima distribuzione in errore." : "Function non ancora distribuita.",
-      hint: "Premi Â«Allinea tutti i serviziÂ» e attendi un minuto; poi Â«Aggiorna stato FunctionÂ».",
+      hint: "Premi «Allinea tutti i servizi» e attendi un minuto; poi «Aggiorna stato Function».",
     });
   } else if (cronStatus !== "active") {
     items.push({
@@ -103,7 +103,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Function cron",
       state: "da_allineare",
       detail: `Stato Function: ${cronStatus}.`,
-      hint: "La distribuzione Ã¨ in corso: riprova la verifica fra un minuto.",
+      hint: "La distribuzione è in corso: riprova la verifica fra un minuto.",
     });
   } else if (!input.cron.deployHash) {
     items.push({
@@ -111,7 +111,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Function cron",
       state: "da_allineare",
       detail: "Function attiva ma il segreto potrebbe non essere quello attuale.",
-      hint: "Premi Â«Allinea tutti i serviziÂ» per forzare l'aggiornamento delle variabili e del codice.",
+      hint: "Premi «Allinea tutti i servizi» per forzare l'aggiornamento delle variabili e del codice.",
     });
   } else {
     items.push({
@@ -127,7 +127,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       id: "telegram",
       title: "Webhook Telegram",
       state: "non_configurato",
-      detail: "TELEGRAM_BOT_TOKEN non impostato: il canale Telegram Ã¨ facoltativo.",
+      detail: "TELEGRAM_BOT_TOKEN non impostato: il canale Telegram è facoltativo.",
       hint: "Se il club usa Telegram, crea il bot con @BotFather e inserisci il token.",
     });
   } else if (input.telegram.lastError) {
@@ -136,7 +136,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Telegram",
       state: "errore",
       detail: `Telegram segnala: ${input.telegram.lastError}`,
-      hint: "Controlla che il token sia valido e che l'URL risponda; poi Â«Allinea tutti i serviziÂ».",
+      hint: "Controlla che il token sia valido e che l'URL risponda; poi «Allinea tutti i servizi».",
     });
   } else if (!input.telegram.webhookUrl) {
     items.push({
@@ -144,7 +144,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Telegram",
       state: "da_allineare",
       detail: "Nessun webhook registrato sul bot.",
-      hint: "Premi Â«Allinea tutti i serviziÂ»: il webhook viene impostato con il segreto attuale.",
+      hint: "Premi «Allinea tutti i servizi»: il webhook viene impostato con il segreto attuale.",
     });
   } else if (input.telegram.webhookUrl !== expectedTelegram) {
     items.push({
@@ -152,7 +152,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Telegram",
       state: "da_allineare",
       detail: `Il bot punta a ${input.telegram.webhookUrl} invece di ${expectedTelegram}.`,
-      hint: "Premi Â«Allinea tutti i serviziÂ» per riallineare l'URL del webhook.",
+      hint: "Premi «Allinea tutti i servizi» per riallineare l'URL del webhook.",
     });
   } else {
     items.push({
@@ -188,7 +188,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Brevo",
       state: "da_allineare",
       detail: "APP_URL mancante: non si puÃ² costruire l'URL del webhook.",
-      hint: "Imposta APP_URL, poi premi Â«Allinea tutti i serviziÂ».",
+      hint: "Imposta APP_URL, poi premi «Allinea tutti i servizi».",
     });
   } else if (!input.brevo.webhook.found) {
     items.push({
@@ -196,15 +196,15 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Brevo",
       state: "da_allineare",
       detail: "Nessun webhook di questo sito registrato in Brevo.",
-      hint: "Premi Â«Allinea tutti i serviziÂ»: il webhook viene creato via API Brevo.",
+      hint: "Premi «Allinea tutti i servizi»: il webhook viene creato via API Brevo.",
     });
   } else if (!input.brevo.webhook.tokenMatches) {
     items.push({
       id: "brevo",
       title: "Webhook Brevo",
       state: "da_allineare",
-      detail: "In Brevo c'Ã¨ un webhook con un token diverso da quello attuale.",
-      hint: "Premi Â«Allinea tutti i serviziÂ» per aggiornare l'URL via API.",
+      detail: "In Brevo c'è un webhook con un token diverso da quello attuale.",
+      hint: "Premi «Allinea tutti i servizi» per aggiornare l'URL via API.",
     });
   } else if (input.brevo.webhook.missingEvents.length) {
     items.push({
@@ -212,7 +212,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       title: "Webhook Brevo",
       state: "da_allineare",
       detail: `Eventi non sottoscritti: ${input.brevo.webhook.missingEvents.join(", ")}.`,
-      hint: "Premi Â«Allinea tutti i serviziÂ» per aggiungerli senza rimuovere quelli esistenti.",
+      hint: "Premi «Allinea tutti i servizi» per aggiungerli senza rimuovere quelli esistenti.",
     });
   } else {
     items.push({
@@ -221,7 +221,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       state: "allineato",
       detail: input.brevo.sender
         ? `Webhook corretto con i ${BREVO_TRANSACTIONAL_EVENTS.length} eventi gestiti.`
-        : `Webhook corretto; manca il mittente in Impostazioni â†’ Email.`,
+        : `Webhook corretto; manca il mittente in Impostazioni → Email.`,
     });
   }
 
@@ -232,7 +232,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
     detail: input.push.keys
       ? "Chiavi VAPID presenti: le sottoscrizioni push dei soci sono valide."
       : "Chiavi VAPID mancanti in settings/system.",
-    hint: input.push.keys ? undefined : "Premi Â«Allinea tutti i serviziÂ»: il bootstrap genera le chiavi se mancano.",
+    hint: input.push.keys ? undefined : "Premi «Allinea tutti i servizi»: il bootstrap genera le chiavi se mancano.",
   });
 
   return items;

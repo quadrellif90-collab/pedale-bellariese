@@ -65,8 +65,8 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "â€”"} hint={latestCert?.expires_on ? `Scadenza ${formatDate(latestCert.expires_on)}` : "Nessun certificato caricato"} href="/area/certificati" />
-        <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "â€”"} hint={membership ? `${membership.season_year} Â· ${paymentStatusLabel(membership.payment_status)}` : "Nessun tesseramento"} href="/area/tesseramento" />
+        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "—"} hint={latestCert?.expires_on ? `Scadenza ${formatDate(latestCert.expires_on)}` : "Nessun certificato caricato"} href="/area/certificati" />
+        <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "—"} hint={membership ? `${membership.season_year} · ${paymentStatusLabel(membership.payment_status)}` : "Nessun tesseramento"} href="/area/tesseramento" />
         <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={openOrders[0] ? `Ultimo: ${openOrders[0].order_number || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
         <StatCard label="Notifiche non lette" value={String(unread)} hint="Comunicazioni e avvisi del club" href="/area/comunicazioni" />
       </div>
@@ -119,12 +119,12 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
                     {eventRegistrationState(e).open ? <Badge tone="ok">Iscrizioni aperte</Badge> : null}
                   </div>
                   <div className="mt-2 font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                  <div className="mt-1.5 text-xs text-nero/55">{formatDateTime(e.start_at)}{e.location_name ? ` Â· ${e.location_name}` : ""}{Number(e.fee_cents || 0) > 0 ? ` Â· ${euro(e.fee_cents)}` : ""}</div>
+                  <div className="mt-1.5 text-xs text-nero/55">{formatDateTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}{Number(e.fee_cents || 0) > 0 ? ` · ${euro(e.fee_cents)}` : ""}</div>
                 </Link>
               ))}
             </div>
           ) : (
-            <p className="text-sm leading-relaxed text-nero/55">Nessun evento in calendario al momento. Tieni d&apos;occhio le comunicazioni del club.</p>
+            <p className="text-sm leading-relaxed text-nero/55">Nessun evento in calendario al momento. Tieni d'occhio le comunicazioni del club.</p>
           )}
         </section>
       </div>

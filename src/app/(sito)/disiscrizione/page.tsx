@@ -21,9 +21,9 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
         </div>
         <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Disiscrizione</h1>
         {ok ? (
-          <Notice tone="ok" className="mt-5 text-left">Fatto: non riceverai piÃ¹ email promozionali. Le comunicazioni di servizio legate alla tua iscrizione al club restano attive.</Notice>
+          <Notice tone="ok" className="mt-5 text-left">Fatto: non riceverai più email promozionali. Le comunicazioni di servizio legate alla tua iscrizione al club restano attive.</Notice>
         ) : errore ? (
-          <Notice tone="error" className="mt-5 text-left">Non Ã¨ stato possibile completare la disiscrizione: il link potrebbe essere non valido. Scrivici dal modulo contatti.</Notice>
+          <Notice tone="error" className="mt-5 text-left">Non è stato possibile completare la disiscrizione: il link potrebbe essere non valido. Scrivici dal modulo contatti.</Notice>
         ) : k && t ? (
           <>
             <p className="mt-4 text-sm leading-relaxed text-nero/65">
@@ -38,7 +38,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
           </>
         ) : (
           <p className="mt-4 text-sm leading-relaxed text-nero/65">
-            Per disiscriverti usa il link presente in fondo a ogni email promozionale, oppure modifica le tue preferenze dall&apos;area soci.
+            Per disiscriverti usa il link presente in fondo a ogni email promozionale, oppure modifica le tue preferenze dall'area soci.
           </p>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-3">

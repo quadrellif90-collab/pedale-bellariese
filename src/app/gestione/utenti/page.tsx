@@ -45,8 +45,8 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "permessi" ? <Notice tone="ok" className="mb-6">Permessi del ruolo aggiornati.</Notice> : null}
       {ok === "ruolo" ? <Notice tone="ok" className="mb-6">Nuovo ruolo creato.</Notice> : null}
-      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non Ã¨ partita: l'operatore puÃ² usare Â«Password dimenticataÂ» con la sua email."}</Notice> : null}
-      {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall&apos;utente.</Notice> : null}
+      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non è partita: l'operatore puÃ² usare «Password dimenticata» con la sua email."}</Notice> : null}
+      {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall'utente.</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <section className="space-y-4">
@@ -58,7 +58,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{role.name}</div>
-                    <div className="mt-1 text-xs text-nero/50">{role.description || "â€”"}</div>
+                    <div className="mt-1 text-xs text-nero/50">{role.description || "—"}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.$id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
@@ -95,7 +95,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
           <details className="card">
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuovo ruolo personalizzato</span>
-              <span className="mt-1 block text-sm text-nero/55">Crea un ruolo su misura (es. Â«AllenatoreÂ» o Â«Revisore certificatiÂ») e assegna i permessi dopo averlo creato.</span>
+              <span className="mt-1 block text-sm text-nero/55">Crea un ruolo su misura (es. «Allenatore» o «Revisore certificati») e assegna i permessi dopo averlo creato.</span>
             </summary>
             <form action={createRoleAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -122,7 +122,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                   <div key={r.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{r.user_name || r.user_email || r.user_id}{r.user_id === session.user.$id ? " (tu)" : ""}</div>
-                      <div className="text-xs text-nero/45">{r.user_email || "â€”"} Â· dal {formatDate(r.created_at)}</div>
+                      <div className="text-xs text-nero/45">{r.user_email || "—"} · dal {formatDate(r.created_at)}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={r.role_id === "admin" ? "dark" : "info"}>{rolesById[r.role_id]?.name || r.role_id}</Badge>
@@ -135,14 +135,14 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun operatore aggiunto. Il primo amministratore Ã¨ quello configurato con l&apos;email di bootstrap.</p>
+              <p className="text-sm text-nero/55">Nessun operatore aggiunto. Il primo amministratore è quello configurato con l'email di bootstrap.</p>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l&apos;accesso alla gestione ma non cancella l&apos;account nÃ© la scheda socio. L&apos;ultimo amministratore non puÃ² essere rimosso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non puÃ² essere rimosso.</p>
           </div>
 
           <div className="card">
             <h2 className="panel-title mb-2">Aggiungi operatore</h2>
-            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l&apos;account e inviamo un&apos;email per impostare la password. L&apos;operatore potrÃ  accedere subito dopo.</p>
+            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrÃ  accedere subito dopo.</p>
             <form action={addOperatorAction} className="grid gap-4">
               <div>
                 <label className="label">Nome e cognome *</label>
@@ -160,7 +160,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">L&apos;invio dell&apos;email di invito usa il servizio email di Appwrite: verifica che il dominio del sito sia tra le Web platform del progetto e che l&apos;email sia configurata.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">L'invio dell'email di invito usa il servizio email di Appwrite: verifica che il dominio del sito sia tra le Web platform del progetto e che l'email sia configurata.</p>
           </div>
         </section>
       </div>

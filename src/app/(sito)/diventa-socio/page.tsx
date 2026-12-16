@@ -23,7 +23,7 @@ export default async function JoinPage() {
               ) : (
                 <>
                   <Link href="/registrati" className="btn-primary">Registrati ora <Icon name="arrow" /></Link>
-                  <Link href="/login" className="btn-outline">Ho giÃ  un account</Link>
+                  <Link href="/login" className="btn-outline">Ho già un account</Link>
                 </>
               )}
             </div>
@@ -53,7 +53,7 @@ export default async function JoinPage() {
               {[
                 "Un indirizzo email per creare l'account",
                 "I tuoi dati anagrafici e un contatto di emergenza",
-                "Certificato medico valido (per l'attivitÃ  sportiva)",
+                "Certificato medico valido (per l'attività sportiva)",
                 "Il consenso privacy; per i minorenni serve il tutore",
               ].map((t) => (
                 <li key={t} className="flex gap-2.5">
@@ -64,7 +64,7 @@ export default async function JoinPage() {
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/60">
             <div className="eyebrow mb-2">Hai giÃ  pedalato con noi?</div>
-            Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-nero underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l&apos;iscrizione.
+            Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-nero underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l'iscrizione.
           </div>
         </aside>
       </section>
