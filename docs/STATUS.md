@@ -53,5 +53,5 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - Allineamento servizi (API Brevo, `setWebhook`, deploy Function) non eseguito contro i servizi reali: verificato solo con typecheck/test/build; da provare in preview.
 - Smoke test nel browser e test end-to-end: non eseguiti in questo ambiente.
 - Test Vitest: inclusi nel repo, non eseguiti qui (nessuna shell); eseguibili con `npm run test` in locale/CI.
-- CI GitHub Actions (`.github/workflows/ci.yml`): il workflow è nel repo, ma sul repository privato il job non è partito per fatturazione GitHub («recent account payments have failed or your spending limit needs to be increased»); va sistemato in GitHub → Settings → Billing oppure reso pubblico il repository (Actions gratuito).
+- CI GitHub Actions (`.github/workflows/ci.yml`): sul sito pubblico il job «verify» è partito e passato (45s) sulla PR #1 (`feat/fase1-csp-segreti-allineamento-servizi`), con `npm install`, `typecheck`, `test`, `build`.
 - Runtime con Appwrite reale (bootstrap, login, invii, webhook Brevo): da verificare dopo l'inserimento delle chiavi e il primo Run.
