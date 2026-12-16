@@ -513,11 +513,46 @@ export async function deployTickFunction(): Promise<{ ok: boolean; message: stri
     system.tick_function_status = "deploy_in_corso";
     system.tick_deployment_id = (deployment as any)?.$id || "";
     await setSetting("system", system);
-    return { ok: true, message: "Function cron in distribuzione su Appwrite." };
+    void refreshTickFunctionStatus().catch(() => null);
+    return { ok: true, message: "Function cron in distribuzione su Appwrite. Fra un minuto premi «Aggiorna stato Function» per controllare." };
   } catch (error) {
     system.tick_function_status = "errore";
     system.tick_function_error = getErrorMessage(error);
     await setSetting("system", system).catch(() => undefined);
     return { ok: false, message: getErrorMessage(error) };
+  }
+}
+
+/**
+ * Legge lo stato reale del deployment della Function cron e lo salva in Impostazioni → Sistema.
+ * Stati Appwrite: waiting, processing, building, ready, active, failed.
+ */
+export async function refreshTickFunctionStatus(): Promise<{ ok: boolean; status: string; message: string }> {
+  if (!isAppwriteConfigured()) return { ok: false, status: "non_configurato", message: "Appwrite non configurato" };
+  try {
+    const res: any = await adminFunctions().listDeployments({
+      functionId: TICK_FUNCTION_ID,
+      queries: [Query.orderDesc("$createdAt"), Query.limit(5)],
+    });
+    const latest = (res?.deployments || [])[0];
+    const status = latest ? String(latest.status || "sconosciuto") : "non_distribuita";
+    const system = await getSetting<any>("system", {});
+    system.tick_function_status = status;
+    if (latest?.$id) system.tick_deployment_id = latest.$id;
+    system.tick_function_checked_at = new Date().toISOString();
+    if (status === "active") delete system.tick_function_error;
+    await setSetting("system", system);
+    const messages: Record<string, string> = {
+      active: "Function cron attiva: gira ogni 10 minuti.",
+      ready: "Deployment pronto ma non ancora attivo: attivalo da Appwrite Console → Functions → tick.",
+      building: "Function cron in costruzione: riprova fra poco.",
+      processing: "Deployment cron in elaborazione: riprova fra poco.",
+      waiting: "Deployment cron in coda: riprova fra poco.",
+      failed: "Deployment cron non riuscito: apri Appwrite Console → Functions → tick → Deployments → Logs.",
+      non_distribuita: "Function cron non ancora distribuita.",
+    };
+    return { ok: status === "active", status, message: messages[status] || `Stato Function: ${status}` };
+  } catch (error) {
+    return { ok: false, status: "errore", message: getErrorMessage(error) };
   }
 }

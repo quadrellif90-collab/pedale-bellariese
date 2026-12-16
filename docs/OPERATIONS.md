@@ -2,6 +2,8 @@
 
 ## Checklist di messa online
 
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Appwrite (tabelle, bucket, amministratori, soci), la Function cron e Telegram senza modificare dati.
+
 1. **Appwrite Cloud** (regione UE, default Francoforte): progetto creato; API key con scope TablesDB/rows, Storage/buckets/files, Auth/users/sessions, Functions; domini del sito aggiunti come Web platform.
 2. **Piano Appwrite Start** consigliato prima di dati reali (backup giornalieri, nessuna pausa, SMTP personalizzato, più bucket).
 3. **Chiavi FreeMilk** inserite: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APPWRITE_ENDPOINT` (se non fra), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `BREVO_API_KEY`, `TELEGRAM_BOT_TOKEN` (e `TELEGRAM_BOT_USERNAME` se vuoi il link diretto al bot).
@@ -9,7 +11,7 @@
 5. **Primo admin**: registrarsi con l'email di bootstrap, verificare l'email, accedere. Se l'email di verifica non arriva: controllare Web platform/domini in Appwrite e spam; in alternativa verificare manualmente l'utente dalla Console Appwrite.
 6. **Email**: verificare mittente/dominio su Brevo e impostare mittente in Impostazioni → Email; inviare un test da Comunicazioni.
 7. **Telegram**: impostare canale, premere «Attiva / verifica webhook Telegram», controllare che il bot sia amministratore del canale.
-8. **Cron**: premere «Distribuisci / aggiorna cron»; dopo qualche minuto verificare lo stato. In assenza di Function, usare «Esegui ciclo ora».
+8. **Cron**: premere «Distribuisci / aggiorna cron»; dopo qualche minuto premere «Aggiorna stato Function» (stato Appwrite: waiting, processing, building, ready, active, failed). In assenza di Function, usare «Esegui ciclo ora».
 9. **Contenuti**: completare pagine e impostazioni sito; pubblicare le prime news/eventi.
 10. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
 11. **Backup**: attivare il backup giornaliero su Appwrite (piano Start) e salvare periodicamente un export dei dati (vedi sotto).
@@ -32,7 +34,7 @@
 
 - Function `tick` (runtime Node 22) con schedule `*/10 * * * *`; chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret`.
 - Variabili della Function: `APP_URL`, `CRON_SECRET`. Il segreto è in `settings/system.cron_secret`.
-- Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora»; distribuzione: «Distribuisci / aggiorna cron».
+- Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora»; distribuzione: «Distribuisci / aggiorna cron»; stato reale del deployment: «Aggiorna stato Function» (salvato in `settings/system.tick_function_status`).
 - Se `APP_URL` cambia, aggiornare la chiave e ridistribuire la Function.
 - Il ciclo rimuove anche i file temporanei delle analisi import più vecchi di 7 giorni e svuota il manifest `files` del lotto.
 
@@ -69,7 +71,7 @@
 - Certificati e documenti: bucket privato, download solo via `/api/documenti` con controllo proprietario/permesso e audit.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
 - Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
-- Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è in memoria per istanza del server.
+- Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è condiviso tra istanze nella tabella `rate_limits` (incremento atomico, chiave salvata come hash); se Appwrite non risponde si usa un contatore in memoria per istanza. Le righe scadute da oltre un giorno le rimuove il cron.
 - MFA TOTP applicativa attiva per gli operatori (vedi sezione sopra); Appwrite Auth gestisce authenticator, challenge e codici di recupero.
 
 ## Problemi comuni

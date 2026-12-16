@@ -3,6 +3,7 @@ import { ensureAppReady } from "@/lib/appwrite/bootstrap";
 import { getSystemConfig, processQueue, releaseScheduledMessages } from "@/lib/notifications";
 import { runReminders } from "@/lib/reminders";
 import { cleanupStaleImportFiles } from "@/lib/import";
+import { purgeExpiredRateLimits } from "@/lib/rate-limit";
 import { getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,8 @@ async function run(req: NextRequest) {
       console.warn("[cron] pulizia import:", getErrorMessage(error));
       return { batches: 0, files: 0 };
     });
-    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, at: new Date().toISOString() });
+    const rateLimitPurge = await purgeExpiredRateLimits().catch(() => 0);
+    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, rateLimitPurge, at: new Date().toISOString() });
   } catch (error) {
     console.error("[cron]", error);
     return NextResponse.json({ ok: false, error: getErrorMessage(error) }, { status: 500 });

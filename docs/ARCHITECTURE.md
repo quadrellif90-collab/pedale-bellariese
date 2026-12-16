@@ -10,7 +10,7 @@ Next.js 16 — server app Docker su FreeMilk
    │  node-appwrite (API key, solo server)
    ▼
 Appwrite Cloud (regione UE)
-   ├─ TablesDB  — 32 tabelle (schema in src/lib/appwrite/schema.ts)
+   ├─ TablesDB  — 33 tabelle (schema in src/lib/appwrite/schema.ts)
    ├─ Auth      — utenti, sessioni, verifica email, recupero password
    ├─ Storage   — documents (privato) e media (pubblico)
    └─ Functions — tick: cron ogni 10 min → POST /api/cron/run

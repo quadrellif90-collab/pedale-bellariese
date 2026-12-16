@@ -21,6 +21,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/importa", label: "Importa dati", icon: "upload", perm: "import.manage" },
   { href: "/gestione/utenti", label: "Utenti e ruoli", icon: "user", perm: "users.manage" },
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
+  { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
   { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
   { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
 ];

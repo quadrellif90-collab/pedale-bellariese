@@ -1,9 +1,20 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import {
+  Query,
+  getRowSafe,
+  incrementRowColumn,
+  isAppwriteConfigured,
+  listRows,
+  deleteRowSafe,
+  upsertRow,
+} from "@/lib/appwrite/server";
 
 /**
- * Rate limiting applicativo in memoria (per istanza del server).
- * Appwrite applica già i propri limiti su API e auth; questo protegge login,
- * registrazione e moduli pubblici da tentativi ripetuti dallo stesso IP.
+ * Rate limiting condiviso tra istanze: contatore atomico nella tabella `rate_limits`.
+ * Le chiavi (che possono contenere email o IP) sono salvate solo come hash.
+ * Se Appwrite non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
+ * Appwrite applica comunque i propri limiti su API e auth.
  */
 type Bucket = { count: number; resetAt: number };
 
@@ -24,7 +35,7 @@ function sweep(now: number) {
   }
 }
 
-export function rateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
+function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   sweep(now);
   let bucket = buckets.get(key);
@@ -39,6 +50,39 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
     remaining: Math.max(0, limit - bucket.count),
     retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
   };
+}
+
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+  if (!isAppwriteConfigured()) return memoryRateLimit(key, limit, windowMs);
+  try {
+    const now = Date.now();
+    const rowId = `rl${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
+    const current = await getRowSafe("rate_limits", rowId);
+    if (!current || Date.parse(current.reset_at) <= now) {
+      await upsertRow("rate_limits", rowId, { hits: 0, reset_at: new Date(now + windowMs).toISOString() });
+    }
+    const row = await incrementRowColumn("rate_limits", rowId, "hits", 1);
+    const count = Number(row.hits || 0);
+    const resetAt = Date.parse(row.reset_at) || now + windowMs;
+    const allowed = count <= limit;
+    return {
+      allowed,
+      remaining: Math.max(0, limit - count),
+      retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((resetAt - now) / 1000)),
+    };
+  } catch (error) {
+    console.warn("[rate-limit] Appwrite non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
+    return memoryRateLimit(key, limit, windowMs);
+  }
+}
+
+/** Rimuove i contatori scaduti da oltre un giorno (chiamato dal cron). */
+export async function purgeExpiredRateLimits(): Promise<number> {
+  if (!isAppwriteConfigured()) return 0;
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const rows = await listRows("rate_limits", [Query.lessThan("reset_at", cutoff)], 100);
+  for (const row of rows) await deleteRowSafe("rate_limits", row.$id);
+  return rows.length;
 }
 
 export async function clientKey(prefix: string): Promise<string> {

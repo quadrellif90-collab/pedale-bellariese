@@ -69,7 +69,7 @@ import {
   createNotification,
 } from "@/lib/notifications";
 import { runReminders } from "@/lib/reminders";
-import { deployTickFunction } from "@/lib/appwrite/bootstrap";
+import { deployTickFunction, refreshTickFunctionStatus } from "@/lib/appwrite/bootstrap";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
   getBaseUrl,
@@ -149,7 +149,7 @@ export async function loginAction(fd: FormData) {
   let target = "";
   let error = "";
   const limitKey = `${await clientKey("login")}:${email || "anonimo"}`;
-  const limit = rateLimit(limitKey, RATE_LIMITS.login.limit, RATE_LIMITS.login.windowMs);
+  const limit = await rateLimit(limitKey, RATE_LIMITS.login.limit, RATE_LIMITS.login.windowMs);
   if (!limit.allowed) {
     error = rateLimitMessage(limit);
   } else if (!emailOk(email) || !password) {
@@ -189,7 +189,7 @@ export async function verifyMfaAction(fd: FormData) {
   try {
     const pending = await getPendingMfa();
     if (!pending) throw new Error("Verifica scaduta: accedi di nuovo.");
-    const limit = rateLimit(
+    const limit = await rateLimit(
       `${await clientKey("mfa")}:${pending.sessionSecret.slice(0, 10)}`,
       RATE_LIMITS.mfa.limit,
       RATE_LIMITS.mfa.windowMs,
@@ -228,6 +228,32 @@ export async function verifyMfaAction(fd: FormData) {
   }
   if (error) redirect(withQuery("/mfa", { errore: error, next: next || null }));
   redirect(target);
+}
+
+export async function mfaRecoveryCodeAction(fd: FormData) {
+  const next = safeBack(fd.get("next"), "");
+  let error = "";
+  try {
+    const pending = await getPendingMfa();
+    if (!pending) throw new Error("Verifica scaduta: accedi di nuovo.");
+    const limit = await rateLimit(`${await clientKey("mfa")}:${pending.sessionSecret.slice(0, 10)}`, RATE_LIMITS.mfa.limit, RATE_LIMITS.mfa.windowMs);
+    if (!limit.allowed) throw new Error(rateLimitMessage(limit));
+    const challenge = await sessionAccount(pending.sessionSecret).createMFAChallenge({ factor: "recoveryCode" as any });
+    await savePendingMfa({ sessionSecret: pending.sessionSecret, challengeId: challenge.$id, factor: "recoveryCode" });
+    const user = await sessionAccount(pending.sessionSecret).get().catch(() => null);
+    await logAudit({
+      actorUserId: user?.$id || "",
+      actorName: user?.name || user?.email || "",
+      action: "auth.mfa-recupero",
+      entityType: "user",
+      entityId: user?.$id || "",
+      summary: "Richiesto accesso con codice di recupero MFA (telefono non disponibile)",
+    });
+  } catch (e) {
+    error = friendlyMfaError(e);
+  }
+  if (error) redirect(withQuery("/mfa", { errore: error, next: next || null }));
+  redirect(withQuery("/mfa", { next: next || null, ok: "codice-recupero" }));
 }
 
 export async function mfaStartSetupAction() {
@@ -388,7 +414,7 @@ export async function mfaDismissRecoveryCodesAction() {
 }
 
 export async function registerAction(fd: FormData) {
-  const limit = rateLimit(await clientKey("registrati"), RATE_LIMITS.register.limit, RATE_LIMITS.register.windowMs);
+  const limit = await rateLimit(await clientKey("registrati"), RATE_LIMITS.register.limit, RATE_LIMITS.register.windowMs);
   if (!limit.allowed) redirect(withQuery("/registrati", { errore: rateLimitMessage(limit) }));
   const firstName = str(fd, "first_name");
   const lastName = str(fd, "last_name");
@@ -418,7 +444,7 @@ export async function logoutAction() {
 }
 
 export async function forgotPasswordAction(fd: FormData) {
-  const limit = rateLimit(await clientKey("recupera-password"), RATE_LIMITS.forgot.limit, RATE_LIMITS.forgot.windowMs);
+  const limit = await rateLimit(await clientKey("recupera-password"), RATE_LIMITS.forgot.limit, RATE_LIMITS.forgot.windowMs);
   if (!limit.allowed) redirect(withQuery("/recupera-password", { errore: rateLimitMessage(limit) }));
   const email = normalizeEmail(fd.get("email"));
   if (!emailOk(email)) redirect(withQuery("/recupera-password", { errore: "Inserisci un indirizzo email valido." }));
@@ -478,7 +504,7 @@ export async function resendVerificationAction(fd: FormData) {
 export async function subscribeMailingAction(fd: FormData) {
   const back = safeBack(fd.get("redirect_to"), "/");
   if (str(fd, "website")) redirect(withQuery(back, { mailing: "conferma-inviata" }));
-  const limit = rateLimit(await clientKey("mailing"), RATE_LIMITS.mailing.limit, RATE_LIMITS.mailing.windowMs);
+  const limit = await rateLimit(await clientKey("mailing"), RATE_LIMITS.mailing.limit, RATE_LIMITS.mailing.windowMs);
   if (!limit.allowed) redirect(withQuery(back, { mailing: "errore-tentativi" }));
   const email = normalizeEmail(fd.get("email"));
   const firstName = str(fd, "first_name");
@@ -529,7 +555,7 @@ export async function subscribeMailingAction(fd: FormData) {
 
 export async function contactAction(fd: FormData) {
   if (str(fd, "website")) redirect("/contatti?ok=messaggio-inviato");
-  const limit = rateLimit(await clientKey("contatti"), RATE_LIMITS.contact.limit, RATE_LIMITS.contact.windowMs);
+  const limit = await rateLimit(await clientKey("contatti"), RATE_LIMITS.contact.limit, RATE_LIMITS.contact.windowMs);
   if (!limit.allowed) redirect(withQuery("/contatti", { errore: rateLimitMessage(limit) }));
   const name = str(fd, "name");
   const email = normalizeEmail(fd.get("email"));
@@ -828,6 +854,31 @@ export async function submitOrderAction(fd: FormData) {
     for (const line of lines) {
       await createRow("order_items", { order_id: order.$id, ...line });
     }
+    // Verifica dopo la scrittura (doppio invio o schede parallele): conta solo gli ordini precedenti e questo.
+    const limits: Record<string, number> = {};
+    for (const ci of items) {
+      if (ci.max_per_member && ci.max_per_member > 0) limits[ci.$id] = Number(ci.max_per_member);
+    }
+    if (Object.keys(limits).length) {
+      const orderKey = (o: any) => `${o.submitted_at || o.$createdAt || ""}|${o.$id}`;
+      const currentKey = orderKey(order);
+      const peers = (await listAllRows("clothing_orders", [Query.equal("campaign_id", [campaignId]), Query.equal("member_id", [member.$id])], 500)).filter(
+        (o) => o.status !== "annullata" && orderKey(o) <= currentKey,
+      );
+      const qtyByKey: Record<string, number> = {};
+      for (const peer of peers) {
+        const rows = await listAllRows("order_items", [Query.equal("order_id", [peer.$id])], 500);
+        for (const r of rows) {
+          const key = `${r.campaign_item_id}|${r.variant_id}`;
+          qtyByKey[key] = (qtyByKey[key] || 0) + Number(r.quantity || 0);
+        }
+      }
+      const exceeded = lines.find((l) => limits[l.campaign_item_id] && (qtyByKey[`${l.campaign_item_id}|${l.variant_id}`] || 0) > limits[l.campaign_item_id]);
+      if (exceeded) {
+        await updateRow("clothing_orders", order.$id, { status: "annullata", updated_at: new Date().toISOString() });
+        throw new Error(`Massimo ${limits[exceeded.campaign_item_id]} pezzi per ${exceeded.name_snapshot} (${exceeded.variant_label}): ordine non registrato.`);
+      }
+    }
     await logAudit({
       actorUserId: session.user.$id,
       actorName: session.user.name || session.user.email,
@@ -875,6 +926,23 @@ export async function registerEventAction(fd: FormData) {
       registered_at: new Date().toISOString(),
       payment_status: Number(event.fee_cents || 0) > 0 ? "da_pagare" : "esente",
     });
+    if (status === "confermata" && max > 0) {
+      // Verifica dopo la scrittura: con richieste concorrenti vince chi si è registrato prima (ordine deterministico).
+      const confirmed = await listAllRows("event_registrations", [Query.equal("event_id", [eventId]), Query.equal("status", ["confermata"])], 5000);
+      confirmed.sort(
+        (a, b) => String(a.registered_at || a.$createdAt || "").localeCompare(String(b.registered_at || b.$createdAt || "")) || a.$id.localeCompare(b.$id),
+      );
+      const position = confirmed.findIndex((r) => r.$id === reg.$id);
+      if (position < 0 || position >= max) {
+        if (event.waitlist_enabled) {
+          await updateRow("event_registrations", reg.$id, { status: "lista_attesa" });
+          status = "lista_attesa";
+        } else {
+          await updateRow("event_registrations", reg.$id, { status: "annullata", cancelled_at: new Date().toISOString() });
+          throw new Error("Posti esauriti per questo evento.");
+        }
+      }
+    }
     await logAudit({
       actorUserId: session.user.$id,
       actorName: session.user.name || session.user.email,
@@ -1857,6 +1925,22 @@ export async function runCronNowAction() {
   }
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "cron", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function refreshTickFunctionAction() {
+  let message = "";
+  let ok = false;
+  try {
+    await requirePermission("settings.manage");
+    const res = await refreshTickFunctionStatus();
+    ok = res.ok;
+    message = res.message;
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
 
 export async function deployFunctionAction() {

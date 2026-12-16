@@ -19,6 +19,19 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 9. **Documenti sanitari**: bucket privato `documents`; download solo via `/api/documenti` con controllo proprietario/permesso e log audit. Non rendere mai pubblico un certificato.
 10. **Dopo ogni modifica**: aggiornare `docs/STATUS.md` e, se cambia il modello dati, `docs/DATA_MODEL.md`. Tipi TypeScript e docs devono restare coerenti con lo schema.
 
+## Come lavorare su GitHub (workflow)
+
+Repository GitHub: `quadrellif90-collab/pedale-bellariese` (remote `github`, ramo `main`).
+
+1. **Leggi prima**: `docs/ROADMAP.md` (cosa fare e in che ordine) e `docs/STATUS.md` (cosa è fatto, cosa manca, cosa non è stato verificato). Le voci `[ ]` della roadmap sono il lavoro da prendere; le fasi si aprono solo se la precedente è chiusa. La Fase 0 dipende dal club (chiavi e primo Run): non si può completare da qui.
+2. **Ramo e pull request**: lavora su un ramo `feat/...`, `fix/...` o `docs/...` e apri una pull request verso `main`; non pubblicare direttamente su `main`. Un ramo per obiettivo, una PR per revisione.
+3. **Commit**: messaggio in italiano, prima riga breve che dice cosa cambia («Aggiunge la pagina Messa in esercizio»), corpo se serve spiegare il perché. Un commit per un cambiamento coerente; niente segreti, `.env` o file di build.
+4. **CI**: `.github/workflows/ci.yml` esegue `npm ci`, `npm run typecheck`, `npm run test` e `npm run build` a ogni push e pull request. La PR si unisce solo con CI verde.
+5. **Preview**: in FreeMilk, Run apre la preview Docker/Next; `publish_preview` aggiorna il link privato. Dopo ogni modifica pubblica la preview e riporta l'esito nella PR.
+6. **Chiusura di un lavoro**: spunta la voce in `docs/ROADMAP.md`, aggiungi la riga in `docs/STATUS.md` (cosa è fatto, cosa resta da provare) e, se cambia il modello dati, aggiorna `docs/DATA_MODEL.md`. Non dichiarare verifiche non eseguite: scrivi cosa non hai potuto provare.
+7. **Chiavi**: mai nel repository; solo variabili d'ambiente FreeMilk (vedi `docs/OPERATIONS.md`). La Fase 0 (chiavi, primo Run, primo admin, backup, dominio) la esegue il club; la pagina Gestione → Messa in esercizio (`src/lib/setup-check.ts`, `src/lib/setup.ts`) mostra cosa è pronto e cosa manca.
+8. **Prima di consegnare**: build passata, `docs/STATUS.md` aggiornato, una riga che dice cosa manca o non è verificato.
+
 ## Mappa rapida
 
 | Area | File |
@@ -31,6 +44,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 | Import | `src/lib/import.ts` |
 | GDPR export/anonimizzazione | `src/lib/gdpr.ts`, `src/app/api/export/socio/route.ts` |
 | Rate limiting | `src/lib/rate-limit.ts` |
+| Messa in esercizio (Fase 0) | `src/lib/setup-check.ts`, `src/lib/setup.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |
 | MFA TOTP | `src/lib/mfa.ts`, `src/app/(auth)/mfa/page.tsx`, `src/app/gestione/sicurezza/page.tsx` |
 | Contenuti pubblici | `src/lib/content.ts`, `src/lib/defaults.ts` |
 | Server Actions | `src/app/actions.ts` |

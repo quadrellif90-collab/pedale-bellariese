@@ -122,6 +122,11 @@ export async function upsertRow(tableId: string, rowId: string, data: Record<str
   }
 }
 
+export async function incrementRowColumn(tableId: string, rowId: string, column: string, value = 1): Promise<AppRow> {
+  const row = await adminTables().incrementRowColumn({ databaseId: DATABASE_ID, tableId, rowId, column, value });
+  return row as unknown as AppRow;
+}
+
 export async function getRowSafe(tableId: string, rowId: string): Promise<AppRow | null> {
   try {
     const row = await adminTables().getRow({ databaseId: DATABASE_ID, tableId, rowId });

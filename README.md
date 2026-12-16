@@ -23,7 +23,7 @@ Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla
    - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: dopo registrazione e verifica diventi Amministratore)
    - `BREVO_API_KEY` (facoltativa finché non attivi le email)
    - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
-4. **Primo avvio**: apri il sito su Run. Il bootstrap automatico crea database `pedale_bellariese`, 32 tabelle, bucket `documents` (privato) e `media` (pubblico), ruoli, impostazioni e Function `tick` (cron ogni 10 minuti). Controlla l'esito in Gestione → Impostazioni → Sistema.
+4. **Primo avvio**: apri il sito su Run. Il bootstrap automatico crea database `pedale_bellariese`, 33 tabelle, bucket `documents` (privato) e `media` (pubblico), ruoli, impostazioni e Function `tick` (cron ogni 10 minuti). Controlla l'esito in Gestione → **Messa in esercizio** (controlli guidati della Fase 0) o in Gestione → Impostazioni → Sistema.
 5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`, verifica l'email e accedi: il ruolo Amministratore viene assegnato automaticamente una sola volta (serve email verificata).
 6. **Email**: crea un account Brevo, verifica il dominio o il mittente, inserisci `BREVO_API_KEY` e imposta mittente in Gestione → Impostazioni → Email. Per le email di autenticazione brandizzate serve il piano Appwrite Start con SMTP personalizzato (Brevo SMTP).
 7. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
@@ -31,7 +31,7 @@ Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla
 9. **Backup**: Appwrite Cloud esegue backup giornalieri dal piano Start (10 $/mese, consigliato prima di caricare dati reali; include anche niente pausa dopo 7 giorni e più bucket).
 10. **Sicurezza operatori**: ogni operatore con email verificata attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
-Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le 32 tabelle: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
+Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le 33 tabelle: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 
 Senza chiavi il sito pubblico funziona con i contenuti di default; area soci e gestione richiedono Appwrite configurato.
 
@@ -68,7 +68,7 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 - `src/app/(sito)` — sito pubblico.
 - `src/app/(auth)` — login, registrazione, verifica email, recupero password.
 - `src/app/area` — area soci.
-- `src/app/gestione` — suite amministratori (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, mailing, contenuti, sponsor, messaggi dal sito, import, utenti, impostazioni, audit).
+- `src/app/gestione` — suite amministratori (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, mailing, contenuti, sponsor, messaggi dal sito, import, utenti, impostazioni, messa in esercizio, audit).
 - `src/app/actions.ts` — tutte le Server Actions (pubbliche, socio, gestione).
 - `src/app/api` — cron, webhook Telegram e Brevo, push, documenti, export dati socio, conferma mailing, template import, health.
 - `src/lib/appwrite/schema.ts` — **schema canonico** del database.

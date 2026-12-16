@@ -5,6 +5,7 @@ import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type 
 import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/notifications";
 import {
   deployFunctionAction,
+  refreshTickFunctionAction,
   runCronNowAction,
   saveSettingsAction,
   setupTelegramAction,
@@ -91,6 +92,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
+              <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Function</button></form>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-ink/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa «Esegui ciclo ora» manualmente.</p>
           </div>

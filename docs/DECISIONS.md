@@ -48,11 +48,11 @@
 **Perché**: l'utente deve importare anche certificati e documenti PDF; non fidarsi dell'estrazione automatica di dati sanitari.
 **Conseguenze**: l'anteprima non conserva i file: per confermare bisogna ricaricarli. I PDF non vengono analizzati nel contenuto.
 
-## 9. Rate limiting applicativo in memoria
+## 9. Rate limiting applicativo condiviso
 
-**Scelta**: contatori per IP (e IP+email sul login) in un modulo server (`src/lib/rate-limit.ts`), senza tabella dedicata.
-**Perché**: protezione minima richiesta su login e moduli pubblici senza costi o dipendenze; Appwrite applica già i propri limiti su API e auth.
-**Conseguenze**: con più istanze del server il limite è per istanza; se serve un limite globale va aggiunto uno store condiviso o Appwrite Functions.
+**Scelta**: contatori per IP (e IP+email sul login) in un modulo server (`src/lib/rate-limit.ts`), salvati nella tabella `rate_limits` con id = hash della chiave e incremento atomico (`incrementRowColumn`); ripiego su una mappa in memoria se Appwrite non risponde. Le righe scadute da oltre un giorno le rimuove il cron. Appwrite applica comunque i propri limiti su API e auth.
+**Perché**: protezione su login e moduli pubblici valida anche con più istanze del server, senza dipendenze esterne; la chiave è un hash, così email e IP non finiscono in chiaro nel database.
+**Conseguenze**: serve la tabella `rate_limits` (creata dal bootstrap); se Appwrite non risponde il limite torna per istanza; il conteggio è una finestra fissa, non scorrevole.
 
 ## 10. GDPR: export JSON e anonimizzazione irreversibile
 
@@ -65,3 +65,9 @@
 **Scelta**: usare gli endpoint MFA di Appwrite Account (TOTP, challenge, codici di recupero); attivazione per operatori da Gestione → Sicurezza MFA; challenge di login su `/mfa`.
 **Perché**: Appwrite Auth gestisce già segreti TOTP, verifica e recovery code; evitare una seconda libreria TOTP e una tabella di segreti.
 **Conseguenze**: serve email verificata come primo fattore (Appwrite richiede più di un fattore per attivare MFA); il segreto di setup e i codici di recupero restano solo in cookie HttpOnly temporanei e non nel database; un solo autenticatore TOTP per account.
+
+## 12. Messa in esercizio guidata (Fase 0)
+
+**Scelta**: una pagina Gestione → Messa in esercizio con controlli automatici (variabili d'ambiente, tabelle e bucket Appwrite, amministratori, soci, certificati in attesa, quote, Function cron, bot Telegram) e verifiche manuali (backup, operatori/MFA), separate nel conteggio. I controlli dal vivo partono solo con «Esegui verifica» e non modificano dati; la logica pura è in `src/lib/setup-check.ts`, con test unitari.
+**Perché**: la Fase 0 è fatta di passaggi operativi che si sbagliano facilmente (chiavi mancanti, dominio non tra le Web platform, cron non distribuita); meglio uno stato leggibile che una checklist a memoria.
+**Conseguenze**: lo stato di Appwrite si legge solo su richiesta (una chiamata in più quando si preme «Esegui verifica»); backup e MFA operatori restano verifiche a mano e non entrano nel conteggio automatico; ogni verifica lascia una voce nel registro attività.

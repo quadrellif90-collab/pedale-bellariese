@@ -11,6 +11,7 @@ Fonte di verità: `src/lib/appwrite/schema.ts`. Database Appwrite `pedale_bellar
 | `role_permissions` | Coppie `role_id` / `permission`. |
 | `user_roles` | Assegnazioni utente Appwrite → ruolo, con email e nome denormalizzati. |
 | `audit_log` | Registro attività (attore, azione, entità, riepilogo, metadata JSON). |
+| `rate_limits` | Contatori di frequenza condivisi tra istanze: `$id` = hash della chiave, `hits` (incrementato con `incrementRowColumn`), `reset_at`. Le righe scadute da oltre un giorno vengono rimosse dal cron. |
 
 ## Soci, certificati, tesseramenti, pagamenti
 

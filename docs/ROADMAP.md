@@ -2,23 +2,25 @@
 
 Roadmap operativa per il prossimo agente (o per il club). Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/DECISIONS.md` (scelte tecniche). Ogni fase parte solo se la precedente è chiusa; le voci senza codice nuovo sono segnalate.
 
-## Fase 0 — Mettere in esercizio (nessun codice, operazioni)
+## Fase 0 — Mettere in esercizio (nessun codice, operazioni del club)
 
-1. Inserire le chiavi FreeMilk (`APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, poi `BREVO_API_KEY` e `TELEGRAM_BOT_TOKEN`).
-2. Primo Run: verificare il bootstrap in Impostazioni → Sistema; registrare il primo admin con l'email di bootstrap e verificare l'email.
-3. Attivare gli operatori (ruoli + MFA TOTP da Gestione → Sicurezza MFA) e configurare webhook Telegram e URL webhook Brevo.
-4. Import dati reali (soci, certificati, documenti), verifica dei certificati in attesa, tesseramenti e quote correnti.
-5. Attivare il piano Appwrite Start (backup giornalieri) e fare un test di ripristino su database di prova.
-6. Dominio pubblico (Publish) e aggiornamento `APP_URL`, poi ridistribuire il cron.
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`), con stato «Pronto / Da controllare / Da fare» e pulsante «Esegui verifica». Le voci qui sotto si spuntano quando il club ha finito il passaggio; fino ad allora restano il lavoro da fare (non si possono completare da qui: servono le chiavi).
+
+1. **Chiavi FreeMilk**: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `BREVO_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram.
+2. **Primo Run**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrare il primo admin con l'email di bootstrap e verificare l'email.
+3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
+4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
+5. **Backup**: piano Appwrite Start (backup giornalieri) e prova di ripristino su un progetto di prova.
+6. **Dominio pubblico**: Publish, aggiornamento `APP_URL`, cron ridistribuito e stato Function verificato con «Aggiorna stato Function».
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 
-- [ ] **Transazioni per capienze e limiti**: usare le transazioni di Appwrite TablesDB (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
-- [ ] **Rate limiting distribuito**: sostituire la mappa in memoria (`src/lib/rate-limit.ts`) con uno store condiviso (tabella `rate_limits` sul DB, finestre a chiave `key+bucket`) mantenendo la stessa API.
-- [ ] **Test end-to-end**: Playwright su preview (login, MFA, registrazione evento, ordine vestiario, invio comunicazione di test, conferma import); CI su GitHub Actions con `npm ci`, `typecheck`, `test`, `build` (Vitest compreso) a ogni push.
-- [ ] **Test di import**: unità sul parser CSV/XLSX (mapping intestazioni, errori, avvisi, `missingFiles`) in `src/lib/import.ts`.
-- [ ] **Hardening HTTP**: header di sicurezza (CSP restrittiva, HSTS, `X-Frame-Options`, `Permissions-Policy`) in `next.config.ts`; verifica che non blocchino media Appwrite e service worker.
-- [ ] **Recupero account MFA**: pagina dedicata «ho perso il telefono» (codice di recupero + mail di soccorso alla segreteria, log audit).
+- [x] **Transazioni per capienze e limiti** (fatto con verifica post-scrittura; vedi STATUS per il limite residuo): usare le transazioni di Appwrite TablesDB (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
+- [x] **Rate limiting distribuito**: sostituire la mappa in memoria (`src/lib/rate-limit.ts`) con uno store condiviso (tabella `rate_limits` sul DB, finestre a chiave `key+bucket`) mantenendo la stessa API.
+- [x] **Test end-to-end**: CI su GitHub Actions con `npm ci`, `typecheck`, `test`, `build` a ogni push (`.github/workflows/ci.yml`); i test Playwright su preview restano da aggiungere.
+- [x] **Test di import**: unità sul parser CSV/XLSX (mapping intestazioni, errori, avvisi, `missingFiles`) in `src/lib/import.ts`.
+- [ ] **Hardening HTTP** (parziale: header base fatti in `next.config.ts`; manca la CSP, da provare con media Appwrite e service worker).
+- [x] **Recupero account MFA**
 - [ ] **Gestione segreti di sistema**: sezione in Impostazioni per rigenerare `cron_secret` / webhook secret con avviso di ridistribuzione della Function.
 
 ## Fase 2 — Lavoro d'ufficio in meno (report e documenti)

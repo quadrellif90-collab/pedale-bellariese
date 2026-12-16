@@ -1,0 +1,173 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { logAudit } from "@/lib/audit";
+import { requireStaffPage } from "@/lib/auth";
+import { collectSetup } from "@/lib/setup";
+import { SETUP_STEPS, setupSummary, type SetupItem, type SetupState } from "@/lib/setup-check";
+import { formatDateTime } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Messa in esercizio" };
+
+const STATE_LABEL: Record<SetupState, string> = { ok: "Pronto", warn: "Da controllare", todo: "Da fare" };
+const STATE_TONE: Record<SetupState, string> = { ok: "ok", warn: "warn", todo: "danger" };
+
+function CheckItem({ item }: { item: SetupItem }) {
+  return (
+    <div className="rounded-xl border border-ink/10 bg-paper/60 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="text-sm font-semibold">{item.title}</div>
+        <Badge tone={STATE_TONE[item.state]}>{STATE_LABEL[item.state]}</Badge>
+      </div>
+      <div className="mt-1 break-words text-xs text-ink/60">{item.detail}</div>
+      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-ink/50">{item.hint}</p> : null}
+      {item.href || item.external ? (
+        <div className="mt-3 flex flex-wrap gap-4">
+          {item.href ? (
+            <Link href={item.href} className="text-xs font-bold uppercase tracking-[0.1em] text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal">
+              Apri
+            </Link>
+          ) : null}
+          {item.external ? (
+            <a
+              href={item.external}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.1em] text-ink underline decoration-signal decoration-2 underline-offset-4 hover:text-signal"
+            >
+              Apri sito <Icon name="external" className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default async function SetupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const session = await requireStaffPage("settings.manage");
+  const verify = sp.verifica === "1";
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim().toLowerCase();
+  const { env, live, items } = await collectSetup({ verify, currentHost: host });
+  const summary = setupSummary(items);
+
+  if (verify) {
+    await logAudit({
+      actorUserId: session.user.$id,
+      actorName: session.user.name || session.user.email,
+      action: "sistema.verifica-fase0",
+      entityType: "system",
+      entityId: "messa-in-esercizio",
+      summary: `Verifica messa in esercizio: ${summary.ok} pronti, ${summary.warn} da controllare, ${summary.todo} da fare`,
+    }).catch(() => undefined);
+  }
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Fase 0"
+        title="Messa in esercizio."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Appwrite, la Function cron e Telegram senza modificare dati."
+        actions={
+          <>
+            <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
+              <Icon name="check" /> Esegui verifica
+            </Link>
+            <Link href="/gestione/impostazioni#sistema" className="btn-outline btn-sm">
+              <Icon name="settings" /> Sistema
+            </Link>
+          </>
+        }
+      />
+
+      {verify ? (
+        live.error && live.tablesTotal === 0 ? (
+          <Notice tone="warn" className="mb-6">
+            Verifica incompleta: {live.error}
+          </Notice>
+        ) : (
+          <Notice tone="ok" className="mb-6">
+            Verifica eseguita: {summary.ok} controlli pronti, {summary.warn} da controllare, {summary.todo} da fare.
+          </Notice>
+        )
+      ) : (
+        <Notice tone="info" className="mb-6">
+          Lo stato di Appwrite, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si mettono dalle schede chiavi dell&apos;app, mai nel repository.
+        </Notice>
+      )}
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <StatCard label="Pronti" value={summary.ok} hint="Controlli superati" />
+        <StatCard label="Da controllare" value={summary.warn} hint="Funziona, ma va completato o verificato a mano" />
+        <StatCard label="Da fare" value={summary.todo} hint="Manca un passaggio della Fase 0" />
+      </div>
+
+      {summary.manual > 0 ? (
+        <p className="mb-8 text-xs text-ink/50">
+          Verifiche manuali da confermare a mano, non conteggiate sopra: {summary.manual}. Sono il backup (passo 5) e lo stato di operatori e MFA (passo 3).
+        </p>
+      ) : null}
+
+      {summary.done ? (
+        <Notice tone="ok" className="mb-8">
+          Fase 0 completata: puoi passare alla Fase 1 e oltre. Le verifiche dal vivo restano utili dopo ogni modifica di configurazione.
+        </Notice>
+      ) : null}
+
+      <div className="space-y-6">
+        {SETUP_STEPS.map((step) => {
+          const stepItems = items.filter((i) => i.step === step.id);
+          const stepTodo = stepItems.some((i) => i.state === "todo");
+          const stepWarn = stepItems.some((i) => i.state === "warn");
+          return (
+            <section key={step.id} className="card">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="kicker mb-1">Passo {step.id}</div>
+                  <h2 className="panel-title">{step.title}</h2>
+                  <p className="mt-1 text-sm text-ink/55">{step.intro}</p>
+                </div>
+                <Badge tone={stepTodo ? "danger" : stepWarn ? "warn" : "ok"}>
+                  {stepTodo ? "Da completare" : stepWarn ? "Da controllare" : "Pronto"}
+                </Badge>
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2">
+                {stepItems.map((item) => (
+                  <CheckItem key={item.id} item={item} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <section className="card mt-8">
+        <h2 className="panel-title mb-3">Come funziona la verifica</h2>
+        <ul className="space-y-2 text-sm leading-relaxed text-ink/60">
+          <li>
+            <strong className="text-ink">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, Brevo e Telegram vengono letti dalle variabili d&apos;ambiente; cambiandole serve un nuovo Run/Publish.
+          </li>
+          <li>
+            <strong className="text-ink">Appwrite</strong>: la verifica conta le {live.tablesTotal || "tutte le"} tabelle dello schema, i bucket <code>documents</code> e <code>media</code>, gli amministratori e i soci.
+          </li>
+          <li>
+            <strong className="text-ink">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.
+          </li>
+          <li>
+            <strong className="text-ink">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
+          </li>
+          <li>
+            <strong className="text-ink">Registro attività</strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
+          </li>
+        </ul>
+        <p className="mt-4 text-xs text-ink/45">
+          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Endpoint Appwrite: <code className="break-all">{env.endpoint}</code>
+        </p>
+      </section>
+    </div>
+  );
+}

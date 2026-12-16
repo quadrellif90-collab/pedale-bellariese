@@ -503,6 +503,12 @@ export const TABLES: TableDef[] = [
     indexes: [{ key: "ib_created", type: "key", columns: ["created_at"] }],
   },
   {
+    id: "rate_limits",
+    name: "Limiti di frequenza",
+    columns: [i("hits"), dt("reset_at")],
+    indexes: [{ key: "rl_reset", type: "key", columns: ["reset_at"] }],
+  },
+  {
     id: "audit_log",
     name: "Registro attività",
     columns: [s("actor_user_id", 64), s("actor_name", 200), s("action", 80), s("entity_type", 60), s("entity_id", 64), s("summary", 255), tx("metadata"), dt("created_at")],
