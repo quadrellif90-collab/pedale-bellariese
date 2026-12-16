@@ -6,7 +6,7 @@ Fonte di verità: `src/lib/appwrite/schema.ts`. Database Appwrite `pedale_bellar
 
 | Tabella | Contenuto |
 | --- | --- |
-| `settings` | Righe chiave-valore JSON con `$id` = chiave: `site`, `email`, `telegram`, `reminders`, `system` (segreti interni, stato bootstrap/cron). |
+| `settings` | Righe chiave-valore JSON con `$id` = chiave: `site`, `email`, `telegram`, `reminders`, `system`. La riga `system` contiene i segreti interni e lo stato del sistema: `cron_secret`, `unsubscribe_secret` (firma dei link di disiscrizione, separato dal cron), `telegram_webhook_secret`, `brevo_webhook_secret`, `vapid_public_key` / `vapid_private_key` (sola lettura), `secrets_rotated_at` (oggetto `{ cron, telegram_webhook, brevo_webhook }` con l'ISO dell'ultima rotazione), stato bootstrap e deployment della Function (`tick_deploy_hash`, `tick_function_status`, `tick_deployment_id`, `tick_function_error`, `tick_function_checked_at`, `last_bootstrap_at`, `services_synced_at` = ultimo riallineamento automatico dei servizi). Lo stato dei singoli servizi non è salvato: si legge live da Telegram e Brevo. |
 | `roles` | Ruoli (`admin`, `segreteria`, `vestiario`, `eventi`, `comunicazioni`, `atleta` + personalizzati). |
 | `role_permissions` | Coppie `role_id` / `permission`. |
 | `user_roles` | Assegnazioni utente Appwrite → ruolo, con email e nome denormalizzati. |

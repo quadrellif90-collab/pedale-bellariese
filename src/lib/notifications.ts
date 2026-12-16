@@ -34,6 +34,7 @@ import {
   renderMarkdown,
   todayInRome,
   truncate,
+  verifyHmacToken,
 } from "./utils";
 
 export type EmailChannelSettings = EmailSettings;
@@ -89,9 +90,25 @@ export async function getVapidKeys(): Promise<{ publicKey: string; privateKey: s
   return keys;
 }
 
+/**
+ * Segreto di firma dei link di disiscrizione.
+ * Separato da `cron_secret` così ruotare il cron non invalida i link già spediti.
+ * Fallback al vecchio schema `${cron_secret}::unsub` finché il bootstrap non ha creato `unsubscribe_secret`.
+ */
 async function getSigningSecret(): Promise<string> {
   const system = await getSystemConfig();
+  if (system.unsubscribe_secret) return String(system.unsubscribe_secret);
   return `${system.cron_secret || "pedale-dev"}::unsub`;
+}
+
+/** Accetta il segreto nuovo e, per i link già inviati, anche quello legacy derivato dal cron. */
+export async function verifyUnsubscribeToken(memberId: string, token: string): Promise<boolean> {
+  if (!memberId || !token) return false;
+  const system = await getSystemConfig();
+  const secrets = [`${system.cron_secret || "pedale-dev"}::unsub`];
+  if (system.unsubscribe_secret) secrets.unshift(String(system.unsubscribe_secret));
+  if (system.unsubscribe_legacy_secret) secrets.push(String(system.unsubscribe_legacy_secret));
+  return secrets.some((secret) => verifyHmacToken(`member:${memberId}`, token, secret));
 }
 
 export function isEmailConfigured(): boolean {
@@ -179,8 +196,7 @@ export async function sendEmailNow(opts: {
   }
 }
 
-export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {
-  const cfg = await getEmailConfig();
+export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {  const cfg = await getEmailConfig();
   await sendEmailNow({
     to: toEmail,
     name,
@@ -221,6 +237,33 @@ export async function sendTelegramChannel(text: string) {
   const cfg = await getTelegramConfig();
   if (!cfg.channel_id) throw new Error("Canale Telegram non configurato in Impostazioni → Telegram.");
   await sendTelegramMessage(cfg.channel_id, text);
+}
+
+/**
+ * Legge lo stato reale del webhook del bot (getWebhookInfo): URL registrato,
+ * aggiornamenti in coda e ultimo errore restituito da Telegram.
+ */
+export async function getTelegramWebhookInfo(): Promise<{
+  ok: boolean;
+  url: string;
+  pending: number;
+  lastError: string;
+  message?: string;
+}> {
+  if (!isTelegramConfigured()) {
+    return { ok: false, url: "", pending: 0, lastError: "", message: "TELEGRAM_BOT_TOKEN non configurato." };
+  }
+  try {
+    const result = await telegramApi("getWebhookInfo", {});
+    return {
+      ok: true,
+      url: String(result?.url || ""),
+      pending: Number(result?.pending_update_count || 0),
+      lastError: String(result?.last_error_message || ""),
+    };
+  } catch (error) {
+    return { ok: false, url: "", pending: 0, lastError: "", message: getErrorMessage(error) };
+  }
 }
 
 export async function setupTelegramWebhook(baseUrl: string): Promise<{ ok: boolean; message: string }> {

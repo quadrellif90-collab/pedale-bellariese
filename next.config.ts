@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+// La Content-Security-Policy è in `src/proxy.ts` (nonce per request): non aggiungerla qui,
+// due header CSP si intersecano e rendono illeggibili i report.
 const nextConfig: NextConfig = {
   serverExternalPackages: ["node-appwrite", "xlsx"],
   images: { unoptimized: true },

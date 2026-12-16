@@ -6,11 +6,17 @@ import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/
 import {
   deployFunctionAction,
   refreshTickFunctionAction,
+  rotateBrevoWebhookSecretAction,
+  rotateCronSecretAction,
+  rotateTelegramWebhookSecretAction,
   runCronNowAction,
   saveSettingsAction,
   setupTelegramAction,
+  syncServicesAction,
 } from "@/app/actions";
 import { formatDateTime } from "@/lib/utils";
+import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
+import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +45,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);
   const functionStatus = system.tick_function_status || (system.tick_deploy_hash ? "deploy_in_corso" : "non_distribuita");
+  const rotated: Record<string, string | undefined> =
+    system.secrets_rotated_at && typeof system.secrets_rotated_at === "object" ? system.secrets_rotated_at : {};
+  const verify = sp.verifica === "1";
+  const services: ServicesReport | null = verify && configured ? await collectServicesReport().catch(() => null) : null;
+  const stateTone = (state: ServiceItem["state"]) =>
+    state === "allineato" ? "ok" : state === "non_configurato" ? "neutral" : state === "errore" ? "danger" : "warn";
 
   return (
     <div>
@@ -56,6 +68,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "salvato" ? <Notice tone="ok" className="mb-6">Impostazioni salvate.</Notice> : null}
       {ok === "cron" || ok === "function" || ok === "telegram" ? <Notice tone="ok" className="mb-6">{msg || "Operazione completata."}</Notice> : null}
+      {ok === "segreto" ? <Notice tone="ok" className="mb-6">{msg || "Segreto rigenerato."}</Notice> : null}
+      {ok === "servizi" ? <Notice tone="ok" className="mb-6">{msg || "Servizi allineati."}</Notice> : null}
 
       <section id="sistema" className="card mb-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +123,115 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="eyebrow mb-2">Webhook Brevo</div>
             <div className="break-all text-xs text-ink/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-ink/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-ink/45">In Brevo → Transactional → Impostazioni → Webhook aggiungi questo URL per ricevere hard bounce, spam e disiscrizioni: la mailing list e le consegne vengono aggiornate automaticamente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-ink/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo → Transactional → Impostazioni → Webhook.</p>
+          </div>
+        </div>
+
+        <div id="allineamento" className="mt-6 rounded-xl border border-ink/10 bg-paper/60 p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="eyebrow mb-1">Allineamento servizi</div>
+              <div className="text-sm font-semibold">Sito, Appwrite, cron, Telegram e Brevo con gli stessi segreti</div>
+            </div>
+            {services ? (
+              <Badge tone={services.summary.done ? "ok" : services.summary.errori ? "danger" : "warn"}>
+                {services.summary.done ? "Tutto allineato" : `${services.summary.daAllineare} da allineare · ${services.summary.errori} errori`}
+              </Badge>
+            ) : (
+              <Badge tone="neutral">Verifica non eseguita</Badge>
+            )}
+          </div>
+          <p className="mb-4 text-xs leading-relaxed text-ink/55">
+            «Allinea tutti i servizi» rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea o aggiorna il webhook Brevo via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
+          </p>
+          {services ? (
+            <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {services.items.map((item) => (
+                <div key={item.id} className="rounded-lg border border-ink/10 bg-cream/60 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{item.title}</span>
+                    <Badge tone={stateTone(item.state)}>{SERVICE_STATE_LABEL[item.state]}</Badge>
+                  </div>
+                  <div className="mt-2 text-xs leading-relaxed text-ink/60">{item.detail}</div>
+                  {item.hint ? <div className="mt-1 text-xs leading-relaxed text-ink/45">{item.hint}</div> : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <form action={syncServicesAction} className="flex flex-wrap items-center gap-2">
+              <input name="confirm" className="input max-w-[180px]" placeholder="Scrivi RIGENERA" autoComplete="off" />
+              <button type="submit" className="btn-primary btn-sm" disabled={!configured}><Icon name="shield" /> Allinea tutti i servizi</button>
+            </form>
+            <a href="/gestione/impostazioni?verifica=1#allineamento" className="btn-outline btn-sm"><Icon name="check" /> Verifica ora</a>
+            {verify ? <a href="/gestione/impostazioni#allineamento" className="btn-outline btn-sm">Nascondi verifica</a> : null}
+          </div>
+          {services ? (
+            <div className="mt-3 text-xs text-ink/45">
+              Ultima verifica: {formatDateTime(services.checkedAt)} · APP_URL: {services.appUrl || "non impostato"}
+            </div>
+          ) : null}
+        </div>
+
+        <div id="segreti" className="mt-6 rounded-xl border border-ink/10 bg-paper/60 p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="eyebrow mb-1">Segreti di sistema</div>
+              <div className="text-sm font-semibold">Rigenerazione dei token interni</div>
+            </div>
+            <Badge tone="warn">Operazione irreversibile</Badge>
+          </div>
+          <p className="mb-4 text-xs leading-relaxed text-ink/55">
+            Ogni rigenerazione sostituisce il segreto in <code>settings/system</code>. Per confermare scrivi <strong>RIGENERA</strong> nel campo di testo.
+          </p>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {[
+              {
+                key: "cron",
+                label: "Segreto cron",
+                value: system.cron_secret,
+                warning: "La Function cron viene ridistribuita; i link di disiscrizione già inviati restano validi.",
+                action: rotateCronSecretAction,
+              },
+              {
+                key: "telegram_webhook",
+                label: "Webhook Telegram",
+                value: system.telegram_webhook_secret,
+                warning: "Il webhook viene riconfigurato automaticamente; se il token bot non è impostato va rifatto a mano.",
+                action: rotateTelegramWebhookSecretAction,
+              },
+              {
+                key: "brevo_webhook",
+                label: "Webhook Brevo",
+                value: system.brevo_webhook_secret,
+                warning: "L'URL viene aggiornato automaticamente via API Brevo; solo senza BREVO_API_KEY va incollato a mano.",
+                action: rotateBrevoWebhookSecretAction,
+              },
+            ].map((item) => (
+              <div key={item.key} className="rounded-lg border border-ink/10 bg-cream/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">{item.label}</span>
+                  <Badge tone={item.value ? "ok" : "warn"}>{item.value ? "generato" : "mancante"}</Badge>
+                </div>
+                <div className="mt-2 text-xs text-ink/55">
+                  Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-ink/50">{item.warning}</p>
+                <form action={item.action} className="mt-3 flex flex-col gap-2">
+                  <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
+                  <button type="submit" className="btn-outline btn-sm"><Icon name="shield" /> Rigenera</button>
+                </form>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg border border-dashed border-ink/15 px-3 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/50">Chiavi push VAPID</span>
+              <Badge tone={system.vapid_public_key ? "ok" : "warn"}>{system.vapid_public_key ? "generata" : "mancante"}</Badge>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-ink/50">
+              Solo lettura: la rotazione invaliderebbe tutte le sottoscrizioni push dei soci. Si fa solo su un progetto nuovo, rigenerando le chiavi dal bootstrap.
+            </p>
           </div>
         </div>
       </section>

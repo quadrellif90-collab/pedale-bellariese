@@ -7,6 +7,7 @@ Browser (PWA)
    │  HTML / Server Actions / fetch JSON (push, cron, webhook)
    ▼
 Next.js 16 — server app Docker su FreeMilk
+   │  src/proxy.ts: nonce + Content-Security-Policy per request
    │  node-appwrite (API key, solo server)
    ▼
 Appwrite Cloud (regione UE)
@@ -27,6 +28,10 @@ Appwrite Cloud (regione UE)
 - Le tabelle Appwrite sono create senza permessi: l'accesso avviene solo tramite API key lato server. È una scelta deliberata per avere RBAC applicativo (matrice permessi) senza duplicare policy a livello di riga.
 - Le sessioni sono cookie `HttpOnly` (`a_session_<PROJECT_ID>`) gestiti dalle route/server action; ogni richiesta costruisce un client Appwrite con `setSession`.
 
+## Content-Security-Policy
+
+`src/proxy.ts` (convenzione Next 16 che sostituisce `middleware.ts`) genera a ogni richiesta un nonce e l'header CSP, scrivendoli sia nella request (`x-nonce`, `Content-Security-Policy`) sia nella response: Next applica il nonce agli script che inietta, così `script-src` può usare `'nonce-…'` e `'strict-dynamic'` senza `'unsafe-inline'`. La logica pura è in `src/lib/csp.ts`. La modalità dipende da `CSP_MODE` (`report-only` di default, che invia le violazioni a `/api/csp-report`; `enforce` per bloccare). Il matcher esclude API, asset statici e prefetch.
+
 ## Bootstrap
 
 `src/instrumentation.ts` avvia `ensureAppReady()` in background all'avvio del server. La stessa promise è attesa dai data helper (`content.ts`, auth). Il bootstrap:
@@ -35,7 +40,7 @@ Appwrite Cloud (regione UE)
 2. crea i bucket `documents` (privato, fileSecurity, 25 MB) e `media` (lettura pubblica, 10 MB);
 3. per ogni tabella dello schema crea tabella, colonne mancanti e indici mancanti (pool di 4 tabelle in parallelo);
 4. semina ruoli, permessi, tipi tesseramento, pagine di default e impostazioni;
-5. genera segreti interni (cron, webhook Telegram, chiavi VAPID) nella riga `settings/system`;
+5. genera segreti interni (cron, firma disiscrizioni, webhook Telegram, webhook Brevo, chiavi VAPID) nella riga `settings/system`; i primi quattro si possono rigenerare da Impostazioni → Segreti di sistema;
 6. distribuisce la Function `tick` (tar.gz in memoria) se `APP_URL` è impostata.
 
 È idempotente e sicuro da rilanciare (Impostazioni → Sistema).
@@ -62,6 +67,10 @@ Canali:
 - **Telegram** — bot personale (`telegram_links`, collegamento con codice `/start`) e canale (`telegram_channel`).
 - **Push web** — VAPID + service worker; iscrizioni in `push_subscriptions`; pulizia automatica degli endpoint 404/410.
 - **In-app** — tabella `notifications`.
+
+## Allineamento servizi
+
+`src/lib/services-sync.ts` confronta `settings/system` e le env con i servizi esterni: `collectServicesReport` legge `getWebhookInfo` (Telegram), l'elenco webhook Brevo (`GET /v3/webhooks?type=transactional`) e lo stato della Function cron, e `buildServiceReport` (`src/lib/services-check.ts`, puro) produce uno stato per servizio. `syncAllServices` esegue il riallineamento: segreti mancanti, redeploy della Function, `setWebhook`, creazione/aggiornamento del webhook Brevo (`src/lib/brevo.ts`), con URL ed eventi normalizzati da `src/lib/webhook-sync.ts`. Non c'è stato salvato per servizio: la verifica è live, su richiesta da Impostazioni; all'avvio del server `src/instrumentation.ts` chiama `syncAllServices` con throttle di 6 ore (`services_synced_at`).
 
 ## Promemoria
 

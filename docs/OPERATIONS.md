@@ -58,6 +58,36 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - I soci attivano il push da Area soci → Preferenze (serve HTTPS e, su iOS, PWA installata dalla schermata Home).
 - Endpoint 404/410 vengono disattivati automaticamente.
 
+## Allineamento servizi
+
+Impostazioni → Sistema → **Allineamento servizi** (`#allineamento`) confronta i segreti/configurazione del sito con i servizi collegati (Appwrite, Function cron, webhook Telegram, webhook Brevo, chiavi VAPID) e permette di riallinearli senza passaggi manuali.
+
+- «Verifica ora» (`/gestione/impostazioni?verifica=1`) interroga i servizi reali senza modificare nulla: `getWebhookInfo` per Telegram e `GET /v3/webhooks?type=transactional` per Brevo.
+- «Allinea tutti i servizi» (conferma `RIGENERA`) rigenera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram e crea/aggiorna il webhook Brevo via API (`PUT /v3/webhooks/{id}`, o `POST /v3/webhooks` se assente), conservando gli eventi già sottoscritti.
+- Ogni azione è registrata nel registro attività (`sistema.servizi-allineati`).
+- All'avvio del server (`src/instrumentation.ts`) un riallineamento automatico in background aggiorna segreti mancanti, Function cron, webhook Telegram e Brevo, al massimo una volta ogni 6 ore (`settings/system.services_synced_at`); le azioni manuali restano forzate.
+- Senza `BREVO_API_KEY` (o se la chiave non ha permessi sui webhook) resta il fallback manuale: incollare l'URL mostrato in Impostazioni → Sistema in Brevo → Transactional → Impostazioni → Webhook.
+
+## Rotazione dei segreti
+
+Impostazioni → Sistema → **Segreti di sistema**. Per ogni segreto bisogna scrivere `RIGENERA` nel campo di conferma e premere «Rigenera»; l'operazione è irreversibile e viene registrata nel registro attività (`sistema.segreto-ruotato`). La data dell'ultima rotazione è mostrata accanto al segreto.
+
+| Segreto | Cosa cambia | Cosa si invalida |
+| --- | --- | --- |
+| `cron_secret` | Nuovo header `x-cron-secret` atteso da `/api/cron/run`; la Function cron viene ridistribuita con il nuovo valore. | Nulla di visibile: i link di disiscrizione già inviati restano validi (firma separata). Serve un minuto per il deployment: controllare con «Aggiorna stato Function». |
+| `telegram_webhook_secret` | Nuovo `secret_token` di `setWebhook`; se il token bot è presente l'app riconfigura il webhook. | Il vecchio webhook: finché non viene riconfigurato, Telegram riceve 401. Se `TELEGRAM_BOT_TOKEN` manca, va rifatto a mano. |
+| `brevo_webhook_secret` | Nuovo token nel nuovo URL `/api/webhooks/brevo?token=…`; con `BREVO_API_KEY` l'URL viene aggiornato via API su Brevo. | Il vecchio URL: Brevo riceve 401 finché non si aggiorna l'URL in Brevo. L'app lo fa da sola se la chiave API è valida, altrimenti va incollato a mano in Impostazioni → Sistema. |
+| `vapid_*` | **Non rigenerabile da UI** (sola lettura). | Tutte le sottoscrizioni push: i soci dovrebbero riattivare il push. Si fa solo su un progetto nuovo. |
+
+Dopo una rotazione: verificare la Function cron («Aggiorna stato Function»), inviare un messaggio di prova al bot Telegram e controllare in Brevo che l'URL del webhook sia quello nuovo.
+
+## Content-Security-Policy
+
+- La CSP è generata a ogni richiesta in `src/proxy.ts`, con nonce; l'header si chiama `Content-Security-Policy-Report-Only` fino a quando `CSP_MODE` non vale `enforce`.
+- Le violazioni in modalità `report-only` non bloccano nulla: il browser le invia a `POST /api/csp-report`, che le scrive in log (troncate, senza dati personali). Le stesse violazioni si vedono nella console del browser.
+- Dopo la verifica in preview con zero violazioni reali, impostare `CSP_MODE=enforce` fra le variabili FreeMilk, riavviare/Run e ripetere lo smoke test.
+- Se un componente inserisce stili inline non previsti, il browser segnala `style-src`; la correzione preferita è spostare lo stile nel CSS, non allentare la policy.
+
 ## MFA TOTP operatori
 
 - Attivazione: l'operatore accede e apre Gestione → Sicurezza MFA. Serve l'email verificata (dalla stessa pagina si può inviare di nuovo il link di verifica); poi «Genera configurazione TOTP», inserisce il segreto nell'app di autenticazione (Google Authenticator, Authy, 1Password…) e conferma il primo codice a 6 cifre.
@@ -88,4 +118,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 | Import: «file dell'analisi non più disponibili» | file temporanei rimossi o lotto già confermato | ricaricare i file e rilanciare l'analisi |
 | Import: file `.xls` non conservati per la conferma | il bucket documenti consente `xlsx`/`csv`, non `xls` | usare XLSX o CSV, oppure ricaricare i file in conferma |
 | Webhook Brevo 401 | token URL diverso da `settings.system.brevo_webhook_secret` | rigenerare/copiare l'URL da Impostazioni → Sistema |
+| Violazioni CSP in console o in `/api/csp-report` | risorsa non consentita dalla policy (di solito un'immagine esterna o uno stile inline introdotto di recente) | leggere `violated-directive` e `blocked-uri`; usare le immagini del bucket `media` o spostare lo stile nel CSS. In emergenza si torna a `CSP_MODE=report-only` |
+| Webhook Brevo 401 dopo una rotazione | l'URL in Brevo è ancora quello vecchio | copiare il nuovo URL mostrato da Impostazioni → Sistema dopo la rotazione |
+| Function cron «già aggiornata» ma secret diverso | hash del deployment calcolato senza il segreto (comportamento delle versioni precedenti) | usare «Rigenera» dal segreto cron, che forza il redeploy (`deployTickFunction({ force: true })`) |
 | Export dati 404 | account senza scheda socio collegata | usare l'export da Gestione → Scheda socio |

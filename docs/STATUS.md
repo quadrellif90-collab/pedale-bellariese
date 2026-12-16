@@ -17,6 +17,9 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 - [x] Rate limiting su login, registrazione, recupero password, contatti, iscrizione mailing e verifica MFA, con contatore condiviso nella tabella `rate_limits` (incremento atomico) e ripiego in memoria se Appwrite non risponde.
 - [x] Capienze eventi e limiti ordini vestiario: verifica dopo la scrittura; con richieste concorrenti resta chi si è registrato prima, l'altra iscrizione va in lista d'attesa o viene annullata con messaggio.
 - [x] Header HTTP di base (X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS) in `next.config.ts`.
+- [x] Content-Security-Policy con nonce per request in `src/proxy.ts` (Next 16): `script-src` con `'nonce-…'` e `'strict-dynamic'`, nessun `'unsafe-inline'`; due stadi con `CSP_MODE` (`report-only` di default, `enforce`), collector `/api/csp-report` con rate limit e log troncato; logica pura in `src/lib/csp.ts` coperta da `tests/csp.test.ts`.
+- [x] Segreti di sistema rigenerabili da Impostazioni: `cron_secret` (con ridistribuzione della Function), webhook Telegram (riconfigurato automaticamente) e webhook Brevo (URL aggiornato via API Brevo), conferma `RIGENERA`, data ultima rotazione in `settings/system.secrets_rotated_at`, audit `sistema.segreto-ruotato`; VAPID in sola lettura. `unsubscribe_secret` separato, con verifica che accetta anche i token legacy.
+- [x] Allineamento servizi da Gestione → Impostazioni (`#allineamento`): stato per Appwrite, Function cron, webhook Telegram, webhook Brevo e chiavi push VAPID (`src/lib/services-check.ts`), verifica live (`?verifica=1` → `collectServicesReport`) e «Allinea tutti i servizi» (`syncAllServices`: genera i segreti mancanti, ridistribuisce la Function cron, reimposta il webhook Telegram, crea/aggiorna il webhook Brevo via API con `src/lib/brevo.ts` e `src/lib/webhook-sync.ts`); audit `sistema.servizi-allineati`. All'avvio del server (`src/instrumentation.ts`) un reconcile in background allinea i servizi con throttle di 6 ore (`settings/system.services_synced_at`). La route webhook Brevo normalizza gli eventi camelCase/snake_case con `normalizeBrevoEvent`. Test: `tests/webhook-sync.test.ts` (10) e `tests/services-check.test.ts` (9).
 - [x] Recupero account MFA: dalla schermata `/mfa` si passa al codice di recupero («Ho perso il telefono»), con rate limit e voce nel registro attività.
 - [x] Test unitari del parser di import (`tests/import-parse.test.ts`): riconoscimento intestazioni e sinonimi, file ZIP con metadati macOS, singolo file, limite di dimensione, ricerca allegati. La logica pura è in `src/lib/import-parse.ts`, usata da `src/lib/import.ts`.
 - [x] CI GitHub Actions (`.github/workflows/ci.yml`): `npm ci`, `typecheck`, `test`, `build` a ogni push e pull request.
@@ -34,15 +37,21 @@ Aggiornare questo file a ogni modifica significativa (agenti: è la vostra check
 
 ## Non ancora implementato / limiti noti
 
-- [ ] Webhook Brevo: configurazione manuale dell'URL in Brevo (l'URL con segreto è mostrato in Impostazioni → Sistema).
+- [ ] Webhook Brevo: senza `BREVO_API_KEY` (o con chiave senza permessi sui webhook) resta la configurazione manuale dell'URL in Brevo; con chiave valida creazione/aggiornamento sono automatici.
+- [ ] Allineamento servizi non verificato in preview FreeMilk: creazione/aggiornamento webhook Brevo via API e visibilità dei 7 eventi (`hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `deferred`, `unsubscribed`) vanno provati con le chiavi reali del club.
 - [ ] Test end-to-end browser automatizzati.
 - [ ] Capienze e limiti: la verifica post-scrittura non è una transazione; in caso di richieste simultanee si può avere un passaggio temporaneo sopra il limite, poi corretto. Da provare sul runtime reale.
-- [ ] Content-Security-Policy non ancora impostata: va provata con media Appwrite e service worker prima di attivarla.
+- [ ] Content-Security-Policy in modalità `report-only`: va osservata in preview (media Appwrite, service worker, push) e portata a `enforce` con `CSP_MODE=enforce` solo dopo zero violazioni reali.
+- [ ] Rotazione delle chiavi VAPID non prevista da UI: invaliderebbe tutte le sottoscrizioni push e si fa solo su un progetto nuovo.
+- [ ] Rotazione dei segreti non verificata su Appwrite reale: ridistribuzione della Function, `setWebhook` Telegram e 401 del vecchio URL Brevo vanno provati in preview.
 
 ## Verifiche eseguite
 
 - Build Docker completo e typecheck Next.js: **passato** tramite pubblicazione preview FreeMilk (`npm install`, `npm run build`).
+- Su questa macchina (Node 26, `npm install` senza lockfile): `npm run typecheck`, `npm run test` (75 test in 7 file, inclusi `tests/csp.test.ts`, `tests/webhook-sync.test.ts` e `tests/services-check.test.ts`) e `npm run build` **passati**; build senza route statiche, `Proxy (Middleware)` presente.
+- CSP provata con `next start` locale: `report-only` e `enforce` restituiscono l'header atteso, il nonce dell'header compare nell'HTML, `/api/*` non riceve la CSP e `/api/csp-report` accetta un report e lo scrive in log.
+- Allineamento servizi (API Brevo, `setWebhook`, deploy Function) non eseguito contro i servizi reali: verificato solo con typecheck/test/build; da provare in preview.
 - Smoke test nel browser e test end-to-end: non eseguiti in questo ambiente.
 - Test Vitest: inclusi nel repo, non eseguiti qui (nessuna shell); eseguibili con `npm run test` in locale/CI.
-- CI GitHub Actions (`.github/workflows/ci.yml`): il workflow è nel repo, ma sul repository privato il job non è partito per fatturazione GitHub («recent account payments have failed or your spending limit needs to be increased»); va sistemato in GitHub → Settings → Billing oppure reso pubblico il repository (Actions gratuito).
+- CI GitHub Actions (`.github/workflows/ci.yml`): sul sito pubblico il job «verify» è partito e passato (45s) sulla PR #1 (`feat/fase1-csp-segreti-allineamento-servizi`), con `npm install`, `typecheck`, `test`, `build`.
 - Runtime con Appwrite reale (bootstrap, login, invii, webhook Brevo): da verificare dopo l'inserimento delle chiavi e il primo Run.
