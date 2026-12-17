@@ -16,6 +16,36 @@ const TICKER = [
   "Bellaria-Igea Marina",
 ];
 
+const SPONSOR_LOGOS: Record<string, string> = {
+  alexander: "/images/sponsor/Alexander.svg",
+  allfood: "/images/sponsor/Allfood.svg",
+  "bellaria-express": "/images/sponsor/Bellaria-Express.svg",
+  "bim-color": "/images/sponsor/BIM-Color.svg",
+  "blu-di-igea": "/images/sponsor/Blu-di-Igea.svg",
+  "capitan-bagati": "/images/sponsor/Capitan-Bagati.svg",
+  "edil-bl": "/images/sponsor/Edil-BL.svg",
+  "epila-mbra": "/images/sponsor/Epila-Mbra.svg",
+  "gam-plastic": "/images/sponsor/GAM-Plastic.svg",
+  gasperoni: "/images/sponsor/Gasperoni.svg",
+  groupama: "/images/sponsor/Groupama.svg",
+  "igea-carni": "/images/sponsor/Igea-Carni.svg",
+  "igea-e-blu": "/images/sponsor/Igea-e-Blu-maglia-nera.svg",
+  inox: "/images/sponsor/Inox-BIM.svg",
+  machef: "/images/sponsor/MaChef.svg",
+  manica: "/images/sponsor/Manica.svg",
+  morri: "/images/sponsor/Morri.svg",
+  newtritions: "/images/sponsor/Newtritions.svg",
+  romagnabanca: "/images/sponsor/RomagnaBanca.svg",
+};
+
+function sponsorLogo(name: string): string | undefined {
+  const key = String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return SPONSOR_LOGOS[key] || undefined;
+}
+
 const STEPS = [
   {
     n: "01",
@@ -103,8 +133,8 @@ export default async function HomePage() {
         <div className="hero-route right-[-2%] bottom-[-8%] text-bianco/20">
           <svg viewBox="0 0 760 420" fill="none">
             <path d="M10 340 C 130 330, 150 240, 260 230 S 400 310, 500 250 S 610 120, 750 86" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" />
-            <path d="M10 366 C 140 356, 176 280, 280 268 S 420 334, 520 278 S 630 158, 750 126" stroke="#00d4ff" strokeOpacity=".8" strokeWidth="1.6" strokeDasharray="7 8" />
-            <circle cx="500" cy="250" r="5" fill="#00d4ff" />
+            <path d="M10 366 C 140 356, 176 280, 280 268 S 420 334, 520 278 S 630 158, 750 126" stroke="#1DBECF" strokeOpacity=".8" strokeWidth="1.6" strokeDasharray="7 8" />
+            <circle cx="500" cy="250" r="5" fill="#1DBECF" />
             <circle cx="260" cy="230" r="4" fill="currentColor" />
           </svg>
         </div>
@@ -336,11 +366,29 @@ export default async function HomePage() {
           <div className="container-pb py-16">
             <div className="eyebrow mb-8 text-center">Con il sostegno di</div>
             <div className="flex flex-wrap items-center justify-center gap-x-14 gap-y-8">
-              {sponsors.map((s) => (
-                <a key={s.$id} href={s.url || "#"} target={s.url ? "_blank" : undefined} rel="noopener noreferrer" className="font-display text-3xl font-bold uppercase tracking-tight text-nero/45 transition-colors hover:text-cyano">
-                  {s.name}
-                </a>
-              ))}
+              {sponsors.map((s) => {
+                const logo = sponsorLogo(s.name);
+                return (
+                  <a
+                    key={s.$id}
+                    href={s.url || "#"}
+                    target={s.url ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80"
+                  >
+                    {logo ? (
+                      <img src={logo} alt={s.name} className="h-10 w-auto drop-shadow-sm" />
+                    ) : (
+                      <span className="font-display text-3xl font-bold uppercase tracking-tight text-nero/45 hover:text-cyano">
+                        {s.name}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-nero/50">
+                      {s.name}
+                    </span>
+                  </a>
+                );
+              })}
             </div>
           </div>
         </section>

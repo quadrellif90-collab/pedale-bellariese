@@ -291,37 +291,11 @@ export function Markdown({ content, className }: { content: any; className?: str
 import { renderMarkdown as renderMarkdownSafe } from "@/lib/utils";
 
 export function BrandMark({ light = false }: { light?: boolean }) {
-  const fg = light ? "#0a0a0a" : "#ffffff";
-  const accent = light ? "#00d4ff" : "#00d4ff";
+  const logoSrc = "/images/loghi/pb-pixel.svg";
   const textColor = light ? "text-nero" : "text-bianco";
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 44 44" aria-hidden="true" className="h-9 w-9 shrink-0">
-        <defs>
-          <linearGradient id="skullGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="100%" stopColor="#b9c4cf" />
-          </linearGradient>
-        </defs>
-        {/* Pirate Pantani skull: bandana + skull + crossed handlebars */}
-        <g transform="translate(2 2)">
-          {/* Bandana / cycling cap */}
-          <path d="M24 6C24 4 20 2 14 2C8 2 4 4 4 6L2 14L4 24C4 26 6 28 8 28C10 28 12 26 12 24L12 16C12 14 14 12 16 12C18 12 20 14 20 16L20 24C20 26 22 28 24 28C26 28 28 26 28 24L30 14L32 6C32 4 28 2 24 6Z" fill="none" stroke={fg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M8 20C6 20 4 22 4 24C4 26 6 28 8 28" fill="none" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M28 20C30 20 32 22 32 24C32 26 30 28 28 28" fill="none" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
-          {/* Skull */}
-          <ellipse cx="16" cy="13" rx="10" ry="8" fill="none" stroke={fg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="13" cy="11" r="1.4" fill={fg} />
-          <circle cx="19" cy="11" r="1.4" fill={fg} />
-          <path d="M13 15Q16 17 19 15" fill="none" stroke={fg} strokeWidth="1.8" strokeLinecap="round" />
-          {/* Crossed handlebars behind skull */}
-          <path d="M6 26L26 6" fill="none" stroke={fg} strokeWidth="1.6" opacity="0.5" />
-          <path d="M26 26L6 6" fill="none" stroke={fg} strokeWidth="1.6" opacity="0.5" />
-        </g>
-        {/* PB monogram EF style: solid connected letters, no cuts */}
-        <path d="M28 34H24V28C24 26 26 24 28 24C30 24 32 26 32 28V34H36V30C36 28 34 26 32 26C30 26 28 28 28 30V34Z" fill="none" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M32 34H28C26 34 24 32 24 30C24 28 26 26 28 26H32V34Z" fill="none" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+    <span className="inline-flex items-center gap-3">
+      <img src={logoSrc} alt="" aria-hidden="true" className="h-10 w-10 shrink-0" />
       <span className="leading-none">
         <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", textColor)}>
           Pedale

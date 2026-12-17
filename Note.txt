@@ -1,0 +1,8 @@
+Pedale Bellariese | Tavola 026 e catalogo 027
+PNG trasparenti con lato lungo di circa 3600 px. SVG per il digitale e PDF per la stampa.
+Le versioni con testo bianco richiedono un fondo scuro. Il fondo dell'anteprima serve solo al confronto.
+Capitan Bagati contiene un'immagine originale di 231 x 199 px e parti vettoriali. L'ingrandimento non aggiunge dettaglio.
+Bellaria Express conserva le sfumature originali nel PDF. In SVG queste sfumature sono rasterizzate.
+Manica riproduce il frammento visibile sulla manica della maglia nera, tagliato nel disegno originale.
+Colori-SVG.csv elenca tinte piatte di riempimenti e contorni, escluse immagini e sfumature.
+Le ripetizioni dei marchi sui diversi capi non sono duplicate.

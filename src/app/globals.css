@@ -4,18 +4,23 @@
 
 :root {
   --bianco: #ffffff;
-  --nero: #0a0a0a;
-  --cyano: #00d4ff;
-  --cyano-dark: #0088cc;
+  --nero: #001319;
+  --cyano: #1DBECF;
+  --cyano-dark: #0066B3;
   --cyano-soft: #e0f7fe;
-  --ink: #0a0a0a;
+  --ink: #001319;
   --paper: #f7f7f7;
   --cream: #fafafa;
-  --navy: #0a0a0a;
-  --sea: #0088cc;
-  --signal: #00d4ff;
+  --navy: #001319;
+  --sea: #1DBECF;
+  --signal: #1DBECF;
   --sand: #e5e5e5;
   --line: rgba(10, 10, 10, 0.14);
+  --verde-pb: #00FABC;
+  --scritta-pb: #001319;
+  --turchese-divisa: #1DBECF;
+  --nero-divisa: #2C2A2B;
+  --grigio-pb: #545456;
 }
 
 * {
@@ -115,7 +120,7 @@ body {
   }
   .select {
     @apply w-full appearance-none rounded-xl border border-nero/20 bg-bianco px-3.5 py-2.5 pr-9 text-sm text-nero transition-colors focus:border-cyano focus:outline-none focus:ring-2 focus:ring-cyano/15;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23001319' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.9rem center;
     background-size: 14px 14px;
@@ -268,9 +273,9 @@ body {
 .hero {
   position: relative;
   overflow: hidden;
-  background-color: #0a0a0a;
+  background-color: #001319;
   background-image:
-    radial-gradient(900px 420px at 84% 12%, rgba(0, 212, 255, 0.15), transparent 65%),
+    radial-gradient(900px 420px at 84% 12%, rgba(29, 190, 207, 0.15), transparent 65%),
     linear-gradient(115deg, transparent 0 58%, rgba(247, 247, 247, 0.04) 58% 59%, transparent 59% 100%);
   color: var(--bianco);
 }
@@ -355,7 +360,7 @@ body {
 .route-rule {
   height: 10px;
   width: 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 7 C 15 7, 18 2, 32 2 S 48 8, 62 8 S 78 2, 92 2 S 108 7, 120 7' fill='none' stroke='%2300d4ff' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' viewBox='0 0 120 10'%3E%3Cpath d='M0 7 C 15 7, 18 2, 32 2 S 48 8, 62 8 S 78 2, 92 2 S 108 7, 120 7' fill='none' stroke='%231DBECF' stroke-width='1.6'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
 }
 
