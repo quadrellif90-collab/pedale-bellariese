@@ -226,3 +226,11 @@ export function nextDateOrEmpty(offset: number): string {
   return addDays(todayInRome(), offset);
 }
 
+/** Verifica un token di email utilizzando l'HMAC segreto di sistema. */
+export function verifyEmailToken(userId: string, token: string): boolean {
+  if (!userId || !token) return false;
+  const secret = process.env.EMAIL_VERIFICATION_SECRET || "";
+  if (!secret) return false;
+  return verifyHmacToken(`member:${userId}`, token, secret);
+}
+

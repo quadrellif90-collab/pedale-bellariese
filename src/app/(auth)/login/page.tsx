@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { loginAction } from "@/app/actions";
-import { isAppwriteConfigured } from "@/lib/appwrite/server";
+import { isFirebaseConfigured } from "@/lib/firebase/client";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const next = typeof sp.next === "string" && sp.next.startsWith("/") ? sp.next : "";
-  const configured = isAppwriteConfigured();
+  const configured = isFirebaseConfigured();
   return (
     <div>
       <div className="kicker mb-2">Area soci</div>
@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {!configured ? (
         <Notice tone="warn" className="mt-6">
-          Backend Appwrite non ancora configurato. Imposta APPWRITE_PROJECT_ID e APPWRITE_API_KEY nelle variabili d'ambiente dell'hosting e ricarica la pagina.
+          Firebase non ancora configurato. Imposta NEXT_PUBLIC_FIREBASE_API_KEY e altre variabili nelle impostazioni e ricarica la pagina.
         </Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}

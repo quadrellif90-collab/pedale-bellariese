@@ -1,11 +1,10 @@
 ﻿import "server-only";
-import { deployTickFunction, refreshTickFunctionStatus, seedSystemSecrets } from "./appwrite/bootstrap";
-import { isAppwriteConfigured, setSetting } from "./appwrite/server";
-import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
 import { getEmailConfig, getSystemConfig, getTelegramWebhookInfo, isEmailConfigured, isTelegramConfigured, setupTelegramWebhook } from "./notifications";
 import { buildServiceReport, servicesSummary, type ServiceItem } from "./services-check";
 import { BREVO_TRANSACTIONAL_EVENTS, isOurBrevoWebhook, tokenFromWebhookUrl } from "./webhook-sync";
 import { getBaseUrl, getErrorMessage } from "./utils";
+import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
+import { deployCronFunction, getCronFunctionStatus } from "@/lib/firebase/functions";
 
 export type ServicesReport = {
   appUrl: string;
@@ -33,11 +32,11 @@ async function readInputs(appUrl: string) {
   const telegramError = telegramInfo.ok ? String(telegramInfo.lastError || "") : "";
   return {
     appUrl,
-    appwrite: isAppwriteConfigured(),
+    firebase: true,
     cron: {
       secret: Boolean(system.cron_secret),
-      status: String(system.tick_function_status || ""),
-      deployHash: Boolean(system.tick_deploy_hash),
+      status: String(system.cron_function_status || ""),
+      deployHash: Boolean(system.cron_deploy_hash),
     },
     telegram: {
       token: isTelegramConfigured(),
@@ -69,18 +68,21 @@ async function collectReport(appUrlOverride?: string): Promise<ServicesReport> {
 
 /**
  * Lettura dello stato di allineamento con i servizi collegati.
- * Interroga Appwrite, la Function cron, il webhook Telegram (getWebhookInfo) e l'elenco webhook Brevo.
- * Non modifica nulla: aggiorna solo lo stato della Function cron in settings/system.
+ * Interroga Firebase, la Cloud Function cron, il webhook Telegram (getWebhookInfo) e l'elenco webhook Brevo.
+ * Non modifica nulla: aggiorna solo lo stato della Cloud Function cron in settings/system.
  */
 export async function collectServicesReport(opts: { appUrl?: string } = {}): Promise<ServicesReport> {
-  if (isAppwriteConfigured()) await refreshTickFunctionStatus().catch(() => null);
+  const appUrl = (opts.appUrl ?? (await getBaseUrl())).replace(/\/+$/, "");
+  const system = await getSystemConfig().catch(() => ({}) as any);
+  system.cron_function_status = await getCronFunctionStatus().catch(() => "");
+  await import("@/lib/firebase/firestore").then(({ setSetting }) => setSetting("system", system)).catch(() => undefined);
   return collectReport(opts.appUrl);
 }
 
 /**
  * Allinea i servizi collegati con lo stato del sito:
  * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
- * - se APP_URL c'è, ridistribuisce la Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
+ * - se APP_URL c'è, ridistribuisce la Cloud Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
  * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
  * - se BREVO_API_KEY c'è, crea/aggiorna il webhook transazionale Brevo con l'URL e il segreto attuali.
  *
@@ -91,7 +93,7 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
   const actions: string[] = [];
   const appUrl = (await getBaseUrl()).replace(/\/+$/, "");
   const force = opts.force ?? true;
-  const system = isAppwriteConfigured() ? await getSystemConfig().catch(() => ({}) as any) : ({} as any);
+  const system = await getSystemConfig().catch(() => ({}) as any);
 
   if (opts.throttleMs && system.services_synced_at) {
     const elapsed = Date.now() - Date.parse(String(system.services_synced_at));
@@ -101,19 +103,20 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
     }
   }
 
-  if (isAppwriteConfigured()) {
-    const before = JSON.stringify(system);
-    seedSystemSecrets(system);
-    if (JSON.stringify(system) !== before) {
-      await setSetting("system", system);
-      actions.push("Segreti interni mancanti generati.");
-    }
+  // Generate missing secrets
+  const before = JSON.stringify(system);
+  const { seedSystemSecrets } = await import("@/lib/firebase/bootstrap");
+  seedSystemSecrets(system);
+  if (JSON.stringify(system) !== before) {
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", system);
+    actions.push("Segreti interni mancanti generati.");
   }
 
-  if (isAppwriteConfigured() && appUrl) {
-    const deploy = await deployTickFunction({ force }).catch((error) => ({ ok: false, message: getErrorMessage(error) }));
+  if (appUrl) {
+    const deploy = await deployCronFunction({ force }).catch((error) => ({ ok: false, message: getErrorMessage(error) }));
     actions.push(deploy.message);
-  } else if (!appUrl) {
+  } else {
     actions.push("APP_URL mancante: Function cron e webhook non allineati.");
   }
 
@@ -128,13 +131,13 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
     actions.push(res.message);
   }
 
-  if (isAppwriteConfigured() && actions.length) {
+  if (actions.length) {
     const updated = await getSystemConfig().catch(() => ({}) as any);
     updated.services_synced_at = new Date().toISOString();
+    const { setSetting } = await import("@/lib/firebase/firestore");
     await setSetting("system", updated).catch(() => undefined);
   }
 
   const report = await collectReport(appUrl);
   return { items: report.items, summary: report.summary, actions };
 }
-

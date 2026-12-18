@@ -19,13 +19,9 @@ describe("buildCsp", () => {
     expect(buildCsp({ nonce: NONCE, mode: "enforce", isDev: false })).not.toContain("'unsafe-eval'");
   });
 
-  it("aggiunge l'origin di Appwrite a img-src solo se fornito", () => {
-    const withEndpoint = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false, endpoint: "https://fra.cloud.appwrite.io/v1" });
-    expect(withEndpoint).toContain("img-src 'self' data: blob: https://fra.cloud.appwrite.io");
-    const withoutEndpoint = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false });
-    expect(withoutEndpoint).toContain("img-src 'self' data: blob:;");
-    const invalid = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false, endpoint: "non un url" });
-    expect(invalid).toContain("img-src 'self' data: blob:;");
+  it("img-src consente 'self', data e blob", () => {
+    const csp = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false });
+    expect(csp).toContain("img-src 'self' data: blob:");
   });
 
   it("include upgrade-insecure-requests solo fuori da dev", () => {
@@ -39,7 +35,7 @@ describe("buildCsp", () => {
   });
 
   it("non ha newline o spazi doppi e chiude con punto e virgola", () => {
-    const csp = buildCsp({ nonce: NONCE, mode: "report-only", isDev: true, endpoint: "https://example.com/v1" });
+    const csp = buildCsp({ nonce: NONCE, mode: "report-only", isDev: true });
     expect(csp).not.toMatch(/[\r\n]/);
     expect(csp).not.toMatch(/\s{2,}/);
     expect(csp.endsWith(";")).toBe(true);

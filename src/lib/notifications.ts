@@ -1,17 +1,20 @@
-﻿import "server-only";
+﻿"use server";
+
 import * as webpush from "web-push";
 import {
-  Query,
-  countRows,
-  createRow,
-  getRowSafe,
+  createDoc,
+  updateDoc,
+  getDoc,
+  listDocs,
+  listAllDocs,
+  countDocs,
+  where,
+  orderBy,
   getSetting,
-  listAllRows,
-  listRows,
   setSetting,
-  updateRow,
-  type AppRow,
-} from "./appwrite/server";
+  COLLECTIONS,
+  FieldValue,
+} from "@/lib/firebase/firestore";
 import {
   DEFAULT_EMAIL,
   DEFAULT_MEMBER_PREFS,
@@ -90,18 +93,12 @@ export async function getVapidKeys(): Promise<{ publicKey: string; privateKey: s
   return keys;
 }
 
-/**
- * Segreto di firma dei link di disiscrizione.
- * Separato da `cron_secret` cosÃ¬ ruotare il cron non invalida i link giÃ  spediti.
- * Fallback al vecchio schema `${cron_secret}::unsub` finché il bootstrap non ha creato `unsubscribe_secret`.
- */
 async function getSigningSecret(): Promise<string> {
   const system = await getSystemConfig();
   if (system.unsubscribe_secret) return String(system.unsubscribe_secret);
   return `${system.cron_secret || "pedale-dev"}::unsub`;
 }
 
-/** Accetta il segreto nuovo e, per i link giÃ  inviati, anche quello legacy derivato dal cron. */
 export async function verifyUnsubscribeToken(memberId: string, token: string): Promise<boolean> {
   if (!memberId || !token) return false;
   const system = await getSystemConfig();
@@ -112,7 +109,7 @@ export async function verifyUnsubscribeToken(memberId: string, token: string): P
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.BREVO_API_KEY);
+  return Boolean(process.env.SENDGRID_API_KEY);
 }
 
 export function isTelegramConfigured(): boolean {
@@ -161,42 +158,54 @@ export async function sendEmailNow(opts: {
   unsubscribeUrl?: string;
   replyTo?: string;
 }): Promise<void> {
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) throw new Error("BREVO_API_KEY non configurata: il canale email non è attivo.");
-  const cfg = await getEmailConfig();
-  if (!cfg.from_email) throw new Error("Mittente email non configurato in Impostazioni → Email.");
+  const apiKey = process.env.SENDGRID_API_KEY;
+  if (!apiKey) throw new Error("SENDGRID_API_KEY non configurata: il canale email non è attivo.");
+  
+  const fromEmail = process.env.SENDGRID_FROM_EMAIL || "noreply@pedalebellariese.it";
+  const fromName = process.env.SENDGRID_FROM_NAME || "Pedale Bellariese";
+
   const headers: Record<string, string> = {};
   if (opts.marketing && opts.unsubscribeUrl) {
     headers["List-Unsubscribe"] = `<${opts.unsubscribeUrl}>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
-  const body: Record<string, any> = {
-    sender: { name: cfg.from_name || "Pedale Bellariese", email: cfg.from_email },
-    to: [{ email: opts.to, name: opts.name || opts.to }],
-    subject: opts.subject,
-    htmlContent: opts.html,
-    textContent: opts.text || markdownToText(opts.html),
-  };
-  const replyTo = opts.replyTo || cfg.reply_to;
-  if (replyTo) body.replyTo = { email: replyTo, name: cfg.from_name || "Pedale Bellariese" };
-  if (Object.keys(headers).length) body.headers = headers;
 
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+  const body: Record<string, any> = {
+    personalizations: [
+      {
+        to: [{ email: opts.to, name: opts.name || opts.to }],
+        headers,
+      },
+    ],
+    from: { email: fromEmail, name: fromName },
+    subject: opts.subject,
+    content: [
+      { type: "text/plain", value: opts.text || markdownToText(opts.html) },
+      { type: "text/html", value: opts.html },
+    ],
+  };
+
+  if (opts.replyTo) {
+    body.reply_to = { email: opts.replyTo, name: fromName };
+  }
+
+  const res = await fetch(`https://api.sendgrid.com/v3/mail/send`, {
     method: "POST",
     headers: {
-      "api-key": apiKey,
-      "content-type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
       accept: "application/json",
     },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Brevo ha rifiutato l'email (${res.status}): ${truncate(text, 240)}`);
+    throw new Error(`SendGrid ha rifiutato l'email (${res.status}): ${truncate(text, 240)}`);
   }
 }
 
-export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {  const cfg = await getEmailConfig();
+export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {
+  const cfg = await getEmailConfig();
   await sendEmailNow({
     to: toEmail,
     name,
@@ -239,10 +248,6 @@ export async function sendTelegramChannel(text: string) {
   await sendTelegramMessage(cfg.channel_id, text);
 }
 
-/**
- * Legge lo stato reale del webhook del bot (getWebhookInfo): URL registrato,
- * aggiornamenti in coda e ultimo errore restituito da Telegram.
- */
 export async function getTelegramWebhookInfo(): Promise<{
   ok: boolean;
   url: string;
@@ -290,7 +295,7 @@ export async function sendPushToUser(
   userId: string,
   payload: { title: string; body: string; url?: string; tag?: string },
 ): Promise<{ sent: number }> {
-  const subs = await listRows("push_subscriptions", [Query.equal("user_id", [userId]), Query.equal("active", [true])], 20);
+  const subs = await listDocs(COLLECTIONS.pushSubscriptions, [where("userId", "==", userId), where("active", "==", true)], null, 20);
   if (!subs.length) throw new Error("Nessun dispositivo push attivo per questo socio.");
   const keys = await getVapidKeys();
   const email = (await getEmailConfig()).from_email || "info@pedalebellariese.it";
@@ -307,7 +312,7 @@ export async function sendPushToUser(
     } catch (error: any) {
       lastError = error;
       if (error?.statusCode === 404 || error?.statusCode === 410) {
-        await updateRow("push_subscriptions", sub.$id, { active: false }).catch(() => undefined);
+        await updateDoc(COLLECTIONS.pushSubscriptions, sub.id, { active: false }).catch(() => undefined);
       }
     }
   }
@@ -318,23 +323,23 @@ export async function sendPushToUser(
 /* ------------------------------- Destinatari ------------------------------- */
 
 export async function getStaffRecipients(roleIds = ["admin", "segreteria", "comunicazioni"]): Promise<Recipient[]> {
-  const rows = await listAllRows("user_roles", [], 500).catch(() => []);
+  const rows = await listAllDocs(COLLECTIONS.userRoles, [], null, 500).catch(() => []);
   const seen = new Set<string>();
   const out: Recipient[] = [];
   for (const row of rows) {
-    if (roleIds.length && !roleIds.includes(row.role_id)) continue;
-    const email = normalizeEmail(row.user_email);
+    if (roleIds.length && !roleIds.includes(row.roleId)) continue;
+    const email = normalizeEmail(row.userEmail);
     if (!email || seen.has(email)) continue;
-    const key = `${row.user_id}|${row.role_id}`;
+    const key = `${row.userId}|${row.roleId}`;
     if (seen.has(key)) continue;
     seen.add(key);
     seen.add(email);
     out.push({
       type: "user",
-      id: row.user_id,
-      name: row.user_name || email,
+      id: row.userId,
+      name: row.userName || email,
       email,
-      userId: row.user_id,
+      userId: row.userId,
     });
   }
   return out;
@@ -357,16 +362,15 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
   }
 
   if (kind === "mailing") {
-    const subs = await listAllRows("mailing_subscribers", [Query.equal("status", ["confermato"])], 5000).catch(() => []);
+    const subs = await listAllDocs(COLLECTIONS.mailingSubscribers, [where("status", "==", "confermato")], null, 5000).catch(() => []);
     for (const sub of subs) {
       if (!sub.email) continue;
-      add({ type: "subscriber", id: sub.$id, name: `${sub.first_name || ""} ${sub.last_name || ""}`.trim() || sub.email, email: normalizeEmail(sub.email), token: sub.token || "" });
+      add({ type: "subscriber", id: sub.id, name: `${sub.firstName || ""} ${sub.lastName || ""}`.trim() || sub.email, email: normalizeEmail(sub.email), token: sub.token || "" });
     }
     return recipients;
   }
 
-  // kind === "members"
-  let members = await listAllRows("members", [], 5000).catch(() => []);
+  let members = await listAllDocs(COLLECTIONS.members, [], orderBy("createdAt", "desc"), 5000).catch(() => []);
   if ((audience.status || "attivo") === "attivo") {
     members = members.filter((m) => m.status === "attivo");
   } else {
@@ -375,10 +379,10 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
 
   const filter = audience.filter || "all";
   if (filter === "cert_expiring" || filter === "cert_missing") {
-    const certs = await listAllRows("medical_certificates", [], 5000).catch(() => []);
+    const certs = await listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000).catch(() => []);
     const latest = latestCertificateByMember(certs);
     members = members.filter((m) => {
-      const cert = latest[m.$id];
+      const cert = latest[m.id];
       if (filter === "cert_missing") {
         return !cert || certificateStatus(cert).code !== "valido";
       }
@@ -388,11 +392,11 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
     });
   } else if (filter === "membership_unpaid") {
     const year = Number(todayInRome().slice(0, 4));
-    const memberships = await listAllRows("memberships", [Query.equal("season_year", [year])], 5000).catch(() => []);
+    const memberships = await listAllDocs(COLLECTIONS.memberships, [where("seasonYear", "==", year)], null, 5000).catch(() => []);
     const paid = new Set(
-      memberships.filter((m) => m.payment_status === "pagato" || m.payment_status === "esente").map((m) => m.member_id),
+      memberships.filter((m) => m.paymentStatus === "pagato" || m.paymentStatus === "esente").map((m) => m.memberId),
     );
-    members = members.filter((m) => !paid.has(m.$id));
+    members = members.filter((m) => !paid.has(m.id));
   } else if (filter === "tag") {
     const tag = String(audience.tag || "").trim();
     members = tag ? members.filter((m) => memberHasTag(m, tag)) : [];
@@ -401,9 +405,9 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
     if (!eventId) {
       members = [];
     } else {
-      const regs = await listAllRows("event_registrations", [Query.equal("event_id", [eventId])], 5000).catch(() => []);
-      const registered = new Set(regs.filter((r) => r.status !== "annullata").map((r) => r.member_id));
-      members = members.filter((m) => registered.has(m.$id));
+      const regs = await listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", eventId)], null, 5000).catch(() => []);
+      const registered = new Set(regs.filter((r) => r.status !== "annullata").map((r) => r.memberId));
+      members = members.filter((m) => registered.has(m.id));
     }
   }
 
@@ -412,19 +416,19 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
     if (!email) continue;
     add({
       type: "member",
-      id: m.$id,
-      name: `${m.first_name || ""} ${m.last_name || ""}`.trim() || email,
+      id: m.id,
+      name: `${m.firstName || ""} ${m.lastName || ""}`.trim() || email,
       email,
-      userId: m.user_id || undefined,
+      userId: m.userId || undefined,
       prefs: mergePrefs(m.prefs),
     });
   }
 
   if (audience.includeSubscribers || kind === "members+mailing") {
-    const subs = await listAllRows("mailing_subscribers", [Query.equal("status", ["confermato"])], 5000).catch(() => []);
+    const subs = await listAllDocs(COLLECTIONS.mailingSubscribers, [where("status", "==", "confermato")], null, 5000).catch(() => []);
     for (const sub of subs) {
       if (!sub.email) continue;
-      add({ type: "subscriber", id: sub.$id, name: `${sub.first_name || ""} ${sub.last_name || ""}`.trim() || sub.email, email: normalizeEmail(sub.email), token: sub.token || "" });
+      add({ type: "subscriber", id: sub.id, name: `${sub.firstName || ""} ${sub.lastName || ""}`.trim() || sub.email, email: normalizeEmail(sub.email), token: sub.token || "" });
     }
   }
   return recipients;
@@ -491,15 +495,15 @@ async function queueDeliveriesForRecipients(opts: {
       if (!check.ok) continue;
       const userTargeted = channel === "inapp" || channel === "telegram" || channel === "push";
       rows.push({
-        message_id: opts.messageId,
+        messageId: opts.messageId,
         channel,
-        recipient_type: r.type,
-        recipient_id: userTargeted && r.userId ? r.userId : r.id,
-        recipient_name: r.name || "",
+        recipientType: r.type,
+        recipientId: userTargeted && r.userId ? r.userId : r.id,
+        recipientName: r.name || "",
         address: channel === "email" ? r.email : "",
         status: "in_coda",
         attempts: 0,
-        created_at: now,
+        createdAt: now,
       });
       queued++;
     }
@@ -508,25 +512,26 @@ async function queueDeliveriesForRecipients(opts: {
     const cfg = await getTelegramConfig();
     if (cfg.channel_id) {
       rows.push({
-        message_id: opts.messageId,
+        messageId: opts.messageId,
         channel: "telegram_channel",
-        recipient_type: "channel",
-        recipient_id: "telegram_channel",
-        recipient_name: cfg.channel_name || "Canale Telegram",
+        recipientType: "channel",
+        recipientId: "telegram_channel",
+        recipientName: cfg.channel_name || "Canale Telegram",
         address: cfg.channel_id,
         status: "in_coda",
         attempts: 0,
-        created_at: now,
+        createdAt: now,
       });
       queued++;
     }
   }
-  const worker = async (row: Record<string, any>) => {
-    await createRow("message_deliveries", row);
-  };
-  // piccoli lotti paralleli per non sovraccaricare Appwrite
-  for (let i = 0; i < rows.length; i += 8) {
-    await Promise.all(rows.slice(i, i + 8).map(worker));
+  if (rows.length) {
+    const batch = (await import("@/lib/firebase/firestore")).getBatch();
+    for (const row of rows) {
+      const ref = (await import("@/lib/firebase/firestore")).docRef(COLLECTIONS.messageDeliveries);
+      batch.set(ref, row);
+    }
+    await batch.commit();
   }
   return queued;
 }
@@ -541,18 +546,17 @@ async function createMessageRow(input: {
   status: string;
   scheduledAt?: string;
   createdBy?: string;
-}): Promise<AppRow> {
-  return createRow("messages", {
+}): Promise<string> {
+  return createDoc(COLLECTIONS.messages, {
     title: input.title,
     subject: input.subject || input.title,
-    body_md: input.bodyMd,
+    bodyMd: input.bodyMd,
     category: input.category,
     channels: input.channels,
     audience: JSON.stringify(input.audience || {}),
     status: input.status,
-    scheduled_at: input.scheduledAt || null,
-    created_by: input.createdBy || "",
-    created_at: new Date().toISOString(),
+    scheduledAt: input.scheduledAt || null,
+    createdBy: input.createdBy || "",
     stats: JSON.stringify({ total: 0, queued: 0, sent: 0, failed: 0, skipped: 0 }),
   });
 }
@@ -569,7 +573,7 @@ export async function queueBulkMessage(opts: {
   createdBy?: string;
   processNow?: boolean;
 }): Promise<{ messageId: string; queued: number }> {
-  const message = await createMessageRow({
+  const messageId = await createMessageRow({
     title: opts.title,
     subject: opts.subject || opts.title,
     bodyMd: opts.bodyMd,
@@ -580,17 +584,17 @@ export async function queueBulkMessage(opts: {
     createdBy: opts.createdBy,
   });
   const queued = await queueDeliveriesForRecipients({
-    messageId: message.$id,
+    messageId,
     channels: opts.channels,
     recipients: opts.recipients,
     category: opts.category,
     telegramChannel: opts.telegramChannel,
   });
-  await recomputeMessageStats(message.$id);
+  await recomputeMessageStats(messageId);
   if (opts.processNow !== false && queued > 0) {
     await processQueue(40).catch((error) => console.warn("[queue] process:", getErrorMessage(error)));
   }
-  return { messageId: message.$id, queued };
+  return { messageId, queued };
 }
 
 export async function dispatchCampaign(input: CampaignInput & { createdBy?: string }): Promise<{
@@ -605,7 +609,7 @@ export async function dispatchCampaign(input: CampaignInput & { createdBy?: stri
     throw new Error("Nessun destinatario corrisponde all'audience selezionata.");
   }
   if (input.scheduledAt && new Date(input.scheduledAt).getTime() > Date.now() + 60_000) {
-    const message = await createMessageRow({
+    const messageId = await createMessageRow({
       title: input.title,
       subject: input.subject || input.title,
       bodyMd: input.bodyMd,
@@ -616,7 +620,7 @@ export async function dispatchCampaign(input: CampaignInput & { createdBy?: stri
       scheduledAt: input.scheduledAt,
       createdBy: input.createdBy,
     });
-    return { messageId: message.$id, queued: 0, recipients: recipients.length, message: "Campagna programmata." };
+    return { messageId, queued: 0, recipients: recipients.length, message: "Campagna programmata." };
   }
   const res = await queueBulkMessage({
     title: input.title,
@@ -635,17 +639,17 @@ export async function dispatchCampaign(input: CampaignInput & { createdBy?: stri
 
 export async function releaseScheduledMessages(): Promise<number> {
   const now = Date.now();
-  const scheduled = await listAllRows("messages", [Query.equal("status", ["programmata"])], 200).catch(() => []);
+  const scheduled = await listAllDocs(COLLECTIONS.messages, [where("status", "==", "programmata")], null, 200).catch(() => []);
   let released = 0;
   for (const message of scheduled) {
-    if (!message.scheduled_at || new Date(message.scheduled_at).getTime() > now) continue;
+    if (!message.scheduledAt || new Date(message.scheduledAt).getTime() > now) continue;
     const category = message.category || "informativa";
     const audience = parseJson<any>(message.audience, {});
     const channels = (message.channels || ["email"]).filter((c: string) => c !== "telegram_channel") as ChannelKey[];
     const telegramChannel = (message.channels || []).includes("telegram_channel");
     const recipients = await resolveAudience(audience, category);
-    await queueDeliveriesForRecipients({ messageId: message.$id, channels, recipients, category, telegramChannel });
-    await updateRow("messages", message.$id, { status: "in_invio" });
+    await queueDeliveriesForRecipients({ messageId: message.id, channels, recipients, category, telegramChannel });
+    await updateDoc(COLLECTIONS.messages, message.id, { status: "in_invio" });
     released++;
   }
   return released;
@@ -668,27 +672,26 @@ async function unsubscribeUrlForRecipient(
     return `${base}/disiscrizione?k=m&t=${encodeURIComponent(token)}&id=${encodeURIComponent(recipientId)}`;
   }
   if (recipientType === "subscriber") {
-    const sub = await getRowSafe("mailing_subscribers", recipientId);
+    const sub = await getDoc(COLLECTIONS.mailingSubscribers, recipientId);
     if (sub?.token) return `${base}/disiscrizione?k=s&t=${encodeURIComponent(sub.token)}`;
   }
   return undefined;
 }
 
-async function deliverOne(delivery: AppRow, message: AppRow): Promise<{ status: "inviata" | "saltata"; error?: string }> {
+async function deliverOne(delivery: any, message: any): Promise<{ status: "inviata" | "saltata"; error?: string }> {
   const channel = delivery.channel as ChannelKey;
   const category = message.category || "informativa";
   const title = message.title || "Comunicazione";
-  const bodyMd = message.body_md || "";
+  const bodyMd = message.bodyMd || "";
   const subject = message.subject || title;
 
   if (channel === "inapp") {
-    await createRow("notifications", {
-      user_id: delivery.recipient_id,
+    await createDoc(COLLECTIONS.notifications, {
+      userId: delivery.recipientId,
       title,
       body: truncate(markdownToText(bodyMd), 600),
       link: "/area/comunicazioni",
       category,
-      created_at: new Date().toISOString(),
     });
     return { status: "inviata" };
   }
@@ -699,28 +702,28 @@ async function deliverOne(delivery: AppRow, message: AppRow): Promise<{ status: 
   }
 
   if (channel === "telegram") {
-    const link = await getRowSafe("telegram_links", delivery.recipient_id);
-    if (!link || !link.active || !link.chat_id) throw new Error("Telegram non collegato");
-    await sendTelegramMessage(link.chat_id, `${title}\n\n${markdownToText(bodyMd)}`);
+    const link = await getDoc(COLLECTIONS.telegramLinks, delivery.recipientId);
+    if (!link || !link.active || !link.chatId) throw new Error("Telegram non collegato");
+    await sendTelegramMessage(link.chatId, `${title}\n\n${markdownToText(bodyMd)}`);
     return { status: "inviata" };
   }
 
   if (channel === "push") {
-    await sendPushToUser(delivery.recipient_id, {
+    await sendPushToUser(delivery.recipientId, {
       title,
       body: truncate(markdownToText(bodyMd), 160),
       url: "/area/comunicazioni",
-      tag: message.$id,
+      tag: message.id,
     });
     return { status: "inviata" };
   }
 
   if (channel === "email") {
-    const unsub = category === "marketing" ? await unsubscribeUrlForRecipient(delivery.recipient_type, delivery.recipient_id, "email") : undefined;
+    const unsub = category === "marketing" ? await unsubscribeUrlForRecipient(delivery.recipientType, delivery.recipientId, "email") : undefined;
     const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject });
     await sendEmailNow({
       to: delivery.address,
-      name: delivery.recipient_name || delivery.address,
+      name: delivery.recipientName || delivery.address,
       subject,
       html,
       text: markdownToText(bodyMd),
@@ -735,7 +738,7 @@ async function deliverOne(delivery: AppRow, message: AppRow): Promise<{ status: 
 
 export async function recomputeMessageStats(messageId: string): Promise<void> {
   try {
-    const rows = await listAllRows("message_deliveries", [Query.equal("message_id", [messageId])], 5000);
+    const rows = await listAllDocs(COLLECTIONS.messageDeliveries, [where("messageId", "==", messageId)], null, 5000);
     const stats = { total: rows.length, queued: 0, sent: 0, failed: 0, skipped: 0 };
     for (const row of rows) {
       if (row.status === "in_coda") stats.queued++;
@@ -743,14 +746,14 @@ export async function recomputeMessageStats(messageId: string): Promise<void> {
       else if (row.status === "fallita") stats.failed++;
       else if (row.status === "saltata") stats.skipped++;
     }
-    const message = await getRowSafe("messages", messageId);
+    const message = await getDoc(COLLECTIONS.messages, messageId);
     if (!message) return;
     const patch: Record<string, any> = { stats: JSON.stringify(stats) };
     if (stats.queued === 0 && message.status === "in_invio") {
       patch.status = "inviata";
-      patch.sent_at = new Date().toISOString();
+      patch.sentAt = new Date().toISOString();
     }
-    await updateRow("messages", messageId, patch);
+    await updateDoc(COLLECTIONS.messages, messageId, patch);
   } catch (error) {
     console.warn("[queue] stats:", getErrorMessage(error));
   }
@@ -758,47 +761,47 @@ export async function recomputeMessageStats(messageId: string): Promise<void> {
 
 export async function processQueue(limit = 30): Promise<{ processed: number; sent: number; retry: number; failed: number }> {
   const summary = { processed: 0, sent: 0, retry: 0, failed: 0 };
-  let due: AppRow[] = [];
+  let due: any[] = [];
   try {
-    due = await listRows("message_deliveries", [Query.equal("status", ["in_coda"]), Query.orderAsc("created_at")], limit);
+    due = await listDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], orderBy("createdAt", "asc"), limit);
   } catch (error) {
     console.warn("[queue] lettura coda:", getErrorMessage(error));
     return summary;
   }
-  const messages = new Map<string, AppRow | null>();
+  const messages = new Map<string, any | null>();
   const touchedMessages = new Set<string>();
 
   for (const delivery of due) {
     summary.processed++;
-    touchedMessages.add(delivery.message_id);
-    if (!messages.has(delivery.message_id)) {
-      messages.set(delivery.message_id, await getRowSafe("messages", delivery.message_id).catch(() => null));
+    touchedMessages.add(delivery.messageId);
+    if (!messages.has(delivery.messageId)) {
+      messages.set(delivery.messageId, await getDoc(COLLECTIONS.messages, delivery.messageId).catch(() => null));
     }
-    const message = messages.get(delivery.message_id);
+    const message = messages.get(delivery.messageId);
     if (!message) {
-      await updateRow("message_deliveries", delivery.$id, { status: "saltata", last_error: "Messaggio non trovato" }).catch(() => undefined);
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, { status: "saltata", lastError: "Messaggio non trovato" }).catch(() => undefined);
       summary.failed++;
       continue;
     }
     if (message.status === "annullata") {
-      await updateRow("message_deliveries", delivery.$id, { status: "saltata", last_error: "Campagna annullata" }).catch(() => undefined);
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, { status: "saltata", lastError: "Campagna annullata" }).catch(() => undefined);
       continue;
     }
     try {
       const result = await deliverOne(delivery, message);
-      await updateRow("message_deliveries", delivery.$id, {
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
         status: result.status,
         attempts: Number(delivery.attempts || 0) + 1,
-        sent_at: new Date().toISOString(),
+        sentAt: new Date().toISOString(),
       });
       if (result.status === "inviata") summary.sent++;
     } catch (error) {
       const attempts = Number(delivery.attempts || 0) + 1;
       const permanentConfigError = /non configurat|Mittente email non configurato/i.test(getErrorMessage(error));
       const nextStatus = attempts >= 3 ? "fallita" : permanentConfigError ? "in_coda" : "in_coda";
-      await updateRow("message_deliveries", delivery.$id, {
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
         attempts,
-        last_error: getErrorMessage(error).slice(0, 500),
+        lastError: getErrorMessage(error).slice(0, 500),
         status: nextStatus,
       }).catch(() => undefined);
       if (nextStatus === "fallita") summary.failed++;
@@ -813,13 +816,12 @@ export async function processQueue(limit = 30): Promise<{ processed: number; sen
 
 export async function createNotification(input: { userId: string; title: string; body: string; link?: string; category?: string }) {
   if (!input.userId) return;
-  await createRow("notifications", {
-    user_id: input.userId,
+  await createDoc(COLLECTIONS.notifications, {
+    userId: input.userId,
     title: input.title,
     body: truncate(input.body, 800),
     link: input.link || "/area/comunicazioni",
     category: input.category || "servizio",
-    created_at: new Date().toISOString(),
   }).catch((error) => console.warn("[notify] in-app:", getErrorMessage(error)));
 }
 
@@ -860,7 +862,6 @@ Ricorda di caricare il rinnovo prima della scadenza dalla tua area soci.`;
 }
 
 export async function countDeliveriesForMessage(messageId: string) {
-  const rows = await listAllRows("message_deliveries", [Query.equal("message_id", [messageId])], 5000).catch(() => []);
+  const rows = await listAllDocs(COLLECTIONS.messageDeliveries, [where("messageId", "==", messageId)], null, 5000).catch(() => []);
   return rows.length;
 }
-

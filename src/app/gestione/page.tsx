@@ -1,8 +1,7 @@
 ﻿import Link from "next/link";
-import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
-import { listAllRows, listRows, safeListRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
 import { certificateStatus, latestCertificateByMember, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
 
@@ -23,13 +22,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   let subscribers = 0;
   try {
     const [m, c, ms, ev, ord, q, subs] = await Promise.all([
-      hasPermission(session, "members.read") ? listAllRows("members", [], 5000) : Promise.resolve([]),
-      hasPermission(session, "certificates.verify") || hasPermission(session, "members.read") ? listAllRows("medical_certificates", [], 5000) : Promise.resolve([]),
-      hasPermission(session, "memberships.manage") || hasPermission(session, "members.read") ? listAllRows("memberships", [], 5000) : Promise.resolve([]),
-      hasPermission(session, "events.manage") ? listAllRows("events", [], 1000) : Promise.resolve([]),
-      hasPermission(session, "clothing.manage") ? listAllRows("clothing_orders", [], 2000) : Promise.resolve([]),
-      hasPermission(session, "communications.send") ? listAllRows("message_deliveries", [Query.equal("status", ["in_coda"])], 5000) : Promise.resolve([]),
-      hasPermission(session, "mailing.manage") ? listAllRows("mailing_subscribers", [Query.equal("status", ["confermato"])], 5000) : Promise.resolve([]),
+      hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "certificates.verify") || hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "memberships.manage") || hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "events.manage") ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
+      hasPermission(session, "clothing.manage") ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
+      hasPermission(session, "communications.send") ? listDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "mailing.manage") ? listDocs(COLLECTIONS.mailingSubscribers, [where("status", "==", "confermato")], null, 5000) : Promise.resolve([]),
     ]);
     members = m;
     certs = c;
@@ -43,9 +42,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   }
 
   const activeMembers = members.filter((m) => m.status === "attivo");
-  const latestCerts = latestCertificateByMember(certs);
+    const latestCerts = latestCertificateByMember(certs);
   const expiring = activeMembers
-    .map((m) => ({ member: m, cert: latestCerts[m.$id] || null, status: certificateStatus(latestCerts[m.$id] || null) }))
+    .map((m) => ({ member: m, cert: latestCerts[m.id] || null, status: certificateStatus(latestCerts[m.id] || null) }))
     .filter((x) => ["scaduto", "in_scadenza", "assente", "rifiutato"].includes(x.status.code))
     .sort((a, b) => (a.status.daysLeft ?? 999) - (b.status.daysLeft ?? 999));
   const year = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
@@ -59,7 +58,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
   const pendingCerts = certs.filter((c) => c.review_status === "in_attesa");
   const membersById: Record<string, any> = {};
-  for (const m of members) membersById[m.$id] = m;
+  for (const m of members) membersById[m.id] = m;
 
   return (
     <div>

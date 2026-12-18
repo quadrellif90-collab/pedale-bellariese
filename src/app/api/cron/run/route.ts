@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { ensureAppReady } from "@/lib/appwrite/bootstrap";
+import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
 import { getSystemConfig, processQueue, releaseScheduledMessages } from "@/lib/notifications";
 import { runReminders } from "@/lib/reminders";
 import { cleanupStaleImportFiles } from "@/lib/import";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 async function run(req: NextRequest) {
   try {
-    await ensureAppReady();
+    await ensureFirebaseReady();
     const system = await getSystemConfig();
     const secret = req.headers.get("x-cron-secret") || "";
     if (!system?.cron_secret || secret !== system.cron_secret) {
@@ -39,4 +39,3 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   return run(req);
 }
-

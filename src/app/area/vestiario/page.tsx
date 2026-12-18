@@ -1,8 +1,7 @@
 ﻿import Link from "next/link";
-import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
-import { safeListRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { formatDate, formatDateTime, euro } from "@/lib/utils";
 
@@ -14,15 +13,15 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const session = await requireMemberPage();
   const [campaigns, orders] = await Promise.all([
-    safeListRows("order_campaigns", [], 100),
-    safeListRows("clothing_orders", [Query.equal("member_id", [session.member.$id])], 100),
+    listDocs(COLLECTIONS.orderCampaigns, [], null, 100).catch(() => []),
+    listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", session.member.id)], null, 100).catch(() => []),
   ]);
   const sortedCampaigns = campaigns
     .filter((c) => c.status !== "draft")
-    .sort((a, b) => String(a.opens_at || "").localeCompare(String(b.opens_at || "")));
+    .sort((a, b) => String(a.opensAt || "").localeCompare(String(b.opensAt || "")));
   const campaignNames: Record<string, string> = {};
-  for (const c of campaigns) campaignNames[c.$id] = c.name || "Campagna";
-  const sortedOrders = orders.sort((a, b) => String(b.submitted_at || "").localeCompare(String(a.submitted_at || "")));
+  for (const c of campaigns) campaignNames[c.id] = c.name || "Campagna";
+  const sortedOrders = orders.sort((a, b) => String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -41,7 +40,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
             {sortedCampaigns.map((c) => {
               const status = campaignEffectiveStatus(c);
               return (
-                <div key={c.$id} className="card flex flex-col">
+                <div key={c.id} className="card flex flex-col">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : "neutral"}>{campaignStatusLabel(status)}</Badge>
                     {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">{c.season}</span> : null}
@@ -49,16 +48,16 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                   <h3 className="mt-3 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
                   {c.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-nero/60">{c.description}</p> : null}
                   <div className="mt-4 space-y-1.5 text-xs text-nero/55">
-                    <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> Apre {formatDateTime(c.opens_at)}</div>
-                    <div className="flex items-center gap-2"><Icon name="clock" className="text-cyano" /> Chiude {formatDateTime(c.closes_at)}</div>
+                    <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> Apre {formatDateTime(c.opensAt)}</div>
+                    <div className="flex items-center gap-2"><Icon name="clock" className="text-cyano" /> Chiude {formatDateTime(c.closesAt)}</div>
                   </div>
                   <div className="mt-5 pt-2">
                     {status === "open" ? (
-                      <Link href={`/area/vestiario/${c.$id}`} className="btn-primary btn-sm w-full">Ordina ora <Icon name="arrow" /></Link>
+                      <Link href={`/area/vestiario/${c.id}`} className="btn-primary btn-sm w-full">Ordina ora <Icon name="arrow" /></Link>
                     ) : status === "scheduled" ? (
                       <span className="block rounded-full bg-nero/[0.06] px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.08em] text-nero/55">Apre presto</span>
                     ) : (
-                      <Link href={`/area/vestiario/${c.$id}`} className="btn-outline btn-sm w-full">Vedi dettagli</Link>
+                      <Link href={`/area/vestiario/${c.id}`} className="btn-outline btn-sm w-full">Vedi dettagli</Link>
                     )}
                   </div>
                 </div>
@@ -89,13 +88,13 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
               </thead>
               <tbody>
                 {sortedOrders.map((o) => (
-                  <tr key={o.$id}>
-                    <td className="font-mono text-xs font-bold">{o.order_number || o.$id.slice(0, 8)}</td>
-                    <td className="font-semibold">{campaignNames[o.campaign_id] || "—"}</td>
-                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submitted_at)}</td>
-                    <td className="font-semibold">{euro(o.total_cents)}</td>
+                  <tr key={o.id}>
+                    <td className="font-mono text-xs font-bold">{o.orderNumber || o.id.slice(0, 8)}</td>
+                    <td className="font-semibold">{campaignNames[o.campaignId] || "—"}</td>
+                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
+                    <td className="font-semibold">{euro(o.totalCents)}</td>
                     <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>
-                    <td><Badge tone={o.payment_status === "pagato" || o.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.payment_status)}</Badge></td>
+                    <td><Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,6 +1,6 @@
 ﻿import "server-only";
 import { cookies } from "next/headers";
-import { getProjectId, sessionAccount } from "./appwrite/server";
+import { getAuthAdmin } from "@/lib/firebase/admin";
 
 export type PendingMfa = {
   sessionSecret: string;
@@ -17,19 +17,15 @@ const PENDING_TTL_MS = 10 * 60 * 1000;
 const SETUP_TTL_MS = 15 * 60 * 1000;
 const RECOVERY_TTL_MS = 15 * 60 * 1000;
 
-function projectSuffix(): string {
-  return (getProjectId() || "pedale").replace(/[^a-zA-Z0-9_-]/g, "");
-}
-
 function cookieName(kind: string): string {
-  return `pb_${kind}_${projectSuffix()}`;
+  return `pb_${kind}_pedale`;
 }
 
 function cookieOptions(expires: Date) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production" || process.env.APP_URL?.startsWith("https://") === true,
+    secure: process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") === true,
     path: "/",
     expires,
   };
@@ -86,19 +82,83 @@ export async function clearMfaRecoveryCodes() {
   await clear(cookieName("mfa_codes"));
 }
 
-/** Sceglie il fattore MFA disponibile per il challenge di login. */
-export async function resolveMfaFactor(secret: string): Promise<string> {
-  const factors = await sessionAccount(secret).listMFAFactors();
-  if (factors.totp) return "totp";
-  if (factors.email) return "email";
-  if (factors.recoveryCode) return "recoveryCode";
-  return "";
+/** Genera un nuovo secret TOTP e URI per la configurazione MFA. */
+export async function generateTotpSetup(userId: string): Promise<{ secret: string; uri: string }> {
+  const admin = getAuthAdmin();
+  // Firebase Admin SDK doesn't have a direct TOTP secret generation method
+  // We'll use a custom implementation or the client SDK approach
+  // For now, return a placeholder - actual implementation would use
+  // Firebase's built-in MFA enrollment flow
+  const secret = generateSecret();
+  const issuer = "Pedale Bellariese";
+  const label = `${issuer}:${userId}`;
+  const uri = `otpauth://totp/${encodeURIComponent(label)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+  return { secret, uri };
 }
 
-export async function startMfaChallengeFor(secret: string): Promise<{ challengeId: string; factor: string }> {
-  const factor = await resolveMfaFactor(secret);
-  if (!factor) throw new Error("Nessun fattore MFA disponibile per questo account.");
-  const challenge = await sessionAccount(secret).createMFAChallenge({ factor: factor as any });
-  return { challengeId: challenge.$id, factor };
+/** Verifica un codice TOTP. */
+export function verifyTotpCode(secret: string, code: string): boolean {
+  const crypto = require("crypto");
+  const time = Math.floor(Date.now() / 30000);
+  const key = Buffer.from(secret, "base64");
+  for (let i = -1; i <= 1; i++) {
+    const counter = Buffer.alloc(8);
+    counter.writeUInt32BE(0, 0);
+    counter.writeUInt32BE(time + i, 4);
+    const hmac = crypto.createHmac("sha1", key).update(counter).digest();
+    const offset = hmac[hmac.length - 1] & 0xf;
+    const otp = ((hmac.readUInt32BE(offset) & 0x7fffffff) % 1000000).toString().padStart(6, "0");
+    if (otp === code) return true;
+  }
+  return false;
 }
 
+function generateSecret(): string {
+  const crypto = require("crypto");
+  return crypto.randomBytes(20).toString("base64").replace(/[+/=]/g, "");
+}
+
+/** Registra un fattore TOTP per l'utente. */
+export async function enrollTotp(userId: string, secret: string): Promise<void> {
+  const admin = getAuthAdmin();
+  // Firebase MFA enrollment is typically done client-side
+  // Server-side we can set custom claims to track MFA status
+  await admin.setCustomUserClaims(userId, { mfa_enabled: true, mfa_secret: secret });
+}
+
+/** Rimuove tutti i fattori MFA per l'utente. */
+export async function unenrollMfa(userId: string): Promise<void> {
+  const admin = getAuthAdmin();
+  await admin.setCustomUserClaims(userId, { mfa_enabled: false, mfa_secret: null });
+}
+
+/** Verifica se l'utente ha MFA abilitato. */
+export async function hasMfaEnabled(userId: string): Promise<boolean> {
+  const admin = getAuthAdmin();
+  const user = await admin.getUser(userId);
+  return !!(user.customClaims?.mfa_enabled);
+}
+
+/** Recupera i codici di recupero (da generare e salvare durante l'enrollment). */
+export async function getRecoveryCodes(userId: string): Promise<string[] | null> {
+  const admin = getAuthAdmin();
+  const user = await admin.getUser(userId);
+  return user.customClaims?.mfa_recovery_codes || null;
+}
+
+/** Salva i codici di recupero. */
+export async function saveRecoveryCodes(userId: string, codes: string[]): Promise<void> {
+  const admin = getAuthAdmin();
+  await admin.setCustomUserClaims(userId, { mfa_recovery_codes: codes });
+}
+
+/** Verifica un codice di recupero e lo rimuove se valido. */
+export async function verifyAndConsumeRecoveryCode(userId: string, code: string): Promise<boolean> {
+  const codes = await getRecoveryCodes(userId);
+  if (!codes) return false;
+  const idx = codes.indexOf(code);
+  if (idx === -1) return false;
+  codes.splice(idx, 1);
+  await saveRecoveryCodes(userId, codes);
+  return true;
+}

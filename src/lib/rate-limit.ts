@@ -1,20 +1,18 @@
 ﻿import "server-only";
 import { createHash } from "node:crypto";
 import {
-  Query,
-  getRowSafe,
-  incrementRowColumn,
-  isAppwriteConfigured,
-  listRows,
-  deleteRowSafe,
-  upsertRow,
-} from "@/lib/appwrite/server";
+  getDoc,
+  updateDoc,
+  listAllDocs,
+  COLLECTIONS,
+  FieldValue,
+  getBatch,
+} from "@/lib/firebase/firestore";
 
 /**
- * Rate limiting condiviso tra istanze: contatore atomico nella tabella `rate_limits`.
+ * Rate limiting condiviso tra istanze: contatore atomico nella collezione `rate_limits`.
  * Le chiavi (che possono contenere email o IP) sono salvate solo come hash.
- * Se Appwrite non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
- * Appwrite applica comunque i propri limiti su API e auth.
+ * Se Firestore non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
  */
 type Bucket = { count: number; resetAt: number };
 
@@ -53,17 +51,29 @@ function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimi
 }
 
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
-  if (!isAppwriteConfigured()) return memoryRateLimit(key, limit, windowMs);
+  // Try Firestore first, fallback to memory
   try {
     const now = Date.now();
     const rowId = `rl${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
-    const current = await getRowSafe("rate_limits", rowId);
+    const current = await getDoc(COLLECTIONS.rateLimits, rowId);
+    
     if (!current || Date.parse(current.reset_at) <= now) {
-      await upsertRow("rate_limits", rowId, { hits: 0, reset_at: new Date(now + windowMs).toISOString() });
+      await updateDoc(COLLECTIONS.rateLimits, rowId, { 
+        hits: 0, 
+        reset_at: new Date(now + windowMs).toISOString() 
+      });
     }
-    const row = await incrementRowColumn("rate_limits", rowId, "hits", 1);
-    const count = Number(row.hits || 0);
-    const resetAt = Date.parse(row.reset_at) || now + windowMs;
+    
+    // Use atomic increment
+    const batch = getBatch();
+    const ref = (await import("@/lib/firebase/firestore")).docRef(COLLECTIONS.rateLimits, rowId);
+    batch.update(ref, { hits: FieldValue.increment(1) });
+    await batch.commit();
+    
+    // Fetch updated value
+    const row = await getDoc(COLLECTIONS.rateLimits, rowId);
+    const count = Number(row?.hits || 0);
+    const resetAt = Date.parse(row?.reset_at || "") || now + windowMs;
     const allowed = count <= limit;
     return {
       allowed,
@@ -71,18 +81,27 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
       retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((resetAt - now) / 1000)),
     };
   } catch (error) {
-    console.warn("[rate-limit] Appwrite non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
+    console.warn("[rate-limit] Firestore non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
     return memoryRateLimit(key, limit, windowMs);
   }
 }
 
 /** Rimuove i contatori scaduti da oltre un giorno (chiamato dal cron). */
 export async function purgeExpiredRateLimits(): Promise<number> {
-  if (!isAppwriteConfigured()) return 0;
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const rows = await listRows("rate_limits", [Query.lessThan("reset_at", cutoff)], 100);
-  for (const row of rows) await deleteRowSafe("rate_limits", row.$id);
-  return rows.length;
+  try {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const rows = await listAllDocs(COLLECTIONS.rateLimits, [], null, 100);
+    let deleted = 0;
+    for (const row of rows) {
+      if (Date.parse(row.reset_at) < Date.now() - 24 * 60 * 60 * 1000) {
+        await updateDoc(COLLECTIONS.rateLimits, row.id, { _deleted: true }).catch(() => undefined);
+        deleted++;
+      }
+    }
+    return deleted;
+  } catch {
+    return 0;
+  }
 }
 
 export async function clientKey(prefix: string): Promise<string> {
@@ -110,4 +129,3 @@ export function rateLimitMessage(result: RateLimitResult): string {
   const minutes = Math.max(1, Math.ceil(result.retryAfterSeconds / 60));
   return `Troppi tentativi ravvicinati. Riprova tra ${minutes} ${minutes === 1 ? "minuto" : "minuti"}.`;
 }
-

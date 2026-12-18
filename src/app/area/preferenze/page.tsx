@@ -1,7 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { PushSetup } from "@/components/client/PushSetup";
 import { requireMemberPage } from "@/lib/auth";
-import { getRowSafe } from "@/lib/appwrite/server";
+import { COLLECTIONS, getDoc } from "@/lib/firebase";
 import { mergePrefs } from "@/lib/defaults";
 import { getVapidKeys } from "@/lib/notifications";
 import { savePreferencesAction, saveTelegramLinkCodeAction, unlinkTelegramAction } from "@/app/actions";
@@ -16,12 +16,12 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
   const session = await requireMemberPage();
   const prefs = mergePrefs(session.member.prefs);
   const [telegram, vapid] = await Promise.all([
-    getRowSafe("telegram_links", session.user.$id).catch(() => null),
+    getDoc(COLLECTIONS.telegramLinks, session.user.id).catch(() => null),
     getVapidKeys().catch(() => null),
   ]);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const linked = Boolean(telegram?.active && telegram?.chat_id);
-  const pendingCode = telegram?.link_code && telegram?.code_expires_at && new Date(telegram.code_expires_at).getTime() > Date.now() ? telegram.link_code : "";
+  const linked = Boolean(telegram?.active && telegram?.chatId);
+  const pendingCode = telegram?.linkCode && telegram?.codeExpiresAt && new Date(telegram.codeExpiresAt).getTime() > Date.now() ? telegram.linkCode : "";
   const botUsername = process.env.TELEGRAM_BOT_USERNAME || "";
   const botLink = botUsername && pendingCode ? `https://t.me/${botUsername.replace(/^@/, "")}?start=${pendingCode}` : "";
   return (
@@ -104,7 +104,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="ok">Collegato</Badge>
-                  {telegram?.telegram_username ? <span className="text-sm font-semibold">@{telegram.telegram_username}</span> : null}
+                  {telegram?.telegramUsername ? <span className="text-sm font-semibold">@{telegram.telegramUsername}</span> : null}
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-nero/60">Riceverai su Telegram gli avvisi del club, in base alle preferenze qui a fianco. Per scollegare questo account usa il pulsante.</p>
                 <form action={unlinkTelegramAction} className="mt-4">
@@ -120,7 +120,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                   <div className="mt-4 rounded-2xl border border-nero/10 bg-paper p-4 text-center">
                     <div className="eyebrow">Il tuo codice</div>
                     <div className="mt-2 font-mono text-2xl font-bold tracking-[0.18em]">{pendingCode}</div>
-                    <div className="mt-1 text-[11px] text-nero/45">Valido fino alle {formatDateTime(telegram?.code_expires_at).split(", ").pop()}</div>
+                    <div className="mt-1 text-[11px] text-nero/45">Valido fino alle                     {formatDateTime(telegram?.codeExpiresAt).split(", ").pop()}</div>
                     {botLink ? (
                       <a href={botLink} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm mt-3 w-full">Apri il bot su Telegram <Icon name="external" /></a>
                     ) : (

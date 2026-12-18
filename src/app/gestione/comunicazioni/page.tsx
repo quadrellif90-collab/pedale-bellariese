@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
 import { formatDateTime, parseJson, truncate } from "@/lib/utils";
@@ -19,21 +19,21 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   let loadError = "";
   try {
     [messages, failed, templates, events] = await Promise.all([
-      listAllRows("messages", [], 1000),
-      listAllRows("message_deliveries", [], 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
-      listAllRows("communication_templates", [], 100),
-      listAllRows("events", [], 500).catch(() => []),
+      listAllDocs(COLLECTIONS.messages, [], null, 1000),
+      listAllDocs(COLLECTIONS.messageDeliveries, [], null, 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
+      listAllDocs(COLLECTIONS.communicationTemplates, [], null, 100),
+      listAllDocs(COLLECTIONS.events, [], null, 500).catch(() => []),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
   }
-  messages.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-  events.sort((a, b) => String(b.start_at || b.created_at || "").localeCompare(String(a.start_at || a.created_at || "")));
+  messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   const templateId = typeof sp.template === "string" ? sp.template : "";
-  const selectedTemplate = templates.find((t) => t.$id === templateId) || null;
+  const selectedTemplate = templates.find((t) => t.id === templateId) || null;
   const messagesById: Record<string, any> = {};
-  for (const m of messages) messagesById[m.$id] = m;
+  for (const m of messages) messagesById[m.id] = m;
   const telegram = await getTelegramConfig().catch(() => ({ channel_id: "", channel_name: "" }));
   const emailReady = isEmailConfigured();
   const tgReady = isTelegramConfigured();
@@ -64,8 +64,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <Badge tone={tgReady ? "ok" : "warn"}>{tgReady ? "Pronto" : "Manca token"}</Badge>
         </div>
         <div className="card-flat flex items-center justify-between gap-3">
-          <div><div className="eyebrow">Canale Telegram</div><div className="mt-1 font-semibold">{telegram.channel_id ? telegram.channel_name || telegram.channel_id : "Non impostato"}</div></div>
-          <Badge tone={telegram.channel_id ? "ok" : "neutral"}>{telegram.channel_id ? "Configurato" : "Opzionale"}</Badge>
+          <div><div className="eyebrow">Canale Telegram</div><div className="mt-1 font-semibold">{telegram.channelId ? telegram.channelName || telegram.channelId : "Non impostato"}</div></div>
+          <Badge tone={telegram.channelId ? "ok" : "neutral"}>{telegram.channelId ? "Configurato" : "Opzionale"}</Badge>
         </div>
       </div>
 
@@ -88,7 +88,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           </div>
           <div>
             <label className="label" htmlFor="msg-body">Testo (Markdown semplice) *</label>
-            <textarea id="msg-body" name="body_md" required rows={9} defaultValue={selectedTemplate?.body_md || ""} className="textarea" placeholder={"Ciao a tutti,\n\nsabato prossimo **si pedala insieme**...\n\n- Ritrovo ore 8:00\n- [Link utile](https://...)"} />
+            <textarea id="msg-body" name="body_md" required rows={9} defaultValue={selectedTemplate?.bodyMd || ""} className="textarea" placeholder={"Ciao a tutti,\n\nsabato prossimo **si pedala insieme**...\n\n- Ritrovo ore 8:00\n- [Link utile](https://...)"} />
             <p className="hint">Supporta paragrafi, **grassetto**, elenchi con - e link [testo](url). Niente HTML.</p>
           </div>
 
@@ -143,7 +143,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 <select id="aud-event" name="audience_event" className="select">
                   <option value="">—</option>
                   {events.map((ev) => (
-                    <option key={ev.$id} value={ev.$id}>{ev.title} ({ev.status || "draft"})</option>
+                    <option key={ev.id} value={ev.id}>{ev.title} ({ev.status || "draft"})</option>
                   ))}
                 </select>
               </div>
@@ -199,7 +199,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
           </section>
-          {telegram.channel_id && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
+          {telegram.channelId && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
         </div>
       </div>
 
@@ -214,7 +214,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         {templates.length ? (
           <div className="space-y-3">
             {templates.map((t) => (
-              <article key={t.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+              <article key={t.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-semibold">{t.name}</div>
@@ -222,13 +222,13 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={t.active !== false ? "ok" : "neutral"}>{t.active !== false ? "Attivo" : "Disattivo"}</Badge>
-                    <a href={`/gestione/comunicazioni?template=${encodeURIComponent(t.$id)}#composer`} className="btn-outline btn-sm">Usa nel composer</a>
+                    <a href={`/gestione/comunicazioni?template=${encodeURIComponent(t.id)}#composer`} className="btn-outline btn-sm">Usa nel composer</a>
                   </div>
                 </div>
                 <details className="mt-3">
                   <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica template</summary>
                   <form action={saveCommunicationTemplateAction} className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <input type="hidden" name="template_id" value={t.$id} />
+                    <input type="hidden" name="template_id" value={t.id} />
                     <div>
                       <label className="label">Nome *</label>
                       <input name="name" defaultValue={t.name || ""} required className="input" />
@@ -255,7 +255,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                     </div>
                     <div className="sm:col-span-2">
                       <label className="label">Testo (Markdown semplice) *</label>
-                      <textarea name="body_md" defaultValue={t.body_md || ""} required rows={5} className="textarea" />
+                      <textarea name="body_md" defaultValue={t.bodyMd || ""} required rows={5} className="textarea" />
                     </div>
                     <div className="flex items-end">
                       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={t.active !== false} className="checkbox" /> Attivo</label>
@@ -265,7 +265,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                     </div>
                   </form>
                   <form action={deleteCommunicationTemplateAction} className="mt-2">
-                    <input type="hidden" name="template_id" value={t.$id} />
+                    <input type="hidden" name="template_id" value={t.id} />
                     <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina template</button>
                   </form>
                 </details>
@@ -323,12 +323,12 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <h2 className="panel-title mb-4">Consegne da controllare</h2>
           <div className="space-y-2">
             {failed.slice(0, 12).map((d) => (
-              <div key={d.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
+              <div key={d.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{d.recipient_name || d.address || d.recipient_id} <span className="font-normal text-nero/45">· {d.channel}</span></span>
+                  <span className="font-semibold">{d.recipientName || d.address || d.recipientId} <span className="font-normal text-nero/45">· {d.channel}</span></span>
                   <Badge tone={d.status === "fallita" ? "danger" : "warn"}>{d.status === "fallita" ? "Fallita" : `Tentativi ${d.attempts || 0}`}</Badge>
                 </div>
-                <div className="mt-1 text-xs text-nero/50">{messagesById[d.message_id]?.title || "Comunicazione"} — {truncate(d.last_error || "in attesa di invio", 180)}</div>
+                <div className="mt-1 text-xs text-nero/50">{messagesById[d.messageId]?.title || "Comunicazione"} — {truncate(d.lastError || "in attesa di invio", 180)}</div>
               </div>
             ))}
           </div>
@@ -358,7 +358,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 {messages.slice(0, 100).map((m) => {
                   const stats = parseJson<any>(m.stats, {});
                   return (
-                    <tr key={m.$id}>
+                    <tr key={m.id}>
                       <td>
                         <div className="font-semibold">{m.title}</div>
                         <div className="text-xs text-nero/45">{m.subject || ""}</div>
@@ -372,7 +372,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                         {stats.failed ? <div className="text-cyano">{stats.failed} fallite</div> : null}
                         {stats.queued ? <div className="text-amber-700">{stats.queued} in coda</div> : null}
                       </td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{m.scheduled_at && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduled_at)}` : formatDateTime(m.sent_at || m.created_at)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
                     </tr>
                   );
                 })}

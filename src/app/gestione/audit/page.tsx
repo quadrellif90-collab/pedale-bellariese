@@ -1,6 +1,6 @@
 ﻿import { Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { formatDateTime, getErrorMessage, parseJson, truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -12,11 +12,11 @@ export default async function AuditPage() {
   let rows: any[] = [];
   let loadError = "";
   try {
-    rows = await listAllRows("audit_log", [], 1000);
+    rows = await listAllDocs(COLLECTIONS.auditLog, [], null, 1000);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  rows.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  rows.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return (
     <div>
       <PageHeader
@@ -40,11 +40,11 @@ export default async function AuditPage() {
               </thead>
               <tbody>
                 {rows.slice(0, 300).map((r) => (
-                  <tr key={r.$id}>
-                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(r.created_at)}</td>
-                    <td className="text-sm font-semibold">{r.actor_name || "Sistema"}</td>
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(r.createdAt)}</td>
+                    <td className="text-sm font-semibold">{r.actorName || "Sistema"}</td>
                     <td className="text-xs font-mono text-nero/65">{r.action || "—"}</td>
-                    <td className="text-xs text-nero/55">{r.entity_type || "—"}{r.entity_id ? ` · ${truncate(r.entity_id, 14)}` : ""}</td>
+                    <td className="text-xs text-nero/55">{r.entityType || "—"}{r.entityId ? ` · ${truncate(r.entityId, 14)}` : ""}</td>
                     <td className="max-w-[420px] text-sm text-nero/70">{r.summary || "—"}</td>
                   </tr>
                 ))}

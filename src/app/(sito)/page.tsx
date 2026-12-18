@@ -1,9 +1,8 @@
 ﻿import Link from "next/link";
-import { Query } from "node-appwrite";
 import { BrandMark, Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs, where } from "@/lib/firebase";
 
 export const dynamic = "force-dynamic";
 
@@ -71,10 +70,10 @@ export default async function HomePage() {
     getPublishedNews(3),
     getOpenCampaigns(),
     getSponsors(),
-    listAllRows("members", [Query.equal("status", ["attivo"])], 5000).catch(() => []),
+    listAllDocs(COLLECTIONS.members, [where("status", "==", "attivo")], null, 5000).catch(() => []),
   ]);
   const now = new Date().toISOString();
-  const upcoming = allEvents.filter((e) => e.start_at && e.start_at >= now).slice(0, 3);
+  const upcoming = allEvents.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);
   const featuredNews = news[0];
   const otherNews = news.slice(1);
   const activeCount = activeMembers.length;
@@ -91,13 +90,13 @@ export default async function HomePage() {
             </div>
             <div className="kicker reveal mb-6 flex items-center gap-2 text-cyano/90">
               <span className="h-2 w-2 rounded-full bg-cyano" />
-              {settings.hero_kicker}
+              {settings.heroKicker}
             </div>
             <h1 className="display reveal reveal-delay-1 text-[60px] leading-[0.85] text-bianco sm:text-[96px] lg:text-[120px]">
-              {settings.hero_title}
+              {settings.heroTitle}
             </h1>
             <p className="reveal reveal-delay-2 mt-8 max-w-xl text-base leading-relaxed text-bianco/75 sm:text-lg">
-              {settings.hero_text}
+              {settings.heroText}
             </p>
             <div className="reveal reveal-delay-3 mt-10 flex flex-wrap gap-4">
               <Link href="/registrati" className="btn-primary px-7 py-4 text-[15px] shadow-lg shadow-cyano/20">
@@ -115,9 +114,9 @@ export default async function HomePage() {
           {/* Statistiche in griglia scura */}
           <div className="reveal reveal-delay-4 mt-16 grid gap-2 overflow-hidden rounded-3xl border border-bianco/10 bg-nero/40 backdrop-blur-sm sm:grid-cols-4">
             {[
-              { big: settings.founded_year || "—", small: "Sulla strada dal" },
+              { big: settings.foundedYear || "—", small: "Sulla strada dal" },
               { big: activeCount > 0 ? String(activeCount) : "Club", small: activeCount > 0 ? "Soci attivi" : "Una squadra, due ruote" },
-              { big: "Domenica", small: settings.weekly_ride || "Uscita di gruppo" },
+              { big: "Domenica", small: settings.weeklyRide || "Uscita di gruppo" },
               { big: "Tutto l'anno", small: "Uscite, gare, eventi" },
             ].map((s) => (
               <div key={s.small} className="px-6 py-6">
@@ -166,7 +165,7 @@ export default async function HomePage() {
         {upcoming.length ? (
           <div className="grid gap-6 md:grid-cols-3">
             {upcoming.map((event) => (
-              <EventCard key={event.$id} event={event} />
+              <EventCard key={event.id} event={event} />
             ))}
           </div>
         ) : (
@@ -177,7 +176,7 @@ export default async function HomePage() {
                 <div className="kicker mb-3">Il gruppo non si ferma</div>
                 <h3 className="display text-4xl sm:text-5xl">Il prossimo appuntamento si pedala insieme.</h3>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-bianco/65">
-                  Il calendario del club si aggiorna di continuo tra {settings.weekly_ride || "uscite di gruppo"}, gare e serate in sede. Tieni d'occhio questa pagina o iscriviti alla mailing list per ricevere gli aggiornamenti.
+                  Il calendario del club si aggiorna di continuo tra {settings.weeklyRide || "uscite di gruppo"}, gare e serate in sede. Tieni d'occhio questa pagina o iscriviti alla mailing list per ricevere gli aggiornamenti.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">
@@ -208,7 +207,7 @@ export default async function HomePage() {
             <div className="route-rule mt-8 max-w-[200px]" />
           </div>
           <div>
-            <p className="text-lg leading-relaxed text-nero/80">{settings.about_short}</p>
+            <p className="text-lg leading-relaxed text-nero/80">{settings.aboutShort}</p>
             <p className="mt-6 text-[15px] leading-relaxed text-nero/65">
               Nel Pedale Bellariese trovi chi macina chilometri la domenica e chi prepara la prima gara, chi cura la logistica delle trasferte e chi tiene i conti in ordine. La bicicletta è il pretesto: il resto è comunità.
             </p>
@@ -254,7 +253,7 @@ export default async function HomePage() {
             {otherNews.length ? (
               <div className="grid gap-10 border-t border-nero/10 pt-12 md:grid-cols-2">
                 {otherNews.map((post) => (
-                  <NewsCard key={post.$id} post={post} />
+                  <NewsCard key={post.id} post={post} />
                 ))}
               </div>
             ) : null}
@@ -285,7 +284,7 @@ export default async function HomePage() {
             {campaigns.length ? (
               <div className="mt-8 space-y-3">
                 {campaigns.slice(0, 3).map((c) => (
-                  <div key={c.$id} className="flex items-center justify-between gap-4 rounded-xl border border-bianco/15 bg-bianco/5 px-5 py-4 text-sm">
+                  <div key={c.id} className="flex items-center justify-between gap-4 rounded-xl border border-bianco/15 bg-bianco/5 px-5 py-4 text-sm">
                     <span className="font-semibold text-bianco">{c.name}</span>
                     <span className="text-xs uppercase tracking-[0.1em] text-bianco/50">Ordini aperti</span>
                   </div>
@@ -370,7 +369,7 @@ export default async function HomePage() {
                 const logo = sponsorLogo(s.name);
                 return (
                   <a
-                    key={s.$id}
+                    key={s.id}
                     href={s.url || "#"}
                     target={s.url ? "_blank" : undefined}
                     rel="noopener noreferrer"

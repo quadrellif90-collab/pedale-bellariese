@@ -310,6 +310,10 @@ export function randomToken(bytes = 24): string {
   return crypto.randomBytes(bytes).toString("hex");
 }
 
+export function generateSystemSecret(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(16).toString("hex")}`;
+}
+
 export function hmacToken(value: string, secret: string): string {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
 }

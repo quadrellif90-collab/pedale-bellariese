@@ -1,16 +1,9 @@
 ﻿import "server-only";
 import { cache } from "react";
-import { Query, getRowSafe, getSetting, isAppwriteConfigured, listRows, safeListRows, type AppRow } from "./appwrite/server";
-import { ensureAppReady } from "./appwrite/bootstrap";
+import { getDoc, getSetting, listDocs, where, orderBy, COLLECTIONS } from "@/lib/firebase/firestore";
 import { DEFAULT_PAGES, DEFAULT_SITE, type SiteSettings } from "./defaults";
 
-async function ready() {
-  if (!isAppwriteConfigured()) return;
-  await ensureAppReady().catch(() => undefined);
-}
-
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
-  await ready();
   const raw = await getSetting<any>("site", {});
   return { ...DEFAULT_SITE, ...(raw || {}) };
 });
@@ -22,10 +15,9 @@ export async function getSitePage(slug: string): Promise<{
   body_md: string;
   cover_file_id?: string;
 }> {
-  await ready();
-  let row: AppRow | null = null;
+  let row: any = null;
   try {
-    row = await getRowSafe("site_pages", slug);
+    row = await getDoc(COLLECTIONS.sitePages, slug);
   } catch {
     row = null;
   }
@@ -43,89 +35,77 @@ export async function getSitePage(slug: string): Promise<{
   return { slug, title: "Pagina", subtitle: "", body_md: "" };
 }
 
-export async function getPublishedNews(limit = 12): Promise<AppRow[]> {
-  await ready();
-  const rows = await safeListRows<AppRow>("news_posts", [Query.equal("status", ["published"])], 100);
-  return rows
-    .sort((a, b) => String(b.published_at || b.created_at || "").localeCompare(String(a.published_at || a.created_at || "")))
-    .slice(0, limit);
+export async function getPublishedNews(limit = 12): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.newsPosts, [where("status", "==", "published")], orderBy("publishedAt", "desc"), limit);
+  return rows;
 }
 
-export async function getNewsBySlug(slug: string): Promise<AppRow | null> {
-  await ready();
-  const rows = await safeListRows<AppRow>("news_posts", [Query.equal("slug", [slug])], 10);
+export async function getNewsBySlug(slug: string): Promise<any | null> {
+  const rows = await listDocs<any>(COLLECTIONS.newsPosts, [where("slug", "==", slug)], null, 10);
   return rows.find((r) => r.status === "published") || null;
 }
 
-export async function getPublishedEvents(limit = 50): Promise<AppRow[]> {
-  await ready();
-  const rows = await safeListRows<AppRow>("events", [Query.equal("status", ["published"])], 100);
-  return rows
-    .sort((a, b) => String(a.start_at || "").localeCompare(String(b.start_at || "")))
-    .slice(0, limit);
+export async function getPublishedEvents(limit = 50): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.events, [where("status", "==", "published")], orderBy("startAt", "asc"), limit);
+  return rows;
 }
 
-export async function getEventBySlug(slug: string): Promise<AppRow | null> {
-  await ready();
-  const rows = await safeListRows<AppRow>("events", [Query.equal("slug", [slug])], 10);
+export async function getEventBySlug(slug: string): Promise<any | null> {
+  const rows = await listDocs<any>(COLLECTIONS.events, [where("slug", "==", slug)], null, 10);
   return rows.find((r) => r.status === "published") || null;
 }
 
-export async function getSponsors(): Promise<AppRow[]> {
-  await ready();
-  const rows = await safeListRows<AppRow>("sponsors", [Query.equal("active", [true])], 50);
-  return rows.sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+export async function getSponsors(): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.sponsors, [where("active", "==", true)], orderBy("sortOrder", "asc"), 50);
+  return rows;
 }
 
-export async function getOpenCampaigns(): Promise<AppRow[]> {
-  await ready();
-  const rows = await safeListRows<AppRow>("order_campaigns", [Query.equal("status", ["open"])], 50);
-  return rows.sort((a, b) => String(a.closes_at || "").localeCompare(String(b.closes_at || "")));
+export async function getOpenCampaigns(): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.orderCampaigns, [where("status", "==", "open")], orderBy("closesAt", "asc"), 50);
+  return rows;
 }
 
-export async function getCampaignItems(campaignId: string): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("campaign_items", [Query.equal("campaign_id", [campaignId])], 100);
-  return rows.filter((r) => r.active !== false).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+export async function getCampaignItems(campaignId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 100);
+  return rows.filter((r) => r.active !== false);
 }
 
-export async function getGarment(garmentId: string): Promise<AppRow | null> {
+export async function getGarment(garmentId: string): Promise<any | null> {
   if (!garmentId) return null;
   try {
-    return await getRowSafe("garments", garmentId);
+    return await getDoc(COLLECTIONS.garments, garmentId);
   } catch {
     return null;
   }
 }
 
-export async function getVariantsForGarment(garmentId: string): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("garment_variants", [Query.equal("garment_id", [garmentId])], 100);
-  return rows.filter((r) => r.active !== false).sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+export async function getVariantsForGarment(garmentId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.garmentVariants, [where("garmentId", "==", garmentId)], orderBy("sortOrder", "asc"), 100);
+  return rows.filter((r) => r.active !== false);
 }
 
-export async function getMyNotifications(userId: string, limit = 30): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("notifications", [Query.equal("user_id", [userId])], 100);
-  return rows
-    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
-    .slice(0, limit);
+export async function getMyNotifications(userId: string, limit = 30): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.notifications, [where("userId", "==", userId)], orderBy("createdAt", "desc"), limit);
+  return rows;
 }
 
 export async function getUnreadNotificationCount(userId: string): Promise<number> {
   const rows = await getMyNotifications(userId, 100);
-  return rows.filter((n) => !n.read_at).length;
+  return rows.filter((n) => !n.readAt).length;
 }
 
-export async function getMemberCertificates(memberId: string): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("medical_certificates", [Query.equal("member_id", [memberId])], 100);
-  return rows.sort((a, b) => String(b.uploaded_at || "").localeCompare(String(a.uploaded_at || "")));
+export async function getMemberCertificates(memberId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], orderBy("uploadedAt", "desc"), 100);
+  return rows;
 }
 
-export async function getMemberDocuments(memberId: string): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("member_documents", [Query.equal("member_id", [memberId])], 100);
-  return rows.sort((a, b) => String(b.uploaded_at || "").localeCompare(String(a.uploaded_at || "")));
+export async function getMemberDocuments(memberId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.memberDocuments, [where("memberId", "==", memberId)], orderBy("uploadedAt", "desc"), 100);
+  return rows;
 }
 
-export async function getMemberMemberships(memberId: string): Promise<AppRow[]> {
-  const rows = await safeListRows<AppRow>("memberships", [Query.equal("member_id", [memberId])], 100);
-  return rows.sort((a, b) => Number(b.season_year || 0) - Number(a.season_year || 0));
+export async function getMemberMemberships(memberId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.memberships, [where("memberId", "==", memberId)], orderBy("seasonYear", "desc"), 100);
+  return rows;
 }
 

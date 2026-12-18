@@ -1,10 +1,10 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
-import { listAllRows, listRows } from "@/lib/appwrite/server";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { adminCreateMemberAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
+import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   let certs: any[] = [];
   let loadError = "";
   try {
-    [members, certs] = await Promise.all([listAllRows("members", [], 5000), listAllRows("medical_certificates", [], 5000)]);
+    [members, certs] = await Promise.all([listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
@@ -91,9 +91,9 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
               </thead>
               <tbody>
                 {filtered.slice(0, 300).map((m) => {
-                  const st = certificateStatus(latest[m.$id] || null);
+                  const st = certificateStatus(latest[m.id] || null);
                   return (
-                    <tr key={m.$id}>
+                    <tr key={m.id}>
                       <td>
                         <div className="font-semibold">{fullName(m)}</div>
                         <div className="text-xs text-nero/45">{m.fiscal_code || "—"}{m.city ? ` · ${m.city}` : ""}</div>
@@ -105,7 +105,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                       <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
                       <td><Badge tone={st.tone}>{st.label}</Badge></td>
                       <td className="whitespace-nowrap text-nero/60">{m.joined_on ? formatDate(m.joined_on) : "—"}</td>
-                      <td><Link href={`/gestione/soci/${m.$id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
+                      <td>                      <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
                   );
                 })}

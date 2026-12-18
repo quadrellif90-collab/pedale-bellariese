@@ -1,12 +1,8 @@
 import type { NextConfig } from "next";
 
-// La Content-Security-Policy è in `src/proxy.ts` (nonce per request): non aggiungerla qui,
-// due header CSP si intersecano e rendono illeggibili i report.
 const nextConfig: NextConfig = {
-  // Build autonoma per Docker: `.next/standalone/server.js` parte con `node server.js`,
-  // senza `next start` e senza il resto dei sorgenti nell'immagine.
   output: "standalone",
-  serverExternalPackages: ["node-appwrite", "xlsx"],
+  serverExternalPackages: ["firebase-admin", "xlsx"],
   images: { unoptimized: true },
   experimental: {
     serverActions: {

@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { certificateStatus } from "@/lib/domain";
 import { reviewCertificateAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
@@ -19,58 +19,58 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
   let members: any[] = [];
   let loadError = "";
   try {
-    [certs, members] = await Promise.all([listAllRows("medical_certificates", [], 5000), listAllRows("members", [], 5000)]);
+    [certs, members] = await Promise.all([listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), listAllDocs(COLLECTIONS.members, [], null, 5000)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const membersById: Record<string, any> = {};
-  for (const m of members) membersById[m.$id] = m;
-  certs.sort((a, b) => String(b.uploaded_at || "").localeCompare(String(a.uploaded_at || "")));
-  const pending = certs.filter((c) => c.review_status === "in_attesa");
-  const reviewed = certs.filter((c) => c.review_status !== "in_attesa");
+  for (const m of members) membersById[m.id] = m;
+  certs.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+  const pending = certs.filter((c) => c.reviewStatus === "in_attesa");
+  const reviewed = certs.filter((c) => c.reviewStatus !== "in_attesa");
   const back = "/gestione/certificati";
 
   const renderCert = (c: any) => {
-    const member = membersById[c.member_id];
+    const member = membersById[c.memberId];
     const st = certificateStatus(c);
     return (
-      <article key={c.$id} className={`card-flat ${c.review_status === "in_attesa" ? "border-l-4 border-l-signal" : ""}`}>
+      <article key={c.id} className={`card-flat ${c.reviewStatus === "in_attesa" ? "border-l-4 border-l-signal" : ""}`}>
         <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={c.review_status === "approvato" ? "ok" : c.review_status === "rifiutato" ? "danger" : "warn"}>
-                {c.review_status === "approvato" ? "Approvato" : c.review_status === "rifiutato" ? "Rifiutato" : "In attesa"}
+              <Badge tone={c.reviewStatus === "approvato" ? "ok" : c.reviewStatus === "rifiutato" ? "danger" : "warn"}>
+                {c.reviewStatus === "approvato" ? "Approvato" : c.reviewStatus === "rifiutato" ? "Rifiutato" : "In attesa"}
               </Badge>
               <Badge tone={st.tone}>{st.label}</Badge>
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">Caricato {formatDate(c.uploaded_at)}</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">Caricato {formatDate(c.uploadedAt)}</span>
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold uppercase leading-none tracking-tight">
-              {member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}
+              {member ? <Link href={`/gestione/soci/${member.id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}
             </h2>
             <div className="mt-2 text-sm text-nero/60">
-              {member?.email || "—"} · <span className="capitalize">{c.cert_type || "certificato"}</span> · scadenza <strong>{formatDate(c.expires_on)}</strong>
-              {c.issued_on ? ` · emesso ${formatDate(c.issued_on)}` : ""}
+              {member?.email || "—"} · <span className="capitalize">{c.certType || "certificato"}</span> · scadenza <strong>{formatDate(c.expiresOn)}</strong>
+              {c.issuedOn ? ` · emesso ${formatDate(c.issuedOn)}` : ""}
             </div>
-            {c.doctor_name ? <div className="mt-1 text-xs text-nero/45">Medico: {c.doctor_name}</div> : null}
-            {c.rejection_reason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejection_reason}</div> : null}
+            {c.doctorName ? <div className="mt-1 text-xs text-nero/45">Medico: {c.doctorName}</div> : null}
+            {c.rejectionReason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejectionReason}</div> : null}
             {c.notes ? <div className="mt-2 text-xs text-nero/50">{c.notes}</div> : null}
           </div>
           <div className="flex flex-col gap-2 lg:min-w-[270px]">
-            {c.file_id ? (
-              <a href={`/api/documenti?tipo=certificato&id=${c.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm w-full"><Icon name="external" /> Apri certificato</a>
+            {c.fileId ? (
+              <a href={`/api/documenti?tipo=certificato&id=${c.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm w-full"><Icon name="external" /> Apri certificato</a>
             ) : (
               <span className="rounded-full bg-nero/[0.05] px-3 py-2 text-center text-xs text-nero/45">Nessun file allegato</span>
             )}
-            {c.review_status === "in_attesa" ? (
+            {c.reviewStatus === "in_attesa" ? (
               <>
                 <form action={reviewCertificateAction}>
-                  <input type="hidden" name="cert_id" value={c.$id} />
+                  <input type="hidden" name="cert_id" value={c.id} />
                   <input type="hidden" name="decision" value="approve" />
                   <input type="hidden" name="back" value={back} />
                   <button type="submit" className="btn-primary btn-sm w-full"><Icon name="check" /> Approva certificato</button>
                 </form>
                 <form action={reviewCertificateAction} className="space-y-2 rounded-xl border border-cyano/20 bg-cyano/[0.03] p-3">
-                  <input type="hidden" name="cert_id" value={c.$id} />
+                  <input type="hidden" name="cert_id" value={c.id} />
                   <input type="hidden" name="decision" value="reject" />
                   <input type="hidden" name="back" value={back} />
                   <label className="label">Motivo rifiuto</label>
@@ -79,7 +79,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                 </form>
               </>
             ) : (
-              <div className="text-center text-[11px] uppercase tracking-[0.1em] text-nero/40">Verificato {formatDate(c.verified_at)}</div>
+              <div className="text-center text-[11px] uppercase tracking-[0.1em] text-nero/40">Verificato {formatDate(c.verifiedAt)}</div>
             )}
           </div>
         </div>

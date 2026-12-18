@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { BUCKETS, downloadFileFromBucket, getRowSafe } from "@/lib/appwrite/server";
+import { getDoc, COLLECTIONS } from "@/lib/firebase/firestore";
+import { downloadPrivateFile } from "@/lib/firebase/storage";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 
@@ -14,20 +15,20 @@ export async function GET(req: NextRequest) {
   if (!id || !["certificato", "documento"].includes(kind)) return new NextResponse("Richiesta non valida", { status: 400 });
 
   try {
-    const table = kind === "certificato" ? "medical_certificates" : "member_documents";
-    const row = await getRowSafe(table, id);
+    const collection = kind === "certificato" ? COLLECTIONS.medicalCertificates : COLLECTIONS.memberDocuments;
+    const row = await getDoc(collection, id);
     if (!row || !row.file_id) return new NextResponse("File non trovato", { status: 404 });
 
-    const isOwner = Boolean(session.member && session.member.$id === row.member_id);
+    const isOwner = Boolean(session.member && session.member.id === row.member_id);
     const canRead =
       isOwner ||
       (kind === "certificato" ? hasPermission(session, "certificates.verify") : hasPermission(session, "members.read"));
     if (!canRead) return new NextResponse("Non autorizzato", { status: 403 });
 
-    const buffer = await downloadFileFromBucket(BUCKETS.documents, row.file_id);
+    const buffer = await downloadPrivateFile(row.file_id);
     const name = String(row.file_name || (kind === "certificato" ? "certificato.pdf" : "documento.pdf")).replace(/["\r\n]/g, "_");
     await logAudit({
-      actorUserId: session.user.$id,
+      actorUserId: session.user.id,
       actorName: session.user.name || session.user.email,
       action: kind === "certificato" ? "certificato.download" : "documento.download",
       entityType: kind,
@@ -48,4 +49,3 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Errore nel recupero del file", { status: 500 });
   }
 }
-

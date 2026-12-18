@@ -1,9 +1,8 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { getRowSafe, listAllRows, safeListRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
 import {
   certificateStatus,
   membershipStatusLabel,
@@ -33,19 +32,19 @@ export default async function MemberDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const session = await requireStaffPage("members.read");
-  const member = await getRowSafe("members", id).catch(() => null);
+  const member = await getDoc(COLLECTIONS.members, id).catch(() => null);
   if (!member) notFound();
   const [certs, docs, memberships, payments, orders, types] = await Promise.all([
-    listAllRows("medical_certificates", [Query.equal("member_id", [id])], 500).catch(() => []),
-    listAllRows("member_documents", [Query.equal("member_id", [id])], 500).catch(() => []),
-    listAllRows("memberships", [Query.equal("member_id", [id])], 500).catch(() => []),
-    listAllRows("payments", [Query.equal("member_id", [id])], 500).catch(() => []),
-    safeListRows("clothing_orders", [Query.equal("member_id", [id])], 100),
-    listAllRows("membership_types", [], 100).catch(() => []),
+    listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", id)], null, 500).catch(() => []),
+    listAllDocs(COLLECTIONS.memberDocuments, [where("memberId", "==", id)], null, 500).catch(() => []),
+    listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", id)], null, 500).catch(() => []),
+    listAllDocs(COLLECTIONS.payments, [where("memberId", "==", id)], null, 500).catch(() => []),
+    listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", id)], null, 100).catch(() => []),
+    listAllDocs(COLLECTIONS.membershipTypes, [], null, 100).catch(() => []),
   ]);
-  certs.sort((a, b) => String(b.uploaded_at || "").localeCompare(String(a.uploaded_at || "")));
-  memberships.sort((a, b) => Number(b.season_year || 0) - Number(a.season_year || 0));
-  payments.sort((a, b) => String(b.paid_on || b.created_at || "").localeCompare(String(a.paid_on || a.created_at || "")));
+  certs.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+  memberships.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
+  payments.sort((a, b) => String(b.paidOn || b.createdAt || "").localeCompare(String(a.paidOn || a.createdAt || "")));
   const canWrite = hasPermission(session, "members.write");
   const canVerify = hasPermission(session, "certificates.verify");
   const canMembership = hasPermission(session, "memberships.manage");
@@ -53,7 +52,7 @@ export default async function MemberDetailPage({
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const year = Number(todayInRome().slice(0, 4));
-  const pendingMembership = memberships.find((m) => m.payment_status !== "pagato" && m.payment_status !== "esente");
+  const pendingMembership = memberships.find((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
 
   return (
     <div>
@@ -63,13 +62,13 @@ export default async function MemberDetailPage({
       <PageHeader
         kicker="Scheda socio"
         title={fullName(member)}
-        intro={`${member.email || "Nessuna email"}${member.fiscal_code ? ` · ${member.fiscal_code}` : ""}${member.joined_on ? ` · socio dal ${formatDate(member.joined_on)}` : ""}`}
+        intro={`${member.email || "Nessuna email"}${member.fiscalCode ? ` · ${member.fiscalCode}` : ""}${member.joinedOn ? ` · socio dal ${formatDate(member.joinedOn)}` : ""}`}
         actions={
           <>
             <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "—"}</Badge>
             {canWrite && member.status !== "attivo" ? (
               <form action={adminSetMemberStatusAction}>
-                <input type="hidden" name="member_id" value={member.$id} />
+                <input type="hidden" name="member_id" value={member.id} />
                 <input type="hidden" name="status" value="attivo" />
                 <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
               </form>
@@ -91,7 +90,7 @@ export default async function MemberDetailPage({
                   <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-nero/10 bg-cream p-3 shadow-xl">
                     {["in_attesa", "sospeso", "cessato", "attivo"].map((s) => (
                       <form key={s} action={adminSetMemberStatusAction} className="mb-1 last:mb-0">
-                        <input type="hidden" name="member_id" value={member.$id} />
+                        <input type="hidden" name="member_id" value={member.id} />
                         <input type="hidden" name="status" value={s} />
                         <button type="submit" className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-nero/[0.06]">{s}</button>
                       </form>
@@ -101,14 +100,14 @@ export default async function MemberDetailPage({
               ) : null}
             </div>
             <form action={adminSaveMemberAction} className="grid gap-4 sm:grid-cols-2">
-              <input type="hidden" name="member_id" value={member.$id} />
+              <input type="hidden" name="member_id" value={member.id} />
               <div>
                 <label className="label">Nome</label>
-                <input name="first_name" defaultValue={member.first_name || ""} disabled={!canWrite} className="input" />
+                <input name="first_name" defaultValue={member.firstName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Cognome</label>
-                <input name="last_name" defaultValue={member.last_name || ""} disabled={!canWrite} className="input" />
+                <input name="last_name" defaultValue={member.lastName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Email</label>
@@ -120,11 +119,11 @@ export default async function MemberDetailPage({
               </div>
               <div>
                 <label className="label">Codice fiscale</label>
-                <input name="fiscal_code" defaultValue={member.fiscal_code || ""} disabled={!canWrite} className="input uppercase" />
+                <input name="fiscal_code" defaultValue={member.fiscalCode || ""} disabled={!canWrite} className="input uppercase" />
               </div>
               <div>
                 <label className="label">Data di nascita</label>
-                <input name="birth_date" type="date" defaultValue={member.birth_date || ""} disabled={!canWrite} className="input" />
+                <input name="birth_date" type="date" defaultValue={member.birthDate || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Genere</label>
@@ -159,7 +158,7 @@ export default async function MemberDetailPage({
                 </div>
                 <div>
                   <label className="label">CAP</label>
-                  <input name="postal_code" defaultValue={member.postal_code || ""} disabled={!canWrite} className="input" />
+                  <input name="postal_code" defaultValue={member.postalCode || ""} disabled={!canWrite} className="input" />
                 </div>
               </div>
               <div>
@@ -168,11 +167,11 @@ export default async function MemberDetailPage({
               </div>
               <div>
                 <label className="label">Taglia</label>
-                <input name="jersey_size" defaultValue={member.jersey_size || ""} disabled={!canWrite} className="input" />
+                <input name="jersey_size" defaultValue={member.jerseySize || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Iscritto dal</label>
-                <input name="joined_on" type="date" defaultValue={member.joined_on || ""} disabled={!canWrite} className="input" />
+                <input name="joined_on" type="date" defaultValue={member.joinedOn || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Tag</label>
@@ -180,23 +179,23 @@ export default async function MemberDetailPage({
               </div>
               <div>
                 <label className="label">Tutore</label>
-                <input name="guardian_name" defaultValue={member.guardian_name || ""} disabled={!canWrite} className="input" />
+                <input name="guardian_name" defaultValue={member.guardianName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Telefono tutore</label>
-                <input name="guardian_phone" defaultValue={member.guardian_phone || ""} disabled={!canWrite} className="input" />
+                <input name="guardian_phone" defaultValue={member.guardianPhone || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Email tutore</label>
-                <input name="guardian_email" type="email" defaultValue={member.guardian_email || ""} disabled={!canWrite} className="input" />
+                <input name="guardian_email" type="email" defaultValue={member.guardianEmail || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Contatto emergenza</label>
-                <input name="emergency_name" defaultValue={member.emergency_name || ""} disabled={!canWrite} className="input" />
+                <input name="emergency_name" defaultValue={member.emergencyName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
                 <label className="label">Telefono emergenza</label>
-                <input name="emergency_phone" defaultValue={member.emergency_phone || ""} disabled={!canWrite} className="input" />
+                <input name="emergency_phone" defaultValue={member.emergencyPhone || ""} disabled={!canWrite} className="input" />
               </div>
               <div className="sm:col-span-2">
                 <label className="label">Note interne</label>
@@ -220,16 +219,16 @@ export default async function MemberDetailPage({
                 {certs.map((c) => {
                   const st = certificateStatus(c);
                   return (
-                    <div key={c.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                    <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div>
-                        <div className="text-sm font-semibold capitalize">{c.cert_type || "certificato"} · scadenza {formatDate(c.expires_on)}</div>
-                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploaded_at)}{c.file_name ? ` · ${c.file_name}` : ""}</div>
-                        {c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejection_reason}</div> : null}
+                        <div className="text-sm font-semibold capitalize">{c.certType || "certificato"} · scadenza {formatDate(c.expiresOn)}</div>
+                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploadedAt)}{c.fileName ? ` · ${c.fileName}` : ""}</div>
+                        {c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={st.tone}>{st.label}</Badge>
-                        {c.file_id ? <a href={`/api/documenti?tipo=certificato&id=${c.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="external" /> File</a> : null}
-                        {c.review_status === "in_attesa" && canVerify ? <Link href="/gestione/certificati" className="btn-dark btn-sm">Verifica</Link> : null}
+                        {c.fileId ? <a href={`/api/documenti?tipo=certificato&id=${c.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="external" /> File</a> : null}
+                        {c.reviewStatus === "in_attesa" && canVerify ? <Link href="/gestione/certificati" className="btn-dark btn-sm">Verifica</Link> : null}
                       </div>
                     </div>
                   );
@@ -240,8 +239,8 @@ export default async function MemberDetailPage({
             )}
             {canVerify ? (
               <form action={adminUploadCertificateAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
-                <input type="hidden" name="member_id" value={member.$id} />
-                <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
+                <input type="hidden" name="member_id" value={member.id} />
+                <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                 <div>
                   <label className="label">Tipo</label>
                   <select name="cert_type" className="select">
@@ -278,12 +277,12 @@ export default async function MemberDetailPage({
             {docs.length ? (
               <div className="space-y-2">
                 {docs.map((d) => (
-                  <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
-                      <div className="text-sm font-semibold">{d.title || d.file_name}</div>
-                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` · ${formatDate(d.expires_on)}` : ""} · caricato {formatDate(d.uploaded_at)}</div>
+                      <div className="text-sm font-semibold">{d.title || d.fileName}</div>
+                      <div className="text-xs text-nero/45">{d.docType || "documento"}{d.expiresOn ? ` · ${formatDate(d.expiresOn)}` : ""} · caricato {formatDate(d.uploadedAt)}</div>
                     </div>
-                    {d.file_id ? <a href={`/api/documenti?tipo=documento&id=${d.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a> : null}
+                    {d.fileId ? <a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a> : null}
                   </div>
                 ))}
               </div>
@@ -292,8 +291,8 @@ export default async function MemberDetailPage({
             )}
             {canWrite ? (
               <form action={adminUploadDocumentAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
-                <input type="hidden" name="member_id" value={member.$id} />
-                <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
+                <input type="hidden" name="member_id" value={member.id} />
+                <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                 <div>
                   <label className="label">Tipo</label>
                   <select name="doc_type" className="select">
@@ -332,30 +331,30 @@ export default async function MemberDetailPage({
             {memberships.length ? (
               <div className="space-y-2.5">
                 {memberships.map((ms) => (
-                  <div key={ms.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                  <div key={ms.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold">{ms.season_year} · {ms.membership_type_name || "Tesseramento"}</div>
-                        <div className="text-xs text-nero/45">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.card_number ? ` · ${ms.card_number}` : ""}</div>
+                        <div className="text-sm font-semibold">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"}</div>
+                        <div className="text-xs text-nero/45">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
-                        <Badge tone={ms.payment_status === "pagato" || ms.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(ms.payment_status)}</Badge>
+                        <Badge tone={ms.paymentStatus === "pagato" || ms.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
                       </div>
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.fee_cents)}</div>
-                    {canPay && !["pagato", "esente"].includes(ms.payment_status) ? (
+                    <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.feeCents)}</div>
+                    {canPay && !["pagato", "esente"].includes(ms.paymentStatus) ? (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra pagamento</summary>
                         <form action={adminRecordPaymentAction} className="mt-3 grid gap-2 rounded-xl bg-white/70 p-3">
-                          <input type="hidden" name="member_id" value={member.$id} />
+                          <input type="hidden" name="member_id" value={member.id} />
                           <input type="hidden" name="target_type" value="membership" />
-                          <input type="hidden" name="target_id" value={ms.$id} />
-                          <input type="hidden" name="back" value={`/gestione/soci/${member.$id}`} />
+                          <input type="hidden" name="target_id" value={ms.id} />
+                          <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <label className="label">Importo €</label>
-                              <input name="amount" defaultValue={(Number(ms.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                              <input name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                             </div>
                             <div>
                               <label className="label">Metodo</label>
@@ -390,7 +389,7 @@ export default async function MemberDetailPage({
               <details className="mt-5 border-t border-nero/10 pt-4">
                 <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-nero">Nuovo tesseramento</summary>
                 <form action={adminAddMembershipAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <input type="hidden" name="member_id" value={member.$id} />
+                  <input type="hidden" name="member_id" value={member.id} />
                   <div>
                     <label className="label">Stagione *</label>
                     <input name="season_year" type="number" defaultValue={year} required className="input" />
@@ -399,7 +398,7 @@ export default async function MemberDetailPage({
                     <label className="label">Tipo</label>
                     <select name="membership_type_id" className="select">
                       <option value="">—</option>
-                      {types.map((t) => <option key={t.$id} value={t.$id}>{t.name}</option>)}
+                      {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </div>
                   <div>
@@ -457,14 +456,14 @@ export default async function MemberDetailPage({
             <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
             <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L'esportazione viene registrata nel log attivitÃ .</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href={`/api/export/socio?id=${member.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
+              <a href={`/api/export/socio?id=${member.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
             </div>
             {canWrite && !(Array.isArray(member.tags) ? member.tags : []).includes("anonimizzato") ? (
               <details className="mt-4 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-3">
                 <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Anonimizza scheda (irreversibile)</summary>
                 <p className="mt-2 text-xs leading-relaxed text-nero/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L'operazione non si puÃ² annullare.</p>
                 <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
-                  <input type="hidden" name="member_id" value={member.$id} />
+                  <input type="hidden" name="member_id" value={member.id} />
                   <div>
                     <label className="label">Scrivi ANONIMIZZA per confermare</label>
                     <input name="confirm" required placeholder="ANONIMIZZA" autoComplete="off" className="input" />
@@ -480,12 +479,12 @@ export default async function MemberDetailPage({
             {payments.length ? (
               <div className="space-y-2">
                 {payments.map((p) => (
-                  <div key={p.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                     <div>
-                      <div className="font-semibold">{euro(p.amount_cents)} · {p.method || "—"}</div>
-                      <div className="text-xs text-nero/45">{formatDate(p.paid_on)} · {p.target_type || "pagamento"}{p.receipt_no ? ` · ricevuta ${p.receipt_no}` : ""}</div>
+                      <div className="font-semibold">{euro(p.amountCents)} · {p.method || "—"}</div>
+                      <div className="text-xs text-nero/45">{formatDate(p.paidOn)} · {p.targetType || "pagamento"}{p.receiptNo ? ` · ricevuta ${p.receiptNo}` : ""}</div>
                     </div>
-                    {p.target_type === "membership" ? <Badge tone="ok">Quota</Badge> : p.target_type === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
+                    {p.targetType === "membership" ? <Badge tone="ok">Quota</Badge> : p.targetType === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
                   </div>
                 ))}
               </div>
@@ -502,14 +501,14 @@ export default async function MemberDetailPage({
             {orders.length ? (
               <div className="space-y-2">
                 {orders.map((o) => (
-                  <div key={o.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
+                  <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                     <div>
-                      <div className="font-mono text-xs font-bold">{o.order_number}</div>
-                      <div className="text-xs text-nero/45">{formatDate(o.submitted_at)} · {euro(o.total_cents)}</div>
+                      <div className="font-mono text-xs font-bold">{o.orderNumber}</div>
+                      <div className="text-xs text-nero/45">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge tone="info">{orderStatusLabel(o.status)}</Badge>
-                      <Badge tone={o.payment_status === "pagato" || o.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.payment_status)}</Badge>
+                      <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
                     </div>
                   </div>
                 ))}
@@ -520,7 +519,7 @@ export default async function MemberDetailPage({
           </section>
 
           {pendingMembership ? (
-            <p className="text-xs leading-relaxed text-nero/45">Ultimo aggiornamento scheda: {formatDateTime(member.updated_at || member.created_at)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
+            <p className="text-xs leading-relaxed text-nero/45">Ultimo aggiornamento scheda: {formatDateTime(member.updatedAt || member.createdAt)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
           ) : null}
         </div>
       </div>

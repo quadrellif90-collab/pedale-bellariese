@@ -1,14 +1,14 @@
 ﻿/**
- * Configurazione di distribuzione: tutto ciÃ² che cambia quando il progetto viene
- * spostato su un altro hosting, un altro progetto Appwrite o un'istanza self-hosted.
+ * Configurazione di distribuzione: tutto ciò che cambia quando il progetto viene
+ * spostato su un altro hosting o progetto Firebase.
  *
- * Regola: qui niente import server-only, cosÃ¬ le funzioni restano pure e testabili.
+ * Regola: qui niente import server-only, così le funzioni restano pure e testabili.
  * Le variabili d'ambiente sono lette a ogni chiamata (non al caricamento del modulo),
  * quindi si possono cambiare senza ricompilare quando l'hosting lo consente.
  */
 
-/** Schedule del cron quando `CRON_SCHEDULE` non è impostato (piano Appwrite Free: minimo 60 minuti). */
-export const DEFAULT_CRON_SCHEDULE = "0 * * * *";
+/** Schedule del cron per Cloud Scheduler. Default ogni 10 minuti. */
+export const DEFAULT_CRON_SCHEDULE = "*/10 * * * *";
 
 export function getCronSchedule(): string {
   const raw = (process.env.CRON_SCHEDULE || "").trim();
@@ -17,11 +17,11 @@ export function getCronSchedule(): string {
 
 /**
  * Descrizione leggibile di uno schedule cron a 5 campi.
- * Riconosce i casi usati dal progetto e, per il resto, mostra lo schedule cosÃ¬ com'è.
+ * Riconosce i casi usati dal progetto e, per il resto, mostra lo schedule così com'è.
  */
 export function describeCronSchedule(schedule: string): string {
   const parts = String(schedule || "").trim().split(/\s+/);
-  if (parts.length !== 5) return `secondo lo schedule \u00ab${String(schedule || "").trim() || DEFAULT_CRON_SCHEDULE}\u00bb`;
+  if (parts.length !== 5) return `secondo lo schedule «${String(schedule || "").trim() || DEFAULT_CRON_SCHEDULE}»`;
   const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
 
   if (minute === "*" && hour === "*") return "ogni minuto";
@@ -41,7 +41,7 @@ export function describeCronSchedule(schedule: string): string {
   return `secondo lo schedule «${schedule.trim()}»`;
 }
 
-/** Minuti fra due esecuzioni, quando lo schedule è nel formato semplice `*⁄N` o ogni ora. */
+// Minuti tra due esecuzioni per schedule
 export function cronIntervalMinutes(schedule = DEFAULT_CRON_SCHEDULE): number | null {
   const parts = String(schedule || "").trim().split(/\s+/);
   if (parts.length !== 5) return null;
@@ -57,15 +57,17 @@ export function appUrl(): string {
   return (process.env.APP_URL || "").replace(/\/+$/, "");
 }
 
-/** Nome dell'ambiente di distribuzione (es. `appwrite-sites`, `vps`, `locale`). Solo informativo. */
+/** Nome dell'ambiente di distribuzione (es. `firebase`, `vps`, `locale`). Solo informativo. */
 export function deployTarget(): string {
-  return (process.env.DEPLOY_TARGET || "appwrite-sites").trim();
+  return (process.env.DEPLOY_TARGET || "firebase").trim();
 }
 
-/** ModalitÃ  del bucket dei file: `unico` sul piano Free, `separati` su piani superiori o self-hosted. */
-export function bucketMode(): "unico" | "separati" {
-  const docs = (process.env.APPWRITE_BUCKET_DOCUMENTS || "").trim();
-  const media = (process.env.APPWRITE_BUCKET_MEDIA || "").trim();
-  return docs && media && docs !== media ? "separati" : "unico";
+/** ID progetto Firebase. */
+export function firebaseProjectId(): string {
+  return (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_ADMIN_PROJECT_ID || "").trim();
 }
 
+/** Region Firebase (default europe-west1 per GDPR). */
+export function firebaseRegion(): string {
+  return (process.env.FIREBASE_REGION || "europe-west1").trim();
+}

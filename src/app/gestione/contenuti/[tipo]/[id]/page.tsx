@@ -2,7 +2,7 @@
 import { notFound } from "next/navigation";
 import { Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { getRowSafe } from "@/lib/appwrite/server";
+import { COLLECTIONS, getDoc } from "@/lib/firebase";
 import { DEFAULT_PAGES } from "@/lib/defaults";
 import { saveNewsAction, savePageAction } from "@/app/actions";
 
@@ -22,7 +22,7 @@ export default async function EditContentPage({
   const back = "/gestione/contenuti";
 
   if (tipo === "news") {
-    const news = await getRowSafe("news_posts", id).catch(() => null);
+    const news = await getDoc(COLLECTIONS.newsPosts, id).catch(() => null);
     if (!news) notFound();
     return (
       <div>
@@ -32,7 +32,7 @@ export default async function EditContentPage({
         <PageHeader kicker="News" title="Modifica articolo" intro={news.title} actions={news.status === "published" ? <Link href={`/news/${news.slug}`} className="btn-outline btn-sm">Apri sul sito <Icon name="external" /></Link> : null} />
         {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
         <form action={saveNewsAction} className="card grid gap-4 sm:grid-cols-2">
-          <input type="hidden" name="news_id" value={news.$id} />
+          <input type="hidden" name="news_id" value={news.id} />
           <div>
             <label className="label">Titolo *</label>
             <input name="title" required defaultValue={news.title || ""} className="input" />
@@ -58,7 +58,7 @@ export default async function EditContentPage({
           </div>
           <div className="sm:col-span-2">
             <label className="label">Testo (Markdown semplice)</label>
-            <textarea name="body_md" rows={14} defaultValue={news.body_md || ""} className="textarea" />
+            <textarea name="body_md" rows={14} defaultValue={news.bodyMd || ""} className="textarea" />
           </div>
           <div className="sm:col-span-2">
             <label className="label">Sostituisci copertina</label>
@@ -75,9 +75,9 @@ export default async function EditContentPage({
 
   if (tipo === "pagina") {
     const slug = id;
-    const stored = await getRowSafe("site_pages", slug).catch(() => null);
+    const stored = await getDoc(COLLECTIONS.sitePages, slug).catch(() => null);
     const fallback = DEFAULT_PAGES.find((p) => p.slug === slug);
-    const page = stored || (fallback ? { slug, title: fallback.title, subtitle: fallback.subtitle, body_md: fallback.body_md, status: "published" } : null);
+    const page = stored || (fallback ? { slug, title: fallback.title, subtitle: fallback.subtitle, bodyMd: fallback.body_md, status: "published" } : null);
     if (!page) notFound();
     const publicPath = slug === "chi-siamo" ? "/club" : `/${slug}`;
     return (
@@ -108,7 +108,7 @@ export default async function EditContentPage({
           </div>
           <div>
             <label className="label">Testo (Markdown semplice)</label>
-            <textarea name="body_md" rows={18} defaultValue={page.body_md || ""} className="textarea" />
+            <textarea name="body_md" rows={18} defaultValue={page.bodyMd || ""} className="textarea" />
             <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrÃ  sostituito con l'email del club.</p>
           </div>
           <div className="flex flex-wrap gap-3">

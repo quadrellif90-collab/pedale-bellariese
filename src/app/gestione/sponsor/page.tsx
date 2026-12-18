@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows, mediaUrl } from "@/lib/appwrite/server";
+import { listAllDocs, COLLECTIONS, orderBy, mediaUrl } from "@/lib/firebase";
 import { deleteSponsorAction, saveSponsorAction } from "@/app/actions";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -16,11 +16,10 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
   let sponsors: any[] = [];
   let loadError = "";
   try {
-    sponsors = await listAllRows("sponsors", [], 200);
+    sponsors = await listAllDocs(COLLECTIONS.sponsors, [], orderBy("sortOrder", "asc"), 200);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  sponsors.sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
 
   return (
     <div>
@@ -44,7 +43,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
             {sponsors.map((s) => {
               const logo = mediaUrl(s.logo_file_id);
               return (
-                <article key={s.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+                <article key={s.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       {logo ? (
@@ -63,7 +62,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                   <details className="mt-3">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica sponsor</summary>
                     <form action={saveSponsorAction} className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <input type="hidden" name="sponsor_id" value={s.$id} />
+                      <input type="hidden" name="sponsor_id" value={s.id} />
                       <div>
                         <label className="label">Nome *</label>
                         <input name="name" defaultValue={s.name || ""} required className="input" />
@@ -92,7 +91,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                       </div>
                     </form>
                     <form action={deleteSponsorAction} className="mt-2">
-                      <input type="hidden" name="sponsor_id" value={s.$id} />
+                      <input type="hidden" name="sponsor_id" value={s.id} />
                       <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina sponsor</button>
                     </form>
                   </details>

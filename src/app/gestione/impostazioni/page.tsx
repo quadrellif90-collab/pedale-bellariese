@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { getSetting, isAppwriteConfigured } from "@/lib/appwrite/server";
+import { getSetting } from "@/lib/firebase";
 import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type SiteSettings } from "@/lib/defaults";
 import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/notifications";
 import {
@@ -41,13 +41,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
   const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
-  const configured = isAppwriteConfigured();
+  const configured = Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID && process.env.FIREBASE_ADMIN_CLIENT_EMAIL && process.env.FIREBASE_ADMIN_PRIVATE_KEY);
   const brevo = isEmailConfigured();
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);
-  const functionStatus = system.tick_function_status || (system.tick_deploy_hash ? "deploy_in_corso" : "non_distribuita");
+  const functionStatus = system.tickFunctionStatus || (system.tickDeployHash ? "deploy_in_corso" : "non_distribuita");
   const rotated: Record<string, string | undefined> =
-    system.secrets_rotated_at && typeof system.secrets_rotated_at === "object" ? system.secrets_rotated_at : {};
+    system.secretsRotatedAt && typeof system.secretsRotatedAt === "object" ? system.secretsRotatedAt : {};
   const verify = sp.verifica === "1";
   const services: ServicesReport | null = verify && configured ? await collectServicesReport().catch(() => null) : null;
   const stateTone = (state: ServiceItem["state"]) =>
@@ -78,11 +78,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="kicker mb-1">Sistema</div>
             <h2 className="panel-title">Collegamenti e scheduler</h2>
           </div>
-          <Badge tone={configured ? "ok" : "warn"}>{configured ? "Appwrite collegato" : "Appwrite non configurato"}</Badge>
+          <Badge tone={configured ? "ok" : "warn"}>{configured ? "Firebase collegato" : "Firebase non configurato"}</Badge>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            ["Backend Appwrite", configured, configured ? "Project ID e API key presenti" : "Inserisci Project ID e API key"],
+            ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
             ["Email Brevo", brevo && fromEmail, !brevo ? "Manca BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
@@ -100,10 +100,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
-            <div className="text-sm font-semibold">Function Appwrite «{system.tick_function_id || "tick"}»</div>
+            <div className="text-sm font-semibold">Function Firebase «{system.tickFunctionId || "tick"}»</div>
             <div className="mt-1 text-xs text-nero/55">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
-            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
-            {system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{system.tick_function_error}</div> : null}
+            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.lastBootstrapAt ? formatDateTime(system.lastBootstrapAt) : "—"}</div>
+            {system.tickFunctionError ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{system.tickFunctionError}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
@@ -114,7 +114,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
             <div className="break-all text-xs text-nero/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.telegram_webhook_secret ? "generato" : "mancante"} · chiave VAPID push: {system.vapid_public_key ? "generata" : "mancante"}</div>
+            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.telegramWebhookSecret ? "generato" : "mancante"} · chiave VAPID push: {system.vapidPublicKey ? "generata" : "mancante"}</div>
             <form action={setupTelegramAction} className="mt-4">
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
@@ -122,8 +122,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Brevo</div>
-            <div className="break-all text-xs text-nero/60">{appUrl && system.brevo_webhook_secret ? `${appUrl}/api/webhooks/brevo?token=${system.brevo_webhook_secret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.brevo_webhook_secret ? "generato" : "mancante"}</div>
+            <div className="break-all text-xs text-nero/60">{appUrl && system.brevoWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${system.brevoWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
+            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {system.brevoWebhookSecret ? "generato" : "mancante"}</div>
             <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>BREVO_API_KEY</code> impostata il webhook transazionale viene creato o aggiornato da solo in Brevo (hard bounce, spam, disiscrizioni). Senza chiave API va incollato a mano in Brevo → Transactional → Impostazioni → Webhook.</p>
           </div>
         </div>
@@ -132,7 +132,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Allineamento servizi</div>
-              <div className="text-sm font-semibold">Sito, Appwrite, cron, Telegram e Brevo con gli stessi segreti</div>
+              <div className="text-sm font-semibold">Sito, Firebase, cron, Telegram e Brevo con gli stessi segreti</div>
             </div>
             {services ? (
               <Badge tone={services.summary.done ? "ok" : services.summary.errori ? "danger" : "warn"}>
@@ -190,21 +190,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {
                 key: "cron",
                 label: "Segreto cron",
-                value: system.cron_secret,
+                value: system.cronSecret,
                 warning: "La Function cron viene ridistribuita; i link di disiscrizione giÃ  inviati restano validi.",
                 action: rotateCronSecretAction,
               },
               {
                 key: "telegram_webhook",
                 label: "Webhook Telegram",
-                value: system.telegram_webhook_secret,
+                value: system.telegramWebhookSecret,
                 warning: "Il webhook viene riconfigurato automaticamente; se il token bot non è impostato va rifatto a mano.",
                 action: rotateTelegramWebhookSecretAction,
               },
               {
                 key: "brevo_webhook",
                 label: "Webhook Brevo",
-                value: system.brevo_webhook_secret,
+                value: system.brevoWebhookSecret,
                 warning: "L'URL viene aggiornato automaticamente via API Brevo; solo senza BREVO_API_KEY va incollato a mano.",
                 action: rotateBrevoWebhookSecretAction,
               },
@@ -228,7 +228,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mt-4 rounded-lg border border-dashed border-nero/15 px-3 py-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Chiavi push VAPID</span>
-              <Badge tone={system.vapid_public_key ? "ok" : "warn"}>{system.vapid_public_key ? "generata" : "mancante"}</Badge>
+              <Badge tone={system.vapidPublicKey ? "ok" : "warn"}>{system.vapidPublicKey ? "generata" : "mancante"}</Badge>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-nero/50">
               Solo lettura: la rotazione invaliderebbe tutte le sottoscrizioni push dei soci. Si fa solo su un progetto nuovo, rigenerando le chiavi dal bootstrap.

@@ -9,8 +9,6 @@ export type CspMode = "report-only" | "enforce";
 
 export type CspOptions = {
   nonce: string;
-  /** `APPWRITE_ENDPOINT`: serve per consentire le immagini dai bucket Appwrite. */
-  endpoint?: string;
   mode: CspMode;
   isDev: boolean;
 };
@@ -34,28 +32,15 @@ export function cspHeaderName(mode: CspMode): string {
   return mode === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
 }
 
-function endpointOrigin(endpoint?: string): string {
-  const raw = String(endpoint || "").trim();
-  if (!raw) return "";
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-    return url.origin;
-  } catch {
-    return "";
-  }
-}
-
 export function buildCsp(opts: CspOptions): string {
   const nonce = String(opts.nonce || "");
   const isDev = Boolean(opts.isDev);
-  const origin = endpointOrigin(opts.endpoint);
 
   const directives: string[] = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    `img-src 'self' data: blob:${origin ? ` ${origin}` : ""}`,
+    "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
     "worker-src 'self'",
@@ -71,4 +56,3 @@ export function buildCsp(opts: CspOptions): string {
 
   return `${directives.join("; ")};`.replace(/\s{2,}/g, " ").trim();
 }
-

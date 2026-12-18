@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 
@@ -22,11 +22,11 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
   let messages: any[] = [];
   let loadError = "";
   try {
-    messages = await listAllRows("contact_messages", [], 2000);
+    messages = await listAllDocs(COLLECTIONS.contactMessages, [], null, 2000);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  messages.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const counts = {
     nuovo: messages.filter((m) => (m.status || "nuovo") === "nuovo").length,
     letto: messages.filter((m) => m.status === "letto").length,
@@ -60,11 +60,11 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
             {messages.map((m) => {
               const status = m.status || "nuovo";
               return (
-                <article key={m.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+                <article key={m.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold">{m.subject || "Messaggio dal sito"}</div>
-                      <div className="text-xs text-nero/50">{m.name || "—"}{m.email ? ` · ${m.email}` : ""}{m.phone ? ` · ${m.phone}` : ""} · {formatDateTime(m.created_at)}</div>
+                      <div className="text-xs text-nero/50">{m.name || "—"}{m.email ? ` · ${m.email}` : ""}{m.phone ? ` · ${m.phone}` : ""} · {formatDateTime(m.createdAt)}</div>
                     </div>
                     <Badge tone={status === "nuovo" ? "warn" : status === "letto" ? "info" : "neutral"}>{STATUS_LABEL[status] || status}</Badge>
                   </div>
@@ -72,7 +72,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {m.email ? <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject || "Messaggio dal sito"}`)}`} className="btn-outline btn-sm"><Icon name="mail" /> Rispondi</a> : null}
                     <form action={adminUpdateContactMessageAction} className="flex flex-wrap items-center gap-2">
-                      <input type="hidden" name="message_id" value={m.$id} />
+                      <input type="hidden" name="message_id" value={m.id} />
                       <select name="status" defaultValue={status} className="select w-auto py-1.5 text-xs">
                         <option value="nuovo">Nuovo</option>
                         <option value="letto">Letto</option>
@@ -81,7 +81,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                       <button type="submit" className="btn-dark btn-sm">Aggiorna stato</button>
                     </form>
                     <form action={adminDeleteContactMessageAction} className="ml-auto">
-                      <input type="hidden" name="message_id" value={m.$id} />
+                      <input type="hidden" name="message_id" value={m.id} />
                       <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina</button>
                     </form>
                   </div>

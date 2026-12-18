@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, adminSaveMembershipTypeAction } from "@/app/actions";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
@@ -22,23 +22,23 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   let loadError = "";
   try {
     [memberships, members, types] = await Promise.all([
-      listAllRows("memberships", [], 5000),
-      listAllRows("members", [], 5000),
-      listAllRows("membership_types", [], 100),
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.membershipTypes, [], null, 100),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const membersById: Record<string, any> = {};
-  for (const m of members) membersById[m.$id] = m;
-  memberships.sort((a, b) => Number(b.season_year || 0) - Number(a.season_year || 0));
+  for (const m of members) membersById[m.id] = m;
+  memberships.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
   const year = Number(todayInRome().slice(0, 4));
-  const current = memberships.filter((m) => Number(m.season_year) === year);
+  const current = memberships.filter((m) => Number(m.seasonYear) === year);
   const active = current.filter((m) => m.status === "attiva");
-  const paid = current.filter((m) => m.payment_status === "pagato" || m.payment_status === "esente");
-  const due = current.filter((m) => m.payment_status !== "pagato" && m.payment_status !== "esente");
-  const totalDue = due.reduce((sum, m) => sum + Number(m.fee_cents || 0), 0);
-  const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.member_id === m.$id));
+  const paid = current.filter((m) => m.paymentStatus === "pagato" || m.paymentStatus === "esente");
+  const due = current.filter((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
+  const totalDue = due.reduce((sum, m) => sum + Number(m.feeCents || 0), 0);
+  const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.memberId === m.id));
 
   return (
     <div>
@@ -86,28 +86,28 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
               </thead>
               <tbody>
                 {memberships.slice(0, 300).map((ms) => {
-                  const member = membersById[ms.member_id];
-                  const unpaid = !["pagato", "esente"].includes(ms.payment_status);
+                  const member = membersById[ms.memberId];
+                  const unpaid = !["pagato", "esente"].includes(ms.paymentStatus);
                   return (
-                    <tr key={ms.$id}>
+                    <tr key={ms.id}>
                       <td>
                         {member ? (
-                          <Link href={`/gestione/soci/${member.$id}`} className="font-semibold hover:text-nero">{fullName(member)}</Link>
+                          <Link href={`/gestione/soci/${member.id}`} className="font-semibold hover:text-nero">{fullName(member)}</Link>
                         ) : (
                           <span className="text-nero/45">Socio non trovato</span>
                         )}
                         <div className="text-xs text-nero/45">{member?.email || "—"}</div>
                       </td>
                       <td>
-                        <div className="font-semibold">{ms.season_year}</div>
-                        <div className="text-xs text-nero/45">{ms.membership_type_name || "—"}{ms.federation ? ` · ${ms.federation}` : ""}{ms.card_number ? ` · ${ms.card_number}` : ""}</div>
+                        <div className="font-semibold">{ms.seasonYear}</div>
+                        <div className="text-xs text-nero/45">{ms.membershipTypeName || "—"}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
                       </td>
-                      <td className="whitespace-nowrap text-xs text-nero/60">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}</td>
-                      <td className="font-semibold">{euro(ms.fee_cents)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/60">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</td>
+                      <td className="font-semibold">{euro(ms.feeCents)}</td>
                       <td><Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge></td>
                       <td>
-                        <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(ms.payment_status)}</Badge>
-                        {ms.paid_on ? <div className="mt-1 text-[11px] text-nero/45">{formatDate(ms.paid_on)}{ms.payment_method ? ` · ${ms.payment_method}` : ""}</div> : null}
+                        <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
+                        {ms.paidOn ? <div className="mt-1 text-[11px] text-nero/45">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div> : null}
                       </td>
                       <td>
                         {canPay && unpaid ? (
@@ -115,14 +115,14 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                             <summary className="btn-dark btn-sm cursor-pointer list-none">Incassa</summary>
                             <div className="mt-2 w-[300px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                               <form action={adminRecordPaymentAction} className="grid gap-3">
-                                <input type="hidden" name="member_id" value={ms.member_id} />
+                                <input type="hidden" name="member_id" value={ms.memberId} />
                                 <input type="hidden" name="target_type" value="membership" />
                                 <input type="hidden" name="target_id" value={ms.$id} />
                                 <input type="hidden" name="back" value="/gestione/tesseramenti" />
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>
                                     <label className="label">Importo €</label>
-                                    <input name="amount" defaultValue={(Number(ms.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                    <input name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                                   </div>
                                   <div>
                                     <label className="label">Metodo</label>
@@ -174,7 +174,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           <h2 className="panel-title mb-3">Soci attivi senza tesseramento {year}</h2>
           <div className="flex flex-wrap gap-2">
             {unpaidMembers.map((m) => (
-              <Link key={m.$id} href={`/gestione/soci/${m.$id}`} className="rounded-full border border-nero/15 px-3 py-1.5 text-xs font-semibold hover:border-nero/40">{fullName(m)}</Link>
+              <Link key={m.id} href={`/gestione/soci/${m.id}`} className="rounded-full border border-nero/15 px-3 py-1.5 text-xs font-semibold hover:border-nero/40">{fullName(m)}</Link>
             ))}
           </div>
         </section>
@@ -185,9 +185,9 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           <h2 className="panel-title mb-4">Tipi di tesseramento</h2>
           <div className="flex flex-wrap gap-2">
             {types.map((t) => (
-              <div key={t.$id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
+              <div key={t.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <span className="font-semibold">{t.name}</span>
-                <span className="ml-2 text-xs text-nero/45">{euro(t.default_fee_cents)}{t.active === false ? " · disattivo" : ""}</span>
+                <span className="ml-2 text-xs text-nero/45">{euro(t.defaultFeeCents)}{t.active === false ? " · disattivo" : ""}</span>
               </div>
             ))}
           </div>

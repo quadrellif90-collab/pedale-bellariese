@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { saveEventAction } from "@/app/actions";
 import { formatDate, formatTime, getErrorMessage } from "@/lib/utils";
 
@@ -17,16 +17,16 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   let events: any[] = [], registrations: any[] = [];
   let loadError = "";
   try {
-    [events, registrations] = await Promise.all([listAllRows("events", [], 1000), listAllRows("event_registrations", [], 5000)]);
+    [events, registrations] = await Promise.all([listAllDocs(COLLECTIONS.events, [], null, 1000), listAllDocs(COLLECTIONS.eventRegistrations, [], null, 5000)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  events.sort((a, b) => String(b.start_at || "").localeCompare(String(a.start_at || "")));
+  events.sort((a, b) => String(b.startAt || "").localeCompare(String(a.startAt || "")));
   const byEvent: Record<string, { confirmed: number; waitlist: number }> = {};
   for (const r of registrations) {
-    if (!byEvent[r.event_id]) byEvent[r.event_id] = { confirmed: 0, waitlist: 0 };
-    if (r.status === "confermata") byEvent[r.event_id].confirmed++;
-    else if (r.status === "lista_attesa") byEvent[r.event_id].waitlist++;
+    if (!byEvent[r.eventId]) byEvent[r.eventId] = { confirmed: 0, waitlist: 0 };
+    if (r.status === "confermata") byEvent[r.eventId].confirmed++;
+    else if (r.status === "lista_attesa") byEvent[r.eventId].waitlist++;
   }
   const now = new Date().toISOString();
 
@@ -62,22 +62,22 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
               </thead>
               <tbody>
                 {events.map((e) => {
-                  const counts = byEvent[e.$id] || { confirmed: 0, waitlist: 0 };
-                  const isPast = e.start_at && e.start_at < now;
+                  const counts = byEvent[e.id] || { confirmed: 0, waitlist: 0 };
+                  const isPast = e.startAt && e.startAt < now;
                   return (
-                    <tr key={e.$id}>
+                    <tr key={e.id}>
                       <td>
                         <div className="font-semibold">{e.title}</div>
-                        <div className="text-xs text-nero/45 capitalize">{e.type || "evento"}{e.location_name ? ` · ${e.location_name}` : ""}</div>
+                        <div className="text-xs text-nero/45 capitalize">{e.type || "evento"}{e.locationName ? ` · ${e.locationName}` : ""}</div>
                       </td>
-                      <td className="whitespace-nowrap text-sm">{formatDate(e.start_at)}{e.start_at ? ` · ${formatTime(e.start_at)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
+                      <td className="whitespace-nowrap text-sm">{formatDate(e.startAt)}{e.startAt ? ` · ${formatTime(e.startAt)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
                       <td className="text-sm">
                         <span className="font-semibold">{counts.confirmed}</span> confermati
                         {counts.waitlist ? <div className="text-xs text-nero/45">{counts.waitlist} in lista d'attesa</div> : null}
                       </td>
-                      <td className="text-sm">{Number(e.max_participants || 0) > 0 ? e.max_participants : "âˆž"}</td>
+                      <td className="text-sm">{Number(e.maxParticipants || 0) > 0 ? e.maxParticipants : "âˆž"}</td>
                       <td><Badge tone={e.status === "published" ? "ok" : e.status === "cancelled" ? "danger" : "warn"}>{e.status || "draft"}</Badge></td>
-                      <td><Link href={`/gestione/eventi/${e.$id}`} className="btn-outline btn-sm">Gestisci <Icon name="arrow" /></Link></td>
+                      <td><Link href={`/gestione/eventi/${e.id}`} className="btn-outline btn-sm">Gestisci <Icon name="arrow" /></Link></td>
                     </tr>
                   );
                 })}

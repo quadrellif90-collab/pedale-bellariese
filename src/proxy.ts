@@ -13,7 +13,6 @@ export function proxy(request: NextRequest) {
   const mode = parseCspMode(process.env.CSP_MODE);
   const csp = buildCsp({
     nonce,
-    endpoint: process.env.APPWRITE_ENDPOINT,
     mode,
     isDev: process.env.NODE_ENV === "development",
   });

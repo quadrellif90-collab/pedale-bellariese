@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { formatDate, formatDateTime, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,11 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
   let subscribers: any[] = [];
   let loadError = "";
   try {
-    subscribers = await listAllRows("mailing_subscribers", [], 5000);
+    subscribers = await listAllDocs(COLLECTIONS.mailingSubscribers, [], null, 5000);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  subscribers.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  subscribers.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const confirmed = subscribers.filter((s) => s.status === "confermato");
   const pending = subscribers.filter((s) => s.status === "in_attesa");
   const unsubscribed = subscribers.filter((s) => s.status === "disiscritto");
@@ -61,15 +61,15 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
                 </thead>
                 <tbody>
                   {subscribers.slice(0, 300).map((s) => (
-                    <tr key={s.$id}>
+                    <tr key={s.id}>
                       <td>
-                        <div className="font-semibold">{s.first_name ? `${s.first_name} ` : ""}{s.last_name || ""}{!s.first_name && !s.last_name ? "—" : ""}</div>
+                        <div className="font-semibold">{s.firstName ? `${s.firstName} ` : ""}{s.lastName || ""}{!s.firstName && !s.lastName ? "—" : ""}</div>
                         <div className="text-xs text-nero/50">{s.email}</div>
                       </td>
                       <td><Badge tone={s.status === "confermato" ? "ok" : s.status === "in_attesa" ? "warn" : "neutral"}>{s.status || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{s.source || "—"}</td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(s.created_at)}</td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{s.confirmed_at ? formatDateTime(s.confirmed_at) : "—"}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(s.createdAt)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{s.confirmedAt ? formatDateTime(s.confirmedAt) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

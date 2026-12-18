@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { DEFAULT_PAGES } from "@/lib/defaults";
 import { deleteNewsAction, saveNewsAction } from "@/app/actions";
 import { formatDate, formatDateTime, getErrorMessage } from "@/lib/utils";
@@ -18,13 +18,13 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
   let news: any[] = [], pages: any[] = [];
   let loadError = "";
   try {
-    [news, pages] = await Promise.all([listAllRows("news_posts", [], 1000), listAllRows("site_pages", [], 100)]);
+    [news, pages] = await Promise.all([listAllDocs(COLLECTIONS.newsPosts, [], null, 1000), listAllDocs(COLLECTIONS.sitePages, [], null, 100)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  news.sort((a, b) => String(b.published_at || b.created_at || "").localeCompare(String(a.published_at || a.created_at || "")));
+  news.sort((a, b) => String(b.publishedAt || b.createdAt || "").localeCompare(String(a.publishedAt || a.createdAt || "")));
   const pageBySlug: Record<string, any> = {};
-  for (const p of pages) pageBySlug[p.slug || p.$id] = p;
+  for (const p of pages) pageBySlug[p.slug || p.id] = p;
   for (const p of DEFAULT_PAGES) {
     if (!pageBySlug[p.slug]) pageBySlug[p.slug] = { slug: p.slug, title: p.title, status: "published", body_md: p.body_md, subtitle: p.subtitle };
   }
@@ -61,20 +61,20 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
               </thead>
               <tbody>
                 {news.map((n) => (
-                  <tr key={n.$id}>
+                  <tr key={n.id}>
                     <td>
                       <div className="font-semibold">{n.title}</div>
                       <div className="text-xs text-nero/45">/{n.slug}</div>
                     </td>
                     <td className="text-sm">{n.category || "Club"}</td>
                     <td><Badge tone={n.status === "published" ? "ok" : "warn"}>{n.status === "published" ? "Pubblicata" : "Bozza"}</Badge></td>
-                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(n.published_at || n.created_at)}</td>
+                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(n.publishedAt || n.createdAt)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/gestione/contenuti/news/${n.$id}`} className="btn-outline btn-sm">Modifica</Link>
+                        <Link href={`/gestione/contenuti/news/${n.id}`} className="btn-outline btn-sm">Modifica</Link>
                         {n.status === "published" ? <Link href={`/news/${n.slug}`} className="btn-ghost btn-sm">Apri <Icon name="external" /></Link> : null}
                         <form action={deleteNewsAction}>
-                          <input type="hidden" name="news_id" value={n.$id} />
+                          <input type="hidden" name="news_id" value={n.id} />
                           <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /></button>
                         </form>
                       </div>

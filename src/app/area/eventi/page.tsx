@@ -1,9 +1,8 @@
 ﻿import Link from "next/link";
-import { Query } from "node-appwrite";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getPublishedEvents } from "@/lib/content";
-import { safeListRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
 import { eventRegistrationState, registrationStatusLabel } from "@/lib/domain";
 import { cancelRegistrationAction, registerEventAction } from "@/app/actions";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
@@ -17,15 +16,15 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
   const session = await requireMemberPage();
   const [events, registrations] = await Promise.all([
     getPublishedEvents(100),
-    safeListRows("event_registrations", [Query.equal("member_id", [session.member.$id])], 100),
+    listDocs(COLLECTIONS.eventRegistrations, [where("memberId", "==", session.member.id)], null, 100),
   ]);
   const byEvent: Record<string, any[]> = {};
   for (const r of registrations) {
-    if (!byEvent[r.event_id]) byEvent[r.event_id] = [];
-    byEvent[r.event_id].push(r);
+    if (!byEvent[r.eventId]) byEvent[r.eventId] = [];
+    byEvent[r.eventId].push(r);
   }
   const now = new Date().toISOString();
-  const upcoming = events.filter((e) => !e.start_at || e.start_at >= now);
+  const upcoming = events.filter((e) => !e.startAt || e.startAt >= now);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -46,7 +45,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
             const mine = (byEvent[event.$id] || []).find((r) => r.status !== "annullata");
             const lastCancelled = !mine ? (byEvent[event.$id] || []).find((r) => r.status === "annullata") : null;
             return (
-              <article key={event.$id} className="card">
+              <article key={event.id} className="card">
                 <div className="grid gap-5 lg:grid-cols-[1fr_230px]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -54,11 +53,11 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                       {mine ? <Badge tone={mine.status === "confermata" ? "ok" : "warn"}>{registrationStatusLabel(mine.status)}</Badge> : state.open ? <Badge tone="ok">Iscrizioni aperte</Badge> : <Badge tone="neutral">{state.reason || "Iscrizioni chiuse"}</Badge>}
                     </div>
                     <h2 className="mt-3 font-display text-3xl font-bold uppercase leading-none tracking-tight">
-                      <Link href={`/eventi/${event.slug || event.$id}`} className="hover:text-nero">{event.title}</Link>
+                      <Link href={`/eventi/${event.slug || event.id}`} className="hover:text-nero">{event.title}</Link>
                     </h2>
                     <div className="mt-3 space-y-1.5 text-sm text-nero/60">
-                      {event.start_at ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> {formatDateLong(event.start_at)}{event.end_at ? ` · fino alle ${formatTime(event.end_at)}` : ""}</div> : null}
-                      {event.location_name ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano" /> {event.location_name}{event.address ? ` — ${event.address}` : ""}</div> : null}
+                      {event.startAt ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> {formatDateLong(event.startAt)}{event.endAt ? ` · fino alle ${formatTime(event.endAt)}` : ""}</div> : null}
+                      {event.locationName ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano" /> {event.locationName}{event.address ? ` — ${event.address}` : ""}</div> : null}
                     </div>
                     {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{event.description.replace(/[#*_`]/g, "").slice(0, 220)}</p> : null}
                     {mine?.status === "lista_attesa" ? <p className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs leading-relaxed text-amber-900">Sei in lista d'attesa. Se un partecipante annulla, il sistema ti promuove automaticamente e ti invia una notifica.</p> : null}
@@ -66,26 +65,26 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                   </div>
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-nero/10 bg-paper/70 p-4">
                     <div className="space-y-2 text-sm">
-                      <div className="flex justify-between gap-2"><span className="text-nero/50">Quota</span><span className="font-semibold">{Number(event.fee_cents || 0) > 0 ? euro(event.fee_cents) : "Gratuita"}</span></div>
-                      <div className="flex justify-between gap-2"><span className="text-nero/50">Posti</span><span className="font-semibold">{Number(event.max_participants || 0) > 0 ? event.max_participants : "Nessun limite"}</span></div>
-                      {mine?.payment_status ? <div className="flex justify-between gap-2"><span className="text-nero/50">Pagamento</span><span className="font-semibold capitalize">{mine.payment_status.replace("_", " ")}</span></div> : null}
+                      <div className="flex justify-between gap-2"><span className="text-nero/50">Quota</span><span className="font-semibold">{Number(event.feeCents || 0) > 0 ? euro(event.feeCents) : "Gratuita"}</span></div>
+                      <div className="flex justify-between gap-2"><span className="text-nero/50">Posti</span><span className="font-semibold">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "Nessun limite"}</span></div>
+                      {mine?.paymentStatus ? <div className="flex justify-between gap-2"><span className="text-nero/50">Pagamento</span><span className="font-semibold capitalize">{mine.paymentStatus.replace("_", " ")}</span></div> : null}
                     </div>
                     <div className="space-y-2">
                       {mine ? (
                         <form action={cancelRegistrationAction}>
-                          <input type="hidden" name="registration_id" value={mine.$id} />
+                          <input type="hidden" name="registration_id" value={mine.id} />
                           <input type="hidden" name="back" value="/area/eventi" />
                           <button type="submit" className="btn-outline btn-sm w-full">Annulla iscrizione</button>
                         </form>
                       ) : state.open ? (
                         <form action={registerEventAction}>
-                          <input type="hidden" name="event_id" value={event.$id} />
+                          <input type="hidden" name="event_id" value={event.id} />
                           <button type="submit" className="btn-primary btn-sm w-full">Iscriviti <Icon name="arrow" /></button>
                         </form>
                       ) : (
                         <span className="block rounded-full bg-nero/[0.06] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-nero/50">{state.reason || "Non iscrivibile"}</span>
                       )}
-                      <Link href={`/eventi/${event.slug || event.$id}`} className="block text-center text-xs font-bold uppercase tracking-[0.1em] text-nero/55 underline decoration-cyano underline-offset-4 hover:text-nero">Dettagli evento</Link>
+                      <Link href={`/eventi/${event.slug || event.id}`} className="block text-center text-xs font-bold uppercase tracking-[0.1em] text-nero/55 underline decoration-cyano underline-offset-4 hover:text-nero">Dettagli evento</Link>
                     </div>
                   </div>
                 </div>

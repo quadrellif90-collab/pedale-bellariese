@@ -1,11 +1,11 @@
 ﻿export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   try {
-    const { isAppwriteConfigured } = await import("./lib/appwrite/server");
-    if (!isAppwriteConfigured()) return;
-    const { ensureAppReady } = await import("./lib/appwrite/bootstrap");
+    const { isFirebaseConfigured } = await import("./lib/firebase/client");
+    if (!isFirebaseConfigured()) return;
+    const { ensureFirebaseReady } = await import("./lib/firebase/bootstrap");
     // Avvia il bootstrap senza bloccare l'avvio del server: le pagine lo attenderanno se serve.
-    void ensureAppReady()
+    void ensureFirebaseReady()
       .then(async (result) => {
         if (!result.ok) return;
         // Riallineamento in background di cron, webhook Telegram e webhook Brevo.
@@ -18,4 +18,3 @@
     console.warn("[instrumentation]", error);
   }
 }
-

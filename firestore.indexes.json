@@ -1,0 +1,103 @@
+{
+  "indexes": [
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "email", "order": "ASCENDING"}]},
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "userId", "order": "ASCENDING"}]},
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "fiscalCode", "order": "ASCENDING"}]},
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "birthDate", "order": "ASCENDING"}]},
+    {"collectionGroup": "members", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "createdAt", "order": "DESCENDING"}]},
+
+    {"collectionGroup": "medical_certificates", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+    {"collectionGroup": "medical_certificates", "queryScope": "COLLECTION", "fields": [{"fieldPath": "expiresOn", "order": "ASCENDING"}]},
+    {"collectionGroup": "medical_certificates", "queryScope": "COLLECTION", "fields": [{"fieldPath": "reviewStatus", "order": "ASCENDING"}]},
+    {"collectionGroup": "medical_certificates", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}, {"fieldPath": "expiresOn", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "member_documents", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "memberships", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+    {"collectionGroup": "memberships", "queryScope": "COLLECTION", "fields": [{"fieldPath": "seasonYear", "order": "ASCENDING"}]},
+    {"collectionGroup": "memberships", "queryScope": "COLLECTION", "fields": [{"fieldPath": "validUntil", "order": "ASCENDING"}]},
+    {"collectionGroup": "memberships", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "memberships", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}, {"fieldPath": "seasonYear", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "payments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+    {"collectionGroup": "payments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "targetId", "order": "ASCENDING"}]},
+    {"collectionGroup": "payments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "paidOn", "order": "ASCENDING"}]},
+    {"collectionGroup": "payments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}, {"fieldPath": "paidOn", "order": "DESCENDING"}]},
+
+    {"collectionGroup": "garments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
+    {"collectionGroup": "garments", "queryScope": "COLLECTION", "fields": [{"fieldPath": "active", "order": "ASCENDING"}, {"fieldPath": "sortOrder", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "garment_variants", "queryScope": "COLLECTION", "fields": [{"fieldPath": "garmentId", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "order_campaigns", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
+    {"collectionGroup": "order_campaigns", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "order_campaigns", "queryScope": "COLLECTION", "fields": [{"fieldPath": "closesAt", "order": "ASCENDING"}]},
+    {"collectionGroup": "order_campaigns", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "closesAt", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "campaign_items", "queryScope": "COLLECTION", "fields": [{"fieldPath": "campaignId", "order": "ASCENDING"}]},
+    {"collectionGroup": "campaign_items", "queryScope": "COLLECTION", "fields": [{"fieldPath": "garmentId", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "clothing_orders", "queryScope": "COLLECTION", "fields": [{"fieldPath": "campaignId", "order": "ASCENDING"}]},
+    {"collectionGroup": "clothing_orders", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+    {"collectionGroup": "clothing_orders", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "clothing_orders", "queryScope": "COLLECTION", "fields": [{"fieldPath": "orderNumber", "order": "ASCENDING"}]},
+    {"collectionGroup": "clothing_orders", "queryScope": "COLLECTION", "fields": [{"fieldPath": "campaignId", "order": "ASCENDING"}, {"fieldPath": "memberId", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "order_items", "queryScope": "COLLECTION", "fields": [{"fieldPath": "orderId", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
+    {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "startAt", "order": "ASCENDING"}]},
+    {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "startAt", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "event_registrations", "queryScope": "COLLECTION", "fields": [{"fieldPath": "eventId", "order": "ASCENDING"}]},
+    {"collectionGroup": "event_registrations", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}]},
+    {"collectionGroup": "event_registrations", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "event_registrations", "queryScope": "COLLECTION", "fields": [{"fieldPath": "eventId", "order": "ASCENDING"}, {"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "event_registrations", "queryScope": "COLLECTION", "fields": [{"fieldPath": "memberId", "order": "ASCENDING"}, {"fieldPath": "status", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "news_posts", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
+    {"collectionGroup": "news_posts", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "news_posts", "queryScope": "COLLECTION", "fields": [{"fieldPath": "publishedAt", "order": "DESCENDING"}]},
+    {"collectionGroup": "news_posts", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "publishedAt", "order": "DESCENDING"}]},
+
+    {"collectionGroup": "site_pages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "sponsors", "queryScope": "COLLECTION", "fields": [{"fieldPath": "active", "order": "ASCENDING"}, {"fieldPath": "sortOrder", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "contact_messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "scheduledAt", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "message_deliveries", "queryScope": "COLLECTION", "fields": [{"fieldPath": "messageId", "order": "ASCENDING"}]},
+    {"collectionGroup": "message_deliveries", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "message_deliveries", "queryScope": "COLLECTION", "fields": [{"fieldPath": "channel", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "mailing_subscribers", "queryScope": "COLLECTION", "fields": [{"fieldPath": "email", "order": "ASCENDING"}]},
+    {"collectionGroup": "mailing_subscribers", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "mailing_subscribers", "queryScope": "COLLECTION", "fields": [{"fieldPath": "token", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "telegram_links", "queryScope": "COLLECTION", "fields": [{"fieldPath": "userId", "order": "ASCENDING"}]},
+    {"collectionGroup": "telegram_links", "queryScope": "COLLECTION", "fields": [{"fieldPath": "linkCode", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "push_subscriptions", "queryScope": "COLLECTION", "fields": [{"fieldPath": "userId", "order": "ASCENDING"}]},
+    {"collectionGroup": "push_subscriptions", "queryScope": "COLLECTION", "fields": [{"fieldPath": "active", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [{"fieldPath": "userId", "order": "ASCENDING"}]},
+    {"collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [{"fieldPath": "createdAt", "order": "DESCENDING"}]},
+    {"collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [{"fieldPath": "userId", "order": "ASCENDING"}, {"fieldPath": "createdAt", "order": "DESCENDING"}]},
+
+    {"collectionGroup": "reminder_dispatches", "queryScope": "COLLECTION", "fields": [{"fieldPath": "ruleKey", "order": "ASCENDING"}]},
+    {"collectionGroup": "reminder_dispatches", "queryScope": "COLLECTION", "fields": [{"fieldPath": "entityId", "order": "ASCENDING"}]},
+    {"collectionGroup": "reminder_dispatches", "queryScope": "COLLECTION", "fields": [{"fieldPath": "ruleKey", "order": "ASCENDING"}, {"fieldPath": "dueKey", "order": "ASCENDING"}]},
+
+    {"collectionGroup": "import_batches", "queryScope": "COLLECTION", "fields": [{"fieldPath": "createdAt", "order": "DESCENDING"}]},
+
+    {"collectionGroup": "audit_log", "queryScope": "COLLECTION", "fields": [{"fieldPath": "createdAt", "order": "DESCENDING"}]},
+    {"collectionGroup": "audit_log", "queryScope": "COLLECTION", "fields": [{"fieldPath": "actorUserId", "order": "ASCENDING"}, {"fieldPath": "createdAt", "order": "DESCENDING"}]},
+    {"collectionGroup": "audit_log", "queryScope": "COLLECTION", "fields": [{"fieldPath": "entityType", "order": "ASCENDING"}, {"fieldPath": "entityId", "order": "ASCENDING"}]}
+  ],
+  "fieldOverrides": []
+}

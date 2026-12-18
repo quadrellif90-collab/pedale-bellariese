@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { getRowSafe, listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, getDoc, listAllDocs } from "@/lib/firebase";
 import { runImportAction } from "@/app/actions";
 import { formatDate, formatDateTime, getErrorMessage, parseJson } from "@/lib/utils";
 
@@ -17,12 +17,12 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   let batches: any[] = [];
   let loadError = "";
   try {
-    batches = await listAllRows("import_batches", [], 200);
+    batches = await listAllDocs(COLLECTIONS.importBatches, [], null, 200);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  batches.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-  const batch = batchId ? await getRowSafe("import_batches", batchId).catch(() => null) : null;
+  batches.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const batch = batchId ? await getDoc(COLLECTIONS.importBatches, batchId).catch(() => null) : null;
   const result = batch ? parseJson<any>(batch.stats, null) : null;
 
   return (
@@ -88,8 +88,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="eyebrow">Esito lotto</div>
-                  <h2 className="mt-1 font-display text-3xl font-bold uppercase tracking-tight">{batch.file_name}</h2>
-                  <div className="mt-1 text-xs text-nero/45">{formatDateTime(batch.created_at)} · {batch.status}</div>
+                  <h2 className="mt-1 font-display text-3xl font-bold uppercase tracking-tight">{batch.fileName}</h2>
+                  <div className="mt-1 text-xs text-nero/45">{formatDateTime(batch.createdAt)} · {batch.status}</div>
                 </div>
                 <Badge tone={result.dryRun ? "info" : "ok"}>{result.dryRun ? "Analisi" : "Import completato"}</Badge>
               </div>
@@ -100,7 +100,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                       I file di questa analisi sono conservati temporaneamente nel bucket privato: puoi confermare l'import senza ricaricarli. Al termine i file temporanei vengono rimossi.
                     </p>
                     <form action={runImportAction} className="mt-3">
-                      <input type="hidden" name="batch_id" value={batch.$id} />
+                      <input type="hidden" name="batch_id" value={batch.id} />
                       <button type="submit" className="btn-primary btn-sm"><Icon name="upload" /> Conferma import da questa analisi</button>
                     </form>
                   </div>
@@ -153,7 +153,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                           <td className="text-xs text-nero/45">{r.row}</td>
                           <td className="font-semibold">{r.name}</td>
                           <td className="text-xs">{r.email || "—"}</td>
-                          <td className="text-xs">{r.cert_expires ? formatDate(r.cert_expires) : "—"}</td>
+                          <td className="text-xs">{r.certExpires ? formatDate(r.certExpires) : "—"}</td>
                           <td>{r.errors?.length ? <Badge tone="danger">Errore</Badge> : r.warnings?.length ? <Badge tone="warn">Avviso</Badge> : <Badge tone="ok">OK</Badge>}</td>
                         </tr>
                       ))}
@@ -178,13 +178,13 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 {batches.slice(0, 30).map((b) => {
                   const st = parseJson<any>(b.stats, {});
                   return (
-                    <tr key={b.$id}>
-                      <td className="font-semibold">{b.file_name}</td>
+                    <tr key={b.id}>
+                      <td className="font-semibold">{b.fileName}</td>
                       <td className="text-xs">{b.kind}</td>
                       <td><Badge tone={b.status === "completato" ? "ok" : b.status === "analisi" ? "info" : "warn"}>{b.status}</Badge></td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(b.created_at)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(b.createdAt)}</td>
                       <td className="text-xs text-nero/60">{st.importedMembers != null ? `${st.importedMembers} creati · ${st.updatedMembers} agg. · ${st.certificates} cert.` : st.totalRows != null ? `${st.totalRows} righe · ${st.validRows} valide` : "—"}</td>
-                      <td><a href={`/gestione/importa?batch=${b.$id}`} className="btn-ghost btn-sm">Dettagli <Icon name="arrow" /></a></td>
+                      <td><a href={`/gestione/importa?batch=${b.id}`} className="btn-ghost btn-sm">Dettagli <Icon name="arrow" /></a></td>
                     </tr>
                   );
                 })}

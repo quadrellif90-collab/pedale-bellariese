@@ -1,7 +1,6 @@
-﻿import { Query } from "node-appwrite";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { PERMISSIONS } from "@/lib/permissions";
 import { addOperatorAction, createRoleAction, removeUserRoleAction, saveRolePermissionsAction } from "@/app/actions";
 import { formatDate, getErrorMessage } from "@/lib/utils";
@@ -19,14 +18,14 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   let roles: any[] = [], userRoles: any[] = [];
   let loadError = "";
   try {
-    [roles, userRoles] = await Promise.all([listAllRows("roles", [], 100), listAllRows("user_roles", [], 1000)]);
+    [roles, userRoles] = await Promise.all([listAllDocs(COLLECTIONS.roles, [], null, 100), listAllDocs(COLLECTIONS.userRoles, [], null, 1000)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  roles.sort((a, b) => Number(a.sort_order || 50) - Number(b.sort_order || 50));
+  roles.sort((a, b) => Number(a.sortOrder || 50) - Number(b.sortOrder || 50));
   const permsMap = await getRolePermissionsMap();
   const rolesById: Record<string, any> = {};
-  for (const r of roles) rolesById[r.$id] = r;
+  for (const r of roles) rolesById[r.id] = r;
   const groups: Record<string, Array<{ key: string; label: string; group: string }>> = {};
   for (const p of PERMISSIONS) {
     if (!groups[p.group]) groups[p.group] = [];
@@ -52,21 +51,21 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
         <section className="space-y-4">
           <h2 className="panel-title">Ruoli e permessi</h2>
           {roles.map((role) => {
-            const current = new Set<string>(role.$id === "admin" ? PERMISSIONS.map((p) => p.key) : permsMap[role.$id] || []);
+            const current = new Set<string>(role.id === "admin" ? PERMISSIONS.map((p) => p.key) : permsMap[role.id] || []);
             return (
-              <details key={role.$id} className="card">
+              <details key={role.id} className="card">
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{role.name}</div>
                     <div className="mt-1 text-xs text-nero/50">{role.description || "—"}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.$id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
+                    <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
                     <Icon name="arrow" className="rotate-90 text-nero/40" />
                   </div>
                 </summary>
                 <form action={saveRolePermissionsAction} className="mt-5 space-y-4 border-t border-nero/10 pt-4">
-                  <input type="hidden" name="role_id" value={role.$id} />
+                  <input type="hidden" name="role_id" value={role.id} />
                   {role.slug === "admin" ? (
                     <Notice tone="info">Il ruolo Amministratore mantiene sempre tutti i permessi, compresa la gestione di utenti e ruoli.</Notice>
                   ) : (
@@ -119,15 +118,15 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             {userRoles.length ? (
               <div className="space-y-2.5">
                 {userRoles.map((r) => (
-                  <div key={r.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
-                      <div className="text-sm font-semibold">{r.user_name || r.user_email || r.user_id}{r.user_id === session.user.$id ? " (tu)" : ""}</div>
-                      <div className="text-xs text-nero/45">{r.user_email || "—"} · dal {formatDate(r.created_at)}</div>
+                      <div className="text-sm font-semibold">{r.user_name || r.user_email || r.userId}{r.userId === session.user.id ? " (tu)" : ""}</div>
+                      <div className="text-xs text-nero/45">{r.user_email || "—"} · dal {formatDate(r.createdAt)}</div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge tone={r.role_id === "admin" ? "dark" : "info"}>{rolesById[r.role_id]?.name || r.role_id}</Badge>
+                      <Badge tone={r.roleId === "admin" ? "dark" : "info"}>{rolesById[r.roleId]?.name || r.roleId}</Badge>
                       <form action={removeUserRoleAction}>
-                        <input type="hidden" name="role_row_id" value={r.$id} />
+                        <input type="hidden" name="role_row_id" value={r.id} />
                         <button type="submit" className="btn-ghost btn-sm text-cyano" title="Rimuovi ruolo"><Icon name="trash" /></button>
                       </form>
                     </div>
@@ -155,7 +154,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               <div>
                 <label className="label">Ruolo *</label>
                 <select name="role_id" required className="select" defaultValue="segreteria">
-                  {operatorRoles.map((r) => <option key={r.$id} value={r.$id}>{r.name}</option>)}
+                  {operatorRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>

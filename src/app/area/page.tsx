@@ -9,8 +9,7 @@ import {
   getSiteSettings,
 } from "@/lib/content";
 import { certificateStatus, eventRegistrationState, membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
-import { safeListRows } from "@/lib/appwrite/server";
-import { Query } from "node-appwrite";
+import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
 import { euro, formatDate, formatDateTime, fullName } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -22,21 +21,21 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
   const session = await requireMemberPage();
   const member = session.member;
   const [certs, memberships, notifications, events, settings, orders] = await Promise.all([
-    getMemberCertificates(member.$id),
-    getMemberMemberships(member.$id),
-    getMyNotifications(session.user.$id, 4),
+    getMemberCertificates(member.id),
+    getMemberMemberships(member.id),
+    getMyNotifications(session.user.id, 4),
     getPublishedEvents(50),
     getSiteSettings(),
-    safeListRows("clothing_orders", [Query.equal("member_id", [member.$id])], 100),
+    listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", member.id)], null, 100).catch(() => []),
   ]);
   const latestCert = certs[0] || null;
   const certState = certificateStatus(latestCert);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
-  const membership = memberships.find((m) => Number(m.season_year) === currentYear) || memberships[0] || null;
+  const membership = memberships.find((m) => Number(m.seasonYear) === currentYear) || memberships[0] || null;
   const now = new Date().toISOString();
-  const nextEvents = events.filter((e) => e.start_at && e.start_at >= now).slice(0, 3);
+  const nextEvents = events.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);
   const openOrders = orders.filter((o) => !["annullata", "consegnata"].includes(o.status));
-  const unread = notifications.filter((n) => !n.read_at).length;
+  const unread = notifications.filter((n) => !n.readAt).length;
   const todos: Array<{ text: string; href: string; cta: string }> = [];
   if (!latestCert || ["assente", "scaduto", "rifiutato", "in_scadenza", "in_attesa"].includes(certState.code)) {
     todos.push({
@@ -47,14 +46,14 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
   }
   if (!membership) {
     todos.push({ text: "Nessun tesseramento registrato per quest'anno.", href: "/area/tesseramento", cta: "Vedi tesseramento" });
-  } else if (membership.payment_status !== "pagato" && membership.payment_status !== "esente") {
-    todos.push({ text: `Tesseramento ${membership.season_year}: quota ${paymentStatusLabel(membership.payment_status).toLowerCase()}.`, href: "/area/tesseramento", cta: "Dettagli quota" });
+  } else if (membership.paymentStatus !== "pagato" && membership.paymentStatus !== "esente") {
+    todos.push({ text: `Tesseramento ${membership.seasonYear}: quota ${paymentStatusLabel(membership.paymentStatus).toLowerCase()}.`, href: "/area/tesseramento", cta: "Dettagli quota" });
   }
 
   return (
     <div>
       <PageHeader
-        kicker={`Ciao, ${member.first_name || "socio"}`}
+        kicker={`Ciao, ${member.firstName || "socio"}`}
         title="La tua area soci."
         intro="Tutto quello che serve per essere in regola e pronto a pedalare con il Pedale Bellariese."
         actions={<Badge tone={session.member.status === "attivo" ? "ok" : "warn"}>{session.member.status === "attivo" ? "Socio attivo" : session.member.status}</Badge>}
@@ -65,9 +64,9 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "—"} hint={latestCert?.expires_on ? `Scadenza ${formatDate(latestCert.expires_on)}` : "Nessun certificato caricato"} href="/area/certificati" />
-        <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "—"} hint={membership ? `${membership.season_year} · ${paymentStatusLabel(membership.payment_status)}` : "Nessun tesseramento"} href="/area/tesseramento" />
-        <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={openOrders[0] ? `Ultimo: ${openOrders[0].order_number || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
+        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "—"} hint={latestCert?.expiresOn ? `Scadenza ${formatDate(latestCert.expiresOn)}` : "Nessun certificato caricato"} href="/area/certificati" />
+        <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "—"} hint={membership ? `${membership.seasonYear} · ${paymentStatusLabel(membership.paymentStatus)}` : "Nessun tesseramento"} href="/area/tesseramento" />
+        <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={openOrders[0] ? `Ultimo: ${openOrders[0].orderNumber || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
         <StatCard label="Notifiche non lette" value={String(unread)} hint="Comunicazioni e avvisi del club" href="/area/comunicazioni" />
       </div>
 
@@ -113,13 +112,13 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
           {nextEvents.length ? (
             <div className="space-y-3">
               {nextEvents.map((e) => (
-                <Link key={e.$id} href={`/eventi/${e.slug || e.$id}`} className="block rounded-xl border border-nero/10 bg-paper/70 p-4 transition-colors hover:border-nero/30">
+                <Link key={e.id} href={`/eventi/${e.slug || e.id}`} className="block rounded-xl border border-nero/10 bg-paper/70 p-4 transition-colors hover:border-nero/30">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="info">{e.type || "evento"}</Badge>
                     {eventRegistrationState(e).open ? <Badge tone="ok">Iscrizioni aperte</Badge> : null}
                   </div>
                   <div className="mt-2 font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                  <div className="mt-1.5 text-xs text-nero/55">{formatDateTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}{Number(e.fee_cents || 0) > 0 ? ` · ${euro(e.fee_cents)}` : ""}</div>
+                  <div className="mt-1.5 text-xs text-nero/55">{formatDateTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}{Number(e.feeCents || 0) > 0 ? ` · ${euro(e.feeCents)}` : ""}</div>
                 </Link>
               ))}
             </div>
@@ -137,13 +136,13 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
         {notifications.length ? (
           <div className="grid gap-4 md:grid-cols-2">
             {notifications.map((n) => (
-              <div key={n.$id} className={`card-flat ${n.read_at ? "" : "border-l-4 border-l-signal"}`}>
+              <div key={n.id} className={`card-flat ${n.readAt ? "" : "border-l-4 border-l-signal"}`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{n.title}</div>
-                  {!n.read_at ? <Badge tone="danger">Nuova</Badge> : null}
+                  {!n.readAt ? <Badge tone="danger">Nuova</Badge> : null}
                 </div>
                 <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-nero/65">{n.body}</p>
-                <div className="mt-3 text-xs text-nero/45">{formatDateTime(n.created_at)}</div>
+                <div className="mt-3 text-xs text-nero/45">{formatDateTime(n.createdAt)}</div>
               </div>
             ))}
           </div>

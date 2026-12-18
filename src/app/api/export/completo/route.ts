@@ -1,8 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { listAllRows } from "@/lib/appwrite/server";
-import { DATABASE_ID, TABLE_IDS } from "@/lib/appwrite/schema";
+import { listAllDocs, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +17,13 @@ const REDACTED_SETTING_KEYS = new Set([
   "vapid_private_key",
 ]);
 
-function stripedRow(tableId: string, row: Record<string, any>): Record<string, any> {
+function stripedRow(collectionId: string, row: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
   for (const [key, value] of Object.entries(row || {})) {
-    if (key === "$permissions") continue;
+    if (key.startsWith("_")) continue;
     out[key] = value;
   }
-  if (tableId === "settings" && out.$id === "system") {
+  if (collectionId === "settings" && out.id === "system") {
     let parsed: any = out.value;
     if (typeof parsed === "string") {
       try {
@@ -44,8 +43,8 @@ function stripedRow(tableId: string, row: Record<string, any>): Record<string, a
 }
 
 /**
- * Export completo del database in NDJSON (una riga JSON per record), per portabilitÃ :
- * un file leggibile riga per riga, importabile in un altro progetto Appwrite o altrove.
+ * Export completo del database in NDJSON (una riga JSON per record), per portabilità:
+ * un file leggibile riga per riga, importabile in un altro progetto Firebase o altrove.
  * Richiede `settings.manage`; i segreti di sistema vengono oscurati.
  */
 export async function GET(_req: NextRequest) {
@@ -54,13 +53,13 @@ export async function GET(_req: NextRequest) {
   if (!hasPermission(session, "settings.manage")) return new NextResponse("Non autorizzato", { status: 403 });
 
   const encoder = new TextEncoder();
-  const tables = [...TABLE_IDS];
+  const tables = Object.values(COLLECTIONS);
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const emit = (value: Record<string, any>) => controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
       emit({
         type: "meta",
-        database_id: DATABASE_ID,
+        project_id: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pedale-bellariese",
         exported_at: new Date().toISOString(),
         tables,
         counts: {},
@@ -69,7 +68,7 @@ export async function GET(_req: NextRequest) {
       for (const tableId of tables) {
         let rows: Record<string, any>[] = [];
         try {
-          rows = await listAllRows<Record<string, any>>(tableId, [], 100000);
+          rows = await listAllDocs<Record<string, any>>(tableId, [], null, 100000);
         } catch (error) {
           emit({ type: "error", table: tableId, message: getErrorMessage(error) });
           counts[tableId] = 0;
@@ -85,11 +84,11 @@ export async function GET(_req: NextRequest) {
 
   try {
     await logAudit({
-      actorUserId: session.user.$id,
+      actorUserId: session.user.id,
       actorName: session.user.name || session.user.email,
       action: "database.export",
       entityType: "database",
-      entityId: DATABASE_ID,
+      entityId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pedale-bellariese",
       summary: "Export completo del database (NDJSON)",
     });
   } catch (error) {
@@ -101,10 +100,9 @@ export async function GET(_req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Content-Disposition": `attachment; filename="backup-${DATABASE_ID}-${stamp}.ndjson"`,
+      "Content-Disposition": `attachment; filename="backup-${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'pedale-bellariese'}-${stamp}.ndjson"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });
 }
-

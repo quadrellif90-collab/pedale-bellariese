@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { Query, listRows, updateRow } from "@/lib/appwrite/server";
+import { listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,9 +10,9 @@ export async function GET(req: NextRequest) {
   let target = "/contatti?mailing=token-non-valido";
   try {
     if (token) {
-      const rows = await listRows("mailing_subscribers", [Query.equal("token", [token])], 1);
+      const rows = await listDocs(COLLECTIONS.mailingSubscribers, [where("token", "==", token)], null, 1);
       if (rows[0]) {
-        await updateRow("mailing_subscribers", rows[0].$id, {
+        await updateDoc(COLLECTIONS.mailingSubscribers, rows[0].id, {
           status: "confermato",
           consent: true,
           confirmed_at: new Date().toISOString(),
@@ -26,4 +26,3 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.redirect(new URL(target, origin));
 }
-

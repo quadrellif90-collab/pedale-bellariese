@@ -1,7 +1,6 @@
 ﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { registerAction } from "@/app/actions";
-import { isAppwriteConfigured } from "@/lib/appwrite/server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +9,7 @@ export const metadata = { title: "Registrati" };
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const configured = isAppwriteConfigured();
+  const configured = Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID && process.env.FIREBASE_ADMIN_CLIENT_EMAIL && process.env.FIREBASE_ADMIN_PRIVATE_KEY);
   return (
     <div>
       <div className="kicker mb-2">Diventa socio</div>
@@ -20,7 +19,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </p>
 
       {!configured ? (
-        <Notice tone="warn" className="mt-6">Backend Appwrite non ancora configurato: la registrazione sarÃ  possibile dopo aver inserito Project ID e API key.</Notice>
+        <Notice tone="warn" className="mt-6">Backend Firebase non ancora configurato: la registrazione sarÃ  possibile dopo aver inserito le credenziali Firebase.</Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
 

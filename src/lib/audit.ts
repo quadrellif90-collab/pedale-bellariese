@@ -1,5 +1,5 @@
 ﻿import "server-only";
-import { createRow } from "./appwrite/server";
+import { createDoc, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getErrorMessage } from "./utils";
 
 export async function logAudit(input: {
@@ -12,7 +12,7 @@ export async function logAudit(input: {
   metadata?: Record<string, any>;
 }) {
   try {
-    await createRow("audit_log", {
+    await createDoc(COLLECTIONS.auditLog, {
       actor_user_id: input.actorUserId || "",
       actor_name: input.actorName || "Sistema",
       action: input.action,
@@ -26,4 +26,3 @@ export async function logAudit(input: {
     console.warn("[audit] impossibile scrivere il registro:", getErrorMessage(error));
   }
 }
-

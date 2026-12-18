@@ -1,10 +1,10 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, Icon } from "@/components/ui";
-import { adminAccount, isAppwriteConfigured, sessionAccount } from "@/lib/appwrite/server";
 import { getSessionSecret } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/utils";
 import { resendVerificationAction } from "@/app/actions";
+import { verifyEmailToken } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -16,22 +16,16 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const secret = typeof sp.secret === "string" ? sp.secret : "";
   let error = "";
   let done = false;
-  if (userId && secret && isAppwriteConfigured()) {
-    const sessionSecret = await getSessionSecret();
+  if (userId && secret) {
     try {
-      if (sessionSecret) {
-        await sessionAccount(sessionSecret).updateVerification({ userId, secret });
-      } else {
-        await adminAccount().updateVerification({ userId, secret });
-      }
-      done = true;
-    } catch (e1) {
-      try {
-        await adminAccount().updateVerification({ userId, secret });
+      const verified = await verifyEmailToken(userId, secret);
+      if (verified) {
         done = true;
-      } catch (e2) {
-        error = getErrorMessage(e2);
+      } else {
+        error = "Link non valido o già utilizzato.";
       }
+    } catch (e) {
+      error = getErrorMessage(e);
     }
   }
   if (done) redirect("/area?ok=email-verificata");
@@ -40,7 +34,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       <div className="kicker mb-2">Verifica email</div>
       <h1 className="display text-5xl">{error ? "Link non valido." : "Controlla la tua casella."}</h1>
       {error ? (
-        <Notice tone="error" className="mt-6">Non è stato possibile verificare l'email: il link potrebbe essere scaduto o giÃ  utilizzato.</Notice>
+        <Notice tone="error" className="mt-6">Non è stato possibile verificare l'email: il link potrebbe essere scaduto o già stato utilizzato.</Notice>
       ) : (
         <p className="mt-3 text-sm leading-relaxed text-nero/60">
           Dopo la registrazione ti abbiamo inviato una email con il link di verifica. Apri il link dallo stesso browser in cui hai fatto l'accesso.
@@ -57,4 +51,3 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
     </div>
   );
 }
-

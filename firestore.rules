@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function getUserRoles() {
+      return getUserData().roles || [];
+    }
+
+    function hasRole(role) {
+      return role in getUserRoles();
+    }
+
+    function hasAnyRole(roles) {
+      return roles.hasAny(getUserRoles());
+    }
+
+    function hasPermission(perm) {
+      let permissions = getUserData().permissions || [];
+      if (hasRole("admin")) return true;
+      return perm in permissions || "*" in permissions;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isMemberOwner(memberId) {
+      let member = get(/databases/$(database)/documents/members/$(memberId)).data;
+      return member.userId == request.auth.uid;
+    }
+
+    function isStaff() {
+      return hasPermission("admin.access");
+    }
+
+    // ==================== PUBLIC READ ====================
+    match /news_posts/{postId} {
+      allow read: if resource.data.status == "published";
+      allow write: if hasPermission("content.manage");
+    }
+
+    match /events/{eventId} {
+      allow read: if resource.data.status == "published";
+      allow write: if hasPermission("events.manage");
+    }
+
+    match /site_pages/{pageId} {
+      allow read: if resource.data.status == "published";
+      allow write: if hasPermission("content.manage");
+    }
+
+    match /sponsors/{sponsorId} {
+      allow read: if resource.data.active == true;
+      allow write: if hasPermission("content.manage");
+    }
+
+    match /garments/{garmentId} {
+      allow read: if resource.data.active == true;
+      allow write: if hasPermission("clothing.manage");
+    }
+
+    match /order_campaigns/{campaignId} {
+      allow read: if resource.data.status == "open" || resource.data.status == "closed";
+      allow write: if hasPermission("clothing.manage");
+    }
+
+    match /membership_types/{typeId} {
+      allow read: if resource.data.active == true;
+      allow write: if hasPermission("memberships.manage");
+    }
+
+    match /communication_templates/{templateId} {
+      allow read: if resource.data.active == true;
+      allow write: if hasPermission("communications.send");
+    }
+
+    // ==================== SETTINGS ====================
+    match /settings/{settingId} {
+      allow read: if isStaff();
+      allow write: if hasPermission("settings.manage");
+    }
+
+    // ==================== USERS & ROLES ====================
+    match /users/{userId} {
+      allow read: if isSignedIn() && (isOwner(userId) || isStaff());
+      allow write: if isSignedIn() && (isOwner(userId) || hasPermission("users.manage"));
+    }
+
+    match /roles/{roleId} {
+      allow read: if isStaff();
+      allow write: if hasPermission("users.manage");
+    }
+
+    match /role_permissions/{permId} {
+      allow read: if isStaff();
+      allow write: if hasPermission("users.manage");
+    }
+
+    match /user_roles/{userId} {
+      allow read: if isSignedIn() && (isOwner(userId) || isStaff());
+      allow write: if hasPermission("users.manage");
+    }
+
+    // ==================== MEMBERS ====================
+    match /members/{memberId} {
+      allow read: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("members.read"));
+      allow create: if hasPermission("members.write");
+      allow update: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("members.write"));
+      allow delete: if hasPermission("members.write");
+    }
+
+    // ==================== MEDICAL CERTIFICATES ====================
+    match /medical_certificates/{certId} {
+      allow read: if isSignedIn() && (
+        isMemberOwner(resource.data.memberId) ||
+        hasPermission("certificates.verify") ||
+        hasPermission("members.read")
+      );
+      allow create: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("members.write"));
+      allow update: if hasPermission("certificates.verify");
+      allow delete: if hasPermission("certificates.verify");
+    }
+
+    // ==================== MEMBER DOCUMENTS ====================
+    match /member_documents/{docId} {
+      allow read: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("members.read"));
+      allow create: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("members.write"));
+      allow update: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("members.write"));
+      allow delete: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("members.write"));
+    }
+
+    // ==================== MEMBERSHIPS ====================
+    match /memberships/{membershipId} {
+      allow read: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("memberships.manage"));
+      allow create: if hasPermission("memberships.manage");
+      allow update: if hasPermission("memberships.manage");
+      allow delete: if hasPermission("memberships.manage");
+    }
+
+    // ==================== PAYMENTS ====================
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("payments.manage"));
+      allow create: if hasPermission("payments.manage");
+      allow update: if hasPermission("payments.manage");
+      allow delete: if hasPermission("payments.manage");
+    }
+
+    // ==================== CLOTHING ====================
+    match /garment_variants/{variantId} {
+      allow read: if isSignedIn();
+      allow write: if hasPermission("clothing.manage");
+    }
+
+    match /campaign_items/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if hasPermission("clothing.manage");
+    }
+
+    match /clothing_orders/{orderId} {
+      allow read: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("clothing.manage"));
+      allow create: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("clothing.manage"));
+      allow update: if hasPermission("clothing.manage");
+      allow delete: if hasPermission("clothing.manage");
+    }
+
+    match /order_items/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if hasPermission("clothing.manage");
+    }
+
+    // ==================== EVENTS ====================
+    match /event_registrations/{regId} {
+      allow read: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("events.manage"));
+      allow create: if isSignedIn() && (isMemberOwner(memberId) || hasPermission("events.manage"));
+      allow update: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("events.manage"));
+      allow delete: if isSignedIn() && (isMemberOwner(resource.data.memberId) || hasPermission("events.manage"));
+    }
+
+    // ==================== COMMUNICATIONS ====================
+    match /messages/{msgId} {
+      allow read: if hasPermission("communications.send");
+      allow write: if hasPermission("communications.send");
+    }
+
+    match /message_deliveries/{deliveryId} {
+      allow read: if hasPermission("communications.send");
+      allow write: if hasPermission("communications.send");
+    }
+
+    match /mailing_subscribers/{subId} {
+      allow read: if hasPermission("mailing.manage");
+      allow write: if hasPermission("mailing.manage");
+    }
+
+    // ==================== CONTACT & PUBLIC ====================
+    match /contact_messages/{msgId} {
+      allow create: if true; // public contact form
+      allow read, write: if hasPermission("content.manage");
+    }
+
+    // ==================== TELEGRAM & PUSH ====================
+    match /telegram_links/{userId} {
+      allow read, write: if isSignedIn() && isOwner(userId);
+      allow read, write: if isStaff();
+    }
+
+    match /push_subscriptions/{subId} {
+      allow read, write: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read, write: if isStaff();
+    }
+
+    // ==================== NOTIFICATIONS ====================
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isStaff();
+    }
+
+    // ==================== REMINDERS & IMPORT ====================
+    match /reminder_dispatches/{dispatchId} {
+      allow read, write: if isStaff();
+    }
+
+    match /import_batches/{batchId} {
+      allow read, write: if hasPermission("import.manage");
+    }
+
+    // ==================== AUDIT & RATE LIMITS ====================
+    match /audit_log/{logId} {
+      allow read: if hasPermission("audit.read");
+      allow write: if isStaff();
+    }
+
+    match /rate_limits/{limitId} {
+      allow read, write: if isStaff();
+    }
+  }
+}

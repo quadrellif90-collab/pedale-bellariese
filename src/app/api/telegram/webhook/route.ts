@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getRowSafe, listRows, upsertRow } from "@/lib/appwrite/server";
+import { getDoc, listAllDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getSystemConfig, sendTelegramMessage } from "@/lib/notifications";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -24,13 +24,13 @@ export async function POST(req: NextRequest) {
     const match = text.match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]+)/);
     if (match) {
       const code = match[1].toUpperCase();
-      const rows = await listRows("telegram_links", [], 500).catch(() => []);
+      const rows = await listAllDocs(COLLECTIONS.telegramLinks, [], null, 500).catch(() => []);
       const candidate = rows.find((r) => String(r.link_code || "").toUpperCase() === code && r.link_code);
       if (candidate) {
         const expires = candidate.code_expires_at ? new Date(candidate.code_expires_at).getTime() : 0;
         if (expires && expires > Date.now()) {
-          const existing = await getRowSafe("telegram_links", candidate.user_id);
-          await upsertRow("telegram_links", candidate.user_id, {
+          const existing = await getDoc(COLLECTIONS.telegramLinks, candidate.user_id);
+          await updateDoc(COLLECTIONS.telegramLinks, candidate.user_id, {
             user_id: candidate.user_id,
             chat_id: chatId,
             telegram_username: username,
@@ -59,4 +59,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 }
-

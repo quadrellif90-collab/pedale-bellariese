@@ -1,7 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberCertificates, getMemberDocuments } from "@/lib/content";
-import { getSetting } from "@/lib/appwrite/server";
+import { getSetting } from "@/lib/firebase";
 import { certificateStatus } from "@/lib/domain";
 import { uploadCertificateAction, uploadMemberDocumentAction } from "@/app/actions";
 import { formatDate } from "@/lib/utils";
@@ -14,11 +14,11 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const session = await requireMemberPage();
   const [certs, docs, reminders] = await Promise.all([
-    getMemberCertificates(session.member.$id),
-    getMemberDocuments(session.member.$id),
+    getMemberCertificates(session.member.id),
+    getMemberDocuments(session.member.id),
     getSetting<any>("reminders", {}),
   ]);
-  const warningDays = Number(reminders?.certificate_warning_days || 30);
+  const warningDays = Number(reminders?.certificateWarningDays || 30);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -53,17 +53,17 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                     {certs.map((c) => {
                       const st = certificateStatus(c, warningDays);
                       return (
-                        <tr key={c.$id}>
+                        <tr key={c.id}>
                           <td>
-                            <div className="font-semibold capitalize">{c.cert_type || "—"}</div>
-                            <div className="text-xs text-nero/45">Caricato il {formatDate(c.uploaded_at)}</div>
-                            {c.review_status === "rifiutato" && c.rejection_reason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejection_reason}</div> : null}
+                            <div className="font-semibold capitalize">{c.certType || "—"}</div>
+                            <div className="text-xs text-nero/45">Caricato il {formatDate(c.uploadedAt)}</div>
+                            {c.reviewStatus === "rifiutato" && c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
                           </td>
-                          <td className="whitespace-nowrap font-semibold">{formatDate(c.expires_on)}</td>
+                          <td className="whitespace-nowrap font-semibold">{formatDate(c.expiresOn)}</td>
                           <td><Badge tone={st.tone}>{st.label}</Badge></td>
                           <td>
-                            {c.file_id ? (
-                              <a href={`/api/documenti?tipo=certificato&id=${c.$id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano underline-offset-4">
+                            {c.fileId ? (
+                              <a href={`/api/documenti?tipo=certificato&id=${c.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano underline-offset-4">
                                 Apri <Icon name="external" />
                               </a>
                             ) : (
@@ -91,13 +91,13 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
             {docs.length ? (
               <div className="space-y-2.5">
                 {docs.map((d) => (
-                  <div key={d.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
-                      <div className="text-sm font-semibold">{d.title || d.file_name || "Documento"}</div>
-                      <div className="text-xs text-nero/45">{d.doc_type || "documento"}{d.expires_on ? ` · scade il ${formatDate(d.expires_on)}` : ""}</div>
+                      <div className="text-sm font-semibold">{d.title || d.fileName || "Documento"}</div>
+                      <div className="text-xs text-nero/45">{d.docType || "documento"}{d.expiresOn ? ` · scade il ${formatDate(d.expiresOn)}` : ""}</div>
                     </div>
-                    {d.file_id ? (
-                      <a href={`/api/documenti?tipo=documento&id=${d.$id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a>
+                    {d.fileId ? (
+                      <a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a>
                     ) : null}
                   </div>
                 ))}

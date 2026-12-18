@@ -1,17 +1,10 @@
-﻿import "server-only";
-import { Query } from "node-appwrite";
-import {
-  adminStorage,
-  adminTables,
-  adminUsers,
-  countRows,
-  getSetting,
-  listRows,
-} from "./appwrite/server";
-import { refreshTickFunctionStatus } from "./appwrite/bootstrap";
-import { BUCKETS, DATABASE_ID, TABLE_IDS } from "./appwrite/schema";
+﻿"use server";
+
+import { getAdminDb, getAdminAuth, getAdminStorage } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
 import { getErrorMessage } from "./utils";
+import { getSetting, setSetting } from "@/lib/firebase/firestore";
+import { COLLECTIONS } from "@/lib/firebase/indexes";
 import {
   EMPTY_LIVE,
   buildSetupChecklist,
@@ -19,6 +12,7 @@ import {
   type SetupItem,
   type SetupLiveData,
 } from "./setup-check";
+import { firebaseProjectId, firebaseRegion } from "./deploy-config";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -26,37 +20,36 @@ export type SetupReport = {
   items: SetupItem[];
 };
 
+const EXPECTED_COLLECTIONS = Object.values(COLLECTIONS);
+
 /**
  * Legge la configurazione (variabili d'ambiente e impostazioni salvate) e, solo se `verify`,
- * interroga Appwrite e Telegram. La verifica non modifica dati: aggiorna solo lo stato della
- * Function cron in Impostazioni → Sistema.
+ * interroga Firebase e Telegram. La verifica non modifica dati: aggiorna solo lo stato della
+ * Cloud Scheduler in Impostazioni → Sistema.
  */
 export async function collectSetup(opts: { verify: boolean; currentHost?: string }): Promise<SetupReport> {
   const [system, email, telegram] = await Promise.all([
     getSystemConfig().catch(() => ({})),
-    getSetting<any>("email", {}).catch(() => ({})),
-    getSetting<any>("telegram", {}).catch(() => ({})),
+    getSetting("email", {}).catch(() => ({})),
+    getSetting("telegram", {}).catch(() => ({})),
   ]);
   let current = system || {};
   if (opts.verify) {
-    const refreshed = await refreshTickFunctionStatus().catch(() => null);
-    if (refreshed && refreshed.status !== "errore") current = { ...current, tick_function_status: refreshed.status };
+    // TODO: verifica stato Cloud Scheduler via API
   }
+  const projectId = firebaseProjectId();
   const env: SetupEnv = {
-    projectId: (process.env.APPWRITE_PROJECT_ID || "").trim(),
-    apiKey: (process.env.APPWRITE_API_KEY || "").trim(),
-    endpoint: (process.env.APPWRITE_ENDPOINT || "https://fra.cloud.appwrite.io/v1").replace(/\/+$/, ""),
+    projectId,
     appUrl: (process.env.APP_URL || "").trim().replace(/\/+$/, ""),
     bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || "").trim(),
-    hasBrevoKey: Boolean(process.env.BREVO_API_KEY),
+    hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
     telegramWebhookSecret: String(current?.telegram_webhook_secret || ""),
     telegramChannelId: String(telegram?.channel_id || ""),
-    brevoWebhookSecret: String(current?.brevo_webhook_secret || ""),
+    sendgridWebhookSecret: String(current?.sendgrid_webhook_secret || ""),
     cronSecret: String(current?.cron_secret || ""),
-    tickFunctionStatus: String(current?.tick_function_status || ""),
-    tickDeploymentId: String(current?.tick_deployment_id || ""),
+    cronFunctionStatus: String(current?.cron_function_status || ""),
     currentHost: (opts.currentHost || "").toLowerCase(),
   };
   const live: SetupLiveData = opts.verify ? await probeLive(env) : { ...EMPTY_LIVE };
@@ -65,55 +58,68 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
 
 async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
-  if (!env.projectId || !env.apiKey) {
-    return { ...live, checked: false, error: "Appwrite non configurato: inserisci Project ID e API key." };
+  if (!env.projectId) {
+    return { ...live, checked: false, error: "Firebase non configurato: inserisci Project ID." };
   }
 
   try {
-    const res: any = await adminTables().listTables({ databaseId: DATABASE_ID, queries: [Query.limit(100)] });
-    const present = new Set<string>((res?.tables || []).map((t: any) => String(t.$id || t.tableId || "")));
-    live.tablesTotal = TABLE_IDS.length;
-    live.tablesMissing = TABLE_IDS.filter((id) => !present.has(id));
+    const db = getAdminDb();
+    const present = new Set<string>();
+    for (const coll of EXPECTED_COLLECTIONS) {
+      try {
+        const snap = await db.collection(coll).limit(1).get();
+        present.add(coll);
+      } catch {
+        // collezione non esiste ancora
+      }
+    }
+    live.collectionsTotal = EXPECTED_COLLECTIONS.length;
+    live.collectionsMissing = EXPECTED_COLLECTIONS.filter((id) => !present.has(id));
   } catch (error) {
     live.error = getErrorMessage(error);
   }
 
   try {
-    const res: any = await adminStorage().listBuckets();
-    const present = new Set<string>((res?.buckets || []).map((b: any) => String(b.$id || "")));
-    live.bucketsMissing = [...new Set(Object.values(BUCKETS))].filter((id) => !present.has(id));
+    const storage = getAdminStorage();
+    const [buckets] = await storage.getBuckets();
+    // Solo verifica che il bucket esista
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || `${env.projectId}.appspot.com`;
+    const bucketExists = buckets.some((b) => b.name === bucketName);
+    if (!bucketExists) {
+      live.error = (live.error ? live.error + "; " : "") + `Bucket Storage ${bucketName} non trovato.`;
+    }
   } catch (error) {
     if (!live.error) live.error = getErrorMessage(error);
   }
 
   try {
-    const admins = await listRows("user_roles", [Query.equal("role_id", ["admin"])], 20);
-    live.admins = admins.length;
-    const first = admins[0];
-    if (first?.user_id) {
-      try {
-        const user: any = await adminUsers().get({ userId: first.user_id });
-        live.adminVerified = Boolean(user?.emailVerification);
-      } catch {
-        live.adminVerified = null;
-      }
+    const auth = getAdminAuth();
+    const admins = await auth.listUsers(1000);
+    const adminUsers = admins.users.filter((u) => u.customClaims?.roles?.includes("admin"));
+    live.admins = adminUsers.length;
+    if (adminUsers.length > 0) {
+      const first = adminUsers[0];
+      live.adminVerified = first.emailVerified;
     }
   } catch {
-    // Tabelle non ancora create: lo dice il controllo delle tabelle.
+    // Utenti non ancora creati
   }
 
   try {
-    live.members = await countRows("members");
+    const db = getAdminDb();
+    live.members = await countCollection(db, COLLECTIONS.members);
   } catch {
     live.members = 0;
   }
   try {
-    live.pendingCertificates = await countRows("medical_certificates", [Query.equal("review_status", ["in_attesa"])]);
+    const db = getAdminDb();
+    live.pendingCertificates = await countCollection(db, COLLECTIONS.medicalCertificates, [["reviewStatus", "==", "in_attesa"]]);
   } catch {
     live.pendingCertificates = 0;
   }
   try {
-    live.unpaidMemberships = await countRows("memberships", [Query.equal("payment_status", ["da_pagare"])]);
+    const db = getAdminDb();
+    live.unpaidMemberships = await countCollection(db, COLLECTIONS.memberships, [["paymentStatus", "==", "da_pagare"]]);
   } catch {
     live.unpaidMemberships = 0;
   }
@@ -132,3 +138,11 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   return live;
 }
 
+async function countCollection(db: any, path: string, filters: [string, string, any][] = []): Promise<number> {
+  let query: any = db.collection(path);
+  for (const [field, op, value] of filters) {
+    query = query.where(field, op, value);
+  }
+  const snap = await query.count().get();
+  return snap.data().count;
+}

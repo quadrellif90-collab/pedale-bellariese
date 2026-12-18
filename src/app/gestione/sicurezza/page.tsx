@@ -1,18 +1,9 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
-import { getSessionSecret, requireStaffPage } from "@/lib/auth";
-import { sessionAccount, isAppwriteConfigured } from "@/lib/appwrite/server";
-import { getMfaRecoveryCodes, getMfaSetup } from "@/lib/mfa";
-import {
-  mfaDismissRecoveryCodesAction,
-  mfaDisableAction,
-  mfaEnableAction,
-  mfaRegenerateRecoveryCodesAction,
-  mfaStartSetupAction,
-  mfaVerifySetupAction,
-  resendVerificationAction,
-} from "@/app/actions";
+import { requireStaffPage } from "@/lib/auth";
+import { getSessionSecret, getMfaSetup, getMfaRecoveryCodes, mfaEnableAction, mfaDisableAction, mfaRegenerateRecoveryCodesAction, mfaStartSetupAction, mfaVerifySetupAction, resendVerificationAction } from "@/app/actions";
 import { getErrorMessage } from "@/lib/utils";
+import { verifyEmailToken } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -23,24 +14,28 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
   const session = await requireStaffPage();
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  const configured = isAppwriteConfigured();
   const secret = await getSessionSecret();
 
   let liveUser: any = session.user;
   let factors: { totp?: boolean; email?: boolean; recoveryCode?: boolean } | null = null;
   let loadError = "";
-  if (configured && secret) {
+  if (secret) {
     try {
-      const account = sessionAccount(secret);
-      liveUser = await account.get();
-      factors = await account.listMFAFactors();
+      // Firebase Admin SDK - check custom claims for MFA status
+      const admin = await import("@/lib/firebase/admin").then((m) => m.getAuthAdmin());
+      const user = await admin.getUser(String(session.user.id));
+      liveUser = user;
+      factors = {};
+      factors.totp = !!(user.customClaims?.mfa_secret);
+      factors.email = !!(user.customClaims?.mfa_enabled && !user.customClaims?.mfa_secret);
+      factors.recoveryCode = !!(user.customClaims?.mfa_recovery_codes?.length);
     } catch (error) {
       loadError = getErrorMessage(error);
     }
   }
   const setup = await getMfaSetup().catch(() => null);
   const recoveryCodes = await getMfaRecoveryCodes().catch(() => null);
-  const emailVerified = Boolean(liveUser?.emailVerification);
+  const emailVerified = Boolean(liveUser?.emailVerified || liveUser?.email_verified);
   const totpReady = Boolean(factors?.totp);
   const mfaActive = Boolean(liveUser?.mfa);
 
@@ -52,11 +47,10 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
       <PageHeader
         kicker="Sicurezza account"
         title="MFA per operatori."
-        intro="Proteggi l'accesso alla gestione con un codice usa e getta generato da un'app di autenticazione. Dopo l'attivazione, ogni login chiederÃ  password e codice TOTP."
+        intro="Proteggi l'accesso alla gestione con un codice usa e getta generato da un'app di autenticazione. Dopo l'attivazione, ogni login chiederà password e codice TOTP."
         actions={<Badge tone={mfaActive ? "ok" : totpReady ? "warn" : "neutral"}>{mfaActive ? "MFA attiva" : totpReady ? "TOTP configurato" : "MFA non attiva"}</Badge>}
       />
 
-      {!configured ? <Notice tone="warn" className="mb-6">Backend Appwrite non configurato: inserisci le chiavi per gestire la MFA.</Notice> : null}
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "mfa-attiva" ? <Notice tone="ok" className="mb-6">MFA attivata. Conserva i codici di recupero in un luogo sicuro: li mostriamo una sola volta.</Notice> : null}
@@ -88,7 +82,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Email verificata</span>
-            <Badge tone={emailVerified ? "ok" : "warn"}>{emailVerified ? "SÃ¬" : "Da verificare"}</Badge>
+            <Badge tone={emailVerified ? "ok" : "warn"}>{emailVerified ? "Sì" : "Da verificare"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">Serve come primo fattore insieme al TOTP.</div>
         </div>
@@ -174,7 +168,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           <div className="kicker mb-1">MFA pronta</div>
           <h2 className="panel-title mb-3">Attiva la richiesta a ogni login</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            L'autenticatore TOTP è giÃ  verificato. Attivando la MFA, ai prossimi accessi serviranno password e codice a 6 cifre; ti verranno mostrati anche i codici di recupero.
+            L'autenticatore TOTP è già verificato. Attivando la MFA, ai prossimi accessi serviranno password e codice a 6 cifre; ti verranno mostrati anche i codici di recupero.
           </p>
           <form action={mfaEnableAction} className="mt-4">
             <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Attiva MFA</button>
@@ -193,7 +187,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           </div>
           <details className="mt-5 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-4">
             <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Disattiva MFA (temporaneamente)</summary>
-            <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l'accesso richiederÃ  solo email e password e l'autenticatore TOTP verrÃ  rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
+            <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l'accesso richiederà solo email e password e l'autenticatore TOTP verrà rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
             <form action={mfaDisableAction} className="mt-3 grid gap-2">
               <div>
                 <label className="label">Scrivi DISATTIVA per confermare</label>
@@ -211,4 +205,3 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
     </div>
   );
 }
-
