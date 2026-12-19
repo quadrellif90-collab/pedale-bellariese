@@ -54,13 +54,13 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `sponsors` | Sponsor del sito. |
 | `contact_messages` | Messaggi dal modulo contatti. |
 | `messages` | Campagne/comunicazioni: titolo, oggetto, Markdown, categoria (`servizio`, `informativa`, `marketing`), canali, audience JSON, stato, programmazione, statistiche JSON. |
-| `message_deliveries` | Una riga per consegna: canale, destinatario, indirizzo, stato, tentativi, ultimo errore, data invio. |
+| `message_deliveries` | Una riga per consegna: `channel`, `recipientType`/`recipientId`/`recipientName`, `address`, `status`, `attempts`, `lastError`, `sentAt`. |
 | `communication_templates` | Template riutilizzabili (nome, canale, categoria, oggetto, testo, attivo). |
-| `mailing_subscribers` | Iscritti pubblici: email, stato (`in_attesa`, `confermato`, `disiscritto`), token, origine, consenso. |
-| `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `user_id`), codice di collegamento temporaneo. |
-| `push_subscriptions` | Sottoscrizioni Web Push per utente/dispositivo. |
+| `mailing_subscribers` | Iscritti pubblici: email, `firstName`/`lastName`, stato (`in_attesa`, `confermato`, `disiscritto`), token, `source`, `consent`, `unsubscribedAt`. |
+| `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `userId`): `chatId`, `telegramUsername`, `active`, `linkCode` temporaneo con `codeExpiresAt`. |
+| `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
 | `notifications` | Centro notifiche interno per utente. |
-| `reminder_dispatches` | Deduplica promemoria inviati (`rule_key`, entità, `due_key`). |
+| `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). |
 | `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket documenti, rimossi alla conferma). |
 
 ## Indici principali

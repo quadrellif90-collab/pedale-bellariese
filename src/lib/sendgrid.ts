@@ -13,7 +13,7 @@ export function isSendGridConfigured(): boolean {
   return Boolean(process.env.SENDGRID_API_KEY);
 }
 
-type Call = { path: string; method?: "GET" | "PATCH"; body?: unknown };
+type Call = { path: string; method?: "GET" | "PATCH" | "POST"; body?: unknown };
 
 async function sendGridCall({ path, method = "GET", body }: Call): Promise<{ ok: boolean; status: number; data: any; text: string }> {
   const apiKey = process.env.SENDGRID_API_KEY;
@@ -66,6 +66,17 @@ export type SendGridSyncResult = {
   webhookId?: string;
 };
 
+/** Flag eventi richiesti dal gestionale: rimbalzi, deferral e disiscrizioni. */
+const REQUIRED_EVENT_FLAGS: Record<string, boolean> = {
+  bounce: true,
+  deferred: true,
+  unsubscribe: true,
+  group_unsubscribe: true,
+  group_resubscribe: true,
+  spamreport: true,
+  dropped: true,
+};
+
 /** Allinea l'event webhook di SendGrid con il segreto corrente del sito. */
 export async function syncSendGridWebhook(opts: { appUrl: string; secret: string }): Promise<SendGridSyncResult> {
   if (!isSendGridConfigured()) {
@@ -80,23 +91,31 @@ export async function syncSendGridWebhook(opts: { appUrl: string; secret: string
 
   const current = listing.webhooks[0];
   if (!current) {
+    // Creazione: l'API richiede POST. SendGrid invia solo gli eventi attivati:
+    // attiviamo rimbalzi, deferral e disiscrizioni.
     const res = await sendGridCall({
       path: "/user/webhooks/event/settings",
-      method: "PATCH",
-      body: { enabled: true, url: targetUrl },
+      method: "POST",
+      body: { enabled: true, url: targetUrl, ...REQUIRED_EVENT_FLAGS },
     });
     if (!res.ok) return { ok: false, action: "failed", message: `Creazione webhook SendGrid (${res.status}): ${res.text.slice(0, 200)}` };
-    return { ok: true, action: "created", message: "Webhook SendGrid creato con l'URL del sito." };
+    return { ok: true, action: "created", message: "Webhook SendGrid creato con rimbalzi, deferral e disiscrizioni attive." };
   }
 
   if (current.enabled && current.url === targetUrl) {
     return { ok: true, action: "unchanged", message: "Webhook SendGrid già allineato." };
   }
 
+  // Aggiornamento: PATCH mantenendo i flag eventi esistenti e attivando i richiesti.
+  const settings = await sendGridCall({ path: "/user/webhooks/event/settings" });
+  const existingFlags: Record<string, boolean> = settings.data && typeof settings.data === "object" ? settings.data : {};
+  const mergedFlags: Record<string, boolean> = { ...existingFlags, ...REQUIRED_EVENT_FLAGS };
+  delete (mergedFlags as any).enabled;
+  delete (mergedFlags as any).url;
   const res = await sendGridCall({
     path: "/user/webhooks/event/settings",
     method: "PATCH",
-    body: { enabled: true, url: targetUrl },
+    body: { enabled: true, url: targetUrl, ...mergedFlags },
   });
   if (!res.ok) return { ok: false, action: "failed", message: `Aggiornamento webhook SendGrid (${res.status}): ${res.text.slice(0, 200)}` };
   return {
