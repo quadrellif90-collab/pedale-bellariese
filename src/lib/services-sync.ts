@@ -4,6 +4,7 @@ import { buildServiceReport, servicesSummary, type ServiceItem } from "./service
 import { BREVO_TRANSACTIONAL_EVENTS, isOurBrevoWebhook, tokenFromWebhookUrl } from "./webhook-sync";
 import { getBaseUrl, getErrorMessage } from "./utils";
 import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
+import { isSendGridConfigured, listSendGridWebhooks, syncSendGridWebhook } from "./sendgrid";
 import { deployCronFunction, getCronFunctionStatus } from "@/lib/firebase/functions";
 
 export type ServicesReport = {
@@ -19,16 +20,30 @@ export type ServicesSyncResult = {
   actions: string[];
 };
 
+/** Provider attivo per le email transazionali: SendGrid, poi Brevo come alternativa. */
+function emailWebhookProvider(): "sendgrid" | "brevo" | "" {
+  if (isSendGridConfigured()) return "sendgrid";
+  if (isBrevoWebhookConfigured()) return "brevo";
+  return "";
+}
+
 async function readInputs(appUrl: string) {
   const system = await getSystemConfig().catch(() => ({}) as any);
-  const [email, telegramInfo, brevoListing] = await Promise.all([
+  const provider = emailWebhookProvider();
+  const [email, telegramInfo, webhookListing] = await Promise.all([
     getEmailConfig().catch(() => ({ from_email: "", from_name: "", reply_to: "" })),
     isTelegramConfigured() ? getTelegramWebhookInfo() : Promise.resolve({ ok: false, url: "", pending: 0, lastError: "" }),
-    isBrevoWebhookConfigured() ? listBrevoWebhooks() : Promise.resolve({ ok: true, webhooks: [], error: "" }),
+    provider === "sendgrid"
+      ? listSendGridWebhooks()
+      : provider === "brevo"
+        ? listBrevoWebhooks()
+        : Promise.resolve({ ok: true, webhooks: [], error: "" }),
   ]);
-  const ourBrevo = brevoListing.webhooks.find((w) => isOurBrevoWebhook(w.url, appUrl));
-  const expectedToken = String(system.brevo_webhook_secret || "");
-  const missingEvents = ourBrevo ? BREVO_TRANSACTIONAL_EVENTS.filter((e) => !ourBrevo.events.includes(e)) : [];
+  const ourWebhook = webhookListing.webhooks.find((w) => isOurBrevoWebhook(w.url, appUrl));
+  const expectedToken = String(system.sendgrid_webhook_secret || system.brevo_webhook_secret || "");
+  const missingEvents = ourWebhook && provider === "brevo"
+    ? BREVO_TRANSACTIONAL_EVENTS.filter((e) => !ourWebhook.events.includes(e))
+    : [];
   const telegramError = telegramInfo.ok ? String(telegramInfo.lastError || "") : "";
   return {
     appUrl,
@@ -48,11 +63,11 @@ async function readInputs(appUrl: string) {
       key: isEmailConfigured(),
       sender: Boolean(email.from_email),
       webhook: {
-        found: Boolean(ourBrevo),
-        url: ourBrevo?.url || "",
-        tokenMatches: Boolean(ourBrevo && expectedToken && tokenFromWebhookUrl(ourBrevo.url) === expectedToken),
+        found: Boolean(ourWebhook),
+        url: ourWebhook?.url || "",
+        tokenMatches: Boolean(ourWebhook && expectedToken && tokenFromWebhookUrl(ourWebhook.url) === expectedToken),
         missingEvents,
-        error: brevoListing.error || "",
+        error: webhookListing.error || "",
       },
     },
     push: { keys: Boolean(system.vapid_public_key && system.vapid_private_key) },
@@ -84,7 +99,7 @@ export async function collectServicesReport(opts: { appUrl?: string } = {}): Pro
  * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
  * - se APP_URL c'è, ridistribuisce la Cloud Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
  * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
- * - se BREVO_API_KEY c'è, crea/aggiorna il webhook transazionale Brevo con l'URL e il segreto attuali.
+ * - se SENDGRID_API_KEY o BREVO_API_KEY ci sono, crea/aggiorna l'event webhook con l'URL e il segreto attuali.
  *
  * Con `throttleMs` il riallineamento viene saltato se l'ultimo è più recente: serve al reconcile
  * automatico all'avvio, che non deve martellare i servizi a ogni riavvio dell'istanza.
@@ -125,10 +140,17 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
     actions.push(res.message);
   }
 
-  if (isBrevoWebhookConfigured() && appUrl) {
+  if (appUrl) {
+    const provider = emailWebhookProvider();
     const current = await getSystemConfig();
-    const res = await syncBrevoWebhook({ appUrl, secret: String(current.brevo_webhook_secret || "") });
-    actions.push(res.message);
+    const secret = String(current.sendgrid_webhook_secret || current.brevo_webhook_secret || "");
+    if (provider === "sendgrid") {
+      const res = await syncSendGridWebhook({ appUrl, secret }).catch((error) => ({ ok: false, action: "failed" as const, message: getErrorMessage(error) }));
+      actions.push(res.message);
+    } else if (provider === "brevo") {
+      const res = await syncBrevoWebhook({ appUrl, secret }).catch((error) => ({ ok: false, action: "failed" as const, message: getErrorMessage(error) }));
+      actions.push(res.message);
+    }
   }
 
   if (actions.length) {
