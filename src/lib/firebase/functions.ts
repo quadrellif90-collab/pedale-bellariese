@@ -4,7 +4,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { getFunctions } from "firebase-admin/functions";
-import { firebaseProjectId as getProjectId, firebaseRegion, appUrl, getCronSchedule } from "@/lib/deploy-config";
+import { firebaseProjectId as getProjectId } from "@/lib/deploy-config";
+import { deployCronSchedule, getCronScheduleStatus } from "./scheduler";
 
 let app: App | null = null;
 
@@ -41,27 +42,12 @@ export function getFunctionsAdmin() {
   return getFunctions(getFirebaseAdminApp());
 }
 
-/** Deploys the cron Cloud Function. */
+/** Crea o aggiorna il job Cloud Scheduler verso /api/cron/run. */
 export async function deployCronFunction(opts: { force?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
-  const admin = getFunctionsAdmin();
-  const projectId = getProjectId();
-  const url = appUrl();
-  if (!url) return { ok: false, message: "APP_URL mancante: non posso distribuire la Function cron." };
-  const schedule = getCronSchedule();
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) return { ok: false, message: "CRON_SECRET mancante nelle variabili d'ambiente." };
-
-  try {
-    // This is a placeholder - actual deployment would use firebase-tools or the Functions API
-    // For now, we just verify the configuration
-    return { ok: true, message: `Cloud Function cron pronta per distribuzione (schedule: ${schedule}). Usa 'firebase deploy --only functions' per distribuire.` };
-  } catch (error) {
-    return { ok: false, message: `Errore preparazione Function cron: ${error instanceof Error ? error.message : String(error)}` };
-  }
+  return deployCronSchedule(opts);
 }
 
-/** Gets the status of the cron Cloud Function. */
+/** Stato del job Cloud Scheduler: active, paused, deploy_in_corso, non_distribuita, errore. */
 export async function getCronFunctionStatus(): Promise<string> {
-  // This is a placeholder - actual implementation would query the Functions API
-  return "active";
+  return getCronScheduleStatus();
 }
