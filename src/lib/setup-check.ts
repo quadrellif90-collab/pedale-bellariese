@@ -288,6 +288,16 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
         : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email e verificala.",
       href: "/registrati",
     });
+  } else if (live.adminVerified === false) {
+    items.push({
+      id: "first-admin",
+      step: 2,
+      title: "Primo amministratore",
+      state: "warn",
+      detail: "Amministratore registrato ma con email non verificata: senza verifica non si attiva la MFA.",
+      hint: "Apri il link di verifica ricevuto via email, oppure reinvialo da Gestione → Sicurezza MFA.",
+      href: "/gestione/sicurezza",
+    });
   }
 
   items.push({
