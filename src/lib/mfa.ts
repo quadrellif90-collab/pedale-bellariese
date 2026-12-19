@@ -133,7 +133,7 @@ export async function generateTotpSetup(userId: string): Promise<{ secret: strin
 export function verifyTotpCode(secret: string, code: string): boolean {
   const crypto = require("crypto");
   const time = Math.floor(Date.now() / 30000);
-  const key = Buffer.from(secret, "base64");
+  const key = base32Decode(secret);
   if (!key.length) return false;
   for (let i = -1; i <= 1; i++) {
     const counter = Buffer.alloc(8);
@@ -147,9 +147,42 @@ export function verifyTotpCode(secret: string, code: string): boolean {
   return false;
 }
 
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/** Secret TOTP in Base32 (RFC 4648, senza padding): è il formato che le app di autenticazione leggono dall'URI otpauth. */
 function generateSecret(): string {
-  const crypto = require("crypto");
-  return crypto.randomBytes(20).toString("base64").replace(/[+/=]/g, "");
+  const raw = require("crypto").randomBytes(20);
+  let bits = 0;
+  let value = 0;
+  let output = "";
+  for (const byte of raw) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  return output;
+}
+
+function base32Decode(input: string): Buffer {
+  const clean = String(input || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const char of clean) {
+    const index = BASE32_ALPHABET.indexOf(char);
+    if (index === -1) continue;
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
 }
 
 export function newRecoveryCodes(count = 10): string[] {

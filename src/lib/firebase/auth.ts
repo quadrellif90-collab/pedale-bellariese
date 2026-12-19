@@ -105,6 +105,18 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const perms = ROLE_PERMISSIONS[role] || [];
     for (const p of perms) permissions.add(p);
   }
+  // I permessi salvati da Gestione → Utenti e ruoli (ruoli personalizzati e
+  // permessi revocati) valgono quanto quelli predefiniti.
+  if (roles.length) {
+    try {
+      const saved = await listDocs(COLLECTIONS.rolePermissions, [where("roleId", "in", roles)], null, 500);
+      for (const row of saved) {
+        if (row.permission) permissions.add(String(row.permission));
+      }
+    } catch {
+      // in assenza dei documenti valgono i permessi predefiniti
+    }
+  }
   const isAdmin = roles.includes("admin");
   if (isAdmin) permissions.add("admin.access");
 
@@ -203,9 +215,11 @@ async function ensureUserDoc(input: UserDocInput): Promise<void> {
   }
 }
 
-/** Assegna il ruolo Amministratore una sola volta all'email di bootstrap, se non esistono ancora admin. */
-async function maybeAssignBootstrapAdmin(uid: string, email: string, displayName: string): Promise<void> {
+/** Assegna il ruolo Amministratore una sola volta all'email di bootstrap, se non esistono ancora admin.
+ *  Solo a email verificata: la proprietà della casella deve essere dimostrata prima del ruolo. */
+async function maybeAssignBootstrapAdmin(uid: string, email: string, displayName: string, verified: boolean): Promise<void> {
   const bootstrapEmail = normalizeEmail(process.env.BOOTSTRAP_ADMIN_EMAIL || "");
+  if (!verified) return;
   if (!bootstrapEmail || bootstrapEmail !== normalizeEmail(email)) return;
   const admins = await listDocs(COLLECTIONS.userRoles, [where("roleId", "==", "admin")], null, 5);
   if (admins.length) return;
@@ -275,7 +289,7 @@ export async function loginWithPassword(email: string, password: string): Promis
     photoURL: record?.photoURL || "",
     emailVerified: Boolean(record?.emailVerified),
   });
-  await maybeAssignBootstrapAdmin(res.localId, record?.email || res.email || email, displayName);
+  await maybeAssignBootstrapAdmin(res.localId, record?.email || res.email || email, displayName, Boolean(record?.emailVerified));
   const mfa = await getMfaRecord(res.localId);
   if (mfa?.enabled && mfa.secret) {
     return { mfaRequired: true, idToken: res.idToken, uid: res.localId };
@@ -318,7 +332,8 @@ export async function registerWithPassword(data: {
     photoURL: "",
     emailVerified: false,
   });
-  await maybeAssignBootstrapAdmin(created.uid, email, data.displayName || "");
+  // Il ruolo di bootstrap viene assegnato al primo accesso dopo la verifica dell'email,
+  // non alla registrazione: la proprietà della casella va dimostrata prima.
   const memberId = await createMemberFromAuth(created.uid, email, data);
   return {
     user: { uid: created.uid, email, displayName: data.displayName || "", emailVerified: false },
