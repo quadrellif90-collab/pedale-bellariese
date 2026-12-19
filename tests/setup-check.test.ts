@@ -98,7 +98,7 @@ describe("buildSetupChecklist", () => {
     // Con un amministratore verificato il controllo «Primo amministratore» non viene proposto.
     expect(items.some((i) => i.id === "first-admin")).toBe(false);
     const summary = setupSummary(items);
-    expect(summary).toEqual({ ok: 16, warn: 0, todo: 0, manual: 2, total: 16, done: true });
+    expect(summary).toEqual({ ok: 15, warn: 0, todo: 0, manual: 2, total: 15, done: true });
   });
 
   it("elenca le collezioni mancanti e rimanda al deploy delle regole", () => {
