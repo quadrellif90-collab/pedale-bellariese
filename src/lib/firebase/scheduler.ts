@@ -29,8 +29,9 @@ async function authClient(): Promise<OAuth2Client> {
   return (await auth.getClient()) as OAuth2Client;
 }
 
+/** Percorso relativo alla radice dell'API (schedulerRequest aggiunge il prefisso). */
 function jobPath(projectId: string, region: string): string {
-  return `${SCHEDULER_API}/projects/${projectId}/locations/${region}/jobs/${JOB_ID}`;
+  return `/projects/${projectId}/locations/${region}/jobs/${JOB_ID}`;
 }
 
 async function schedulerRequest(
@@ -64,8 +65,9 @@ async function cronSecret(): Promise<string> {
   return secret;
 }
 
-function jobBody(url: string, secret: string, schedule: string) {
+function jobBody(name: string, url: string, secret: string, schedule: string) {
   return {
+    name,
     schedule,
     timeZone: "Europe/Rome",
     description: "Pedale Bellariese - ciclo del gestionale (coda, promemoria, campagne)",
@@ -119,9 +121,9 @@ export async function deployCronSchedule(opts: { force?: boolean } = {}): Promis
       // Il target (URL, segreto) e lo schedule cambiano insieme: ricrea il job.
       await schedulerRequest(path, { method: "DELETE" });
     }
-    const created = await schedulerRequest(`${SCHEDULER_API}/projects/${projectId}/locations/${region}/jobs`, {
+    const created = await schedulerRequest(`/projects/${projectId}/locations/${region}/jobs`, {
       method: "POST",
-      body: jobBody(url, secret, schedule),
+      body: jobBody(`${SCHEDULER_API}${path}`, url, secret, schedule),
     });
     if (created.status !== 200 && created.status !== 201) {
       return {
