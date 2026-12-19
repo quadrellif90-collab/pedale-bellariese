@@ -12,44 +12,40 @@ import {
 
 const EMPTY_ENV: SetupEnv = {
   projectId: "",
-  apiKey: "",
-  endpoint: "https://fra.cloud.appwrite.io/v1",
   appUrl: "",
   bootstrapAdminEmail: "",
-  hasBrevoKey: false,
+  hasSendGridKey: false,
   fromEmail: "",
   hasTelegramToken: false,
   telegramWebhookSecret: "",
   telegramChannelId: "",
-  brevoWebhookSecret: "",
+  sendgridWebhookSecret: "",
   cronSecret: "",
-  tickFunctionStatus: "",
-  tickDeploymentId: "",
+  cronFunctionStatus: "",
   currentHost: "",
 };
 
 const FULL_ENV: SetupEnv = {
   ...EMPTY_ENV,
   projectId: "proj123",
-  apiKey: "secret",
   appUrl: "https://pedale.example.it",
   bootstrapAdminEmail: "admin@example.it",
-  hasBrevoKey: true,
+  hasSendGridKey: true,
   fromEmail: "info@example.it",
   hasTelegramToken: true,
   telegramWebhookSecret: "whsec",
   telegramChannelId: "-100123",
-  brevoWebhookSecret: "brevo-secret",
+  sendgridWebhookSecret: "sendgrid-secret",
   cronSecret: "cron-secret",
-  tickFunctionStatus: "active",
-  tickDeploymentId: "dep1",
+  cronFunctionStatus: "active",
   currentHost: "pedale.example.it",
 };
 
 const OK_LIVE: SetupLiveData = {
   ...EMPTY_LIVE,
   checked: true,
-  tablesTotal: 33,
+  collectionsTotal: 33,
+  collectionsMissing: [],
   admins: 1,
   adminVerified: true,
   members: 40,
@@ -65,10 +61,10 @@ function byId(items: SetupItem[], id: string): SetupItem {
 describe("buildSetupChecklist", () => {
   it("senza chiavi segnala da fare i passaggi bloccanti e non dichiara chiusa la fase", () => {
     const items = buildSetupChecklist(EMPTY_ENV, EMPTY_LIVE);
-    expect(byId(items, "appwrite").state).toBe("todo");
+    expect(byId(items, "firebase").state).toBe("todo");
     expect(byId(items, "admin-email").state).toBe("todo");
     expect(byId(items, "app-url").state).toBe("todo");
-    expect(byId(items, "database").state).toBe("todo");
+    expect(byId(items, "firestore").state).toBe("todo");
     expect(byId(items, "first-admin").state).toBe("todo");
     expect(byId(items, "cron").state).toBe("todo");
     expect(byId(items, "data").state).toBe("todo");
@@ -81,17 +77,16 @@ describe("buildSetupChecklist", () => {
   it("con configurazione completa e verifica riuscita la Fase 0 è chiusa", () => {
     const items = buildSetupChecklist(FULL_ENV, OK_LIVE);
     for (const id of [
-      "appwrite",
+      "firebase",
       "admin-email",
       "app-url",
       "brevo",
       "telegram",
-      "database",
-      "buckets",
-      "first-admin",
-      "cron-secret",
+      "firestore",
+      "storage",
+      "secrets",
       "telegram-webhook",
-      "brevo-webhook",
+      "sendgrid-webhook",
       "data",
       "certificates",
       "payments",
@@ -100,26 +95,22 @@ describe("buildSetupChecklist", () => {
     ]) {
       expect(byId(items, id).state, id).toBe("ok");
     }
+    // Con un amministratore verificato il controllo «Primo amministratore» non viene proposto.
+    expect(items.some((i) => i.id === "first-admin")).toBe(false);
     const summary = setupSummary(items);
-    expect(summary).toEqual({ ok: 16, warn: 0, todo: 0, manual: 2, total: 16, done: true });
+    expect(summary).toEqual({ ok: 15, warn: 0, todo: 0, manual: 2, total: 15, done: true });
   });
 
-  it("elenca le tabelle mancanti e rimanda al bootstrap", () => {
+  it("elenca le collezioni mancanti e rimanda al deploy delle regole", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      tablesTotal: 33,
-      tablesMissing: ["rate_limits", "audit_log"],
+      collectionsTotal: 33,
+      collectionsMissing: ["rate_limits", "audit_log"],
     });
-    const db = byId(items, "database");
+    const db = byId(items, "firestore");
     expect(db.state).toBe("warn");
     expect(db.detail).toContain("rate_limits");
     expect(db.detail).toContain("33");
-  });
-
-  it("segnala bucket mancanti", () => {
-    const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, bucketsMissing: ["media"] });
-    expect(byId(items, "buckets").state).toBe("warn");
-    expect(byId(items, "buckets").detail).toContain("media");
   });
 
   it("senza amministratori chiede il primo amministratore", () => {
@@ -142,7 +133,7 @@ describe("buildSetupChecklist", () => {
   });
 
   it("riconosce gli indirizzi di anteprima come non pubblici", () => {
-    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.appwrite.site" }, OK_LIVE);
+    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.firebaseapp.com" }, OK_LIVE);
     expect(byId(items, "domain").state).toBe("warn");
   });
 
@@ -151,10 +142,10 @@ describe("buildSetupChecklist", () => {
     expect(byId(items, "domain").state).toBe("ok");
   });
 
-  it("segnala la Function cron fallita o non distribuita", () => {
-    const failed = buildSetupChecklist({ ...FULL_ENV, tickFunctionStatus: "failed" }, OK_LIVE);
+  it("segnala lo Scheduler non configurato o in errore", () => {
+    const failed = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "failed" }, OK_LIVE);
     expect(byId(failed, "cron").state).toBe("warn");
-    const missing = buildSetupChecklist({ ...FULL_ENV, tickFunctionStatus: "non_distribuita" }, OK_LIVE);
+    const missing = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "non_distribuita" }, OK_LIVE);
     expect(byId(missing, "cron").state).toBe("todo");
   });
 

@@ -315,14 +315,14 @@ export async function importMembersAndDocuments(opts: {
     result.batchId = batchId;
   } else {
     try {
-      const batch = await createDoc(COLLECTIONS.importBatches, {
+      const batchIdCreated = await createDoc(COLLECTIONS.importBatches, {
         kind: "soci",
         file_name: opts.fileName,
         status: "in_corso",
         created_by: opts.actor.userId,
         created_at: now,
       });
-      batchId = batch.id;
+      batchId = batchIdCreated;
       result.batchId = batchId;
     } catch {
       batchId = undefined;
@@ -367,7 +367,7 @@ export async function importMembersAndDocuments(opts: {
           if (p.email) byEmail[p.email] = { ...existing, ...patch };
         }
       } else {
-        const created = await createDoc(COLLECTIONS.members, {
+        const createdId = await createDoc(COLLECTIONS.members, {
           status: "attivo",
           first_name: p.first_name,
           last_name: p.last_name,
@@ -389,10 +389,10 @@ export async function importMembersAndDocuments(opts: {
           created_at: now,
           updated_at: now,
         });
-        memberId = created.id;
+        memberId = createdId;
         result.importedMembers++;
-        if (p.fiscal_code) byCf[p.fiscal_code] = created;
-        if (p.email) byEmail[p.email] = created;
+        if (p.fiscal_code) byCf[p.fiscal_code] = { id: createdId };
+        if (p.email) byEmail[p.email] = { id: createdId };
       }
 
       // Certificato medico

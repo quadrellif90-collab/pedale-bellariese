@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { getFunctions } from "firebase-admin/functions";
-import { getProjectId, firebaseRegion, appUrl, getCronSchedule } from "@/lib/deploy-config";
+import { firebaseProjectId as getProjectId, firebaseRegion, appUrl, getCronSchedule } from "@/lib/deploy-config";
 
 let app: App | null = null;
 
@@ -38,7 +38,7 @@ export function getStorageAdmin() {
 }
 
 export function getFunctionsAdmin() {
-  return getFunctions(getFirebaseAdminApp(), firebaseRegion());
+  return getFunctions(getFirebaseAdminApp());
 }
 
 /** Deploys the cron Cloud Function. */

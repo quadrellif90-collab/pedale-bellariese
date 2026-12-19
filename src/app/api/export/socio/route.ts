@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     if (!hasPermission(session, "members.read")) return new NextResponse("Non autorizzato", { status: 403 });
     memberId = requestedId;
   } else if (session.member) {
-    memberId = session.member.$id;
+    memberId = session.memberId || session.member?.id || "";
   } else {
     return new NextResponse("Nessuna scheda socio collegata", { status: 404 });
   }
@@ -24,8 +24,8 @@ export async function GET(req: NextRequest) {
     const data = await buildMemberExport(memberId);
     const suffix = memberId.replace(/[^a-zA-Z0-9]/g, "").slice(-8) || "socio";
     await logAudit({
-      actorUserId: session.user.$id,
-      actorName: session.user.name || session.user.email,
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
       action: "socio.export",
       entityType: "member",
       entityId: memberId,

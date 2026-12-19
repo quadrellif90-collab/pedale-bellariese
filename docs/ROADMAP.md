@@ -2,11 +2,23 @@
 
 Roadmap operativa per il prossimo agente (o per il club). Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/DECISIONS.md` (scelte tecniche). Ogni fase parte solo se la precedente è chiusa; le voci senza codice nuovo sono segnalate.
 
+## Fase M — Chiudere la migrazione a Firebase (priorità attuale)
+
+Il codice è su Firebase e compila (build verde, preview pubblicata). Resta:
+
+1. **[x] Verifica runtime dell'autenticazione** — codice completato (2026-12-19): firma via Identity Toolkit REST server-side + session cookie Admin SDK, registrazione e account operatore via Admin SDK, primo amministratore da `BOOTSTRAP_ADMIN_EMAIL`, verifica email e reset password con token HMAC senza stato inviati via SendGrid, MFA TOTP con codici di recupero su `users/{uid}.mfa`. **La prova con un accesso reale resta da fare con le chiavi del club** (login, email ricevute, enrollment TOTP, accesso con MFA).
+2. **Chiavi del club**: `NEXT_PUBLIC_FIREBASE_*` + `FIREBASE_ADMIN_*` (Admin SDK), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY`, `TELEGRAM_BOT_TOKEN` (vedi `.env.example`). Fase 0 della pagina Messa in esercizio guida questi passi.
+3. **[x] Deploy regole e indici** — pronto ma da eseguire sul progetto del club: `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` in locale con Firebase CLI, oppure il workflow manuale `.github/workflows/deploy-rules.yml` su GitHub (segreti `FIREBASE_PROJECT_ID` e `FIREBASE_SERVICE_ACCOUNT`). Le regole sono riscritte in deny-by-default: ogni accesso ai dati passa dall'Admin SDK del server. Dopo il deploy, «Esegui verifica» in Messa in esercizio deve risultare verde.
+4. **Cloud Scheduler → `/api/cron/run`** con `CRON_SECRET`: verifica promemoria, code e campagne programmate.
+5. **Webhook email e Telegram**: webhook di consegne/rimbalzi (route `/api/webhooks/*`) e `setWebhook` Telegram allineati da «Allinea tutti i servizi».
+6. **Storage**: upload certificati/documenti e download firmato via `/api/documenti` con log audit.
+7. Aggiornare `HANDOFF.md` (ancora sulla migrazione precedente) e le istruzioni per il club.
+
 ## Fase 0 — Mettere in esercizio (nessun codice, operazioni del club)
 
 Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`), con stato «Pronto / Da controllare / Da fare» e pulsante «Esegui verifica». Le voci qui sotto si spuntano quando il club ha finito il passaggio; fino ad allora restano il lavoro da fare (non si possono completare da qui: servono le chiavi).
 
-1. **Variabili d'ambiente dell'hosting**: `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `BREVO_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram. Vedi `.env.example`.
+1. **Variabili d'ambiente dell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (client), `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY` (server), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram. Vedi `.env.example`.
 2. **Primo avvio**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrare il primo admin con l'email di bootstrap e verificare l'email.
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.

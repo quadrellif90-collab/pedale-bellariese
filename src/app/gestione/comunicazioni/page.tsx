@@ -64,8 +64,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <Badge tone={tgReady ? "ok" : "warn"}>{tgReady ? "Pronto" : "Manca token"}</Badge>
         </div>
         <div className="card-flat flex items-center justify-between gap-3">
-          <div><div className="eyebrow">Canale Telegram</div><div className="mt-1 font-semibold">{telegram.channelId ? telegram.channelName || telegram.channelId : "Non impostato"}</div></div>
-          <Badge tone={telegram.channelId ? "ok" : "neutral"}>{telegram.channelId ? "Configurato" : "Opzionale"}</Badge>
+          <div><div className="eyebrow">Canale Telegram</div><div className="mt-1 font-semibold">{telegram.channel_id ? telegram.channel_name || telegram.channel_id : "Non impostato"}</div></div>
+          <Badge tone={telegram.channel_id ? "ok" : "neutral"}>{telegram.channel_id ? "Configurato" : "Opzionale"}</Badge>
         </div>
       </div>
 
@@ -199,7 +199,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
           </section>
-          {telegram.channelId && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
+          {telegram.channel_id && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
         </div>
       </div>
 

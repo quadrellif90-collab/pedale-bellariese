@@ -1,6 +1,4 @@
-﻿"use server";
-
-import * as webpush from "web-push";
+﻿import * as webpush from "web-push";
 import {
   createDoc,
   updateDoc,

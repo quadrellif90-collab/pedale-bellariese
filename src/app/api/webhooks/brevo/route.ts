@@ -4,7 +4,7 @@ import { listAllDocs, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/fire
 import { getSystemConfig } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { getErrorMessage, normalizeEmail } from "@/lib/utils";
-import { BREVO_TRANSACTIONAL_EVENTS } from "./webhook-sync";
+import { BREVO_TRANSACTIONAL_EVENTS } from "@/lib/webhook-sync";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

@@ -1,4 +1,3 @@
-export * from "./client";
 export * from "./admin";
 export * from "./auth";
 export * from "./firestore";
@@ -11,3 +10,4 @@ export { where, orderBy, getDoc, listDocs, listAllDocs, createDoc, updateDoc, de
 export { mediaUrl, uploadMedia, uploadPrivateFile, downloadPrivateFile, deleteFile, getSignedUrl } from "./storage";
 export { deployCronFunction, getCronFunctionStatus } from "./functions";
 export { ensureFirebaseReady, seedSystemSecrets } from "./bootstrap";
+export { isFirebaseConfigured } from "./client";

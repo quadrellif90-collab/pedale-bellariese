@@ -16,7 +16,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
   const session = await requireMemberPage();
   const prefs = mergePrefs(session.member.prefs);
   const [telegram, vapid] = await Promise.all([
-    getDoc(COLLECTIONS.telegramLinks, session.user.id).catch(() => null),
+    getDoc(COLLECTIONS.telegramLinks, session.uid).catch(() => null),
     getVapidKeys().catch(() => null),
   ]);
   const errore = typeof sp.errore === "string" ? sp.errore : "";

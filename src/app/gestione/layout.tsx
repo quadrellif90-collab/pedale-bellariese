@@ -49,8 +49,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
         <div className="border-t border-paper/10 p-4">
           <div className="rounded-xl bg-white/[0.05] px-3.5 py-3">
-            <div className="truncate text-sm font-semibold text-paper">{session.user.name || session.user.email}</div>
-            <div className="truncate text-[11px] text-paper/45">{session.user.email}</div>
+            <div className="truncate text-sm font-semibold text-paper">{session.displayName || session.email}</div>
+            <div className="truncate text-[11px] text-paper/45">{session.email}</div>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/55 hover:text-paper">Vai al sito</Link>

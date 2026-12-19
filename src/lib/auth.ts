@@ -1,6 +1,4 @@
-﻿"use server";
-
-import { cache } from "react";
+﻿import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -12,11 +10,9 @@ import {
   requireMemberPage as firebaseRequireMemberPage,
   loginWithPassword as firebaseLoginWithPassword,
   registerWithPassword as firebaseRegisterWithPassword,
-  sendVerificationEmail as firebaseSendVerificationEmail,
-  sendPasswordReset as firebaseSendPasswordReset,
   resetPassword as firebaseResetPassword,
+  verifyAccountToken as firebaseVerifyAccountToken,
   createOperatorAccount as firebaseCreateOperatorAccount,
-  setCustomClaims,
   logOutCurrent as firebaseLogOutCurrent,
   getSessionCookie,
   verifySessionCookie,
@@ -96,19 +92,20 @@ export async function requireMemberPage(): Promise<SessionUser & { memberId: str
   return firebaseRequireMemberPage();
 }
 
-export type LoginResult =
-  | { mfaRequired: false; user: any; staff: boolean }
-  | { mfaRequired: true; pendingSecret: string };
+export type LoginResult = { mfaRequired: false; user: any; staff: boolean } | { mfaRequired: true; idToken: string; uid: string };
 
 export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
   return firebaseLoginWithPassword(email, password);
 }
 
-export async function sendVerificationEmail(userId: string): Promise<void> {
-  const { getAdminAuth } = await import("@/lib/firebase/admin");
-  const auth = getAdminAuth();
-  const user = await auth.getUser(userId);
-  return firebaseSendVerificationEmail(user);
+/** Token di verifica/reset senza stato, usato nei link delle email. */
+export async function createAccountToken(userId: string, days = 7): Promise<string> {
+  const mod = await import("@/lib/firebase/auth");
+  return mod.createAccountToken(userId, days);
+}
+
+export async function verifyAccountToken(userId: string, token: string): Promise<boolean> {
+  return firebaseVerifyAccountToken(userId, token);
 }
 
 export async function registerAthlete(input: {

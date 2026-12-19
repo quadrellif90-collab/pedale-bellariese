@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { listAllRows } from "@/lib/appwrite/server";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import {
   addCampaignItemAction,
@@ -26,22 +26,22 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   let loadError = "";
   try {
     [garments, variants, campaigns, items, orders, members] = await Promise.all([
-      listAllRows("garments", [], 500),
-      listAllRows("garment_variants", [], 1000),
-      listAllRows("order_campaigns", [], 500),
-      listAllRows("campaign_items", [], 1000),
-      listAllRows("clothing_orders", [], 2000),
-      listAllRows("members", [], 5000),
+      listAllDocs(COLLECTIONS.garments, [], null, 500),
+      listAllDocs(COLLECTIONS.garmentVariants, [], null, 1000),
+      listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
+      listAllDocs(COLLECTIONS.campaignItems, [], null, 1000),
+      listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const membersById: Record<string, any> = {};
-  for (const m of members) membersById[m.$id] = m;
+  for (const m of members) membersById[m.id] = m;
   const garmentsById: Record<string, any> = {};
-  for (const g of garments) garmentsById[g.$id] = g;
+  for (const g of garments) garmentsById[g.id] = g;
   const campaignsById: Record<string, any> = {};
-  for (const c of campaigns) campaignsById[c.$id] = c;
+  for (const c of campaigns) campaignsById[c.id] = c;
   campaigns.sort((a, b) => String(b.opens_at || "").localeCompare(String(a.opens_at || "")));
   orders.sort((a, b) => String(b.submitted_at || "").localeCompare(String(a.submitted_at || "")));
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
@@ -77,9 +77,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
           <div className="space-y-4">
             {campaigns.length ? campaigns.map((c) => {
               const status = campaignEffectiveStatus(c);
-              const cItems = items.filter((i) => i.campaign_id === c.$id);
+              const cItems = items.filter((i) => i.campaignId === c.id);
               return (
-                <article key={c.$id} className="card">
+                <article key={c.id} className="card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">{c.season}</span> : null}
                       </div>
                       <h3 className="mt-2 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
-                      <div className="mt-2 text-xs text-nero/55">Apre {formatDateTime(c.opens_at)} · Chiude {formatDateTime(c.closes_at)}</div>
+                      <div className="mt-2 text-xs text-nero/55">Apre {formatDateTime(c.opensAt)} · Chiude {formatDateTime(c.closesAt)}</div>
                     </div>
                     <span className="text-xs font-semibold text-nero/50">{cItems.length} articoli</span>
                   </div>
@@ -97,9 +97,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       {cItems.map((ci) => {
                         const g = garmentsById[ci.garment_id];
                         return (
-                          <div key={ci.$id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
+                          <div key={ci.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
                             <span className="font-semibold">{g?.name || "Capo"}</span>
-                            <span className="text-xs text-nero/55">{euro(Number(ci.price_cents || 0) > 0 ? ci.price_cents : g?.base_price_cents)} {ci.max_per_member ? `· max ${ci.max_per_member} pz` : ""}</span>
+                            <span className="text-xs text-nero/55">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.base_price_cents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
                           </div>
                         );
                       })}
@@ -108,12 +108,12 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   <details className="mt-4 border-t border-nero/10 pt-3">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi capo alla campagna</summary>
                     <form action={addCampaignItemAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_120px_120px_auto]">
-                      <input type="hidden" name="campaign_id" value={c.$id} />
+                      <input type="hidden" name="campaign_id" value={c.id} />
                       <div>
                         <label className="label">Capo</label>
                         <select name="garment_id" required className="select">
                           <option value="">Seleziona…</option>
-                          {garments.map((g) => <option key={g.$id} value={g.$id}>{g.name}</option>)}
+                          {garments.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                         </select>
                       </div>
                       <div>
@@ -132,7 +132,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   <details className="mt-2">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/50">Modifica campagna / apri / chiudi</summary>
                     <form action={saveCampaignAction} className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <input type="hidden" name="campaign_id" value={c.$id} />
+                      <input type="hidden" name="campaign_id" value={c.id} />
                       <div>
                         <label className="label">Nome</label>
                         <input name="name" defaultValue={c.name || ""} required className="input" />
@@ -143,11 +143,11 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       </div>
                       <div>
                         <label className="label">Apertura</label>
-                        <input name="opens_at" type="datetime-local" defaultValue={isoToLocalInput(c.opens_at)} className="input" />
+                        <input name="opens_at" type="datetime-local" defaultValue={isoToLocalInput(c.opensAt)} className="input" />
                       </div>
                       <div>
                         <label className="label">Chiusura</label>
-                        <input name="closes_at" type="datetime-local" defaultValue={isoToLocalInput(c.closes_at)} className="input" />
+                        <input name="closes_at" type="datetime-local" defaultValue={isoToLocalInput(c.closesAt)} className="input" />
                       </div>
                       <div>
                         <label className="label">Stato</label>
@@ -160,7 +160,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       </div>
                       <div>
                         <label className="label">Informazioni ritiro</label>
-                        <input name="pickup_info" defaultValue={c.pickup_info || ""} className="input" />
+                        <input name="pickup_info" defaultValue={c.pickupInfo || ""} className="input" />
                       </div>
                       <div className="sm:col-span-2">
                         <label className="label">Descrizione</label>
@@ -168,7 +168,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       </div>
                       <div className="sm:col-span-2">
                         <label className="label">Note / condizioni</label>
-                        <textarea name="terms_md" defaultValue={c.terms_md || ""} className="textarea" />
+                        <textarea name="terms_md" defaultValue={c.termsMd || ""} className="textarea" />
                       </div>
                       <div className="sm:col-span-2">
                         <button type="submit" className="btn-primary btn-sm">Salva campagna</button>
@@ -228,28 +228,28 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
           <h2 className="panel-title mb-4">Capi e varianti</h2>
           <div className="space-y-4">
             {garments.length ? garments.map((g) => {
-              const vs = variants.filter((v) => v.garment_id === g.$id);
+              const vs = variants.filter((v) => v.garmentId === g.id);
               return (
-                <article key={g.$id} className="card-flat">
+                <article key={g.id} className="card-flat">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
                       <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none tracking-tight">{g.name}</h3>
-                      <div className="mt-1 text-sm text-nero/55">{euro(g.base_price_cents)} · {vs.length} varianti</div>
+                      <div className="mt-1 text-sm text-nero/55">{euro(g.basePriceCents)} · {vs.length} varianti</div>
                     </div>
                     <Badge tone={g.active !== false ? "ok" : "neutral"}>{g.active !== false ? "Attivo" : "Disattivo"}</Badge>
                   </div>
                   {vs.length ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {vs.map((v) => (
-                        <span key={v.$id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}{Number(v.price_cents || 0) > 0 ? ` · ${euro(v.price_cents)}` : ""}</span>
+                        <span key={v.id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}{Number(v.priceCents || 0) > 0 ? ` · ${euro(v.priceCents)}` : ""}</span>
                       ))}
                     </div>
                   ) : null}
                   <details className="mt-3">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi variante</summary>
                     <form action={saveVariantAction} className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <input type="hidden" name="garment_id" value={g.$id} />
+                      <input type="hidden" name="garment_id" value={g.id} />
                       <div>
                         <label className="label">Etichetta</label>
                         <input name="label" className="input" placeholder="Es. L · Blu notte" />
@@ -340,20 +340,20 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </thead>
               <tbody>
                 {orders.slice(0, 200).map((o) => (
-                  <tr key={o.$id}>
-                    <td className="font-mono text-xs font-bold">{o.order_number}</td>
-                    <td className="font-semibold">{membersById[o.member_id] ? fullName(membersById[o.member_id]) : "—"}</td>
-                    <td>{campaignsById[o.campaign_id]?.name || "—"}</td>
-                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submitted_at)}</td>
-                    <td className="font-semibold">{euro(o.total_cents)}</td>
+                  <tr key={o.id}>
+                    <td className="font-mono text-xs font-bold">{o.orderNumber}</td>
+                    <td className="font-semibold">{membersById[o.memberId] ? fullName(membersById[o.memberId]) : "—"}</td>
+                    <td>{campaignsById[o.campaignId]?.name || "—"}</td>
+                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
+                    <td className="font-semibold">{euro(o.totalCents)}</td>
                     <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>
-                    <td><Badge tone={o.payment_status === "pagato" || o.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.payment_status)}</Badge></td>
+                    <td><Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge></td>
                     <td>
                       <details>
                         <summary className="btn-outline btn-sm cursor-pointer list-none">Gestisci</summary>
                         <div className="mt-2 w-[280px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                           <form action={updateOrderStatusAction} className="grid gap-3">
-                            <input type="hidden" name="order_id" value={o.$id} />
+                            <input type="hidden" name="order_id" value={o.id} />
                             <div>
                               <label className="label">Stato ordine</label>
                               <select name="status" defaultValue={o.status || "inviata"} className="select">
@@ -365,7 +365,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                             </div>
                             <div>
                               <label className="label">Pagamento</label>
-                              <select name="payment_status" defaultValue={o.payment_status || "da_pagare"} className="select">
+                              <select name="payment_status" defaultValue={o.paymentStatus || "da_pagare"} className="select">
                                 <option value="da_pagare">Da pagare</option>
                                 <option value="parziale">Parziale</option>
                                 <option value="pagato">Pagato</option>
@@ -378,15 +378,15 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                             </div>
                             <button type="submit" className="btn-primary btn-sm">Aggiorna ordine</button>
                           </form>
-                          {canPay && !["pagato", "esente"].includes(o.payment_status) && Number(o.total_cents || 0) > 0 ? (
+                          {canPay && !["pagato", "esente"].includes(o.paymentStatus) && Number(o.totalCents || 0) > 0 ? (
                             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4">
-                              <input type="hidden" name="member_id" value={o.member_id || ""} />
+                              <input type="hidden" name="member_id" value={o.memberId || ""} />
                               <input type="hidden" name="target_type" value="clothing_order" />
-                              <input type="hidden" name="target_id" value={o.$id} />
+                              <input type="hidden" name="target_id" value={o.id} />
                               <input type="hidden" name="back" value="/gestione/vestiario" />
                               <div>
                                 <label className="label">Importo €</label>
-                                <input name="amount" defaultValue={(Number(o.total_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                <input name="amount" defaultValue={(Number(o.totalCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                               </div>
                               <div>
                                 <label className="label">Metodo</label>
