@@ -1,108 +1,96 @@
 # HANDOFF — Pedale Bellariese (ASD)
 
-**Data:** 2026-12-17  
-**Ultimo commit:** `7e0ee3e` (main) — Nuova identità visiva  
-**Deploy:** Appwrite Sites — `https://pedalebellariese.appwrite.network` ✅ **LIVE**  
-**Progetto Appwrite:** `pedale-bellariese` (region `fra`, org `Personal Projects`)
+**Data:** 2026-12-19  
+**Ramo:** `main` su `github` (`quadrellif90-collab/pedale-bellariese`)  
+**Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Storage, Cloud Scheduler)  
+**Comunicazioni:** SendGrid (email + event webhook), Telegram Bot API, Web Push VAPID
+
+Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/OPERATIONS.md` (operazioni del club), `docs/ROADMAP.md` (prossimi passi).
 
 ---
 
-## Cosa è fatto (completo)
+## Che progetto è
 
-### 1. Identità visiva ufficiale (17/12/2026)
-- **Palette colori** da `Grafica PB/Palette.css` applicata ovunque:
-  - `--verde-pb: #00FABC` (verde PB)
-  - `--scritta-pb: #001319` (quasi-nero, testi)
-  - `--turchese-divisa: #1DBECF` (turchese divisa, accento principale)
-  - `--nero-divisa: #2C2A2B` (nero divisa)
-  - `--grigio-pb: #545456` (grigio)
-- **Logo** sostituito: teschio Pirate Pantani → **logo PB pixelato** (`public/images/loghi/pb-pixel.svg`) in `BrandMark` (header, footer, hero)
-- **Sponsor** con loghi SVG/PNG ufficiali in homepage (mapping `SPONSOR_LOGOS`)
-- **File grafici** pubblicati in `public/images/loghi/` e `public/images/sponsor/` (tutti i loghi da `Grafica PB/SVG` e `PNG`)
+Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker. Migrazione da Appwrite **completata nel codice**: tutti i moduli leggono/scrivono Firestore con campi **camelCase** solo tramite l'Admin SDK (`src/lib/firebase/firestore.ts`); le security rules sono deny-by-default.
 
-### 2. Codice pulito
-- **Mojibake rimossi** da 58+ file TS/TSX (â€”, Ã , Â·, l&apos;, â€¦, â†’, â‚¬, ecc.)
-- **BrandMark leggibile** su sfondo nero (era invisibile: teschio nero su nero)
-- **Typecheck** ✅ `npm run typecheck` pulito
-- **Build** ✅ su Appwrite Sites (116s build, 40+ route generate)
+## Cosa è fatto (codice, build Docker verde e CI verde)
 
-### 3. Backend Appwrite (già configurato)
-- Database `pedale_bellariese`: 33 tabelle, 48 indici
-- Bucket unico `files` (documenti privati + immagini pubbliche per permesso file)
-- Function cron `tick` distribuita (senza schedule: piano Free non consente cron nativi)
-- 6 ruoli, 36 permessi, 4 membership types, 3 pagine, settings
-- Dati demo: 5 soci, 5 certificati, 5 tesseramenti, 4 eventi, 5 iscrizioni, 3 news, 3 capi vestiario, 1 campagna, 4 articoli, 2 ordini
+### Backend Firebase
+- Livello dati completo: `src/lib/firebase/` (admin, auth, firestore, storage, functions, bootstrap, indexes, scheduler), regole e indici pronti al deploy (`firestore.rules`, `storage.rules`, `firestore.indexes.json`).
+- Bootstrap all'avvio: segreti interni (`cron_secret`, `unsubscribe_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID valide) in `settings/system`.
 
-### 4. Documentazione aggiornata
-- `docs/STATUS.md` — checklist completa con tutte le voci (Fase 0, 1, audit UI, identità visiva, sponsor)
-- `docs/ROADMAP.md` — roadmap operativa (Fase 0–5)
-- `AGENTS.md` — regole operative per agenti
+### Autenticazione
+- Login via Identity Toolkit REST + session cookie Admin SDK, registrazione e account operatore via Admin SDK, verifica email e reset password con token HMAC senza stato, MFA TOTP con codici di recupero, primo amministratore da `BOOTSTRAP_ADMIN_EMAIL` (solo con email verificata).
+
+### Funzionalità ristabilite su Firestore
+- Tutte le ~30 Server Actions (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, contenuti, sponsor, messaggi, utenti/ruoli, impostazioni, import, segreti, cron).
+- Cron e promemoria su Cloud Scheduler: l'app crea/aggiorna da sola il job `pedale-cron`; promemoria (certificati, tessere, campagne, compleanni) su campi camelCase con deduplica in `reminder_dispatches`.
+- Certificati e documenti su Storage privato: upload, verifica segreteria, download privato via `/api/documenti` con controllo proprietario/permesso e log audit.
+- Webhook email (SendGrid provider principale, rotta condivisa `/api/webhooks/brevo?token=…` che gestisce anche gli eventi Brevo), Telegram e push allineati ai campi camelCase.
+- Import soci CSV/XLSX + ZIP su Firestore camelCase: anteprima, conferma dal lotto, riconoscimento per codice fiscale/email, pulizia reale dei file temporanei.
+- Identità visiva ufficiale PB (palette, logo pixelato, sponsor) già applicata, mantenuta nella migrazione.
+
+### Documentazione allineata
+`AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` (questo file), `docs/STATUS.md`, `docs/DATA_MODEL.md`, `docs/OPERATIONS.md`, `docs/ROADMAP.md`.
 
 ---
 
-## Cosa MANCA (serve azione del club / umano)
+## Cosa MANCA — lato agente (codice)
 
-Queste **non posso farle da qui** (richiedono accesso console, credenziali, decisioni del club):
+- **Verifica a runtime** di tutto ciò che richiede le chiavi del club (non provabile finché non sono attive).
+- **Debito di coerenza camelCase** (una passata dedicata):
+  - `src/lib/gdpr.ts` legge/scrive ancora campi snake_case (`member_id`, `file_id`, `user_id`, `unsubscribed_at`): export GDPR e anonimizzazione non abbinerebbero i documenti camelCase.
+  - Pagina elenco soci `gestione/soci/page.tsx` filtra ancora su alcuni campi snake_case.
+  - `area/comunicazioni/page.tsx` legge `n.$id` / `n.read_at` nel JSX (stile Appwrite).
+- Test unitari da eseguire in locale con `npm run test` (in CI passano a ogni push; in questo ambiente senza shell non sono mai stati eseguiti direttamente).
+
+## Cosa MANCA — lato club (operazioni, bloccanti per tutto il resto)
 
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
-| 1 | **Registrare Web platform** `pedalebellariese.appwrite.network` | Appwrite Console → Auth → Platforms → Add Web | Email verifica/reset password falliscono ("Invalid URI") |
-| 2 | **Impostare `BOOTSTRAP_ADMIN_EMAIL=quadrellif90@gmail.com`** | Appwrite Sites → Settings → Environment Variables | Nessun admin può accedere a `/gestione` |
-| 3 | **Configurare cron esterno** (es. cron-job.org) | Servizio cron gratuito esterno | `POST https://pedalebellariese.appwrite.network/api/cron-run` con header `x-cron-secret` (valore in `settings/system` su Appwrite) |
-| 4 | **Sbloccare IP su Brevo** | https://app.brevo.com/security/authorised_ips | API Brevo risponde 401 (IP non in allowlist) |
-| 5 | **Impostare `TELEGRAM_BOT_TOKEN`** (facoltativo) | Appwrite Sites → Environment Variables | Solo se il club vuole broadcast Telegram |
+| 1 | **Deploy regole** (`FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT` come segreti GitHub, poi workflow manuale «Deploy regole Firebase») oppure `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` in locale | GitHub → Actions, o Firebase CLI | Nessun accesso ai dati in produzione |
+| 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` (+ mittente) e `TELEGRAM_BOT_TOKEN` | variabili d'ambiente dell'hosting (le schede chiave le crea l'app) | App non configurata: build ok ma tutto il backend spento |
+| 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
+| 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` + verifica email | `/registrati` | Nessun accesso a `/gestione` |
+| 5 | **Attivazione**: «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
+| 6 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
+| 7 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
+
+La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di lavoro dell'agente) e in `docs/OPERATIONS.md`.
 
 ---
 
-## Come diventare amministratore (dopo #2)
+## Come diventare amministratore (dopo i punti 1–4)
 
-1. Vai su `https://pedalebellariese.appwrite.network/registrati` con `quadrellif90@gmail.com`
-2. Verifica l'email (link ricevuto)
-3. Fai login e vai su `/gestione/messa-in-esercizio`
-4. Il ruolo **Amministratore** viene assegnato automaticamente (una sola volta)
-
----
-
-## Prossimi step per l'agente successivo
-
-### Priorità immediata (Fase 0 - Messa in esercizio)
-1. **Verificare deploy live** — hard refresh su `https://pedalebellariese.appwrite.network`
-2. **Guidare il club** a fare le 5 azioni sopra (fornire istruzioni passo-passo)
-3. **Testare `/gestione/messa-in-esercizio`** con l'admin appena creato
-4. **Eseguire bootstrap** da Impostazioni → Sistema se tabelle/bucket non allineati
-
-### Fase 1 - Consolidamento (codice)
-- Transazioni per capienze eventi/ordini (vedi ROADMAP)
-- Test E2E Playwright su preview
-- CSP da `report-only` → `enforce` dopo zero violazioni
-- Verifica portabilità end-to-end (altro progetto Appwrite + Docker)
-
-### Fase 2+ - Funzionalità ufficio
-- Export CSV/XLSX da UI
-- PDF tessere, ricevute, check-in eventi QR
-- Feed ICS/RSS/sitemap
-- Vestiario: consegne e magazzino
+1. Registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`.
+2. Verificare l'email (link ricevuto via SendGrid).
+3. Login: il ruolo Amministratore viene assegnato automaticamente (una sola volta, solo con email verificata).
+4. Se attivata l'MFA da Gestione → Sicurezza MFA, al login successivo compare la challenge su `/mfa`.
 
 ---
 
-## Comandi utili per l'agente
+## Pull request aperte (unione a cura del club)
+
+- PR #5 «Cron e promemoria su Cloud Scheduler», PR #6 «Certificati e documenti su Storage», PR #7 «Webhook, Telegram, push e import soci allineati a Firestore». Il ramo della #7 contiene i commit delle altre due: unendo la #7 da sola entrano tutti e tre i blocchi. CI verde su tutte.
+- Dopo l'unione: aggiornare la copia locale (`git switch main && git pull github main`).
+
+---
+
+## Comandi utili
 
 ```bash
-# Verifica locale
 npm run typecheck
 npm run test
 npm run build
 
-# Deploy manuale (se serve)
-git push origin main
+# Deploy manuale delle regole (alternativa al workflow GitHub)
+npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules
 
-# Verifica deploy Appwrite
-appwrite_appwrite_show --project_id=pedale-bellariese --site_id=6b229542000ef7fe56e7 --view=deployment
-
-# Verifica salute
-curl https://pedalebellariese.appwrite.network/api/health
-# → {"backendConfigured":true,...}
+# Salute dell'app
+curl "$APP_URL/api/health"
 ```
+
+Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non è stato verificato.
 
 ---
 
@@ -110,28 +98,22 @@ curl https://pedalebellariese.appwrite.network/api/health
 
 | Area | File |
 |------|------|
-| Schema DB | `src/lib/appwrite/schema.ts` |
-| Bootstrap | `src/lib/appwrite/bootstrap.ts` |
-| Config deploy | `src/lib/deploy-config.ts` |
-| Permessi | `src/lib/permissions.ts` |
-| Azioni server | `src/app/actions.ts` |
-| Notifiche | `src/lib/notifications.ts` |
+| Schema canonico | `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules`, `storage.rules` |
+| Accesso dati | `src/lib/firebase/firestore.ts`, `src/lib/firebase/admin.ts` |
+| Auth e permessi | `src/lib/firebase/auth.ts`, `src/lib/mfa.ts`, `src/lib/permissions.ts` |
+| Cron e promemoria | `src/lib/firebase/scheduler.ts`, `src/lib/reminders.ts`, `src/app/api/cron/run/route.ts` |
+| Storage documenti | `src/lib/firebase/storage.ts`, `src/app/api/documenti/route.ts` |
+| Notifiche | `src/lib/notifications.ts`, `src/lib/sendgrid.ts`, `src/app/api/webhooks/brevo/route.ts` |
+| Import | `src/lib/import.ts`, `src/lib/import-parse.ts` |
 | Messa in esercizio | `src/lib/setup-check.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |
-| UI components | `src/components/ui.tsx` (BrandMark), `src/components/site/` |
-| Palette | `tailwind.config.ts`, `src/app/globals.css` |
-| Documentazione | `docs/STATUS.md`, `docs/ROADMAP.md`, `AGENTS.md` |
+| Server Actions | `src/app/actions.ts` |
+| Documentazione | `docs/STATUS.md`, `docs/DATA_MODEL.md`, `docs/OPERATIONS.md`, `docs/ROADMAP.md`, `AGENTS.md` |
 
 ---
 
-## Note operative
+## Prossimi passi per l'agente successivo
 
-- **Stack gratuito**: Appwrite Cloud Free + Appwrite Sites Free + Brevo Free
-- **Zero costi ricorrenti** — tutte le scelte rispettano i limiti Free
-- **Portabilità**: tutto configurabile via env (`src/lib/deploy-config.ts`)
-- **Nessun segreto nel repo** — `.env` gitignorato, chiavi solo in hosting
-- **CI GitHub Actions** attivo su push/PR (typecheck, test, build)
-
----
-
-**Stato deploy:** ✅ LIVE su `https://pedalebellariese.appwrite.network` (commit `7e0ee3e`)  
-**Prossimo agente:** completare Fase 0 con il club → poi Fase 1 codice
+1. Far unire le PR aperte al club (vedi sopra) e allineare la copia locale.
+2. Passata di coerenza camelCase (GDPR, elenco soci, area comunicazioni).
+3. Quando il club ha fatto i punti 1–4: guidare l'attivazione (punti 5–6) e verificare sul vivo ogni funzione, poi chiudere le milestone e spuntare la Fase M in `docs/ROADMAP.md`.
+4. Solo dopo: nuove funzionalità (check-in eventi QR, campi personalizzati evento, feed ICS/RSS, consegne vestiario — vedi `docs/ROADMAP.md` Fasi successive).
