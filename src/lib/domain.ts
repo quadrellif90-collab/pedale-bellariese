@@ -1,6 +1,7 @@
 ﻿import {
   addDays,
   ageFromBirthDate,
+  asDate,
   diffDays,
   nextOccurrenceDate,
   parseJson,
@@ -16,19 +17,29 @@ export type CertStatus = {
   daysLeft: number | null;
 };
 
+/** Legge il primo campo presente (tolera i nomi legacy snake_case su documenti camelCase). */
+function pick(obj: any, ...keys: string[]): any {
+  for (const key of keys) {
+    const value = obj?.[key];
+    if (value !== undefined && value !== null && value !== "") return value;
+  }
+  return undefined;
+}
+
 export function certificateStatus(
   cert: any,
   warningDays = DEFAULT_REMINDERS.certificate_warning_days,
   today = todayInRome(),
 ): CertStatus {
   if (!cert) return { code: "assente", label: "Nessun certificato", tone: "neutral", daysLeft: null };
-  if (cert.review_status === "rifiutato") {
+  const review = String(pick(cert, "reviewStatus", "review_status") || "");
+  if (review === "rifiutato") {
     return { code: "rifiutato", label: "Rifiutato", tone: "danger", daysLeft: null };
   }
-  if (cert.review_status === "in_attesa") {
+  if (review === "in_attesa") {
     return { code: "in_attesa", label: "In attesa di verifica", tone: "warn", daysLeft: null };
   }
-  const expires = String(cert.expires_on || "").slice(0, 10);
+  const expires = String(pick(cert, "expiresOn", "expires_on") || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expires)) {
     return { code: "in_attesa", label: "Data mancante", tone: "warn", daysLeft: null };
   }
@@ -48,25 +59,28 @@ export function certificateStatus(
 export function latestCertificateByMember(certs: any[]): Record<string, any> {
   const map: Record<string, any> = {};
   for (const cert of certs || []) {
-    const current = map[cert.member_id];
-    const exp = String(cert.expires_on || "");
+    const memberId = String(pick(cert, "memberId", "member_id") || "");
+    if (!memberId) continue;
+    const current = map[memberId];
+    const exp = String(pick(cert, "expiresOn", "expires_on") || "");
+    const review = String(pick(cert, "reviewStatus", "review_status") || "");
     if (!current) {
-      map[cert.member_id] = cert;
+      map[memberId] = cert;
       continue;
     }
-    const curApproved = current.review_status === "approvato";
-    const newApproved = cert.review_status === "approvato";
-    if (newApproved && !curApproved) map[cert.member_id] = cert;
-    else if (newApproved === curApproved && exp > String(current.expires_on || "")) {
-      map[cert.member_id] = cert;
+    const curApproved = String(pick(current, "reviewStatus", "review_status") || "") === "approvato";
+    const newApproved = review === "approvato";
+    if (newApproved && !curApproved) map[memberId] = cert;
+    else if (newApproved === curApproved && exp > String(pick(current, "expiresOn", "expires_on") || "")) {
+      map[memberId] = cert;
     }
   }
   return map;
 }
 
 function ts(value: any): number {
-  const t = Date.parse(String(value || ""));
-  return Number.isNaN(t) ? 0 : t;
+  const d = asDate(value);
+  return d ? d.getTime() : 0;
 }
 
 export function campaignEffectiveStatus(c: any, now = new Date().toISOString()): string {
@@ -75,8 +89,10 @@ export function campaignEffectiveStatus(c: any, now = new Date().toISOString()):
   if (c.status === "completed") return "completed";
   if (c.status === "closed") return "closed";
   const nowTs = ts(now);
-  if (c.opens_at && nowTs < ts(c.opens_at)) return "scheduled";
-  if (c.closes_at && nowTs > ts(c.closes_at)) return "closed";
+  const opensAt = pick(c, "opensAt", "opens_at");
+  const closesAt = pick(c, "closesAt", "closes_at");
+  if (opensAt && nowTs < ts(opensAt)) return "scheduled";
+  if (closesAt && nowTs > ts(closesAt)) return "closed";
   return "open";
 }
 
@@ -100,10 +116,12 @@ export function eventRegistrationState(event: any, now = new Date().toISOString(
     return { open: false, reason: "Evento non pubblicato" };
   }
   const nowTs = ts(now);
-  if (event.reg_opens_at && nowTs < ts(event.reg_opens_at)) {
+  const regOpensAt = pick(event, "regOpensAt", "reg_opens_at");
+  const regClosesAt = pick(event, "regClosesAt", "reg_closes_at");
+  if (regOpensAt && nowTs < ts(regOpensAt)) {
     return { open: false, reason: "Iscrizioni non ancora aperte" };
   }
-  if (event.reg_closes_at && nowTs > ts(event.reg_closes_at)) {
+  if (regClosesAt && nowTs > ts(regClosesAt)) {
     return { open: false, reason: "Iscrizioni chiuse" };
   }
   return { open: true, reason: "" };
@@ -112,12 +130,13 @@ export function eventRegistrationState(event: any, now = new Date().toISOString(
 export function upcomingBirthdays(members: any[], daysAhead = 30, today = todayInRome()) {
   const rows: Array<{ member: any; date: string; days: number; turning: number | null }> = [];
   for (const m of members || []) {
-    if (!m.birth_date) continue;
-    const next = nextOccurrenceDate(m.birth_date, today);
+    const birthDate = String(pick(m, "birthDate", "birth_date") || "");
+    if (!birthDate) continue;
+    const next = nextOccurrenceDate(birthDate, today);
     if (!next) continue;
     const days = diffDays(today, next);
     if (days >= 0 && days <= daysAhead) {
-      const age = ageFromBirthDate(m.birth_date, next);
+      const age = ageFromBirthDate(birthDate, next);
       rows.push({ member: m, date: next, days, turning: age });
     }
   }
