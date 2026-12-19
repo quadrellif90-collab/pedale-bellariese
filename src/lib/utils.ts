@@ -210,13 +210,32 @@ export function parseDateFlexible(input: any): string {
   return "";
 }
 
+/** Converte un valore data (ISO string, Timestamp Firestore, Date) in Date, o null se non interpretabile. */
+export function asDate(value: any): Date | null {
+  if (value == null || value === "") return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value?.toDate === "function") {
+    try {
+      return value.toDate();
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value === "number") {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(String(value));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 export function formatDate(value: any, fallback = "—"): string {
   if (!value) return fallback;
   const raw = String(value);
   const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (dateOnly && !raw.includes("T")) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
-  const dt = new Date(raw);
-  if (Number.isNaN(dt.getTime())) return raw;
+  const dt = asDate(value);
+  if (!dt) return raw;
   return new Intl.DateTimeFormat("it-IT", {
     timeZone: "Europe/Rome",
     day: "2-digit",
@@ -227,8 +246,8 @@ export function formatDate(value: any, fallback = "—"): string {
 
 export function formatDateLong(value: any, fallback = "—"): string {
   if (!value) return fallback;
-  const dt = new Date(value);
-  if (Number.isNaN(dt.getTime())) return String(value);
+  const dt = asDate(value);
+  if (!dt) return String(value);
   return new Intl.DateTimeFormat("it-IT", {
     timeZone: "Europe/Rome",
     weekday: "long",
@@ -240,8 +259,8 @@ export function formatDateLong(value: any, fallback = "—"): string {
 
 export function formatDateTime(value: any, fallback = "—"): string {
   if (!value) return fallback;
-  const dt = new Date(value);
-  if (Number.isNaN(dt.getTime())) return String(value);
+  const dt = asDate(value);
+  if (!dt) return String(value);
   return new Intl.DateTimeFormat("it-IT", {
     timeZone: "Europe/Rome",
     day: "2-digit",
@@ -254,8 +273,8 @@ export function formatDateTime(value: any, fallback = "—"): string {
 
 export function formatTime(value: any): string {
   if (!value) return "";
-  const dt = new Date(value);
-  if (Number.isNaN(dt.getTime())) return "";
+  const dt = asDate(value);
+  if (!dt) return "";
   return new Intl.DateTimeFormat("it-IT", {
     timeZone: "Europe/Rome",
     hour: "2-digit",
@@ -334,7 +353,9 @@ export function getInitials(first?: any, last?: any): string {
 }
 
 export function fullName(entity: any): string {
-  return `${entity?.first_name || ""} ${entity?.last_name || ""}`.trim() || entity?.name || entity?.email || "—";
+  const first = entity?.first_name ?? entity?.firstName ?? "";
+  const last = entity?.last_name ?? entity?.lastName ?? "";
+  return `${first} ${last}`.trim() || entity?.name || entity?.email || "—";
 }
 
 export function truncate(input: any, max = 120): string {

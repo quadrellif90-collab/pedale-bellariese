@@ -25,19 +25,19 @@ export async function POST(req: NextRequest) {
     if (match) {
       const code = match[1].toUpperCase();
       const rows = await listAllDocs(COLLECTIONS.telegramLinks, [], null, 500).catch(() => []);
-      const candidate = rows.find((r) => String(r.link_code || "").toUpperCase() === code && r.link_code);
+      const candidate = rows.find((r) => String(r.linkCode || "").toUpperCase() === code && r.linkCode);
       if (candidate) {
-        const expires = candidate.code_expires_at ? new Date(candidate.code_expires_at).getTime() : 0;
+        const expires = candidate.codeExpiresAt ? new Date(candidate.codeExpiresAt).getTime() : 0;
         if (expires && expires > Date.now()) {
-          const existing = await getDoc(COLLECTIONS.telegramLinks, candidate.user_id);
-          await updateDoc(COLLECTIONS.telegramLinks, candidate.user_id, {
-            user_id: candidate.user_id,
-            chat_id: chatId,
-            telegram_username: username,
+          const existing = await getDoc(COLLECTIONS.telegramLinks, candidate.userId);
+          await updateDoc(COLLECTIONS.telegramLinks, candidate.userId, {
+            userId: candidate.userId,
+            chatId,
+            telegramUsername: username,
             active: true,
-            link_code: "",
-            code_expires_at: null,
-            created_at: existing?.created_at || new Date().toISOString(),
+            linkCode: "",
+            codeExpiresAt: null,
+            createdAt: existing?.createdAt || new Date().toISOString(),
           });
           await sendTelegramMessage(chatId, "Fatto! Il tuo account è collegato al Pedale Bellariese. Da ora riceverai qui gli avvisi del club.").catch(() => undefined);
           return NextResponse.json({ ok: true });

@@ -6,9 +6,10 @@ import {
   listAllDocs,
   getDoc,
   getBatch,
+  orderBy,
   COLLECTIONS,
 } from "@/lib/firebase/firestore";
-import { uploadPrivateFile } from "@/lib/firebase/storage";
+import { uploadPrivateFile, deleteFile, BUCKETS } from "@/lib/firebase/storage";
 import { logAudit } from "./audit";
 import { extractFiles, mapHeaders, pickFile } from "./import-parse";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "./defaults";
@@ -54,12 +55,12 @@ type ParsedRow = {
 export type ImportPreviewRow = {
   row: number;
   name: string;
-  fiscal_code: string;
+  fiscalCode: string;
   email: string;
-  birth_date: string;
-  cert_expires: string;
-  cert_file: string;
-  doc_file: string;
+  birthDate: string;
+  certExpires: string;
+  certFile: string;
+  docFile: string;
   warnings: string[];
   errors: string[];
 };
@@ -286,12 +287,12 @@ export async function importMembersAndDocuments(opts: {
   result.preview = parsed.slice(0, 25).map((p) => ({
     row: p.rowNumber,
     name: `${p.first_name} ${p.last_name}`.trim(),
-    fiscal_code: p.fiscal_code,
+    fiscalCode: p.fiscal_code,
     email: p.email,
-    birth_date: p.birth_date,
-    cert_expires: p.cert_expires,
-    cert_file: p.cert_file,
-    doc_file: p.doc_file,
+    birthDate: p.birth_date,
+    certExpires: p.cert_expires,
+    certFile: p.cert_file,
+    docFile: p.doc_file,
     warnings: p.warnings,
     errors: p.errors,
   }));
@@ -306,7 +307,7 @@ export async function importMembersAndDocuments(opts: {
   const byCf: Record<string, any> = {};
   const byEmail: Record<string, any> = {};
   for (const m of before) {
-    if (m.fiscal_code) byCf[normalizeFiscalCode(m.fiscal_code)] = m;
+    if (m.fiscalCode) byCf[normalizeFiscalCode(m.fiscalCode)] = m;
     if (m.email) byEmail[normalizeEmail(m.email)] = m;
   }
 
@@ -317,10 +318,9 @@ export async function importMembersAndDocuments(opts: {
     try {
       const batchIdCreated = await createDoc(COLLECTIONS.importBatches, {
         kind: "soci",
-        file_name: opts.fileName,
+        fileName: opts.fileName,
         status: "in_corso",
-        created_by: opts.actor.userId,
-        created_at: now,
+        createdBy: opts.actor.userId,
       });
       batchId = batchIdCreated;
       result.batchId = batchId;
@@ -338,26 +338,26 @@ export async function importMembersAndDocuments(opts: {
           result.skippedMembers++;
           memberId = existing.id;
         } else {
-          const patch: Record<string, any> = { updated_at: now };
+          const patch: Record<string, any> = { updatedAt: now };
           for (const field of [
-            "first_name",
-            "last_name",
+            "firstName",
+            "lastName",
             "gender",
             "phone",
             "address",
             "city",
             "province",
-            "postal_code",
+            "postalCode",
             "country",
-            "jersey_size",
-            "joined_on",
+            "jerseySize",
+            "joinedOn",
           ] as const) {
             const value = (p as any)[field];
             if (value) patch[field] = value;
           }
-          if (p.fiscal_code) patch.fiscal_code = p.fiscal_code;
+          if (p.fiscal_code) patch.fiscalCode = p.fiscal_code;
           if (p.email) patch.email = p.email;
-          if (p.birth_date) patch.birth_date = p.birth_date;
+          if (p.birth_date) patch.birthDate = p.birth_date;
           if (p.notes) patch.notes = p.notes;
           if (p.tags.length) patch.tags = p.tags;
           await updateDoc(COLLECTIONS.members, existing.id, patch);
@@ -369,25 +369,23 @@ export async function importMembersAndDocuments(opts: {
       } else {
         const createdId = await createDoc(COLLECTIONS.members, {
           status: "attivo",
-          first_name: p.first_name,
-          last_name: p.last_name,
-          fiscal_code: p.fiscal_code,
-          birth_date: p.birth_date,
+          firstName: p.first_name,
+          lastName: p.last_name,
+          fiscalCode: p.fiscal_code,
+          birthDate: p.birth_date,
           gender: p.gender,
           email: p.email,
           phone: p.phone,
           address: p.address,
           city: p.city,
           province: p.province,
-          postal_code: p.postal_code,
+          postalCode: p.postal_code,
           country: p.country,
-          jersey_size: p.jersey_size,
+          jerseySize: p.jersey_size,
           tags: p.tags,
           notes: p.notes,
-          joined_on: p.joined_on || todayInRome(),
-          prefs: DEFAULT_MEMBER_PREFS,
-          created_at: now,
-          updated_at: now,
+          joinedOn: p.joined_on || todayInRome(),
+          prefs: JSON.stringify(DEFAULT_MEMBER_PREFS),
         });
         memberId = createdId;
         result.importedMembers++;
@@ -409,18 +407,18 @@ export async function importMembersAndDocuments(opts: {
         }
         if (uploaded || p.cert_expires || p.cert_issued) {
           await createDoc(COLLECTIONS.medicalCertificates, {
-            member_id: memberId,
-            cert_type: p.cert_type || "agonistico",
-            issued_on: p.cert_issued || "",
-            expires_on: p.cert_expires || "",
-            doctor_name: "",
-            file_id: uploaded?.fileId || "",
-            file_name: uploaded?.name || "",
-            mime_type: uploaded ? guessMime(uploaded.name) : "",
-            review_status: "in_attesa",
+            memberId,
+            certType: p.cert_type || "agonistico",
+            issuedOn: p.cert_issued || "",
+            expiresOn: p.cert_expires || "",
+            doctorName: "",
+            fileId: uploaded?.fileId || "",
+            fileName: uploaded?.name || "",
+            mimeType: uploaded ? guessMime(uploaded.name) : "",
+            reviewStatus: "in_attesa",
             notes: `Importato da ${opts.fileName}`,
-            uploaded_by: opts.actor.userId,
-            uploaded_at: now,
+            uploadedBy: opts.actor.userId,
+            uploadedAt: now,
           });
           result.certificates++;
         }
@@ -432,17 +430,17 @@ export async function importMembersAndDocuments(opts: {
         if (file) {
           const uploaded = await uploadPrivateFile(file.data, file.name);
           await createDoc(COLLECTIONS.memberDocuments, {
-            member_id: memberId,
-            doc_type: p.doc_type || "documento",
+            memberId,
+            docType: p.doc_type || "documento",
             title: p.doc_title || file.name,
-            file_id: uploaded.fileId,
-            file_name: uploaded.name,
-            mime_type: guessMime(uploaded.name),
-            issued_on: "",
-            expires_on: p.doc_expires || "",
+            fileId: uploaded.fileId,
+            fileName: uploaded.name,
+            mimeType: guessMime(uploaded.name),
+            issuedOn: "",
+            expiresOn: p.doc_expires || "",
             notes: `Importato da ${opts.fileName}`,
-            uploaded_by: opts.actor.userId,
-            uploaded_at: now,
+            uploadedBy: opts.actor.userId,
+            uploadedAt: now,
           });
           result.documents++;
         } else if (p.doc_file) {
@@ -460,7 +458,7 @@ export async function importMembersAndDocuments(opts: {
   if (batchId) {
     await updateDoc(COLLECTIONS.importBatches, batchId, {
       status: "completato",
-      completed_at: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
       stats: JSON.stringify({
         totalRows: result.totalRows,
         validRows: result.validRows,
@@ -492,8 +490,7 @@ export async function cleanupStaleImportFiles(maxAgeDays = 7): Promise<{ batches
   let files = 0;
   for (const row of rows) {
     if (!row.files) continue;
-    const rawDate = String(row.created_at || "");
-    const created = Date.parse(rawDate);
+    const created = Date.parse(String(row.createdAt || ""));
     if (!Number.isNaN(created) && created > cutoff) continue;
     let manifest: any = null;
     try {
@@ -504,8 +501,7 @@ export async function cleanupStaleImportFiles(maxAgeDays = 7): Promise<{ batches
     for (const item of [manifest?.sheet, manifest?.archive].filter(Boolean)) {
       if (!item?.fileId) continue;
       try {
-        // Firebase Storage cleanup would need the storage bucket reference
-        // This is a placeholder - actual implementation would use deleteObject from firebase/storage
+        await deleteFile(BUCKETS.documents, item.fileId);
         files++;
       } catch (error) {
         console.warn("[import] pulizia file temporaneo:", getErrorMessage(error));
@@ -556,6 +552,3 @@ export function importReportText(result: ImportResult): string {
   }
   return rows.join("\n");
 }
-
-// Need to import orderBy
-import { orderBy } from "@/lib/firebase/firestore";

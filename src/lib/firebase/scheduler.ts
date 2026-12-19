@@ -123,7 +123,7 @@ export async function deployCronSchedule(opts: { force?: boolean } = {}): Promis
     }
     const created = await schedulerRequest(`/projects/${projectId}/locations/${region}/jobs`, {
       method: "POST",
-      body: jobBody(`${SCHEDULER_API}${path}`, url, secret, schedule),
+      body: jobBody(path.replace(/^\//, ""), url, secret, schedule),
     });
     if (created.status !== 200 && created.status !== 201) {
       return {

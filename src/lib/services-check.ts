@@ -4,7 +4,6 @@
  * I dati reali (Cloud Function cron, webhook Telegram, webhook Brevo) arrivano da `src/lib/services-sync.ts`.
  */
 
-import { BREVO_TRANSACTIONAL_EVENTS } from "./webhook-sync";
 import { describeCronSchedule, getCronSchedule } from "./deploy-config";
 
 export type ServiceState = "allineato" | "da_allineare" | "non_configurato" | "errore";
@@ -169,15 +168,15 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   if (!input.brevo.key) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "non_configurato",
-      detail: "BREVO_API_KEY non impostata: le email restano in coda.",
-      hint: "Inserisci la chiave API di Brevo nelle variabili d'ambiente dell'hosting.",
+      detail: "Nessuna chiave email (SENDGRID_API_KEY o BREVO_API_KEY): le email restano in coda.",
+      hint: "Inserisci la chiave API del servizio email nelle variabili d'ambiente dell'hosting.",
     });
   } else if (input.brevo.webhook.error) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "errore",
       detail: `Verifica non riuscita: ${input.brevo.webhook.error}`,
       hint: "Controlla che la chiave API abbia accesso ai webhook, poi riprova.",
@@ -185,7 +184,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else if (!input.appUrl) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "da_allineare",
       detail: "APP_URL mancante: non si può costruire l'URL del webhook.",
       hint: "Imposta APP_URL, poi premi «Allinea tutti i servizi».",
@@ -193,23 +192,23 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else if (!input.brevo.webhook.found) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "da_allineare",
-      detail: "Nessun webhook di questo sito registrato in Brevo.",
-      hint: "Premi «Allinea tutti i servizi»: il webhook viene creato via API Brevo.",
+      detail: "Nessun webhook di questo sito registrato nel servizio email.",
+      hint: "Premi «Allinea tutti i servizi»: il webhook viene creato via API.",
     });
   } else if (!input.brevo.webhook.tokenMatches) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "da_allineare",
-      detail: "In Brevo c'è un webhook con un token diverso da quello attuale.",
+      detail: "Nel servizio email c'è un webhook con un token diverso da quello attuale.",
       hint: "Premi «Allinea tutti i servizi» per aggiornare l'URL via API.",
     });
   } else if (input.brevo.webhook.missingEvents.length) {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "da_allineare",
       detail: `Eventi non sottoscritti: ${input.brevo.webhook.missingEvents.join(", ")}.`,
       hint: "Premi «Allinea tutti i servizi» per aggiungerli senza rimuovere quelli esistenti.",
@@ -217,11 +216,11 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else {
     items.push({
       id: "brevo",
-      title: "Webhook Brevo",
+      title: "Webhook email",
       state: "allineato",
       detail: input.brevo.sender
-        ? `Webhook corretto con i ${BREVO_TRANSACTIONAL_EVENTS.length} eventi gestiti.`
-        : `Webhook corretto; manca il mittente in Impostazioni → Email.`,
+        ? "Webhook corretto con gli eventi di rimbalzo e disiscrizione gestiti."
+        : "Webhook corretto; manca il mittente in Impostazioni → Email.",
     });
   }
 
