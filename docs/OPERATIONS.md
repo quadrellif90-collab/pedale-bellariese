@@ -32,8 +32,10 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 ## Cron
 
 - Il ciclo chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret` (valore in `settings/system.cron_secret`): elabora code, promemoria di certificati/tessere/campagne, digest compleanni e pulizia dei file import.
-- Schedule da `CRON_SCHEDULE` (default `*/10 * * * *`), configurato su **Cloud Scheduler** (vedi milestone dedicata) o su un servizio cron esterno gratuito.
-- Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora». Se `APP_URL` o `CRON_SECRET` cambiano, aggiornare il job di Scheduler.
+- **Il job su Cloud Scheduler si crea dall'app**: Impostazioni → Sistema → «Distribuisci / aggiorna cron». Crea o aggiorna il job `pedale-cron` (regione di Firebase, default `europe-west1`) verso `/api/cron/run`, con schedule da `CRON_SCHEDULE` (default `*/10 * * * *`) e il segreto corrente; «Aggiorna stato Function» legge lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore).
+- Servono le chiavi Admin SDK configurate e `APP_URL` impostato. Se `APP_URL` o il segreto cron cambiano, premere di nuovo «Distribuisci / aggiorna cron»: il job viene ricreato con i nuovi valori.
+- Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora». Un servizio cron esterno gratuito resta un'alternativa (con lo stesso endpoint e segreto).
+- Il ciclo rimuove anche i file temporanei delle analisi import più vecchi di 7 giorni e i contatori di rate limiting scaduti da oltre un giorno.
 
 ## Telegram
 

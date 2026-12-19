@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import {
   listAllDocs,
   listDocs,
@@ -18,6 +18,7 @@ import {
   resolveAudience,
 } from "./notifications";
 import { addDays, formatDate, todayInRome } from "./utils";
+import { mergePrefs } from "./defaults";
 
 async function alreadyDispatched(
   ruleKey: string,
@@ -28,11 +29,11 @@ async function alreadyDispatched(
   try {
     const rows = await listDocs(
       COLLECTIONS.reminderDispatches,
-      [where("rule_key", "==", ruleKey), where("entity_id", "==", entityId)],
+      [where("ruleKey", "==", ruleKey), where("entityId", "==", entityId)],
       null,
       20,
     );
-    return rows.some((r) => r.entity_type === entityType && r.due_key === dueKey);
+    return rows.some((r) => r.entityType === entityType && r.dueKey === dueKey);
   } catch {
     return false;
   }
@@ -40,11 +41,11 @@ async function alreadyDispatched(
 
 async function markDispatched(ruleKey: string, entityType: string, entityId: string, dueKey: string) {
   await createDoc(COLLECTIONS.reminderDispatches, {
-    rule_key: ruleKey,
-    entity_type: entityType,
-    entity_id: entityId,
-    due_key: dueKey,
-    sent_at: new Date().toISOString(),
+    ruleKey,
+    entityType,
+    entityId,
+    dueKey,
+    sentAt: new Date().toISOString(),
   }).catch(() => undefined);
 }
 
@@ -62,7 +63,7 @@ function birthdayBody(
 ): string {
   return rows
     .map((r) => {
-      const name = `${r.member.first_name || ""} ${r.member.last_name || ""}`.trim();
+      const name = `${r.member.firstName || ""} ${r.member.lastName || ""}`.trim();
       const when = r.days === 0 ? "oggi" : r.days === 1 ? "domani" : `il ${formatDate(r.date)}`;
       const age = r.turning ? ` (${r.turning} anni)` : "";
       return `- **${name}** — ${when}${age}`;
@@ -88,22 +89,22 @@ export async function runReminders(): Promise<{
   const certOffsets = parseOffsets(cfg.cert_days_before);
   const certs = await listAllDocs(
     COLLECTIONS.medicalCertificates,
-    [where("review_status", "==", "approvato")],
+    [where("reviewStatus", "==", "approvato")],
     null,
     5000,
   ).catch(() => []);
   for (const cert of certs) {
-    const member = membersById[cert.member_id];
-    if (!member || !cert.expires_on) continue;
+    const member = membersById[cert.memberId];
+    if (!member || !cert.expiresOn) continue;
     for (const offset of certOffsets) {
       const target = addDays(today, offset);
-      if (cert.expires_on !== target) continue;
+      if (cert.expiresOn !== target) continue;
       const ruleKey = `cert_${offset}`;
-      if (await alreadyDispatched(ruleKey, "certificate", cert.id, cert.expires_on)) continue;
+      if (await alreadyDispatched(ruleKey, "certificate", cert.id, cert.expiresOn)) continue;
       const title = offset === 0 ? "Certificato medico: scade oggi" : `Certificato medico in scadenza tra ${offset} giorni`;
-      const bodyMd = `Ciao ${member.first_name || ""},
+      const bodyMd = `Ciao ${member.firstName || ""},
 
-il tuo certificato medico **${cert.cert_type || ""}** ${offset === 0 ? "scade oggi" : `scade il **${formatDate(cert.expires_on)}**`}.
+il tuo certificato medico **${cert.certType || ""}** ${offset === 0 ? "scade oggi" : `scade il **${formatDate(cert.expiresOn)}**`}.
 
 Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria potrà verificarlo in tempo.`;
 
@@ -117,17 +118,17 @@ Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria 
           {
             type: "member",
             id: member.id,
-            name: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
+            name: `${member.firstName || ""} ${member.lastName || ""}`.trim(),
             email: member.email || "",
-            userId: member.user_id || undefined,
-            prefs: member.prefs || undefined,
+            userId: member.userId || undefined,
+            prefs: mergePrefs(member.prefs),
           },
         ],
         processNow: false,
       });
       summary.queued += res.queued;
       summary.certificates++;
-      await markDispatched(ruleKey, "certificate", cert.id, cert.expires_on);
+      await markDispatched(ruleKey, "certificate", cert.id, cert.expiresOn);
     }
   }
 
@@ -135,22 +136,22 @@ Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria 
   const membershipOffsets = parseOffsets(cfg.membership_days_before);
   const memberships = await listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []);
   for (const ms of memberships) {
-    if (!ms.valid_until) continue;
-    if (ms.status === "attiva" && ms.valid_until < today) {
-      await updateDoc(COLLECTIONS.memberships, ms.id, { status: "scaduta", updated_at: new Date().toISOString() }).catch(() => undefined);
+    if (!ms.validUntil) continue;
+    if (ms.status === "attiva" && ms.validUntil < today) {
+      await updateDoc(COLLECTIONS.memberships, ms.id, { status: "scaduta" }).catch(() => undefined);
       continue;
     }
     if (ms.status !== "attiva") continue;
-    const member = membersById[ms.member_id];
+    const member = membersById[ms.memberId];
     if (!member) continue;
     for (const offset of membershipOffsets) {
-      if (ms.valid_until !== addDays(today, offset)) continue;
+      if (ms.validUntil !== addDays(today, offset)) continue;
       const ruleKey = `membership_${offset}`;
-      if (await alreadyDispatched(ruleKey, "membership", ms.id, ms.valid_until)) continue;
+      if (await alreadyDispatched(ruleKey, "membership", ms.id, ms.validUntil)) continue;
       const title = offset === 0 ? "Tesseramento: scade oggi" : `Tesseramento in scadenza tra ${offset} giorni`;
-      const bodyMd = `Ciao ${member.first_name || ""},
+      const bodyMd = `Ciao ${member.firstName || ""},
 
-il tuo tesseramento **${ms.membership_type_name || ms.season_year || ""}** ${offset === 0 ? "scade oggi" : `scade il **${formatDate(ms.valid_until)}**`}.
+il tuo tesseramento **${ms.membershipTypeName || ms.seasonYear || ""}** ${offset === 0 ? "scade oggi" : `scade il **${formatDate(ms.validUntil)}**`}.
 
 Per rinnovare contatta la segreteria o passa in sede: trovi lo stato del tesseramento nella tua area soci.`;
       const res = await queueBulkMessage({
@@ -163,17 +164,17 @@ Per rinnovare contatta la segreteria o passa in sede: trovi lo stato del tessera
           {
             type: "member",
             id: member.id,
-            name: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
+            name: `${member.firstName || ""} ${member.lastName || ""}`.trim(),
             email: member.email || "",
-            userId: member.user_id || undefined,
-            prefs: member.prefs || undefined,
+            userId: member.userId || undefined,
+            prefs: mergePrefs(member.prefs),
           },
         ],
         processNow: false,
       });
       summary.queued += res.queued;
       summary.memberships++;
-      await markDispatched(ruleKey, "membership", ms.id, ms.valid_until);
+      await markDispatched(ruleKey, "membership", ms.id, ms.validUntil);
     }
   }
 
@@ -182,17 +183,17 @@ Per rinnovare contatta la segreteria o passa in sede: trovi lo stato del tessera
   const campaigns = await listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500).catch(() => []);
   const activeMembers = await resolveAudience({ kind: "members", status: "attivo" }, "informativa");
   for (const c of campaigns) {
-    if (!c.opens_at && !c.closes_at) continue;
-    if (c.status === "open" && c.closes_at && new Date(c.closes_at).getTime() < Date.now()) {
+    if (!c.opensAt && !c.closesAt) continue;
+    if (c.status === "open" && c.closesAt && new Date(c.closesAt).getTime() < Date.now()) {
       await updateDoc(COLLECTIONS.orderCampaigns, c.id, { status: "closed" }).catch(() => undefined);
     }
     for (const offset of campaignOffsets) {
       const target = addDays(today, offset);
-      if (c.opens_at && c.opens_at.slice(0, 10) === target) {
+      if (c.opensAt && c.opensAt.slice(0, 10) === target) {
         const ruleKey = `campaign_open_${offset}`;
-        if (!(await alreadyDispatched(ruleKey, "campaign", c.id, c.opens_at.slice(0, 10)))) {
+        if (!(await alreadyDispatched(ruleKey, "campaign", c.id, c.opensAt.slice(0, 10)))) {
           const title = offset === 0 ? `Ordini vestiario aperti: ${c.name}` : `Ordini vestiario: ${c.name} apre tra ${offset} giorni`;
-          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "è aperta da oggi" : `apre il **${formatDate(c.opens_at)}**`}.
+          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "è aperta da oggi" : `apre il **${formatDate(c.opensAt)}**`}.
 
 Consulta capi, taglie e scadenze nella sezione Vestiario della tua area soci.`;
           const res = await queueBulkMessage({
@@ -207,14 +208,14 @@ Consulta capi, taglie e scadenze nella sezione Vestiario della tua area soci.`;
           });
           summary.queued += res.queued;
           summary.campaigns++;
-          await markDispatched(ruleKey, "campaign", c.id, c.opens_at.slice(0, 10));
+          await markDispatched(ruleKey, "campaign", c.id, c.opensAt.slice(0, 10));
         }
       }
-      if (c.closes_at && c.closes_at.slice(0, 10) === target) {
+      if (c.closesAt && c.closesAt.slice(0, 10) === target) {
         const ruleKey = `campaign_close_${offset}`;
-        if (!(await alreadyDispatched(ruleKey, "campaign", c.id, c.closes_at.slice(0, 10)))) {
+        if (!(await alreadyDispatched(ruleKey, "campaign", c.id, c.closesAt.slice(0, 10)))) {
           const title = offset === 0 ? `Ultimo giorno per ordinare: ${c.name}` : `Ordini vestiario: ${c.name} chiude tra ${offset} giorni`;
-          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "chiude oggi" : `chiude il **${formatDate(c.closes_at)}**`}.
+          const bodyMd = `La campagna ordini **${c.name}** ${offset === 0 ? "chiude oggi" : `chiude il **${formatDate(c.closesAt)}**`}.
 
 Se vuoi fare un ordine, entra nella sezione Vestiario della tua area soci.`;
           const res = await queueBulkMessage({
@@ -229,7 +230,7 @@ Se vuoi fare un ordine, entra nella sezione Vestiario della tua area soci.`;
           });
           summary.queued += res.queued;
           summary.campaigns++;
-          await markDispatched(ruleKey, "campaign", c.id, c.closes_at.slice(0, 10));
+          await markDispatched(ruleKey, "campaign", c.id, c.closesAt.slice(0, 10));
         }
       }
     }
@@ -244,15 +245,15 @@ Se vuoi fare un ordine, entra nella sezione Vestiario della tua area soci.`;
       if (!(await alreadyDispatched("birthday_digest", "week", weekKey, weekKey))) {
         const rows: Array<{ member: any; date: string; days: number; turning: number | null }> = [];
         for (const m of members) {
-          if (m.status !== "attivo" || !m.birth_date) continue;
-          const [, bm, bd] = String(m.birth_date).split("-");
+          if (m.status !== "attivo" || !m.birthDate) continue;
+          const [, bm, bd] = String(m.birthDate).split("-");
           if (!bm || !bd) continue;
           const year = Number(today.slice(0, 4));
           let candidate = `${year}-${bm}-${bd}`;
           if (candidate < today) candidate = `${year + 1}-${bm}-${bd}`;
           const days = Math.round((Date.parse(`${candidate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
           if (days >= 0 && days <= 7) {
-            const age = Number(candidate.slice(0, 4)) - Number(String(m.birth_date).slice(0, 4));
+            const age = Number(candidate.slice(0, 4)) - Number(String(m.birthDate).slice(0, 4));
             rows.push({ member: m, date: candidate, days, turning: age });
           }
         }
