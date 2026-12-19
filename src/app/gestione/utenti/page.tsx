@@ -120,8 +120,8 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 {userRoles.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
-                      <div className="text-sm font-semibold">{r.user_name || r.user_email || r.userId}{r.userId === session.uid ? " (tu)" : ""}</div>
-                      <div className="text-xs text-nero/45">{r.user_email || "—"} · dal {formatDate(r.createdAt)}</div>
+                      <div className="text-sm font-semibold">{r.userName || r.userEmail || r.userId}{r.userId === session.uid ? " (tu)" : ""}</div>
+                      <div className="text-xs text-nero/45">{r.userEmail || "—"} · dal {formatDate(r.createdAt)}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={r.roleId === "admin" ? "dark" : "info"}>{rolesById[r.roleId]?.name || r.roleId}</Badge>

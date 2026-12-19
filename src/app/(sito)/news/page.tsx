@@ -18,7 +18,7 @@ export default async function NewsPage() {
           {rest.length ? (
             <div className="grid gap-10 border-t border-nero/10 pt-12 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((post) => (
-                <NewsCard key={post.$id} post={post} />
+                <NewsCard key={post.id} post={post} />
               ))}
             </div>
           ) : null}

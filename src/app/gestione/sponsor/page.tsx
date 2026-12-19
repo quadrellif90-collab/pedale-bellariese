@@ -41,7 +41,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
         {sponsors.length ? (
           <div className="space-y-4">
             {sponsors.map((s) => {
-              const logo = mediaUrl(s.logo_file_id);
+              const logo = mediaUrl(s.logoFileId);
               return (
                 <article key={s.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">

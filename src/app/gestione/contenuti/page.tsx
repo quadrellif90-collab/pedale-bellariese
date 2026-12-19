@@ -26,7 +26,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
   const pageBySlug: Record<string, any> = {};
   for (const p of pages) pageBySlug[p.slug || p.id] = p;
   for (const p of DEFAULT_PAGES) {
-    if (!pageBySlug[p.slug]) pageBySlug[p.slug] = { slug: p.slug, title: p.title, status: "published", body_md: p.body_md, subtitle: p.subtitle };
+    if (!pageBySlug[p.slug]) pageBySlug[p.slug] = { slug: p.slug, title: p.title, status: "published", bodyMd: p.body_md, subtitle: p.subtitle };
   }
   const allPages = Object.values(pageBySlug);
 

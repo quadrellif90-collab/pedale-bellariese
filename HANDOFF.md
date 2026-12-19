@@ -38,10 +38,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 ## Cosa MANCA — lato agente (codice)
 
 - **Verifica a runtime** di tutto ciò che richiede le chiavi del club (non provabile finché non sono attive).
-- **Debito di coerenza camelCase** (una passata dedicata):
-  - `src/lib/gdpr.ts` legge/scrive ancora campi snake_case (`member_id`, `file_id`, `user_id`, `unsubscribed_at`): export GDPR e anonimizzazione non abbinerebbero i documenti camelCase.
-  - Pagina elenco soci `gestione/soci/page.tsx` filtra ancora su alcuni campi snake_case.
-  - `area/comunicazioni/page.tsx` legge `n.$id` / `n.read_at` nel JSX (stile Appwrite).
+- La passata di coerenza camelCase è chiusa (2026-12-19): `gdpr.ts`, `audit.ts`, `rate-limit.ts`, dashboard, elenco soci, tesseramenti, vestiario, eventi, sponsor, utenti, comunicazioni, news/eventi sito e `Cards.tsx` sono tutti su campi camelCase. Restano snake_case per scelta: i nomi degli input dei form e le chiavi dei documenti `settings` e del JSON `prefs`.
 - Test unitari da eseguire in locale con `npm run test` (in CI passano a ogni push; in questo ambiente senza shell non sono mai stati eseguiti direttamente).
 
 ## Cosa MANCA — lato club (operazioni, bloccanti per tutto il resto)

@@ -14,7 +14,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   const [event, session] = await Promise.all([getEventBySlug(slug), getSessionUser()]);
   if (!event) notFound();
   const state = eventRegistrationState(event);
-  const isPast = event.start_at && new Date(event.start_at).getTime() < Date.now();
+  const isPast = event.startAt && new Date(event.startAt).getTime() < Date.now();
   return (
     <article>
       <header className="border-b border-nero/10 bg-cream">
@@ -29,21 +29,21 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             </div>
             <h1 className="display mt-3 text-5xl sm:text-6xl">{event.title}</h1>
             <div className="mt-5 space-y-2 text-[15px] text-nero/65">
-              {event.start_at ? (
+              {event.startAt ? (
                 <div className="flex items-center gap-2">
                   <Icon name="calendar" className="text-cyano" />
-                  <span>{formatDateLong(event.start_at)}{event.end_at ? `· fino alle ${formatTime(event.end_at)}` : ""}</span>
+                  <span>{formatDateLong(event.startAt)}{event.endAt ? `· fino alle ${formatTime(event.endAt)}` : ""}</span>
                 </div>
               ) : null}
-              {event.location_name ? (
+              {event.locationName ? (
                 <div className="flex items-center gap-2">
                   <Icon name="flag" className="text-cyano" />
-                  <span>{event.location_name}{event.address ? `— ${event.address}` : ""}</span>
+                  <span>{event.locationName}{event.address ? `— ${event.address}` : ""}</span>
                 </div>
               ) : null}
             </div>
           </div>
-          <CoverFrame fileId={event.cover_file_id} label={event.type || "Evento"} className="h-56 w-full rounded-2xl border border-nero/10 sm:h-72" />
+          <CoverFrame fileId={event.coverFileId} label={event.type || "Evento"} className="h-56 w-full rounded-2xl border border-nero/10 sm:h-72" />
         </div>
       </header>
 
@@ -51,17 +51,17 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
         <div>
           <Markdown content={event.description || "Dettagli in arrivo."} />
 
-          {event.reg_opens_at || event.reg_closes_at ? (
+          {event.regOpensAt || event.regClosesAt ? (
             <div className="mt-8 rounded-2xl border border-nero/10 bg-cream p-5">
               <div className="eyebrow mb-3">Finestra iscrizioni</div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Apertura</div>
-                  <div className="mt-1 font-semibold">{event.reg_opens_at ? formatDateLong(event.reg_opens_at) : "—"}</div>
+                  <div className="mt-1 font-semibold">{event.regOpensAt ? formatDateLong(event.regOpensAt) : "—"}</div>
                 </div>
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Chiusura</div>
-                  <div className="mt-1 font-semibold">{event.reg_closes_at ? formatDateLong(event.reg_closes_at) : "—"}</div>
+                  <div className="mt-1 font-semibold">{event.regClosesAt ? formatDateLong(event.regClosesAt) : "—"}</div>
                 </div>
               </div>
             </div>
@@ -74,18 +74,18 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between gap-3 border-b border-paper/10 pb-3">
                 <span className="text-paper/50">Quota</span>
-                <span className="font-semibold text-paper">{Number(event.fee_cents || 0) > 0 ? euro(event.fee_cents) : "Gratuita"}</span>
+                <span className="font-semibold text-paper">{Number(event.feeCents || 0) > 0 ? euro(event.feeCents) : "Gratuita"}</span>
               </div>
               <div className="flex items-center justify-between gap-3 border-b border-paper/10 pb-3">
                 <span className="text-paper/50">Posti</span>
-                <span className="font-semibold text-paper">{Number(event.max_participants || 0) > 0 ? event.max_participants : "Nessun limite"}</span>
+                <span className="font-semibold text-paper">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "Nessun limite"}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-paper/50">Lista d'attesa</span>
-                <span className="font-semibold text-paper">{event.waitlist_enabled ? "Prevista" : "Non prevista"}</span>
+                <span className="font-semibold text-paper">{event.waitlistEnabled ? "Prevista" : "Non prevista"}</span>
               </div>
             </div>
-            {event.payment_note ? <p className="mt-4 text-xs leading-relaxed text-paper/55">{event.payment_note}</p> : null}
+            {event.paymentNote ? <p className="mt-4 text-xs leading-relaxed text-paper/55">{event.paymentNote}</p> : null}
             <div className="mt-5">
               {!session ? (
                 <Link href={`/login?next=/area/eventi`} className="btn-primary btn-sm w-full">Accedi per iscriverti</Link>

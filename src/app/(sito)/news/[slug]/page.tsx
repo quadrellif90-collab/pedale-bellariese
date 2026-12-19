@@ -21,11 +21,11 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">
             <span className="text-cyano">{post.category || "Club"}</span>
             <span>·</span>
-            <span>{formatDateLong(post.published_at || post.created_at)}</span>
-            {post.author_name ? (
+            <span>{formatDateLong(post.publishedAt || post.createdAt)}</span>
+            {post.authorName ? (
               <>
                 <span>·</span>
-                <span>{post.author_name}</span>
+                <span>{post.authorName}</span>
               </>
             ) : null}
           </div>
@@ -34,8 +34,8 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
         </div>
       </header>
       <div className="container-pb max-w-4xl py-10">
-        <CoverFrame fileId={post.cover_file_id} label={post.category || "News"} className="mb-10 h-64 w-full rounded-2xl border border-nero/10 sm:h-96" />
-        <Markdown content={post.body_md || ""} />
+        <CoverFrame fileId={post.coverFileId} label={post.category || "News"} className="mb-10 h-64 w-full rounded-2xl border border-nero/10 sm:h-96" />
+        <Markdown content={post.bodyMd || ""} />
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-nero/10 pt-6">
           <Link href="/news" className="btn-outline btn-sm"><Icon name="arrow" className="rotate-180" /> Torna alle news</Link>
           <Link href="/registrati" className="text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4">Entra nel club <Icon name="arrow" className="ml-1 inline" /></Link>

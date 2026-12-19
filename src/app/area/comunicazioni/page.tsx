@@ -13,7 +13,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const sp = await searchParams;
   const session = await requireMemberPage();
   const notifications = await getMyNotifications(session.uid, 60);
-  const unread = notifications.filter((n) => !n.read_at).length;
+  const unread = notifications.filter((n) => !n.readAt).length;
   return (
     <div>
       <PageHeader
@@ -35,13 +35,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       {notifications.length ? (
         <div className="space-y-3">
           {notifications.map((n) => (
-            <article key={n.$id} className={`card-flat ${n.read_at ? "" : "border-l-4 border-l-signal"}`}>
+            <article key={n.id} className={`card-flat ${n.readAt ? "" : "border-l-4 border-l-signal"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2">
-                    {!n.read_at ? <Badge tone="danger">Nuova</Badge> : null}
+                    {!n.readAt ? <Badge tone="danger">Nuova</Badge> : null}
                     <Badge tone={n.category === "marketing" ? "info" : "neutral"}>{n.category === "marketing" ? "Newsletter" : n.category === "informativa" ? "Informativa" : "Servizio"}</Badge>
-                    <span className="text-xs text-nero/45">{formatDateTime(n.created_at)}</span>
+                    <span className="text-xs text-nero/45">{formatDateTime(n.createdAt)}</span>
                   </div>
                   <h2 className="mt-2 font-display text-2xl font-bold uppercase leading-none tracking-tight">{n.title}</h2>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nero/70">{n.body}</p>

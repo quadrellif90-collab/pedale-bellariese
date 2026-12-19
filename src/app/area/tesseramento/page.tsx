@@ -29,32 +29,32 @@ export default async function MembershipPage() {
         <section className="space-y-4">
           {memberships.length ? (
             memberships.map((ms) => (
-              <div key={ms.$id} className="card">
+              <div key={ms.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="eyebrow">Stagione {ms.season_year}</div>
-                    <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{ms.membership_type_name || "Tesseramento"}</h2>
-                    {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.card_number ? ` · Tessera ${ms.card_number}` : ""}</div> : null}
+                    <div className="eyebrow">Stagione {ms.seasonYear}</div>
+                    <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{ms.membershipTypeName || "Tesseramento"}</h2>
+                    {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.cardNumber ? ` · Tessera ${ms.cardNumber}` : ""}</div> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge tone={ms.status === "attiva" ? "ok" : ms.status === "in_attesa" ? "warn" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
-                    <Badge tone={ms.payment_status === "pagato" || ms.payment_status === "esente" ? "ok" : "danger"}>{paymentStatusLabel(ms.payment_status)}</Badge>
+                    <Badge tone={ms.paymentStatus === "pagato" || ms.paymentStatus === "esente" ? "ok" : "danger"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
                   </div>
                 </div>
                 <div className="mt-5 grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">ValiditÃ </div>
-                    <div className="mt-1 text-sm font-semibold">{formatDate(ms.valid_from)} → {formatDate(ms.valid_until)}</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Validità</div>
+                    <div className="mt-1 text-sm font-semibold">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</div>
                   </div>
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Quota</div>
-                    <div className="mt-1 text-sm font-semibold">{euro(ms.fee_cents)}</div>
+                    <div className="mt-1 text-sm font-semibold">{euro(ms.feeCents)}</div>
                   </div>
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Pagamento</div>
                     <div className="mt-1 text-sm font-semibold">
-                      {ms.payment_status === "pagato" || ms.payment_status === "esente"
-                        ? `${paymentStatusLabel(ms.payment_status)}${ms.paid_on ? ` il ${formatDate(ms.paid_on)}` : ""}${ms.payment_method ? ` · ${ms.payment_method}` : ""}`
+                      {ms.paymentStatus === "pagato" || ms.paymentStatus === "esente"
+                        ? `${paymentStatusLabel(ms.paymentStatus)}${ms.paidOn ? ` il ${formatDate(ms.paidOn)}` : ""}${ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}`
                         : "In attesa di pagamento"}
                     </div>
                   </div>

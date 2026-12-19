@@ -42,8 +42,8 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
         <div className="space-y-5">
           {upcoming.map((event) => {
             const state = eventRegistrationState(event, now);
-            const mine = (byEvent[event.$id] || []).find((r) => r.status !== "annullata");
-            const lastCancelled = !mine ? (byEvent[event.$id] || []).find((r) => r.status === "annullata") : null;
+            const mine = (byEvent[event.id] || []).find((r) => r.status !== "annullata");
+            const lastCancelled = !mine ? (byEvent[event.id] || []).find((r) => r.status === "annullata") : null;
             return (
               <article key={event.id} className="card">
                 <div className="grid gap-5 lg:grid-cols-[1fr_230px]">

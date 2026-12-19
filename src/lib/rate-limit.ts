@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   getDoc,
   updateDoc,
+  deleteDoc,
   listAllDocs,
   COLLECTIONS,
   FieldValue,
@@ -57,10 +58,10 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     const rowId = `rl${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
     const current = await getDoc(COLLECTIONS.rateLimits, rowId);
     
-    if (!current || Date.parse(current.reset_at) <= now) {
-      await updateDoc(COLLECTIONS.rateLimits, rowId, { 
-        hits: 0, 
-        reset_at: new Date(now + windowMs).toISOString() 
+    if (!current || Date.parse(current.resetAt) <= now) {
+      await updateDoc(COLLECTIONS.rateLimits, rowId, {
+        hits: 0,
+        resetAt: new Date(now + windowMs).toISOString()
       });
     }
     
@@ -73,7 +74,7 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     // Fetch updated value
     const row = await getDoc(COLLECTIONS.rateLimits, rowId);
     const count = Number(row?.hits || 0);
-    const resetAt = Date.parse(row?.reset_at || "") || now + windowMs;
+    const resetAt = Date.parse(row?.resetAt || "") || now + windowMs;
     const allowed = count <= limit;
     return {
       allowed,
@@ -93,8 +94,8 @@ export async function purgeExpiredRateLimits(): Promise<number> {
     const rows = await listAllDocs(COLLECTIONS.rateLimits, [], null, 100);
     let deleted = 0;
     for (const row of rows) {
-      if (Date.parse(row.reset_at) < Date.now() - 24 * 60 * 60 * 1000) {
-        await updateDoc(COLLECTIONS.rateLimits, row.id, { _deleted: true }).catch(() => undefined);
+      if (Date.parse(row.resetAt) < Date.now() - 24 * 60 * 60 * 1000) {
+        await deleteDoc(COLLECTIONS.rateLimits, row.id).catch(() => undefined);
         deleted++;
       }
     }

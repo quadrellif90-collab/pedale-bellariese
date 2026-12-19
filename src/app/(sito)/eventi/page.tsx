@@ -10,8 +10,8 @@ export const metadata = { title: "Eventi e gare" };
 export default async function EventsPage() {
   const events = await getPublishedEvents(100);
   const now = new Date().toISOString();
-  const upcoming = events.filter((e) => !e.start_at || e.start_at >= now);
-  const past = events.filter((e) => e.start_at && e.start_at < now).reverse();
+  const upcoming = events.filter((e) => !e.startAt || e.startAt >= now);
+  const past = events.filter((e) => e.startAt && e.startAt < now).reverse();
   return (
     <div className="container-pb py-14 sm:py-20">
       <SectionHead
@@ -27,7 +27,7 @@ export default async function EventsPage() {
       {upcoming.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {upcoming.map((event) => (
-            <EventCard key={event.$id} event={event} />
+            <EventCard key={event.id} event={event} />
           ))}
         </div>
       ) : (
@@ -44,7 +44,7 @@ export default async function EventsPage() {
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {past.map((event) => (
-              <EventCard key={event.$id} event={event} />
+              <EventCard key={event.id} event={event} />
             ))}
           </div>
         </div>
