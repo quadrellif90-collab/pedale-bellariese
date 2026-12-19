@@ -66,10 +66,10 @@ La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di la
 
 ---
 
-## Pull request aperte (unione a cura del club)
+## Pull request
 
-- PR #5 «Cron e promemoria su Cloud Scheduler», PR #6 «Certificati e documenti su Storage», PR #7 «Webhook, Telegram, push e import soci allineati a Firestore». Il ramo della #7 contiene i commit delle altre due: unendo la #7 da sola entrano tutti e tre i blocchi. CI verde su tutte.
-- Dopo l'unione: aggiornare la copia locale (`git switch main && git pull github main`).
+- **Unite**: #4, #5, #6, #7 (2026-12-19, vedi «Unioni fatte» sopra).
+- **Aperta**: PR #8 «Completa la coerenza camelCase: GDPR, audit e pagine residue» (CI in corso). Unione a cura del club; dopo l'unione aggiornare la copia locale (`git switch main && git pull github main`).
 
 ---
 
@@ -108,9 +108,14 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 
 ---
 
+## Unioni fatte
+
+- PR #4 «Regole e bootstrap» (`0dcdbf8`), PR #5 «Cron e promemoria» (`64be3dc`), PR #6 «Certificati e documenti» (`34571fd`), PR #7 «Webhook, Telegram, push e import soci» (`412363a`) sono tutte su `main` (2026-12-19), CI verde, rami rimossi.
+
+---
+
 ## Prossimi passi per l'agente successivo
 
-1. Far unire le PR aperte al club (vedi sopra) e allineare la copia locale.
-2. Passata di coerenza camelCase (GDPR, elenco soci, area comunicazioni).
-3. Quando il club ha fatto i punti 1–4: guidare l'attivazione (punti 5–6) e verificare sul vivo ogni funzione, poi chiudere le milestone e spuntare la Fase M in `docs/ROADMAP.md`.
-4. Solo dopo: nuove funzionalità (check-in eventi QR, campi personalizzati evento, feed ICS/RSS, consegne vestiario — vedi `docs/ROADMAP.md` Fasi successive).
+1. Far unire la PR #8 «Coerenza camelCase» (GDPR, audit, rate limit, pagine residue) al club.
+2. Quando il club ha fatto i punti 1–4: guidare l'attivazione (punti 5–6) e verificare sul vivo ogni funzione, poi chiudere la milestone «Regole e messa in esercizio» e la Fase 0.
+3. Solo dopo: nuove funzionalità (check-in eventi QR, campi personalizzati evento, feed ICS/RSS, consegne vestiario — vedi `docs/ROADMAP.md` Fasi successive).
