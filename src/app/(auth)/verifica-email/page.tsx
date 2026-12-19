@@ -1,10 +1,9 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice, Icon } from "@/components/ui";
-import { getSessionSecret } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/utils";
 import { resendVerificationAction } from "@/app/actions";
-import { verifyEmailToken } from "@/lib/domain";
+import { markEmailVerified, verifyAccountToken } from "@/lib/firebase/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +12,13 @@ export const metadata = { title: "Verifica email" };
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const userId = typeof sp.userId === "string" ? sp.userId : "";
-  const secret = typeof sp.secret === "string" ? sp.secret : "";
+  const token = typeof sp.token === "string" ? sp.token : typeof sp.secret === "string" ? sp.secret : "";
   let error = "";
   let done = false;
-  if (userId && secret) {
+  if (userId && token) {
     try {
-      const verified = await verifyEmailToken(userId, secret);
-      if (verified) {
+      if (await verifyAccountToken(userId, token)) {
+        await markEmailVerified(userId);
         done = true;
       } else {
         error = "Link non valido o già utilizzato.";

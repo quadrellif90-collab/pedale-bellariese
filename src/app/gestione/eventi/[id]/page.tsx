@@ -1,9 +1,9 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Query } from "node-appwrite";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { getRowSafe, listAllRows } from "@/lib/appwrite/server";
+// tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
@@ -21,15 +21,15 @@ export default async function AdminEventDetailPage({
   const sp = await searchParams;
   const session = await requireStaffPage("events.manage");
   const canPay = hasPermission(session, "payments.manage");
-  const event = await getRowSafe("events", id).catch(() => null);
+  const event = await getDoc(COLLECTIONS.events, id).catch(() => null);
   if (!event) notFound();
   const [registrations, members] = await Promise.all([
-    listAllRows("event_registrations", [Query.equal("event_id", [id])], 5000).catch(() => []),
-    listAllRows("members", [], 5000).catch(() => []),
+    listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", id)], null, 5000).catch(() => []),
+    listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
   ]);
   const membersById: Record<string, any> = {};
-  for (const m of members) membersById[m.$id] = m;
-  registrations.sort((a, b) => String(a.registered_at || "").localeCompare(String(b.registered_at || "")));
+  for (const m of members) membersById[m.id] = m;
+  registrations.sort((a, b) => String(a.registeredAt || "").localeCompare(String(b.registeredAt || "")));
   const confirmed = registrations.filter((r) => r.status === "confermata");
   const waitlist = registrations.filter((r) => r.status === "lista_attesa");
   const cancelled = registrations.filter((r) => r.status === "annullata");
@@ -39,23 +39,23 @@ export default async function AdminEventDetailPage({
   const renderReg = (r: any) => {
     const member = membersById[r.member_id];
     return (
-      <div key={r.$id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+      <div key={r.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.$id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
-            <div className="text-xs text-nero/45">{member?.email || "—"} · iscritto {formatDateTime(r.registered_at)}</div>
+            <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
+            <div className="text-xs text-nero/45">{member?.email || "—"} · iscritto {formatDateTime(r.registeredAt)}</div>
             {r.notes ? <div className="mt-1 text-xs text-nero/55">Note: {r.notes}</div> : null}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
-            <Badge tone={r.payment_status === "pagato" || r.payment_status === "esente" ? "ok" : "warn"}>{paymentStatusLabel(r.payment_status)}</Badge>
+            <Badge tone={r.paymentStatus === "pagato" || r.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(r.paymentStatus)}</Badge>
           </div>
         </div>
         <details className="mt-3">
           <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Gestisci iscrizione</summary>
           <form action={updateRegistrationAdminAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <input type="hidden" name="registration_id" value={r.$id} />
-            <input type="hidden" name="event_id" value={event.$id} />
+            <input type="hidden" name="registration_id" value={r.id} />
+            <input type="hidden" name="event_id" value={event.id} />
             <div>
               <label className="label">Stato</label>
               <select name="status" defaultValue={r.status || "confermata"} className="select">
@@ -66,7 +66,7 @@ export default async function AdminEventDetailPage({
             </div>
             <div>
               <label className="label">Pagamento</label>
-              <select name="payment_status" defaultValue={r.payment_status || "da_pagare"} className="select">
+              <select name="payment_status" defaultValue={r.paymentStatus || "da_pagare"} className="select">
                 <option value="da_pagare">Da pagare</option>
                 <option value="pagato">Pagato</option>
                 <option value="esente">Esente</option>
@@ -74,7 +74,7 @@ export default async function AdminEventDetailPage({
             </div>
             <div>
               <label className="label">Pettorale</label>
-              <input name="bib_number" defaultValue={r.bib_number || ""} className="input" />
+              <input name="bib_number" defaultValue={r.bibNumber || ""} className="input" />
             </div>
             <div>
               <label className="label">Note</label>
@@ -84,15 +84,15 @@ export default async function AdminEventDetailPage({
               <button type="submit" className="btn-primary btn-sm w-full">Aggiorna</button>
             </div>
           </form>
-          {canPay && !["pagato", "esente"].includes(r.payment_status) && Number(event.fee_cents || 0) > 0 ? (
+          {canPay && !["pagato", "esente"].includes(r.paymentStatus) && Number(event.feeCents || 0) > 0 ? (
             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4 sm:grid-cols-2 lg:grid-cols-5">
               <input type="hidden" name="member_id" value={r.member_id || ""} />
               <input type="hidden" name="target_type" value="event_registration" />
-              <input type="hidden" name="target_id" value={r.$id} />
-              <input type="hidden" name="back" value={`/gestione/eventi/${event.$id}`} />
+              <input type="hidden" name="target_id" value={r.id} />
+              <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
               <div>
                 <label className="label">Importo €</label>
-                <input name="amount" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                <input name="amount" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
               </div>
               <div>
                 <label className="label">Metodo</label>
@@ -130,7 +130,7 @@ export default async function AdminEventDetailPage({
       <PageHeader
         kicker="Gestione evento"
         title={event.title}
-        intro={`${formatDateTime(event.start_at)}${event.location_name ? ` · ${event.location_name}` : ""}${Number(event.fee_cents || 0) > 0 ? ` · ${euro(event.fee_cents)}` : ""}`}
+        intro={`${formatDateTime(event.startAt)}${event.locationName ? ` · ${event.locationName}` : ""}${Number(event.feeCents || 0) > 0 ? ` · ${euro(event.feeCents)}` : ""}`}
         actions={<Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>}
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
@@ -139,7 +139,7 @@ export default async function AdminEventDetailPage({
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="stat-card"><div className="stat-value">{confirmed.length}</div><div className="stat-label">Confermati</div></div>
         <div className="stat-card"><div className="stat-value">{waitlist.length}</div><div className="stat-label">In lista d'attesa</div></div>
-        <div className="stat-card"><div className="stat-value">{Number(event.max_participants || 0) > 0 ? event.max_participants : "âˆž"}</div><div className="stat-label">Posti disponibili</div></div>
+        <div className="stat-card"><div className="stat-value">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "âˆž"}</div><div className="stat-label">Posti disponibili</div></div>
         <div className="stat-card"><div className="stat-value">{cancelled.length}</div><div className="stat-label">Annullate</div></div>
       </div>
 
@@ -147,7 +147,7 @@ export default async function AdminEventDetailPage({
         <section className="card">
           <h2 className="panel-title mb-4">Modifica evento</h2>
           <form action={saveEventAction} className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="event_id" value={event.$id} />
+            <input type="hidden" name="event_id" value={event.id} />
             <div className="sm:col-span-2">
               <label className="label">Titolo</label>
               <input name="title" defaultValue={event.title || ""} required className="input" />
@@ -168,23 +168,23 @@ export default async function AdminEventDetailPage({
             </div>
             <div>
               <label className="label">Inizio</label>
-              <input name="start_at" type="datetime-local" defaultValue={isoToLocalInput(event.start_at)} className="input" />
+              <input name="start_at" type="datetime-local" defaultValue={isoToLocalInput(event.startAt)} className="input" />
             </div>
             <div>
               <label className="label">Fine</label>
-              <input name="end_at" type="datetime-local" defaultValue={isoToLocalInput(event.end_at)} className="input" />
+              <input name="end_at" type="datetime-local" defaultValue={isoToLocalInput(event.endAt)} className="input" />
             </div>
             <div>
               <label className="label">Apertura iscrizioni</label>
-              <input name="reg_opens_at" type="datetime-local" defaultValue={isoToLocalInput(event.reg_opens_at)} className="input" />
+              <input name="reg_opens_at" type="datetime-local" defaultValue={isoToLocalInput(event.regOpensAt)} className="input" />
             </div>
             <div>
               <label className="label">Chiusura iscrizioni</label>
-              <input name="reg_closes_at" type="datetime-local" defaultValue={isoToLocalInput(event.reg_closes_at)} className="input" />
+              <input name="reg_closes_at" type="datetime-local" defaultValue={isoToLocalInput(event.regClosesAt)} className="input" />
             </div>
             <div>
               <label className="label">Luogo</label>
-              <input name="location_name" defaultValue={event.location_name || ""} className="input" />
+              <input name="location_name" defaultValue={event.locationName || ""} className="input" />
             </div>
             <div>
               <label className="label">Indirizzo</label>
@@ -192,11 +192,11 @@ export default async function AdminEventDetailPage({
             </div>
             <div>
               <label className="label">Max partecipanti (0 = nessun limite)</label>
-              <input name="max_participants" type="number" min={0} defaultValue={Number(event.max_participants || 0)} className="input" />
+              <input name="max_participants" type="number" min={0} defaultValue={Number(event.maxParticipants || 0)} className="input" />
             </div>
             <div>
               <label className="label">Quota €</label>
-              <input name="fee" defaultValue={(Number(event.fee_cents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+              <input name="fee" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlist_enabled !== false} className="checkbox" /> Lista d'attesa</label>
@@ -207,7 +207,7 @@ export default async function AdminEventDetailPage({
             </div>
             <div className="sm:col-span-2">
               <label className="label">Note pagamento</label>
-              <input name="payment_note" defaultValue={event.payment_note || ""} className="input" />
+              <input name="payment_note" defaultValue={event.paymentNote || ""} className="input" />
             </div>
             <div className="sm:col-span-2">
               <label className="label">Cambia copertina</label>

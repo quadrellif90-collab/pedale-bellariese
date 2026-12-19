@@ -1,0 +1,33 @@
+# Deploy di regole e indici Firestore + regole Storage sul progetto Firebase del club.
+# Parte solo a mano (workflow_dispatch): non consuma minuti a ogni push.
+#
+# Segreti richiesti su GitHub (Settings → Secrets and variables → Actions):
+# - FIREBASE_PROJECT_ID: l'ID del progetto Firebase (es. pedale-bellariese)
+# - FIREBASE_SERVICE_ACCOUNT: il JSON completo della chiave del service account
+#   (Firebase Console → Impostazioni progetto → Account di servizio → Genera nuova
+#   chiave privata; il service account deve avere il ruolo "Firebase Rules System")
+name: Deploy regole Firebase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installa le dipendenze
+        run: npm install --no-audit --no-fund
+      - name: Scrivi le credenziali del service account
+        run: echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" > "$RUNNER_TEMP/firebase-service-account.json"
+      - name: Deploy regole e indici
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules --project "$FIREBASE_PROJECT_ID" --force

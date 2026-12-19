@@ -90,13 +90,13 @@ export default async function HomePage() {
             </div>
             <div className="kicker reveal mb-6 flex items-center gap-2 text-cyano/90">
               <span className="h-2 w-2 rounded-full bg-cyano" />
-              {settings.heroKicker}
+              {settings.hero_kicker}
             </div>
             <h1 className="display reveal reveal-delay-1 text-[60px] leading-[0.85] text-bianco sm:text-[96px] lg:text-[120px]">
-              {settings.heroTitle}
+              {settings.hero_title}
             </h1>
             <p className="reveal reveal-delay-2 mt-8 max-w-xl text-base leading-relaxed text-bianco/75 sm:text-lg">
-              {settings.heroText}
+              {settings.hero_text}
             </p>
             <div className="reveal reveal-delay-3 mt-10 flex flex-wrap gap-4">
               <Link href="/registrati" className="btn-primary px-7 py-4 text-[15px] shadow-lg shadow-cyano/20">
@@ -114,9 +114,9 @@ export default async function HomePage() {
           {/* Statistiche in griglia scura */}
           <div className="reveal reveal-delay-4 mt-16 grid gap-2 overflow-hidden rounded-3xl border border-bianco/10 bg-nero/40 backdrop-blur-sm sm:grid-cols-4">
             {[
-              { big: settings.foundedYear || "—", small: "Sulla strada dal" },
+              { big: settings.founded_year || "—", small: "Sulla strada dal" },
               { big: activeCount > 0 ? String(activeCount) : "Club", small: activeCount > 0 ? "Soci attivi" : "Una squadra, due ruote" },
-              { big: "Domenica", small: settings.weeklyRide || "Uscita di gruppo" },
+              { big: "Domenica", small: settings.weekly_ride || "Uscita di gruppo" },
               { big: "Tutto l'anno", small: "Uscite, gare, eventi" },
             ].map((s) => (
               <div key={s.small} className="px-6 py-6">
@@ -176,7 +176,7 @@ export default async function HomePage() {
                 <div className="kicker mb-3">Il gruppo non si ferma</div>
                 <h3 className="display text-4xl sm:text-5xl">Il prossimo appuntamento si pedala insieme.</h3>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-bianco/65">
-                  Il calendario del club si aggiorna di continuo tra {settings.weeklyRide || "uscite di gruppo"}, gare e serate in sede. Tieni d'occhio questa pagina o iscriviti alla mailing list per ricevere gli aggiornamenti.
+                  Il calendario del club si aggiorna di continuo tra {settings.weekly_ride || "uscite di gruppo"}, gare e serate in sede. Tieni d'occhio questa pagina o iscriviti alla mailing list per ricevere gli aggiornamenti.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">
@@ -207,7 +207,7 @@ export default async function HomePage() {
             <div className="route-rule mt-8 max-w-[200px]" />
           </div>
           <div>
-            <p className="text-lg leading-relaxed text-nero/80">{settings.aboutShort}</p>
+            <p className="text-lg leading-relaxed text-nero/80">{settings.about_short}</p>
             <p className="mt-6 text-[15px] leading-relaxed text-nero/65">
               Nel Pedale Bellariese trovi chi macina chilometri la domenica e chi prepara la prima gara, chi cura la logistica delle trasferte e chi tiene i conti in ordine. La bicicletta è il pretesto: il resto è comunità.
             </p>

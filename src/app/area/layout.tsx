@@ -25,7 +25,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
     redirect("/registrati?errore=scheda-non-collegata");
   }
   const member = session.member;
-  const verified = Boolean(session.user?.emailVerification);
+  const verified = Boolean(session.emailVerified);
   return (
     <div className="min-h-screen bg-paper">
       <header className="bg-nero text-paper">

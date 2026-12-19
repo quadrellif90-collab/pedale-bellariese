@@ -4,30 +4,20 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   createSessionCookie,
-  verifySessionCookie,
-  getSessionCookie,
   setSessionCookieCookie,
-  clearSessionCookie,
   getSessionUser,
   hasPermission,
-  isStaff,
   requirePermission,
-  requireStaffPage,
-  requireMemberPage,
   loginWithPassword,
   registerWithPassword,
-  sendVerificationEmail,
-  sendPasswordReset,
-  resetPassword,
+  createAccountToken,
+  verifyAccountToken,
+  markEmailVerified,
   createOperatorAccount,
-  setCustomClaims,
+  resetPassword,
   logOutCurrent,
-  signInWithSocial,
-  getGoogleProvider,
-  getGithubProvider,
-  getAppleProvider,
-  getMicrosoftProvider,
 } from "@/lib/firebase/auth";
+import { getAdminAuth } from "@/lib/firebase/admin";
 import { logAudit } from "@/lib/audit";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "@/lib/defaults";
 import { anonymizeMember } from "@/lib/gdpr";
@@ -35,10 +25,17 @@ import {
   clearMfaRecoveryCodes,
   clearMfaSetup,
   clearPendingMfa,
+  generateTotpSetup,
+  getMfaRecord,
   getMfaSetup,
   getPendingMfa,
+  newRecoveryCodes,
+  saveMfaRecord,
   saveMfaRecoveryCodes,
   saveMfaSetup,
+  savePendingMfa,
+  verifyAndConsumeRecoveryCode,
+  verifyTotpCode,
 } from "@/lib/mfa";
 import { RATE_LIMITS, clientKey, rateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import {
@@ -49,12 +46,14 @@ import {
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
+  emailLayout,
   getEmailConfig,
   getSystemConfig,
   getVapidKeys,
   isTelegramConfigured,
   processQueue,
   releaseScheduledMessages,
+  sendEmailNow,
   sendMailingConfirmation,
   sendTestEmail,
   sendVerificationApprovedEmail,
@@ -72,6 +71,7 @@ import {
   getErrorMessage,
   isValidEmail,
   localInputToIso,
+  markdownToText,
   normalizeEmail,
   normalizeFiscalCode,
   parseDateFlexible,
@@ -147,6 +147,13 @@ function friendlyAuthError(error: any): string {
   if (type === "auth/weak-password") return "La password non rispetta i requisiti (almeno 8 caratteri).";
   if (type === "auth/operation-not-allowed") return "Operazione non consentita.";
   if (type === "auth/invalid-email") return "Email non valida.";
+  if (type === "EMAIL_NOT_FOUND" || type === "INVALID_PASSWORD" || type === "INVALID_LOGIN_CREDENTIALS") return "Email o password non corretti.";
+  if (type === "EMAIL_EXISTS") return "Esiste già un account con questa email.";
+  if (type === "WEAK_PASSWORD") return "La password non rispetta i requisiti (almeno 8 caratteri).";
+  if (type === "USER_DISABLED") return "Account disattivato: contatta la segreteria.";
+  if (type === "TOO_MANY_ATTEMPTS_TRY_LATER") return "Troppi tentativi ravvicinati: riprova più tardi.";
+  if (type === "OPERATION_NOT_ALLOWED" || type === "PASSWORD_LOGIN_DISABLED") return "Accesso con email e password non abilitato nel progetto Firebase.";
+  if (type === "CONFIGURATION_NOT_FOUND") return "Chiavi Firebase mancanti: imposta NEXT_PUBLIC_FIREBASE_API_KEY e le credenziali Admin.";
   return getErrorMessage(error) || "Operazione non riuscita.";
 }
 function emailOk(email: string): boolean {
@@ -160,6 +167,66 @@ function friendlyMfaError(error: any): string {
   if (type === "auth/missing-multi-factor-info") return "Autenticatore non trovato.";
   if (type === "auth/multi-factor-auth-required") return "Completa la verifica a due fattori per accedere.";
   return getErrorMessage(error) || "Verifica non riuscita.";
+}
+
+/* ---------------- Email account: verifica, reset password e invito operatore ---------------- */
+
+async function sendVerificationEmailMessage(userId: string, email: string, name: string): Promise<void> {
+  const token = await createAccountToken(userId, 7);
+  const base = await getBaseUrl();
+  const link = `${base}/verifica-email?userId=${encodeURIComponent(userId)}&token=${encodeURIComponent(token)}`;
+  const bodyMd = `Ciao${name ? ` ${name}` : ""},
+
+benvenuto nel Pedale Bellariese. Conferma il tuo indirizzo email con un clic:
+
+[Verifica la tua email](${link})
+
+Se non sei stato tu, ignora questa email.`;
+  await sendEmailNow({
+    to: email,
+    name: name || email,
+    subject: "Verifica la tua email · Pedale Bellariese",
+    html: emailLayout({ title: "Conferma la tua email", bodyMd }),
+    text: markdownToText(bodyMd),
+  });
+}
+
+async function sendPasswordResetEmailMessage(userId: string, email: string): Promise<void> {
+  const token = await createAccountToken(userId, 2);
+  const base = await getBaseUrl();
+  const link = `${base}/reimposta-password?userId=${encodeURIComponent(userId)}&secret=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+  const bodyMd = `Hai chiesto di reimpostare la password dell'area soci del Pedale Bellariese.
+
+[Scegli una nuova password](${link})
+
+Il link è valido per 2 giorni. Se non sei stato tu, ignora questa email: la password attuale resta valida.`;
+  await sendEmailNow({
+    to: email,
+    name: email,
+    subject: "Reimposta la tua password · Pedale Bellariese",
+    html: emailLayout({ title: "Reimposta la password", bodyMd }),
+    text: markdownToText(bodyMd),
+  });
+}
+
+async function sendOperatorInviteEmailMessage(userId: string, email: string, name: string): Promise<void> {
+  const token = await createAccountToken(userId, 7);
+  const base = await getBaseUrl();
+  const link = `${base}/reimposta-password?userId=${encodeURIComponent(userId)}&secret=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+  const bodyMd = `Ciao${name ? ` ${name}` : ""},
+
+la segreteria del Pedale Bellariese ti ha creato un account operatore con l'indirizzo **${email}**.
+
+[Scegli la tua password e attiva l'account](${link})
+
+Il link è valido per 7 giorni. Dopo il primo accesso attiva la verifica in due fattori da Gestione → Sicurezza MFA.`;
+  await sendEmailNow({
+    to: email,
+    name: name || email,
+    subject: "Il tuo account operatore · Pedale Bellariese",
+    html: emailLayout({ title: "Il tuo account operatore", bodyMd }),
+    text: markdownToText(bodyMd),
+  });
 }
 
 /* ---------------------------------- Auth ---------------------------------- */
@@ -179,80 +246,18 @@ export async function loginAction(fd: FormData) {
   } else {
     try {
       const res = await loginWithPassword(email, password);
-      target = res.staff ? "/gestione" : next || "/area";
+      if ("idToken" in res) {
+        await savePendingMfa({ sessionSecret: res.idToken, challengeId: res.uid, factor: "totp" });
+        target = withQuery("/mfa", { next: next || null });
+      } else {
+        target = res.staff ? "/gestione" : next || "/area";
+      }
     } catch (e) {
       error = friendlyAuthError(e);
     }
   }
   if (error) redirect(withQuery("/login", { errore: error, next: next || null }));
   redirect(target);
-}
-
-export async function socialLoginAction(provider: "google" | "github" | "apple" | "microsoft", fd: FormData) {
-  const next = safeBack(fd.get("next"), "");
-  let target = "";
-  let error = "";
-  try {
-    let providerInstance;
-    switch (provider) {
-      case "google": providerInstance = getGoogleProvider(); break;
-      case "github": providerInstance = getGithubProvider(); break;
-      case "apple": providerInstance = getAppleProvider(); break;
-      case "microsoft": providerInstance = getMicrosoftProvider(); break;
-    }
-    const res = await signInWithSocial(providerInstance);
-    await ensureUserDoc(res.user);
-    const sessionCookie = await createSessionCookie(await res.user.getIdToken());
-    await setSessionCookieCookie(sessionCookie);
-    const decoded = await verifySessionCookie(sessionCookie);
-    if (decoded) {
-      const roles = await loadUserRoles(decoded.uid);
-      const staff = roles.includes("admin") || roles.length > 0;
-      target = staff ? "/gestione" : next || "/area";
-    }
-  } catch (e) {
-    error = friendlyAuthError(e);
-  }
-  if (error) redirect(withQuery("/login", { errore: error, next: next || null }));
-  redirect(target);
-}
-
-async function loadUserRoles(uid: string): Promise<string[]> {
-  try {
-    const { getAdminDb } = await import("@/lib/firebase/admin");
-    const db = getAdminDb();
-    const snap = await db.collection("user_roles").doc(uid).get();
-    if (!snap.exists) return [];
-    const data = snap.data();
-    return data?.roles || [];
-  } catch {
-    return [];
-  }
-}
-
-async function ensureUserDoc(user: any): Promise<void> {
-  const { getAdminDb, FieldValue } = await import("@/lib/firebase/admin");
-  const db = getAdminDb();
-  const ref = db.collection("users").doc(user.uid);
-  const snap = await ref.get();
-  if (!snap.exists) {
-    await ref.set({
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      emailVerified: user.emailVerified,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  } else {
-    await ref.update({
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      emailVerified: user.emailVerified,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
 }
 
 export async function verifyMfaAction(fd: FormData) {
@@ -273,26 +278,30 @@ export async function verifyMfaAction(fd: FormData) {
     if (pending.factor !== "recoveryCode" && !/^\d{6}$/.test(code)) {
       throw new Error("Il codice deve avere 6 cifre.");
     }
-    const { getAdminAuth } = await import("@/lib/firebase/admin");
     const auth = getAdminAuth();
-    const session = await auth.verifySessionCookie(pending.sessionSecret, true);
-    const finalSecret = await createSessionCookie(await auth.createCustomToken(session.uid));
-    await setSessionCookieCookie(finalSecret);
-    await clearPendingMfa();
-    const user = await auth.getUser(session.uid);
-    let staff = false;
-    try {
-      const roles = await loadUserRoles(user.uid);
-      staff = roles.includes("admin") || roles.length > 0;
-    } catch {
-      staff = false;
+    const decoded = await auth.verifyIdToken(pending.sessionSecret).catch(() => null);
+    if (!decoded) throw new Error("Verifica scaduta: accedi di nuovo.");
+    const uid = decoded.uid;
+    const record = await getMfaRecord(uid);
+    if (!record?.enabled || !record.secret) throw new Error("La MFA non è più attiva: accedi di nuovo.");
+    if (pending.factor === "recoveryCode") {
+      const consumed = await verifyAndConsumeRecoveryCode(uid, code);
+      if (!consumed) throw new Error("Codice di recupero non valido.");
+    } else if (!verifyTotpCode(record.secret, code)) {
+      throw new Error("Codice non valido o scaduto. Riprova.");
     }
+    const sessionCookie = await createSessionCookie(pending.sessionSecret);
+    await setSessionCookieCookie(sessionCookie);
+    await clearPendingMfa();
+    const user = await auth.getUser(uid);
+    const roles = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", uid)], null, 20);
+    const staff = roles.length > 0;
     await logAudit({
-      actorUserId: user.uid,
-      actorName: user.displayName || user.email || "",
+      actorUserId: uid,
+      actorName: user?.displayName || user?.email || "",
       action: "auth.mfa",
       entityType: "user",
-      entityId: user.uid,
+      entityId: uid,
       summary: "Accesso confermato con verifica a due fattori",
     });
     target = staff ? "/gestione" : next || "/area";
@@ -311,32 +320,24 @@ export async function mfaRecoveryCodeAction(fd: FormData) {
     if (!pending) throw new Error("Verifica scaduta: accedi di nuovo.");
     const limit = await rateLimit(`${await clientKey("mfa")}:${pending.sessionSecret.slice(0, 10)}`, RATE_LIMITS.mfa.limit, RATE_LIMITS.mfa.windowMs);
     if (!limit.allowed) throw new Error(rateLimitMessage(limit));
-    const challenge = await startMfaRecoveryChallenge(pending.sessionSecret);
-    await savePendingMfa({ sessionSecret: pending.sessionSecret, challengeId: challenge.challengeId, factor: "recoveryCode" });
-    const { getAdminAuth } = await import("@/lib/firebase/admin");
+    await savePendingMfa({ sessionSecret: pending.sessionSecret, challengeId: pending.challengeId, factor: "recoveryCode" });
     const auth = getAdminAuth();
-    const user = await auth.verifySessionCookie(pending.sessionSecret, true);
-    await logAudit({
-      actorUserId: user.uid,
-      actorName: user.displayName || user.email || "",
-      action: "auth.mfa-recupero",
-      entityType: "user",
-      entityId: user.uid,
-      summary: "Richiesto accesso con codice di recupero MFA (telefono non disponibile)",
-    });
+    const decoded = await auth.verifyIdToken(pending.sessionSecret).catch(() => null);
+    if (decoded) {
+      await logAudit({
+        actorUserId: decoded.uid,
+        actorName: decoded.name || decoded.email || "",
+        action: "auth.mfa-recupero",
+        entityType: "user",
+        entityId: decoded.uid,
+        summary: "Richiesto accesso con codice di recupero MFA (telefono non disponibile)",
+      });
+    }
   } catch (e) {
     error = friendlyMfaError(e);
   }
   if (error) redirect(withQuery("/mfa", { errore: error, next: next || null }));
   redirect(withQuery("/mfa", { next: next || null, ok: "codice-recupero" }));
-}
-
-async function startMfaRecoveryChallenge(sessionSecret: string) {
-  const { getAdminAuth } = await import("@/lib/firebase/admin");
-  const auth = getAdminAuth();
-  // Firebase Admin doesn't have direct recovery code challenge creation
-  // This would be handled client-side with Firebase Auth SDK
-  return { challengeId: "recovery", factor: "recoveryCode" };
 }
 
 export async function mfaStartSetupAction() {
@@ -347,12 +348,9 @@ export async function mfaStartSetupAction() {
     if (!session.emailVerified) {
       throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
     }
-    const { getAdminAuth } = await import("@/lib/firebase/admin");
-    const auth = getAdminAuth();
-    const user = await auth.getUser(session.uid);
-    const factors = await auth.getMultiFactorSession(user.uid);
-    // MFA setup is primarily client-side with Firebase Auth SDK
-    // Server just verifies the final result
+    const setup = await generateTotpSetup(session.uid);
+    await saveMfaRecord(session.uid, { secret: setup.secret, enabled: false });
+    await saveMfaSetup(setup);
   } catch (e) {
     error = getErrorMessage(e);
   }
@@ -370,14 +368,10 @@ export async function mfaVerifySetupAction(fd: FormData) {
     const setup = await getMfaSetup();
     if (!setup) throw new Error("Configurazione scaduta: ricomincia dalla pagina Sicurezza.");
     if (!/^\d{6}$/.test(otp)) throw new Error("Inserisci il codice a 6 cifre.");
-    // Verification happens client-side, server just updates claims
-    const { getAdminAuth } = await import("@/lib/firebase/admin");
-    const auth = getAdminAuth();
-    await auth.updateUser(session.uid, { multiFactor: { enrolledFactors: [] } });
-    // Set MFA enabled custom claim
-    await setCustomClaims(session.uid, [...(await loadUserRoles(session.uid)), "mfa_enabled"]);
-    const codes = await generateRecoveryCodes();
-    if (codes.length) await saveMfaRecoveryCodes(codes);
+    if (!verifyTotpCode(setup.secret, otp)) throw new Error("Codice non valido: controlla l'app di autenticazione e riprova.");
+    const codes = newRecoveryCodes();
+    await saveMfaRecord(session.uid, { secret: setup.secret, enabled: true, recoveryCodes: codes });
+    await saveMfaRecoveryCodes(codes);
     await clearMfaSetup();
     await logAudit({
       actorUserId: session.uid,
@@ -385,7 +379,7 @@ export async function mfaVerifySetupAction(fd: FormData) {
       action: "utente.mfa-configura",
       entityType: "user",
       entityId: session.uid,
-      summary: outcome === "mfa-attiva" ? "Attivata MFA TOTP con codici di recupero" : "Verificato autenticatore TOTP",
+      summary: "Attivata MFA TOTP con codici di recupero",
     });
   } catch (e) {
     error = friendlyMfaError(e);
@@ -395,11 +389,7 @@ export async function mfaVerifySetupAction(fd: FormData) {
 }
 
 async function generateRecoveryCodes(): Promise<string[]> {
-  const codes: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    codes.push(randomToken(8).toUpperCase());
-  }
-  return codes;
+  return newRecoveryCodes();
 }
 
 export async function mfaEnableAction() {
@@ -410,10 +400,11 @@ export async function mfaEnableAction() {
     if (!session.emailVerified) {
       throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
     }
-    // Enable MFA via custom claims
-    await setCustomClaims(session.uid, [...(await loadUserRoles(session.uid)), "mfa_enabled"]);
-    const codes = await generateRecoveryCodes();
-    if (codes.length) await saveMfaRecoveryCodes(codes);
+    const record = await getMfaRecord(session.uid);
+    if (!record?.secret) throw new Error("Configura prima l'autenticatore TOTP.");
+    const codes = newRecoveryCodes();
+    await saveMfaRecord(session.uid, { enabled: true, recoveryCodes: codes });
+    await saveMfaRecoveryCodes(codes);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
@@ -437,8 +428,7 @@ export async function mfaDisableAction(fd: FormData) {
     if (str(fd, "confirm").toUpperCase() !== "DISATTIVA") {
       throw new Error("Scrivi DISATTIVA per confermare.");
     }
-    const roles = await loadUserRoles(session.uid);
-    await setCustomClaims(session.uid, roles.filter(r => r !== "mfa_enabled"));
+    await saveMfaRecord(session.uid, { enabled: false, recoveryCodes: [] });
     await clearMfaRecoveryCodes();
     await clearMfaSetup();
     await logAudit({
@@ -461,8 +451,11 @@ export async function mfaRegenerateRecoveryCodesAction() {
   try {
     const session = await getSessionUser();
     if (!session) throw new Error("Devi effettuare l'accesso.")
-    const codes = await generateRecoveryCodes();
+    const record = await getMfaRecord(session.uid);
+    if (!record?.enabled) throw new Error("Attiva prima la MFA.")
+    const codes = newRecoveryCodes();
     if (!codes.length) throw new Error("Codici di recupero non generati.")
+    await saveMfaRecord(session.uid, { recoveryCodes: codes });
     await saveMfaRecoveryCodes(codes);
     await logAudit({
       actorUserId: session.uid,
@@ -504,10 +497,15 @@ export async function registerAction(fd: FormData) {
   try {
     const displayName = `${firstName} ${lastName}`.trim()
     const res = await registerWithPassword({ email, password, displayName, phone, fiscalCode, birthDate })
+    try {
+      await sendVerificationEmailMessage(res.user.uid, res.user.email, displayName)
+    } catch (mailError) {
+      console.warn("[auth] email di verifica:", getErrorMessage(mailError))
+    }
   } catch (e) {
     redirect(withQuery("/registrati", { errore: friendlyAuthError(e) }))
   }
-  redirect("/area?ok=registrato")
+  redirect("/verifica-email")
 }
 
 export async function logoutAction() {
@@ -521,7 +519,9 @@ export async function forgotPasswordAction(fd: FormData) {
   const email = normalizeEmail(fd.get("email"))
   if (!emailOk(email)) redirect(withQuery("/recupera-password", { errore: "Inserisci un indirizzo email valido." }))
   try {
-    await sendPasswordReset(email)
+    const auth = getAdminAuth()
+    const user = await auth.getUserByEmail(email)
+    if (user) await sendPasswordResetEmailMessage(user.uid, email)
   } catch (error) {
     console.warn("[auth] recupero password:", getErrorMessage(error))
   }
@@ -540,11 +540,13 @@ export async function resetPasswordAction(fd: FormData) {
   if (password !== confirm) redirect(withQuery(back, { errore: "Le due password non coincidono." }))
   let ok = false
   try {
-    await resetPassword(userId, secret, password)
+    if (!(await verifyAccountToken(userId, secret))) throw new Error("LINK_SCADUTO")
+    await resetPassword(userId, password)
     ok = true
   } catch (e) {
-    const type = e?.code || e?.type || ""
-    const msg = type === "auth/invalid-verification-code" ? "Il link di recupero è scaduto o non è valido: richiedine uno nuovo." : friendlyAuthError(e)
+    const msg = (e as any)?.message === "LINK_SCADUTO"
+      ? "Il link di recupero è scaduto o non è valido: richiedine uno nuovo."
+      : friendlyAuthError(e)
     redirect(withQuery("/reimposta-password", { errore: msg }))
   }
   if (ok) redirect("/login?ok=password-aggiornata")
@@ -556,10 +558,9 @@ export async function resendVerificationAction(fd: FormData) {
   if (!session) redirect("/login")
   let error = ""
   try {
-    const { getAdminAuth } = await import("@/lib/firebase/admin")
-    const auth = getAdminAuth()
-    const user = await auth.getUser(session.uid)
-    await sendVerificationEmail(user)
+    const email = session.email || ""
+    if (!email) throw new Error("Email dell'account mancante.")
+    await sendVerificationEmailMessage(session.uid, email, session.displayName || "")
   } catch (e) {
     error = getErrorMessage(e)
   }
@@ -605,7 +606,7 @@ export async function subscribeMailingAction(fd: FormData) {
         })
       }
       try {
-        await sendMailingConfirmation({ email, firstName, token })
+        await sendMailingConfirmation({ email, first_name: firstName, token })
       } catch (e) {
         console.warn("[mailing] conferma:", getErrorMessage(e))
         outcome = "conferma-non-inviata"
@@ -896,17 +897,18 @@ export async function submitOrderAction(fd: FormData) {
       }
     }
     if (!lines.length) throw new Error("Seleziona almeno un capo e una quantità.")
-    const order = await createDoc(COLLECTIONS.clothingOrders, {
+    const orderId = await createDoc(COLLECTIONS.clothingOrders, {
       campaignId,
       memberId: member.id,
       orderNumber: makeOrderNumber(),
+      submittedAt: new Date().toISOString(),
       status: "inviata",
       paymentStatus: total > 0 ? "da_pagare" : "esente",
       totalCents: total,
       notes: str(fd, "notes"),
     })
     for (const line of lines) {
-      await createDoc(COLLECTIONS.orderItems, { orderId: order.id, ...line })
+      await createDoc(COLLECTIONS.orderItems, { orderId, ...line })
     }
     const limits: Record<string, number> = {}
     for (const ci of items) {
@@ -914,7 +916,7 @@ export async function submitOrderAction(fd: FormData) {
     }
     if (Object.keys(limits).length) {
       const orderKey = (o: any) => `${o.submittedAt || o.createdAt || ""}|${o.id}`
-      const currentKey = orderKey(order)
+      const currentKey = orderKey({ id: orderId, submittedAt: "9999" })
       const peers = (await listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId), where("memberId", "==", member.id)], null, 500)).filter(
         (o) => o.status !== "annullata" && orderKey(o) <= currentKey,
       )
@@ -928,7 +930,7 @@ export async function submitOrderAction(fd: FormData) {
       }
       const exceeded = lines.find((l) => limits[l.campaignItemId] && (qtyByKey[`${l.campaignItemId}|${l.variantId}`] || 0) > limits[l.campaignItemId])
       if (exceeded) {
-        await updateDoc(COLLECTIONS.clothingOrders, order.id, { status: "annullata" })
+        await updateDoc(COLLECTIONS.clothingOrders, orderId, { status: "annullata" })
         throw new Error(`Massimo ${limits[exceeded.campaignItemId]} pezzi per ${exceeded.nameSnapshot} (${exceeded.variantLabel}): ordine non registrato.`)
       }
     }
@@ -937,8 +939,8 @@ export async function submitOrderAction(fd: FormData) {
       actorName: session.displayName || session.email,
       action: "ordine.crea",
       entityType: "clothing_order",
-      entityId: order.id,
-      summary: `Ordine ${order.orderNumber} inviato (${lines.length} righe, totale ${(total / 100).toFixed(2)} €)`,
+      entityId: orderId,
+      summary: `Ordine inviato (${lines.length} righe, totale ${(total / 100).toFixed(2)} €)`,
     })
   } catch (e) {
     error = getErrorMessage(e)
@@ -968,7 +970,7 @@ export async function registerEventAction(fd: FormData) {
         else throw new Error("Posti esauriti per questo evento.")
       }
     }
-    const reg = await createDoc(COLLECTIONS.eventRegistrations, {
+    const regId = await createDoc(COLLECTIONS.eventRegistrations, {
       eventId,
       memberId: member.id,
       status,
@@ -982,13 +984,13 @@ export async function registerEventAction(fd: FormData) {
       confirmed.sort(
         (a, b) => String(a.registeredAt || a.createdAt || "").localeCompare(String(b.registeredAt || b.createdAt || "")) || a.id.localeCompare(b.id),
       )
-      const position = confirmed.findIndex((r) => r.id === reg.id)
+      const position = confirmed.findIndex((r) => r.id === regId)
       if (position < 0 || position >= max) {
         if (event.waitlistEnabled) {
-          await updateDoc(COLLECTIONS.eventRegistrations, reg.id, { status: "lista_attesa" })
+          await updateDoc(COLLECTIONS.eventRegistrations, regId, { status: "lista_attesa" })
           status = "lista_attesa"
         } else {
-          await updateDoc(COLLECTIONS.eventRegistrations, reg.id, { status: "annullata", cancelledAt: FieldValue.serverTimestamp() })
+          await updateDoc(COLLECTIONS.eventRegistrations, regId, { status: "annullata", cancelledAt: FieldValue.serverTimestamp() })
           throw new Error("Posti esauriti per questo evento.")
         }
       }
@@ -998,7 +1000,7 @@ export async function registerEventAction(fd: FormData) {
       actorName: session.displayName || session.email,
       action: "evento.iscrizione",
       entityType: "event_registration",
-      entityId: reg.id,
+      entityId: regId,
       summary: `Iscrizione a ${event.title} (${status})`,
     })
   } catch (e) {
@@ -1345,3 +1347,1249 @@ export async function adminRecordPaymentAction(fd: FormData) {
 // - Redirect con messaggi di errore/successo
 
 // Le azioni complete sono nel file originale actions.ts e vanno migrate seguendo lo stesso pattern
+
+/* ---------------------- Azioni ripristinate (Firebase) ---------------------- */
+
+export async function saveNewsAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "news_id");
+    const title = str(fd, "title");
+    if (!title) throw new Error("Titolo mancante.");
+    const existing = id ? await getDoc(COLLECTIONS.newsPosts, id) : null;
+    let slug = slugify(str(fd, "slug") || existing?.slug || title) || `news-${Date.now()}`;
+    if (!existing) {
+      const dup = await listDocs(COLLECTIONS.newsPosts, [where("slug", "==", slug)], null, 1).catch(() => []);
+      if (dup[0]) slug = `${slug}-${randomToken(2)}`;
+    }
+    const status = str(fd, "status") || "draft";
+    const data: Record<string, any> = {
+      slug,
+      title,
+      excerpt: str(fd, "excerpt"),
+      bodyMd: str(fd, "body_md"),
+      category: str(fd, "category") || "Club",
+      status,
+      publishedAt: status === "published" ? existing?.publishedAt || new Date().toISOString() : existing?.publishedAt || null,
+      authorName: session.displayName || session.email || "Redazione",
+    };
+    const cover = getFile(fd, "cover");
+    if (cover) {
+      const uploaded = await uploadMedia(Buffer.from(await cover.arrayBuffer()), cover.name);
+      data.coverFileId = uploaded.fileId;
+    }
+    if (id) await updateDoc(COLLECTIONS.newsPosts, id, data);
+    else await createDoc(COLLECTIONS.newsPosts, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "news.salva",
+      entityType: "news",
+      entityId: id || slug,
+      summary: `${existing ? "Modificata" : "Creata"} news ${title}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/contenuti");
+  revalidatePath("/news");
+  redirect(error ? withQuery("/gestione/contenuti", { errore: error }) : withQuery("/gestione/contenuti", { ok: "news" }));
+}
+
+export async function deleteNewsAction(fd: FormData) {
+  let error = "";
+  try {
+    await requirePermission("content.manage");
+    const id = str(fd, "news_id");
+    if (!id) throw new Error("News mancante.");
+    await deleteDoc(COLLECTIONS.newsPosts, id);
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/contenuti");
+  revalidatePath("/news");
+  redirect(error ? withQuery("/gestione/contenuti", { errore: error }) : withQuery("/gestione/contenuti", { ok: "news-eliminata" }));
+}
+
+export async function savePageAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const slug = slugify(str(fd, "slug"));
+    if (!slug) throw new Error("Slug pagina mancante.");
+    await upsertDoc(COLLECTIONS.sitePages, slug, {
+      slug,
+      title: str(fd, "title"),
+      subtitle: str(fd, "subtitle"),
+      bodyMd: str(fd, "body_md"),
+      status: str(fd, "status") || "published",
+      updatedBy: session.uid,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "pagina.salva",
+      entityType: "site_page",
+      entityId: slug,
+      summary: `Aggiornata pagina ${slug}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/contenuti");
+  redirect(error ? withQuery("/gestione/contenuti", { errore: error }) : withQuery("/gestione/contenuti", { ok: "pagina" }));
+}
+
+export async function reviewCertificateAction(fd: FormData) {
+  const certId = str(fd, "cert_id");
+  const decision = str(fd, "decision");
+  const back = safeBack(fd.get("back"), "/gestione/certificati");
+  let error = "";
+  try {
+    const session = await requirePermission("certificates.verify");
+    const cert = await getDoc(COLLECTIONS.medicalCertificates, certId);
+    if (!cert) throw new Error("Certificato non trovato.");
+    if (!["approve", "reject"].includes(decision)) throw new Error("Decisione non valida.");
+    const reason = decision === "reject" ? str(fd, "rejection_reason") || "Certificato non valido o illeggibile" : "";
+    await updateDoc(COLLECTIONS.medicalCertificates, certId, {
+      reviewStatus: decision === "approve" ? "approvato" : "rifiutato",
+      verifiedBy: session.uid,
+      verifiedAt: new Date().toISOString(),
+      rejectionReason: reason,
+    });
+    const member = await getDoc(COLLECTIONS.members, cert.memberId).catch(() => null);
+    if (member?.userId) {
+      await createNotification({
+        userId: member.userId,
+        title: decision === "approve" ? "Certificato approvato" : "Certificato rifiutato",
+        body:
+          decision === "approve"
+            ? `Il tuo certificato è stato verificato. Scadenza: ${cert.expiresOn || "—"}.`
+            : `Il tuo certificato è stato rifiutato: ${reason}`,
+        link: "/area/certificati",
+      });
+    }
+    if (decision === "approve" && member?.email) {
+      await sendVerificationApprovedEmail({
+        to: member.email,
+        name: `${member.firstName || ""} ${member.lastName || ""}`.trim() || member.email,
+        expiresOn: cert.expiresOn || "",
+      });
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: decision === "approve" ? "certificato.approva" : "certificato.rifiuta",
+      entityType: "certificate",
+      entityId: certId,
+      summary: `${decision === "approve" ? "Approvato" : "Rifiutato"} certificato ${certId}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/certificati");
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: decision === "approve" ? "approvato" : "rifiutato" }));
+}
+
+export async function saveSponsorAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "sponsor_id");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome sponsor mancante.");
+    const data: Record<string, any> = {
+      name,
+      url: str(fd, "url"),
+      tier: str(fd, "tier"),
+      sortOrder: Number(str(fd, "sort_order")) || 0,
+      active: bool(fd, "active"),
+    };
+    const logo = getFile(fd, "logo");
+    if (logo) {
+      const uploaded = await uploadMedia(Buffer.from(await logo.arrayBuffer()), logo.name);
+      data.logoFileId = uploaded.fileId;
+    }
+    if (id) await updateDoc(COLLECTIONS.sponsors, id, data);
+    else await createDoc(COLLECTIONS.sponsors, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sponsor.salva",
+      entityType: "sponsor",
+      entityId: id || name,
+      summary: `${id ? "Modificato" : "Creato"} sponsor ${name}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/sponsor");
+  revalidatePath("/");
+  redirect(error ? withQuery("/gestione/sponsor", { errore: error }) : withQuery("/gestione/sponsor", { ok: "sponsor" }));
+}
+
+export async function deleteSponsorAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "sponsor_id");
+    if (!id) throw new Error("Sponsor mancante.");
+    const sponsor = await getDoc(COLLECTIONS.sponsors, id);
+    await deleteDoc(COLLECTIONS.sponsors, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sponsor.elimina",
+      entityType: "sponsor",
+      entityId: id,
+      summary: `Eliminato sponsor ${sponsor?.name || id}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/sponsor");
+  revalidatePath("/");
+  redirect(error ? withQuery("/gestione/sponsor", { errore: error }) : withQuery("/gestione/sponsor", { ok: "sponsor-eliminato" }));
+}
+
+export async function adminUpdateContactMessageAction(fd: FormData) {
+  const id = str(fd, "message_id");
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const status = str(fd, "status") || "letto";
+    if (!["nuovo", "letto", "archiviato"].includes(status)) throw new Error("Stato messaggio non valido.");
+    await updateDoc(COLLECTIONS.contactMessages, id, { status });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "messaggio.stato",
+      entityType: "contact_message",
+      entityId: id,
+      summary: `Messaggio dal sito impostato a ${status}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/messaggi");
+  redirect(error ? withQuery("/gestione/messaggi", { errore: error }) : withQuery("/gestione/messaggi", { ok: "messaggio" }));
+}
+
+export async function adminDeleteContactMessageAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "message_id");
+    if (!id) throw new Error("Messaggio mancante.");
+    await deleteDoc(COLLECTIONS.contactMessages, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "messaggio.elimina",
+      entityType: "contact_message",
+      entityId: id,
+      summary: "Eliminato messaggio dal modulo contatti",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/messaggi");
+  redirect(error ? withQuery("/gestione/messaggi", { errore: error }) : withQuery("/gestione/messaggi", { ok: "messaggio-eliminato" }));
+}
+
+export async function adminAnonymizeMemberAction(fd: FormData) {
+  const memberId = str(fd, "member_id");
+  const back = `/gestione/soci/${memberId}`;
+  let error = "";
+  try {
+    const session = await requirePermission("members.write");
+    if (!memberId) throw new Error("Socio mancante.");
+    if (str(fd, "confirm").toUpperCase() !== "ANONIMIZZA") throw new Error("Scrivi ANONIMIZZA per confermare l'operazione.");
+    const member = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Socio non trovato.");
+    if (member.userId && member.userId === session.uid) throw new Error("Non puoi anonimizzare il tuo stesso account.");
+    await anonymizeMember(memberId, { userId: session.uid, name: session.displayName || session.email || "" });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/soci");
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "anonimizzato" }));
+}
+
+export async function adminUploadCertificateAction(fd: FormData) {
+  const memberId = str(fd, "member_id");
+  const back = safeBack(fd.get("back"), `/gestione/soci/${memberId}`);
+  let error = "";
+  try {
+    const session = await requirePermission("certificates.verify");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Seleziona un file.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Il file supera 10 MB.");
+    if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) throw new Error("Formato certificato non supportato (PDF, JPG, PNG, WebP).");
+    const expiresOn = parseDateFlexible(fd.get("expires_on"));
+    if (!expiresOn) throw new Error("Inserisci la scadenza.");
+    const uploaded = await uploadPrivateDocument(Buffer.from(await file.arrayBuffer()), file.name);
+    const { guessMime } = await import("@/lib/import");
+    await createDoc(COLLECTIONS.medicalCertificates, {
+      memberId,
+      certType: str(fd, "cert_type") || "agonistico",
+      issuedOn: parseDateFlexible(fd.get("issued_on")),
+      expiresOn,
+      doctorName: str(fd, "doctor_name"),
+      fileId: uploaded.fileId,
+      fileName: uploaded.name,
+      mimeType: guessMime(uploaded.name),
+      reviewStatus: "in_attesa",
+      notes: "Caricato da operatore",
+      uploadedBy: session.uid,
+      uploadedAt: new Date().toISOString(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "certificato.carica-operatore",
+      entityType: "member",
+      entityId: memberId,
+      summary: "Caricato certificato per conto del socio",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath(back);
+  revalidatePath("/gestione/certificati");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "certificato-caricato" }));
+}
+
+export async function adminUploadDocumentAction(fd: FormData) {
+  const memberId = str(fd, "member_id");
+  const back = safeBack(fd.get("back"), `/gestione/soci/${memberId}`);
+  let error = "";
+  try {
+    const session = await requirePermission("members.write");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Seleziona un file.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Il file supera 10 MB.");
+    const uploaded = await uploadPrivateDocument(Buffer.from(await file.arrayBuffer()), file.name);
+    const { guessMime } = await import("@/lib/import");
+    await createDoc(COLLECTIONS.memberDocuments, {
+      memberId,
+      docType: str(fd, "doc_type") || "documento",
+      title: str(fd, "title") || file.name,
+      fileId: uploaded.fileId,
+      fileName: uploaded.name,
+      mimeType: guessMime(uploaded.name),
+      expiresOn: parseDateFlexible(fd.get("expires_on")),
+      notes: "",
+      uploadedBy: session.uid,
+      uploadedAt: new Date().toISOString(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "documento.carica-operatore",
+      entityType: "member",
+      entityId: memberId,
+      summary: "Caricato documento per conto del socio",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "documento-caricato" }));
+}
+
+export async function adminSaveMembershipTypeAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("memberships.manage");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome tipo mancante.");
+    await createDoc(COLLECTIONS.membershipTypes, {
+      name,
+      code: slugify(name) || `tipo-${Date.now()}`,
+      defaultFeeCents: cents(fd, "default_fee"),
+      active: true,
+      sortOrder: 50,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "tesseramento.tipo",
+      entityType: "membership_type",
+      summary: `Aggiunto tipo tesseramento ${name}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/tesseramenti");
+  redirect(error ? withQuery("/gestione/tesseramenti", { errore: error }) : withQuery("/gestione/tesseramenti", { ok: "tipo" }));
+}
+
+export async function saveGarmentAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const id = str(fd, "garment_id");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome capo mancante.");
+    const data: Record<string, any> = {
+      name,
+      slug: slugify(str(fd, "slug") || name) || `capo-${Date.now()}`,
+      description: str(fd, "description"),
+      category: str(fd, "category") || "Abbigliamento",
+      basePriceCents: cents(fd, "base_price"),
+      active: bool(fd, "active"),
+      sortOrder: Number(str(fd, "sort_order")) || 0,
+    };
+    const image = getFile(fd, "image");
+    if (image) {
+      const uploaded = await uploadMedia(Buffer.from(await image.arrayBuffer()), image.name);
+      data.imageFileId = uploaded.fileId;
+    }
+    if (id) await updateDoc(COLLECTIONS.garments, id, data);
+    else await createDoc(COLLECTIONS.garments, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.capo",
+      entityType: "garment",
+      entityId: id || data.slug,
+      summary: `${id ? "Modificato" : "Creato"} capo ${name}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "capo" }));
+}
+
+export async function saveVariantAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const garmentId = str(fd, "garment_id");
+    if (!garmentId) throw new Error("Capo mancante.");
+    const label = str(fd, "label") || [str(fd, "size"), str(fd, "color")].filter(Boolean).join(" · ");
+    if (!label) throw new Error("Inserisci almeno taglia o colore.");
+    await createDoc(COLLECTIONS.garmentVariants, {
+      garmentId,
+      label,
+      size: str(fd, "size"),
+      color: str(fd, "color"),
+      sku: str(fd, "sku"),
+      priceCents: cents(fd, "price"),
+      active: bool(fd, "active"),
+      sortOrder: Number(str(fd, "sort_order")) || 0,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.variante",
+      entityType: "garment",
+      entityId: garmentId,
+      summary: `Aggiunta variante ${label}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "variante" }));
+}
+
+export async function saveCampaignAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const id = str(fd, "campaign_id");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome campagna mancante.");
+    const opensAt = localInputToIso(fd.get("opens_at"));
+    const closesAt = localInputToIso(fd.get("closes_at"));
+    if (opensAt && closesAt && closesAt <= opensAt) throw new Error("La chiusura deve essere successiva all'apertura.");
+    const data: Record<string, any> = {
+      name,
+      slug: slugify(str(fd, "slug") || name) || `campagna-${Date.now()}`,
+      season: str(fd, "season"),
+      description: str(fd, "description"),
+      opensAt: opensAt || null,
+      closesAt: closesAt || null,
+      status: str(fd, "status") || "draft",
+      pickupInfo: str(fd, "pickup_info"),
+      termsMd: str(fd, "terms_md"),
+      sortOrder: Number(str(fd, "sort_order")) || 0,
+    };
+    if (id) await updateDoc(COLLECTIONS.orderCampaigns, id, data);
+    else await createDoc(COLLECTIONS.orderCampaigns, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.campagna",
+      entityType: "order_campaign",
+      entityId: id || data.slug,
+      summary: `${id ? "Modificata" : "Creata"} campagna ${name} (${data.status})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "campagna" }));
+}
+
+export async function addCampaignItemAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const campaignId = str(fd, "campaign_id");
+    const garmentId = str(fd, "garment_id");
+    if (!campaignId || !garmentId) throw new Error("Seleziona campagna e capo.");
+    await createDoc(COLLECTIONS.campaignItems, {
+      campaignId,
+      garmentId,
+      priceCents: cents(fd, "price"),
+      maxPerMember: Number(str(fd, "max_per_member")) || 0,
+      active: true,
+      sortOrder: Number(str(fd, "sort_order")) || 0,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.articolo",
+      entityType: "order_campaign",
+      entityId: campaignId,
+      summary: "Aggiunto capo alla campagna",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "articolo" }));
+}
+
+export async function updateOrderStatusAction(fd: FormData) {
+  const orderId = str(fd, "order_id");
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    if (!orderId) throw new Error("Ordine mancante.");
+    await updateDoc(COLLECTIONS.clothingOrders, orderId, {
+      status: str(fd, "status") || "confermata",
+      paymentStatus: str(fd, "payment_status") || "da_pagare",
+      notes: str(fd, "notes"),
+      processedBy: session.uid,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.ordine",
+      entityType: "clothing_order",
+      entityId: orderId,
+      summary: "Aggiornato stato ordine",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "ordine" }));
+}
+
+export async function saveEventAction(fd: FormData) {
+  let error = "";
+  let id = str(fd, "event_id");
+  try {
+    const session = await requirePermission("events.manage");
+    const title = str(fd, "title");
+    if (!title) throw new Error("Titolo evento mancante.");
+    const existing = id ? await getDoc(COLLECTIONS.events, id) : null;
+    let slug = slugify(str(fd, "slug") || existing?.slug || title) || `evento-${Date.now()}`;
+    if (!existing) {
+      const dup = await listDocs(COLLECTIONS.events, [where("slug", "==", slug)], null, 1).catch(() => []);
+      if (dup[0]) slug = `${slug}-${randomToken(2)}`;
+    }
+    const startAt = localInputToIso(fd.get("start_at"));
+    const endAt = localInputToIso(fd.get("end_at"));
+    if (startAt && endAt && endAt < startAt) throw new Error("La fine non può precedere l'inizio.");
+    const status = str(fd, "status") || "draft";
+    const data: Record<string, any> = {
+      slug,
+      title,
+      type: str(fd, "type") || "evento",
+      description: str(fd, "description"),
+      locationName: str(fd, "location_name"),
+      address: str(fd, "address"),
+      startAt: startAt || null,
+      endAt: endAt || null,
+      regOpensAt: localInputToIso(fd.get("reg_opens_at")) || null,
+      regClosesAt: localInputToIso(fd.get("reg_closes_at")) || null,
+      maxParticipants: Number(str(fd, "max_participants")) || 0,
+      waitlistEnabled: bool(fd, "waitlist_enabled"),
+      feeCents: cents(fd, "fee"),
+      paymentNote: str(fd, "payment_note"),
+      status,
+      publishedAt: status === "published" ? existing?.publishedAt || new Date().toISOString() : existing?.publishedAt || null,
+    };
+    const cover = getFile(fd, "cover");
+    if (cover) {
+      const uploaded = await uploadMedia(Buffer.from(await cover.arrayBuffer()), cover.name);
+      data.coverFileId = uploaded.fileId;
+    }
+    if (id) await updateDoc(COLLECTIONS.events, id, data);
+    else id = await createDoc(COLLECTIONS.events, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "evento.salva",
+      entityType: "event",
+      entityId: id,
+      summary: `${existing ? "Modificato" : "Creato"} evento ${title}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/eventi");
+  revalidatePath("/eventi");
+  redirect(error ? withQuery("/gestione/eventi", { errore: error }) : withQuery("/gestione/eventi", { ok: "evento" }));
+}
+
+export async function updateRegistrationAdminAction(fd: FormData) {
+  const regId = str(fd, "registration_id");
+  const eventId = str(fd, "event_id");
+  const back = `/gestione/eventi/${eventId}`;
+  let error = "";
+  try {
+    const session = await requirePermission("events.manage");
+    if (!regId) throw new Error("Iscrizione mancante.");
+    await updateDoc(COLLECTIONS.eventRegistrations, regId, {
+      status: str(fd, "status") || "confermata",
+      paymentStatus: str(fd, "payment_status") || "da_pagare",
+      bibNumber: str(fd, "bib_number"),
+      notes: str(fd, "notes"),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "evento.iscrizione-admin",
+      entityType: "event_registration",
+      entityId: regId,
+      summary: "Aggiornata iscrizione evento",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "iscrizione" }));
+}
+
+export async function sendCampaignAction(fd: FormData) {
+  let error = "";
+  let ok = "inviata";
+  const mode = str(fd, "mode") || "send";
+  try {
+    const session = await requirePermission("communications.send");
+    const title = str(fd, "title");
+    const subject = str(fd, "subject") || title;
+    const bodyMd = str(fd, "body_md");
+    if (!title || !bodyMd) throw new Error("Titolo e testo sono obbligatori.");
+    const category = (str(fd, "category") || "informativa") as "servizio" | "informativa" | "marketing";
+    if (mode === "test") {
+      const to = normalizeEmail(fd.get("test_email")) || session.email || "";
+      if (!emailOk(to)) throw new Error("Email di prova non valida.");
+      await sendTestEmail(to, session.displayName || to, subject, bodyMd);
+      ok = "test-inviato";
+    } else {
+      const kind = str(fd, "audience_kind") || "members";
+      const audience: Record<string, any> = { kind: kind === "members_mailing" ? "members" : kind };
+      if (kind === "members" || kind === "members_mailing") {
+        audience.status = str(fd, "audience_status") || "attivo";
+        const filter = str(fd, "audience_filter") || "all";
+        audience.filter = filter;
+        if (filter === "tag") audience.tag = str(fd, "audience_tag");
+        if (filter === "event") {
+          audience.event_id = str(fd, "audience_event");
+          const event = audience.event_id ? await getDoc(COLLECTIONS.events, audience.event_id).catch(() => null) : null;
+          audience.event_title = event?.title || "";
+        }
+        audience.includeSubscribers = kind === "members_mailing" ? true : bool(fd, "include_subscribers");
+      }
+      const channelsRaw = fd.getAll("channels").map(String).filter((c) => ["email", "inapp", "telegram", "push", "telegram_channel"].includes(c));
+      const channels = (category === "marketing" ? ["email"] : channelsRaw.length ? channelsRaw : ["inapp"]) as any;
+      const telegramChannel = category !== "marketing" && channelsRaw.includes("telegram_channel");
+      const cleanChannels = channels.filter((c: string) => c !== "telegram_channel");
+      let scheduledAt = "";
+      if (mode === "schedule") {
+        scheduledAt = localInputToIso(fd.get("scheduled_at"));
+        if (!scheduledAt) throw new Error("Indica data e ora di invio.");
+        ok = "programmata";
+      }
+      const res = await dispatchCampaign({
+        title,
+        subject,
+        bodyMd,
+        category,
+        channels: cleanChannels,
+        audience,
+        scheduledAt,
+        telegramChannel,
+        createdBy: session.uid,
+      });
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "comunicazione.invia",
+        entityType: "message",
+        entityId: res.messageId || "",
+        summary: `${scheduledAt ? "Programmata" : "Inviata"} comunicazione "${title}" a ${res.recipients} destinatari (${res.queued} consegne)`,
+      });
+    }
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok }));
+}
+
+export async function saveCommunicationTemplateAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "template_id");
+    const name = str(fd, "name");
+    const subject = str(fd, "subject");
+    const bodyMd = str(fd, "body_md");
+    if (!name) throw new Error("Nome template mancante.");
+    if (!bodyMd) throw new Error("Testo template mancante.");
+    const channel = str(fd, "channel") || "email";
+    const category = str(fd, "category") || "informativa";
+    if (!["email", "inapp", "telegram", "push", "telegram_channel"].includes(channel)) throw new Error("Canale template non valido.");
+    if (!["servizio", "informativa", "marketing"].includes(category)) throw new Error("Categoria template non valida.");
+    const data: Record<string, any> = {
+      name,
+      channel,
+      category,
+      subject: subject || name,
+      bodyMd,
+      active: bool(fd, "active"),
+    };
+    if (id) await updateDoc(COLLECTIONS.communicationTemplates, id, data);
+    else await createDoc(COLLECTIONS.communicationTemplates, data);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "template.salva",
+      entityType: "communication_template",
+      entityId: id || name,
+      summary: `${id ? "Modificato" : "Creato"} template "${name}" (${channel})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "template" }));
+}
+
+export async function deleteCommunicationTemplateAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "template_id");
+    if (!id) throw new Error("Template mancante.");
+    const template = await getDoc(COLLECTIONS.communicationTemplates, id);
+    await deleteDoc(COLLECTIONS.communicationTemplates, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "template.elimina",
+      entityType: "communication_template",
+      entityId: id,
+      summary: `Eliminato template "${template?.name || id}"`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "template-eliminato" }));
+}
+
+export async function runImportAction(fd: FormData) {
+  let error = "";
+  let batchId = "";
+  const batchIdInput = str(fd, "batch_id");
+  try {
+    const session = await requirePermission("import.manage");
+    const actor = { userId: session.uid, name: session.displayName || session.email || "Operatore" };
+    if (batchIdInput) {
+      const existing = await getDoc(COLLECTIONS.importBatches, batchIdInput);
+      if (!existing) throw new Error("Lotto di analisi non trovato.");
+      const manifest = parseJson<any>(existing.files, null);
+      if (!manifest?.sheet?.fileId) {
+        throw new Error("I file di questa analisi non sono più disponibili: ricarica i file e rilancia l'analisi.");
+      }
+      const sheetBuffer = Buffer.from(await downloadFile(BUCKETS.documents, manifest.sheet.fileId));
+      let archiveBuffer: Buffer | null = null;
+      let archiveName = "";
+      if (manifest?.archive?.fileId) {
+        archiveBuffer = Buffer.from(await downloadFile(BUCKETS.documents, manifest.archive.fileId));
+        archiveName = manifest.archive.name || "allegati.zip";
+      }
+      const result = await importMembersAndDocuments({
+        fileBuffer: sheetBuffer,
+        fileName: manifest.sheet.name || existing.fileName || "soci.xlsx",
+        archiveBuffer,
+        archiveName,
+        dryRun: false,
+        updateExisting: manifest.updateExisting !== false,
+        actor,
+        batchId: existing.id,
+      });
+      await updateDoc(COLLECTIONS.importBatches, existing.id, {
+        status: "completato",
+        completedAt: new Date().toISOString(),
+        stats: JSON.stringify(result),
+        files: "",
+      }).catch(() => undefined);
+      for (const item of [manifest.sheet, manifest.archive].filter(Boolean)) {
+        if (item?.fileId) await deleteFile(BUCKETS.documents, item.fileId).catch(() => undefined);
+      }
+      batchId = existing.id;
+    } else {
+      const file = getFile(fd, "file");
+      if (!file) throw new Error("Seleziona un file CSV o Excel.");
+      if (file.size > 15 * 1024 * 1024) throw new Error("Il file soci supera 15 MB.");
+      const archiveFile = getFile(fd, "archive");
+      if (archiveFile && archiveFile.size > 25 * 1024 * 1024) throw new Error("L'archivio allegati supera 25 MB.");
+      const dryRun = bool(fd, "dry_run");
+      const updateExisting = bool(fd, "update_existing");
+      const sheetBuffer = Buffer.from(await file.arrayBuffer());
+      const archiveBuffer = archiveFile ? Buffer.from(await archiveFile.arrayBuffer()) : null;
+      const result = await importMembersAndDocuments({
+        fileBuffer: sheetBuffer,
+        fileName: file.name,
+        archiveBuffer,
+        archiveName: archiveFile?.name,
+        dryRun,
+        updateExisting,
+        actor,
+      });
+      let targetBatchId = "";
+      if (dryRun) {
+        let filesJson = "";
+        let storedSheet: { fileId: string; name: string } | null = null;
+        try {
+          const uploadedSheet = await uploadPrivateDocument(sheetBuffer, file.name);
+          storedSheet = { fileId: uploadedSheet.fileId, name: uploadedSheet.name };
+          const manifest: Record<string, any> = { sheet: storedSheet, archive: null, updateExisting };
+          if (archiveBuffer && archiveFile) {
+            const uploadedArchive = await uploadPrivateDocument(archiveBuffer, archiveFile.name);
+            manifest.archive = { fileId: uploadedArchive.fileId, name: uploadedArchive.name };
+          }
+          filesJson = JSON.stringify(manifest);
+        } catch (uploadError) {
+          console.warn("[import] file temporanei:", getErrorMessage(uploadError));
+          if (storedSheet?.fileId) await deleteFile(BUCKETS.documents, storedSheet.fileId).catch(() => undefined);
+          filesJson = "";
+        }
+        targetBatchId = await createDoc(COLLECTIONS.importBatches, {
+          kind: "analisi",
+          fileName: file.name,
+          status: "analisi",
+          stats: JSON.stringify(result),
+          files: filesJson,
+          createdBy: session.uid,
+        });
+      } else {
+        targetBatchId = result.batchId || "";
+      }
+      batchId = targetBatchId;
+    }
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  if (error) redirect(withQuery("/gestione/importa", { errore: error, batch: batchIdInput || batchId || null }));
+  redirect(withQuery("/gestione/importa", { batch: batchId }));
+}
+
+export async function addOperatorAction(fd: FormData) {
+  let error = "";
+  let emailSent = true;
+  try {
+    const session = await requirePermission("users.manage");
+    const name = str(fd, "name");
+    const email = normalizeEmail(fd.get("email"));
+    const roleId = str(fd, "role_id");
+    if (!name || !emailOk(email) || !roleId) throw new Error("Nome, email e ruolo sono obbligatori.");
+    if (!(await getDoc(COLLECTIONS.roles, roleId))) throw new Error("Ruolo non valido.");
+    const res = await createOperatorAccount({ name, email, roleId });
+    try {
+      await sendOperatorInviteEmailMessage(res.userId, email, name);
+    } catch (mailError) {
+      emailSent = false;
+      console.warn("[utenti] invito operatore:", getErrorMessage(mailError));
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "utente.operatore",
+      entityType: "user",
+      entityId: res.userId,
+      summary: `Creato operatore ${name} (${email}) con ruolo ${roleId}`,
+    });
+  } catch (e) {
+    error = friendlyAuthError(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(error ? withQuery("/gestione/utenti", { errore: error }) : withQuery("/gestione/utenti", { ok: "operatore", email: emailSent ? "inviata" : "non-inviata" }));
+}
+
+export async function createRoleAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("users.manage");
+    const name = str(fd, "name");
+    if (!name) throw new Error("Nome ruolo mancante.");
+    const slug = (slugify(str(fd, "slug") || name) || `ruolo-${Date.now()}`).slice(0, 36).replace(/-+$/g, "");
+    if (!slug) throw new Error("Nome ruolo non valido.");
+    if (await getDoc(COLLECTIONS.roles, slug)) throw new Error("Esiste già un ruolo con questo nome.");
+    await createDoc(COLLECTIONS.roles, { name, slug, description: str(fd, "description"), isSystem: false, sortOrder: 50 }, slug);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "ruolo.crea",
+      entityType: "role",
+      entityId: slug,
+      summary: `Creato ruolo ${name}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(error ? withQuery("/gestione/utenti", { errore: error }) : withQuery("/gestione/utenti", { ok: "ruolo" }));
+}
+
+export async function removeUserRoleAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("users.manage");
+    const rowId = str(fd, "role_row_id");
+    const row = await getDoc(COLLECTIONS.userRoles, rowId);
+    if (!row) throw new Error("Assegnazione non trovata.");
+    if (row.roleId === "admin") {
+      const admins = await listAllDocs(COLLECTIONS.userRoles, [where("roleId", "==", "admin")], null, 100);
+      if (admins.length <= 1) throw new Error("Non puoi rimuovere l'ultimo amministratore.");
+    }
+    await deleteDoc(COLLECTIONS.userRoles, rowId);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "utente.ruolo-rimosso",
+      entityType: "user",
+      entityId: row.userId,
+      summary: `Rimosso ruolo ${row.roleId} a ${row.userEmail || row.userId}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(error ? withQuery("/gestione/utenti", { errore: error }) : withQuery("/gestione/utenti", { ok: "ruolo-rimosso" }));
+}
+
+export async function saveRolePermissionsAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("users.manage");
+    const roleId = str(fd, "role_id");
+    const role = await getDoc(COLLECTIONS.roles, roleId);
+    if (!role) throw new Error("Ruolo non trovato.");
+    const allKeys: string[] = [...(ALL_PERMISSION_KEYS as readonly string[])];
+    const selected = roleId === "admin" ? allKeys : fd.getAll("permissions").map(String).filter((p) => allKeys.includes(p));
+    const existing = await listAllDocs(COLLECTIONS.rolePermissions, [where("roleId", "==", roleId)], null, 500);
+    for (const row of existing) await deleteDoc(COLLECTIONS.rolePermissions, row.id);
+    for (const permission of selected) await createDoc(COLLECTIONS.rolePermissions, { roleId, permission });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "ruolo.permessi",
+      entityType: "role",
+      entityId: roleId,
+      summary: `Aggiornati permessi del ruolo ${role.name || roleId} (${selected.length})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(error ? withQuery("/gestione/utenti", { errore: error }) : withQuery("/gestione/utenti", { ok: "permessi" }));
+}
+
+export async function saveSettingsAction(fd: FormData) {
+  const section = str(fd, "section");
+  let error = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    const { getSetting, setSetting } = await import("@/lib/firebase/firestore");
+    if (section === "site") {
+      const current = await getSetting<any>("site", {});
+      const keys = [
+        "club_name", "city", "tagline", "hero_kicker", "hero_title", "hero_text", "about_short",
+        "email", "phone", "address", "instagram", "facebook", "strava", "youtube", "iban",
+        "iban_holder", "payment_instructions", "membership_note", "weekly_ride", "founded_year", "newsletter_text",
+      ];
+      const next: Record<string, any> = { ...current };
+      for (const k of keys) next[k] = str(fd, k);
+      await setSetting("site", next);
+    } else if (section === "email") {
+      const fromEmail = normalizeEmail(fd.get("from_email"));
+      if (fromEmail && !emailOk(fromEmail)) throw new Error("Email mittente non valida.");
+      await setSetting("email", {
+        from_email: fromEmail,
+        from_name: str(fd, "from_name") || "Pedale Bellariese",
+        reply_to: normalizeEmail(fd.get("reply_to")),
+      });
+    } else if (section === "telegram") {
+      await setSetting("telegram", { channel_id: str(fd, "channel_id"), channel_name: str(fd, "channel_name") });
+    } else if (section === "reminders") {
+      await setSetting("reminders", {
+        certificate_warning_days: Math.max(1, Math.min(365, Number(str(fd, "certificate_warning_days")) || 30)),
+        cert_days_before: str(fd, "cert_days_before") || "60, 30, 15, 7, 1",
+        membership_days_before: str(fd, "membership_days_before") || "30, 15, 7, 1",
+        campaign_days_before: str(fd, "campaign_days_before") || "3, 1",
+        birthday_digest: bool(fd, "birthday_digest"),
+        birthday_digest_day: Math.max(1, Math.min(7, Number(str(fd, "birthday_digest_day")) || 1)),
+      });
+    } else {
+      throw new Error("Sezione impostazioni non valida.");
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "impostazioni.salva",
+      entityType: "settings",
+      entityId: section,
+      summary: `Aggiornate impostazioni ${section}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(error ? withQuery("/gestione/impostazioni", { errore: error }) : "/gestione/impostazioni?ok=salvato");
+}
+
+export async function setupTelegramAction() {
+  let ok = false;
+  let message = "";
+  try {
+    await requirePermission("settings.manage");
+    const base = await getBaseUrl();
+    const res = await setupTelegramWebhook(base);
+    ok = res.ok;
+    message = res.message;
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  redirect(ok ? "/gestione/impostazioni?ok=telegram" : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function runCronNowAction() {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    const released = await releaseScheduledMessages();
+    const reminders = await runReminders();
+    const processed = await processQueue(60);
+    const importCleanup = await cleanupStaleImportFiles(7).catch(() => ({ batches: 0, files: 0 }));
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}.`;
+    ok = true;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.cron",
+      entityType: "system",
+      summary: message.slice(0, 250),
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "cron", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function refreshTickFunctionAction() {
+  let ok = false;
+  let message = "";
+  try {
+    await requirePermission("settings.manage");
+    const { getCronFunctionStatus } = await import("@/lib/firebase/functions");
+    const { getSystemConfig } = await import("@/lib/notifications");
+    const status = await getCronFunctionStatus().catch(() => "");
+    const system = await getSystemConfig();
+    system.cronFunctionStatus = status;
+    system.tickFunctionStatus = status;
+    system.tickFunctionCheckedAt = new Date().toISOString();
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", system);
+    ok = true;
+    message = `Stato Function: ${status || "sconosciuto"}.`;
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function deployFunctionAction() {
+  let ok = false;
+  let message = "";
+  try {
+    await requirePermission("settings.manage");
+    const { deployCronFunction } = await import("@/lib/firebase/functions");
+    const res = await deployCronFunction({ force: true });
+    ok = res.ok;
+    message = res.message;
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function syncServicesAction(fd: FormData) {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare l'allineamento.");
+    const result = await syncAllServices({ force: true });
+    ok = result.summary.done;
+    message = result.actions.join(" ") || "Nessuna azione necessaria.";
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.servizi-allineati",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Allineamento servizi: ${result.summary.allineati} allineati, ${result.summary.daAllineare} da allineare, ${result.summary.errori} errori`,
+      metadata: { actions: result.actions, summary: result.summary },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "servizi", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function rotateCronSecretAction(fd: FormData) {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
+    const system: Record<string, any> = { ...(await getSystemConfig()) };
+    if (system.cronSecret) system.unsubscribeLegacySecret = `${system.cronSecret}::unsub`;
+    if (system.cron_secret) system.unsubscribe_legacy_secret = `${system.cron_secret}::unsub`;
+    system.cronSecret = generateSystemSecret("cron");
+    system.cron_secret = system.cronSecret;
+    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), cron: new Date().toISOString() };
+    system.secrets_rotated_at = system.secretsRotatedAt;
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", system);
+    const { deployCronFunction } = await import("@/lib/firebase/functions");
+    const deploy = await deployCronFunction({ force: true });
+    ok = deploy.ok;
+    message = deploy.ok ? `${deploy.message} Ricorda di aggiornare CRON_SECRET nelle variabili Cloud Scheduler.` : `Segreto cron rigenerato, ma la Function non è stata aggiornata: ${deploy.message}`;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto cron (Function: ${deploy.ok ? "ridistribuita" : "non aggiornata"})`,
+      metadata: { secret: "cron", deploy: deploy.ok },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function rotateTelegramWebhookSecretAction(fd: FormData) {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
+    const system: Record<string, any> = { ...(await getSystemConfig()) };
+    system.telegram_webhook_secret = generateSystemSecret("tgwh");
+    system.telegramWebhookSecret = system.telegram_webhook_secret;
+    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), telegram_webhook: new Date().toISOString() };
+    system.secrets_rotated_at = system.secretsRotatedAt;
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", system);
+    if (isTelegramConfigured()) {
+      const res = await setupTelegramWebhook(await getBaseUrl());
+      ok = res.ok;
+      message = res.ok ? `${res.message} Il vecchio segreto non è più valido.` : `Segreto rigenerato, ma il webhook non è stato aggiornato: ${res.message}`;
+    } else {
+      ok = true;
+      message = "Segreto rigenerato. TELEGRAM_BOT_TOKEN non è impostato: il webhook andrà configurato a mano quando colleghi il bot.";
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto del webhook Telegram${ok ? "" : " (webhook non aggiornato)"}`,
+      metadata: { secret: "telegram_webhook", webhook: ok },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function rotateBrevoWebhookSecretAction(fd: FormData) {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
+    const system: Record<string, any> = { ...(await getSystemConfig()) };
+    system.brevo_webhook_secret = generateSystemSecret("brevo");
+    system.sendgridWebhookSecret = system.brevo_webhook_secret;
+    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), brevo_webhook: new Date().toISOString() };
+    system.secrets_rotated_at = system.secretsRotatedAt;
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", system);
+    const base = await getBaseUrl();
+    const sync = await syncSendGridWebhook({ appUrl: base, secret: String(system.brevo_webhook_secret) }).catch((error) => ({
+      ok: false,
+      action: "failed" as const,
+      message: getErrorMessage(error),
+    }));
+    const manualUrl = `${base}/api/webhooks/brevo?token=${system.brevo_webhook_secret}`;
+    if (sync.ok) {
+      ok = true;
+      message = `${sync.message} Nessun intervento richiesto.`;
+    } else {
+      message = `${sync.message} Aggiorna a mano il webhook: ${manualUrl}`;
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.segreto-ruotato",
+      entityType: "settings",
+      entityId: "system",
+      summary: `Rigenerato il segreto del webhook email (SendGrid: ${sync.action})`,
+      metadata: { secret: "brevo_webhook", sync: sync.action },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}

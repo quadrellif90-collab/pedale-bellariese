@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
     const buffer = await downloadPrivateFile(row.file_id);
     const name = String(row.file_name || (kind === "certificato" ? "certificato.pdf" : "documento.pdf")).replace(/["\r\n]/g, "_");
     await logAudit({
-      actorUserId: session.user.id,
-      actorName: session.user.name || session.user.email,
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
       action: kind === "certificato" ? "certificato.download" : "documento.download",
       entityType: kind,
       entityId: id,

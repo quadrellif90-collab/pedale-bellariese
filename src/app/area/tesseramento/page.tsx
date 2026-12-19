@@ -11,7 +11,7 @@ export const metadata = { title: "Tesseramento" };
 
 export default async function MembershipPage() {
   const session = await requireMemberPage();
-  const [memberships, settings] = await Promise.all([getMemberMemberships(session.member.$id), getSiteSettings()]);
+  const [memberships, settings] = await Promise.all([getMemberMemberships(session.memberId), getSiteSettings()]);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
   return (
     <div>

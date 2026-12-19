@@ -236,7 +236,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       step: 2,
       title: "Firestore: collezioni e indici",
       state: "warn",
-      detail: `Mancano ${live.collectionsMissing.length} collezioni su ${live.collectionsTotal}: ${listNames(live.collectionsMissing)}.`,
+      detail: `Nessun documento in ${live.collectionsMissing.length} collezioni su ${live.collectionsTotal}: ${listNames(live.collectionsMissing)}.`,
       hint: "Fai deploy delle regole e indici: firebase deploy --only firestore:rules,firestore:indexes",
       href: "/gestione/impostazioni#sistema",
     });

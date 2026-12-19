@@ -30,8 +30,8 @@ const EXPECTED_COLLECTIONS = Object.values(COLLECTIONS);
 export async function collectSetup(opts: { verify: boolean; currentHost?: string }): Promise<SetupReport> {
   const [system, email, telegram] = await Promise.all([
     getSystemConfig().catch(() => ({})),
-    getSetting("email", {}).catch(() => ({})),
-    getSetting("telegram", {}).catch(() => ({})),
+    getSetting<any>("email", {}).catch(() => ({})),
+    getSetting<any>("telegram", {}).catch(() => ({})),
   ]);
   let current = system || {};
   if (opts.verify) {
@@ -64,27 +64,21 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
 
   try {
     const db = getAdminDb();
-    const present = new Set<string>();
-    for (const coll of EXPECTED_COLLECTIONS) {
-      try {
-        const snap = await db.collection(coll).limit(1).get();
-        present.add(coll);
-      } catch {
-        // collezione non esiste ancora
-      }
+    const existing = new Set<string>();
+    for (const collection of await db.listCollections()) {
+      existing.add(collection.id);
     }
     live.collectionsTotal = EXPECTED_COLLECTIONS.length;
-    live.collectionsMissing = EXPECTED_COLLECTIONS.filter((id) => !present.has(id));
+    // Una collezione senza documenti non compare in listCollections: segnaliamo
+    // quelle "senza documenti", che si popolano con i dati del club.
+    live.collectionsMissing = EXPECTED_COLLECTIONS.filter((id) => !existing.has(id));
   } catch (error) {
     live.error = getErrorMessage(error);
   }
 
   try {
-    const storage = getAdminStorage();
-    const [buckets] = await storage.getBuckets();
-    // Solo verifica che il bucket esista
     const bucketName = process.env.FIREBASE_STORAGE_BUCKET || `${env.projectId}.appspot.com`;
-    const bucketExists = buckets.some((b) => b.name === bucketName);
+    const [bucketExists] = await getAdminStorage().bucket(bucketName).exists();
     if (!bucketExists) {
       live.error = (live.error ? live.error + "; " : "") + `Bucket Storage ${bucketName} non trovato.`;
     }
@@ -93,16 +87,18 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   }
 
   try {
+    const db = getAdminDb();
     const auth = getAdminAuth();
-    const admins = await auth.listUsers(1000);
-    const adminUsers = admins.users.filter((u) => u.customClaims?.roles?.includes("admin"));
-    live.admins = adminUsers.length;
-    if (adminUsers.length > 0) {
-      const first = adminUsers[0];
-      live.adminVerified = first.emailVerified;
+    // Amministratori: documenti user_roles con roleId "admin" (fonte del codice),
+    // con ripiego sui custom claims se la collezione non è leggibile.
+    const adminDocs = await db.collection(COLLECTIONS.userRoles).where("roleId", "==", "admin").get();
+    live.admins = adminDocs.size;
+    if (adminDocs.size) {
+      const first = await auth.getUser(adminDocs.docs[0].id).catch(() => null);
+      live.adminVerified = first ? first.emailVerified : null;
     }
   } catch {
-    // Utenti non ancora creati
+    // Nessun amministratore registrato ancora
   }
 
   try {

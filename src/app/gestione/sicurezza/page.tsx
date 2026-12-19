@@ -1,9 +1,9 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { getSessionSecret, getMfaSetup, getMfaRecoveryCodes, mfaEnableAction, mfaDisableAction, mfaRegenerateRecoveryCodesAction, mfaStartSetupAction, mfaVerifySetupAction, resendVerificationAction } from "@/app/actions";
+import { getMfaSetup, getMfaRecoveryCodes, getMfaRecord, type MfaRecord } from "@/lib/mfa";
+import { mfaEnableAction, mfaDisableAction, mfaDismissRecoveryCodesAction, mfaRegenerateRecoveryCodesAction, mfaStartSetupAction, mfaVerifySetupAction, resendVerificationAction } from "@/app/actions";
 import { getErrorMessage } from "@/lib/utils";
-import { verifyEmailToken } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -14,30 +14,18 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
   const session = await requireStaffPage();
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  const secret = await getSessionSecret();
-
-  let liveUser: any = session.user;
-  let factors: { totp?: boolean; email?: boolean; recoveryCode?: boolean } | null = null;
+  let record: MfaRecord | null = null;
   let loadError = "";
-  if (secret) {
-    try {
-      // Firebase Admin SDK - check custom claims for MFA status
-      const admin = await import("@/lib/firebase/admin").then((m) => m.getAuthAdmin());
-      const user = await admin.getUser(String(session.user.id));
-      liveUser = user;
-      factors = {};
-      factors.totp = !!(user.customClaims?.mfa_secret);
-      factors.email = !!(user.customClaims?.mfa_enabled && !user.customClaims?.mfa_secret);
-      factors.recoveryCode = !!(user.customClaims?.mfa_recovery_codes?.length);
-    } catch (error) {
-      loadError = getErrorMessage(error);
-    }
+  try {
+    record = await getMfaRecord(session.uid);
+  } catch (error) {
+    loadError = getErrorMessage(error);
   }
   const setup = await getMfaSetup().catch(() => null);
   const recoveryCodes = await getMfaRecoveryCodes().catch(() => null);
-  const emailVerified = Boolean(liveUser?.emailVerified || liveUser?.email_verified);
-  const totpReady = Boolean(factors?.totp);
-  const mfaActive = Boolean(liveUser?.mfa);
+  const emailVerified = Boolean(session.emailVerified);
+  const totpReady = Boolean(record?.secret);
+  const mfaActive = Boolean(record?.enabled);
 
   return (
     <div>

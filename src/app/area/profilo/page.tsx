@@ -28,15 +28,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-first">Nome *</label>
-              <input id="p-first" name="first_name" required defaultValue={m.first_name || ""} className="input" autoComplete="given-name" />
+              <input id="p-first" name="first_name" required defaultValue={m.firstName || ""} className="input" autoComplete="given-name" />
             </div>
             <div>
               <label className="label" htmlFor="p-last">Cognome *</label>
-              <input id="p-last" name="last_name" required defaultValue={m.last_name || ""} className="input" autoComplete="family-name" />
+              <input id="p-last" name="last_name" required defaultValue={m.lastName || ""} className="input" autoComplete="family-name" />
             </div>
             <div>
               <label className="label" htmlFor="p-email">Email di accesso</label>
-              <input id="p-email" value={session.user.email || m.email || ""} readOnly className="input bg-nero/[0.04] text-nero/60" />
+              <input id="p-email" value={session.email || m.email || ""} readOnly className="input bg-nero/[0.04] text-nero/60" />
               <p className="hint">Per cambiare l'email di accesso contatta la segreteria.</p>
             </div>
             <div>
@@ -45,11 +45,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
             <div>
               <label className="label" htmlFor="p-cf">Codice fiscale</label>
-              <input id="p-cf" name="fiscal_code" defaultValue={m.fiscal_code || ""} className="input uppercase" />
+              <input id="p-cf" name="fiscal_code" defaultValue={m.fiscalCode || ""} className="input uppercase" />
             </div>
             <div>
               <label className="label" htmlFor="p-birth">Data di nascita</label>
-              <input id="p-birth" name="birth_date" type="date" defaultValue={m.birth_date || ""} className="input" />
+              <input id="p-birth" name="birth_date" type="date" defaultValue={m.birthDate || ""} className="input" />
             </div>
             <div>
               <label className="label" htmlFor="p-gender">Genere</label>
@@ -62,7 +62,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
             <div>
               <label className="label" htmlFor="p-size">Taglia vestiario</label>
-              <select id="p-size" name="jersey_size" defaultValue={m.jersey_size || ""} className="select">
+              <select id="p-size" name="jersey_size" defaultValue={m.jerseySize || ""} className="select">
                 <option value="">Non indicata</option>
                 {["XS", "S", "M", "L", "XL", "XXL", "3XL"].map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -87,7 +87,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </div>
             <div>
               <label className="label" htmlFor="p-cap">CAP</label>
-              <input id="p-cap" name="postal_code" defaultValue={m.postal_code || ""} className="input" autoComplete="postal-code" />
+              <input id="p-cap" name="postal_code" defaultValue={m.postalCode || ""} className="input" autoComplete="postal-code" />
             </div>
             <div>
               <label className="label" htmlFor="p-country">Nazione</label>
@@ -101,23 +101,23 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-em-name">Contatto di emergenza</label>
-              <input id="p-em-name" name="emergency_name" defaultValue={m.emergency_name || ""} className="input" placeholder="Nome e cognome" />
+              <input id="p-em-name" name="emergency_name" defaultValue={m.emergencyName || ""} className="input" placeholder="Nome e cognome" />
             </div>
             <div>
               <label className="label" htmlFor="p-em-phone">Telefono emergenza</label>
-              <input id="p-em-phone" name="emergency_phone" defaultValue={m.emergency_phone || ""} className="input" />
+              <input id="p-em-phone" name="emergency_phone" defaultValue={m.emergencyPhone || ""} className="input" />
             </div>
             <div>
               <label className="label" htmlFor="p-guardian">Tutore (se minorenne)</label>
-              <input id="p-guardian" name="guardian_name" defaultValue={m.guardian_name || ""} className="input" />
+              <input id="p-guardian" name="guardian_name" defaultValue={m.guardianName || ""} className="input" />
             </div>
             <div>
               <label className="label" htmlFor="p-guardian-phone">Telefono tutore</label>
-              <input id="p-g-phone" name="guardian_phone" defaultValue={m.guardian_phone || ""} className="input" />
+              <input id="p-g-phone" name="guardian_phone" defaultValue={m.guardianPhone || ""} className="input" />
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="p-g-email">Email tutore</label>
-              <input id="p-g-email" name="guardian_email" type="email" defaultValue={m.guardian_email || ""} className="input" />
+              <input id="p-g-email" name="guardian_email" type="email" defaultValue={m.guardianEmail || ""} className="input" />
             </div>
           </div>
         </section>

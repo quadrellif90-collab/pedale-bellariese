@@ -57,8 +57,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
 
   if (verify) {
     await logAudit({
-      actorUserId: session.user.id,
-      actorName: session.user.name || session.user.email,
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
       action: "sistema.verifica-fase0",
       entityType: "system",
       entityId: "messa-in-esercizio",
@@ -85,7 +85,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       />
 
       {verify ? (
-        live.error && live.tablesTotal === 0 ? (
+        live.error && live.collectionsTotal === 0 ? (
           <Notice tone="warn" className="mb-6">
             Verifica incompleta: {live.error}
           </Notice>
@@ -152,7 +152,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, SendGrid e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.tablesTotal || "tutte le"} collezioni dello schema, i bucket dei file, gli amministratori e i soci.
+            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, i bucket dei file, gli amministratori e i soci.
           </li>
           <li>
             <strong className="text-nero">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.
@@ -165,7 +165,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/45">
-          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Endpoint Firebase: <code className="break-all">{env.endpoint}</code>
+          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Progetto Firebase: <code className="break-all">{env.projectId}</code>
         </p>
       </section>
     </div>

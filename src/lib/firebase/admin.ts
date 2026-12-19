@@ -1,7 +1,7 @@
 import "server-only";
 import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue as AdminFieldValue, Timestamp as AdminTimestamp, type Firestore } from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
 
 let adminApp: App;
@@ -56,12 +56,9 @@ export function getAdminStorage(): Storage {
   return adminStorage;
 }
 
-export const FieldValue = {
-  ...getAdminDb().FieldValue,
-  serverTimestamp: () => getAdminDb().FieldValue.serverTimestamp(),
-};
+export const FieldValue = AdminFieldValue;
 
-export const Timestamp = getAdminDb().Timestamp;
+export const Timestamp = AdminTimestamp;
 
 export function generateSystemSecret(prefix: string): string {
   const crypto = require("crypto");

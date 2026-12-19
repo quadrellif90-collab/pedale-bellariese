@@ -23,7 +23,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
   const [certs, memberships, notifications, events, settings, orders] = await Promise.all([
     getMemberCertificates(member.id),
     getMemberMemberships(member.id),
-    getMyNotifications(session.user.id, 4),
+    getMyNotifications(session.uid, 4),
     getPublishedEvents(50),
     getSiteSettings(),
     listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", member.id)], null, 100).catch(() => []),

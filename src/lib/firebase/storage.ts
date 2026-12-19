@@ -1,6 +1,6 @@
 import "server-only";
 import { getAdminStorage, getAdminApp } from "./admin";
-import type { Storage, Bucket, File } from "firebase-admin/storage";
+import type { Storage } from "firebase-admin/storage";
 
 let storage: Storage;
 
@@ -9,7 +9,7 @@ export function getStorageInstance(): Storage {
   return storage;
 }
 
-export function getBucket(name?: string): Bucket {
+export function getBucket(name?: string) {
   return getStorageInstance().bucket(name);
 }
 

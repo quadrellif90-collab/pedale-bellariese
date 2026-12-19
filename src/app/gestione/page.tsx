@@ -65,7 +65,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <PageHeader
         kicker="Regia del club"
         title="Dashboard."
-        intro={`Uno sguardo d'insieme su soci, scadenze, ordini ed eventi. ${session.user.name ? `Ciao ${String(session.user.name).split(" ")[0]}.` : ""}`}
+        intro={`Uno sguardo d'insieme su soci, scadenze, ordini ed eventi. ${session.displayName ? `Ciao ${String(session.displayName).split(" ")[0]}.` : ""}`}
         actions={
           <>
             <Link href="/gestione/soci" className="btn-outline btn-sm">Soci</Link>

@@ -12,7 +12,7 @@ export const metadata = { title: "Comunicazioni" };
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireMemberPage();
-  const notifications = await getMyNotifications(session.user.$id, 60);
+  const notifications = await getMyNotifications(session.uid, 60);
   const unread = notifications.filter((n) => !n.read_at).length;
   return (
     <div>

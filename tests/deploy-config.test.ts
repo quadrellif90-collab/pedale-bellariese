@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_CRON_SCHEDULE,
   appUrl,
-  bucketMode,
   cronIntervalMinutes,
   deployTarget,
   describeCronSchedule,
@@ -13,14 +12,13 @@ const ORIGINAL_ENV = { ...process.env };
 
 afterEach(() => {
   process.env = { ...ORIGINAL_ENV };
-  vi.unstubAllEnvs();
 });
 
 describe("getCronSchedule", () => {
-  it("usa il default orario quando CRON_SCHEDULE è assente", () => {
+  it("usa il default ogni 10 minuti quando CRON_SCHEDULE è assente", () => {
     delete process.env.CRON_SCHEDULE;
     expect(getCronSchedule()).toBe(DEFAULT_CRON_SCHEDULE);
-    expect(DEFAULT_CRON_SCHEDULE).toBe("0 * * * *");
+    expect(DEFAULT_CRON_SCHEDULE).toBe("*/10 * * * *");
   });
 
   it("legge CRON_SCHEDULE e ignora gli spazi", () => {
@@ -35,8 +33,11 @@ describe("getCronSchedule", () => {
 });
 
 describe("describeCronSchedule", () => {
-  it("descrive lo schedule orario predefinito", () => {
-    expect(describeCronSchedule(DEFAULT_CRON_SCHEDULE)).toBe("ogni ora");
+  it("descrive il default ogni 10 minuti", () => {
+    expect(describeCronSchedule(DEFAULT_CRON_SCHEDULE)).toBe("ogni 10 minuti");
+  });
+
+  it("descrive lo schedule orario", () => {
     expect(describeCronSchedule("0 * * * *")).toBe("ogni ora");
   });
 
@@ -75,7 +76,7 @@ describe("cronIntervalMinutes", () => {
   });
 
   it("usa il default quando non riceve argomenti", () => {
-    expect(cronIntervalMinutes()).toBe(60);
+    expect(cronIntervalMinutes()).toBe(10);
   });
 });
 
@@ -92,30 +93,13 @@ describe("appUrl", () => {
 });
 
 describe("deployTarget", () => {
-  it("default appwrite-sites", () => {
+  it("default firebase", () => {
     delete process.env.DEPLOY_TARGET;
-    expect(deployTarget()).toBe("appwrite-sites");
+    expect(deployTarget()).toBe("firebase");
   });
 
   it("legge il valore esplicito", () => {
     process.env.DEPLOY_TARGET = " vps ";
     expect(deployTarget()).toBe("vps");
-  });
-});
-
-describe("bucketMode", () => {
-  it("usa un solo bucket quando documents e media coincidono o mancano", () => {
-    delete process.env.APPWRITE_BUCKET_DOCUMENTS;
-    delete process.env.APPWRITE_BUCKET_MEDIA;
-    expect(bucketMode()).toBe("unico");
-    process.env.APPWRITE_BUCKET_DOCUMENTS = "files";
-    process.env.APPWRITE_BUCKET_MEDIA = "files";
-    expect(bucketMode()).toBe("unico");
-  });
-
-  it("usa bucket separati solo se i due id differiscono", () => {
-    process.env.APPWRITE_BUCKET_DOCUMENTS = "documents";
-    process.env.APPWRITE_BUCKET_MEDIA = "media";
-    expect(bucketMode()).toBe("separati");
   });
 });

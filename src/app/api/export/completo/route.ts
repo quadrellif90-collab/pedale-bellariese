@@ -84,8 +84,8 @@ export async function GET(_req: NextRequest) {
 
   try {
     await logAudit({
-      actorUserId: session.user.id,
-      actorName: session.user.name || session.user.email,
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
       action: "database.export",
       entityType: "database",
       entityId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pedale-bellariese",
