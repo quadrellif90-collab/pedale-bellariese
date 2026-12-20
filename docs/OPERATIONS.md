@@ -2,10 +2,10 @@
 
 ## Checklist di messa online
 
-Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firebase (collezioni, bucket, amministratori, soci, quote) e Telegram senza modificare dati.
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firebase (collezioni, bucket, amministratori, soci, quote), le regole di sicurezza attive, lo stato reale del job Cloud Scheduler e Telegram senza modificare dati.
 
 1. **Progetto Firebase** (regione UE, consigliata `europe-west1`): progetto creato; **Authentication** (email/password), **Firestore**, **Storage** e **Cloud Scheduler** attivati; dominio del sito aggiunto in Authentication → Authorized domains.
-2. **Regole e indici**: fare il deploy di `firestore.rules`, `firestore.indexes.json` e `storage.rules` — in locale con `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` (serve `firebase login`), oppure su GitHub con il workflow manuale «Deploy regole Firebase» (segreti `FIREBASE_PROJECT_ID` e `FIREBASE_SERVICE_ACCOUNT`). Le regole negano ogni accesso diretto dal client: i dati passano solo dall'Admin SDK del server.
+2. **Regole e indici**: si distribuiscono **dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Invia `firestore.rules`, `storage.rules` e gli indici mancanti di `firestore.indexes.json` con le credenziali Admin, quindi bastano le chiavi del punto 4 (nessun segreto su GitHub). Il service account deve avere il ruolo **Firebase Rules System** (o Firebase Admin) in Google Cloud → IAM: senza, l'API risponde 403 con il messaggio che lo spiega. Alternative: workflow manuale «Deploy regole Firebase» su GitHub (segreti `FIREBASE_PROJECT_ID` e `FIREBASE_SERVICE_ACCOUNT`) o `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` in locale. Le regole negano ogni accesso diretto dal client: i dati passano solo dall'Admin SDK del server.
 3. **Chiavi di servizio**: Firebase Console → Impostazioni progetto → Account di servizio → «Genera nuova chiave privata»; le tre voci del JSON vanno nelle variabili d'ambiente `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`. Le chiavi web (`NEXT_PUBLIC_FIREBASE_*`) vengono da Impostazioni progetto → Generali.
 4. **Variabili d'ambiente dell'hosting** (vedi `.env.example`): chiavi Firebase sopra, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY`, `TELEGRAM_BOT_TOKEN` (facoltativo).
 5. **Primo avvio**: all'avvio l'app scrive in `settings/system` i segreti interni (cron, webhook Telegram, webhook email, token email, chiavi VAPID). Controllare in Gestione → Impostazioni → Sistema che i segreti risultino generati.
@@ -16,6 +16,14 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 10. **Contenuti**: completare pagine e impostazioni sito; pubblicare le prime news/eventi.
 11. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
 12. **Backup**: salvare periodicamente `/api/export/completo` (NDJSON) e i file Storage; procedura qui sotto.
+
+## Regole di sicurezza e indici
+
+- **Dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Crea un nuovo ruleset per Firestore e uno per Storage, li aggancia alle release `cloud.firestore` e `firebase.storage/{bucket}` e crea gli indici di `firestore.indexes.json` che non esistono ancora (gli altri vengono saltati; la costruzione degli indici può richiedere qualche minuto).
+- **Permessi**: il service account Admin deve avere `firebaserules.*` — in pratica il ruolo **Firebase Rules System** (o **Firebase Admin**) su Google Cloud → IAM. Con un 403 l'app lo dice nel messaggio d'errore.
+- **Verifica**: Gestione → Messa in esercizio → «Esegui verifica» legge l'API Firebase Rules e confronta il contenuto delle regole attive con i file del repository: se qualcuno le modifica dalla Console, il controllo diventa «Da controllare».
+- **Nell'immagine Docker** i tre file devono stare nella radice dell'app (il `Dockerfile` li copia); altrove si può indicare la cartella con `RULES_DIR`.
+- Con `firebase deploy` o il workflow GitHub i file sono gli stessi del repository: il controllo di allineamento resta verde.
 
 ## Backup e ripristino
 

@@ -45,11 +45,11 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
-| 1 | **Deploy regole** (`FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT` come segreti GitHub, poi workflow manuale «Deploy regole Firebase») oppure `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` in locale | GitHub → Actions, o Firebase CLI | Nessun accesso ai dati in produzione |
+| 1 | **Deploy regole e indici**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; serve il ruolo **Firebase Rules System** al service account). Alternative: workflow GitHub «Deploy regole Firebase» o `npx firebase-tools deploy` | Gestione, o GitHub/Firebase CLI | Nessun accesso ai dati in produzione |
 | 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` (+ mittente) e `TELEGRAM_BOT_TOKEN` | variabili d'ambiente dell'hosting (le schede chiave le crea l'app) | App non configurata: build ok ma tutto il backend spento |
 | 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
 | 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` + verifica email | `/registrati` | Nessun accesso a `/gestione` |
-| 5 | **Attivazione**: «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
+| 5 | **Attivazione**: «Distribuisci regole e indici», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
 | 6 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
 | 7 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
 
@@ -68,8 +68,8 @@ La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di la
 
 ## Pull request
 
-- **Unite**: #4, #5, #6, #7 (2026-12-19, vedi «Unioni fatte» sopra).
-- **Aperta**: PR #8 «Completa la coerenza camelCase: GDPR, audit e pagine residue» (CI in corso). Unione a cura del club; dopo l'unione aggiornare la copia locale (`git switch main && git pull github main`).
+- **Unite**: #4, #5, #6, #7 e #8 (2026-12-19/20, vedi «Unioni fatte» sopra).
+- **Aperta**: la pull request «Regole e messa in esercizio» (deploy delle regole dall'app, verifica che legge Scheduler e regole attive, chiavi `settings/system` allineate a snake_case). Unione a cura del club; dopo l'unione aggiornare la copia locale (`git switch main && git pull github main`).
 
 ---
 
@@ -80,7 +80,7 @@ npm run typecheck
 npm run test
 npm run build
 
-# Deploy manuale delle regole (alternativa al workflow GitHub)
+# Deploy manuale delle regole (di norma non serve: si fa dall'app)
 npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules
 
 # Salute dell'app

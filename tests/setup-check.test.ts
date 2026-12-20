@@ -50,6 +50,8 @@ const OK_LIVE: SetupLiveData = {
   adminVerified: true,
   members: 40,
   telegramBot: "@PedaleBot",
+  bucketOk: true,
+  rules: { firestore: true, storage: true, aligned: true, error: "" },
 };
 
 function byId(items: SetupItem[], id: string): SetupItem {
@@ -84,6 +86,7 @@ describe("buildSetupChecklist", () => {
       "telegram",
       "firestore",
       "storage",
+      "rules",
       "secrets",
       "telegram-webhook",
       "sendgrid-webhook",
@@ -98,7 +101,7 @@ describe("buildSetupChecklist", () => {
     // Con un amministratore verificato il controllo «Primo amministratore» non viene proposto.
     expect(items.some((i) => i.id === "first-admin")).toBe(false);
     const summary = setupSummary(items);
-    expect(summary).toEqual({ ok: 15, warn: 0, todo: 0, manual: 2, total: 15, done: true });
+    expect(summary).toEqual({ ok: 16, warn: 0, todo: 0, manual: 2, total: 16, done: true });
   });
 
   it("elenca le collezioni mancanti e rimanda al deploy delle regole", () => {
@@ -163,6 +166,52 @@ describe("buildSetupChecklist", () => {
     const data = byId(items, "data");
     expect(data.state).toBe("todo");
     expect(data.href).toBe("/gestione/importa");
+  });
+
+  it("chiede il deploy delle regole finché non risultano attive", () => {
+    const missing = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: false, storage: false, aligned: null, error: "" },
+    });
+    const rules = byId(missing, "rules");
+    expect(rules.state).toBe("todo");
+    expect(rules.detail).toContain("non ancora distribuite");
+    expect(rules.hint).toContain("Distribuisci regole e indici");
+
+    const partial = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: true, storage: false, aligned: null, error: "" },
+    });
+    expect(byId(partial, "rules").state).toBe("todo");
+    expect(byId(partial, "rules").detail).toContain("Storage");
+  });
+
+  it("avvisa se le regole distribuite non corrispondono al repository", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: true, storage: true, aligned: false, error: "" },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("diverse dai file del repository");
+    expect(setupSummary(items).done).toBe(false);
+  });
+
+  it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: false, storage: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("403");
+  });
+
+  it("segnala il bucket Storage mancante", () => {
+    const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, bucketOk: false });
+    const storage = byId(items, "storage");
+    expect(storage.state).toBe("warn");
+    expect(storage.detail).toContain("FIREBASE_STORAGE_BUCKET");
   });
 
   it("segnala il bot Telegram non raggiungibile", () => {

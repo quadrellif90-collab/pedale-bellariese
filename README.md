@@ -17,34 +17,35 @@ Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla
 
 ## Avvio rapido (produzione gratuita)
 
-1. **Appwrite Cloud**: crea un progetto nella regione UE (es. Francoforte), poi crea una **API key** con gli scope per TablesDB/rows, Storage/bucket/files, Auth/users/sessions e Functions (per il cron). Annota Project ID e API key.
-2. **Hosting del sito**: carica il codice su Appwrite Sites (build automatica) oppure esegui il `Dockerfile` su qualsiasi host con Docker. Imposta le variabili d'ambiente (mai nel repo):
-   - `APPWRITE_PROJECT_ID`
-   - `APPWRITE_API_KEY`
-   - `APPWRITE_ENDPOINT` (opzionale, default `https://fra.cloud.appwrite.io/v1`)
+1. **Firebase**: crea un progetto nella regione UE (consigliata `europe-west1`); attiva **Authentication** (email/password), **Firestore**, **Storage** e **Cloud Scheduler**. Poi in Impostazioni progetto → Account di servizio genera una chiave privata (serve al server).
+2. **Hosting del sito**: esegui il `Dockerfile` su qualsiasi host con Docker. Imposta le variabili d'ambiente (mai nel repo):
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` (Impostazioni progetto → Generali)
+   - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` (dal JSON della chiave di servizio)
+   - `FIREBASE_STORAGE_BUCKET` (nome del bucket Storage)
    - `APP_URL` (URL pubblico del sito, es. `https://sito.example.it`)
    - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: dopo registrazione e verifica diventi Amministratore)
-   - `BREVO_API_KEY` (facoltativa finché non attivi le email)
+   - `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (facoltative finché non attivi le email)
    - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
-   - `CRON_SCHEDULE` (opzionale; default `0 * * * *`, il minimo del piano Free)
-3. **Web platform Appwrite**: in Auth → Platforms/Web aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
-4. **Primo avvio**: apri il sito. Il bootstrap automatico crea database `pedale_bellariese`, 33 tabelle, il bucket `files` (documenti privati per file, immagini leggibili), ruoli, impostazioni e Function `tick` (cron secondo `CRON_SCHEDULE`, default ogni ora). Controlla l'esito in Gestione → **Messa in esercizio** (controlli guidati della Fase 0) o in Gestione → Impostazioni → Sistema.
+   - `CRON_SCHEDULE` (opzionale; default `*/10 * * * *`, ogni dieci minuti)
+3. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
+4. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** (controlli guidati della Fase 0) o in Gestione → Impostazioni → Sistema.
 5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`, verifica l'email e accedi: il ruolo Amministratore viene assegnato automaticamente una sola volta (serve email verificata).
-6. **Email**: crea un account Brevo, verifica il dominio o il mittente, inserisci `BREVO_API_KEY` e imposta mittente in Gestione → Impostazioni → Email. Le email di autenticazione usano il mittente Appwrite (il piano Free non offre SMTP personalizzato).
-7. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
-8. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. La Function chiama `/api/cron/run` con un segreto generato e conservato in Appwrite. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
-9. **Backup**: il piano Free non ha backup automatici. Salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e i file del bucket; procedura in `docs/MIGRATION.md`.
-10. **Sicurezza operatori**: ogni operatore con email verificata attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
+6. **Regole di sicurezza e indici**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules`, `storage.rules` e gli indici mancanti con le credenziali Admin. Il service account deve avere il ruolo **Firebase Rules System** (o Firebase Admin) in Google Cloud → IAM.
+7. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email. Le email di verifica, reset password e invito operatore partono da SendGrid.
+8. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
+9. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`, con il segreto generato in `settings/system`. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
+10. **Backup**: il piano Free non ha backup automatici. Salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e i file del bucket; procedura in `docs/OPERATIONS.md`.
+11. **Sicurezza operatori**: ogni operatore con email verificata attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
-Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le 33 tabelle: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
+Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le collezioni e i segreti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 
-Senza chiavi il sito pubblico funziona con i contenuti di default; area soci e gestione richiedono Appwrite configurato.
+Senza chiavi il sito pubblico funziona con i contenuti di default; area soci e gestione richiedono Firebase configurato.
 
 ## Ruoli e permessi
 
 Ruoli predefiniti (modificabili da Gestione → Utenti e ruoli): Amministratore (tutti i permessi), Segreteria, Responsabile vestiario, Responsabile eventi, Comunicazioni, Atleta. I ruoli personalizzati si creano dalla stessa pagina e i permessi si assegnano con matrice a checkbox. Il ruolo `admin` mantiene sempre tutti i permessi e l'ultimo amministratore non è rimovibile.
 
-Gli atleti non hanno bisogno di ruoli gestionali: accedono ai propri dati tramite il collegamento `members.user_id` creato alla registrazione. Per diventare operatore, un amministratore crea l'account da Gestione → Utenti e ruoli.
+Gli atleti non hanno bisogno di ruoli gestionali: accedono ai propri dati tramite il collegamento `members.userId` creato alla registrazione. Per diventare operatore, un amministratore crea l'account da Gestione → Utenti e ruoli.
 
 ## Importazione dati
 

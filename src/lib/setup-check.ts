@@ -47,7 +47,22 @@ export type SetupLiveData = {
   pendingCertificates: number;
   unpaidMemberships: number;
   telegramBot: string;
+  /** Bucket Storage presente (null se non verificato). */
+  bucketOk: boolean | null;
+  /** Regole di sicurezza attive sul progetto. */
+  rules: RulesLive;
 };
+
+/** Stato delle regole distribuite, letto dall'API Firebase Rules. */
+export type RulesLive = {
+  firestore: boolean;
+  storage: boolean;
+  /** Contenuto identico ai file del repository (null se non verificabile). */
+  aligned: boolean | null;
+  error: string;
+};
+
+export const EMPTY_RULES: RulesLive = { firestore: false, storage: false, aligned: null, error: "" };
 
 export const EMPTY_LIVE: SetupLiveData = {
   checked: false,
@@ -60,6 +75,8 @@ export const EMPTY_LIVE: SetupLiveData = {
   pendingCertificates: 0,
   unpaidMemberships: 0,
   telegramBot: "",
+  bucketOk: null,
+  rules: { ...EMPTY_RULES },
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
@@ -174,7 +191,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   items.push({
     id: "brevo",
     step: 1,
-    title: "Email transazionali (Brevo)",
+    title: "Email transazionali (SendGrid)",
 state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     detail: env.hasSendGridKey && env.fromEmail
       ? `SENDGRID_API_KEY presente · mittente ${env.fromEmail}`
@@ -209,7 +226,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Firestore: collezioni e indici",
       state: "todo",
       detail: "Si controllano dopo l'inserimento delle chiavi Firebase.",
-      hint: "Le collezioni e gli indici vengono creati automaticamente al primo deploy delle regole (firebase deploy --only firestore:rules,firestore:indexes).",
+      hint: "Le collezioni e gli indici nascono al primo deploy: Impostazioni → Sistema → «Distribuisci regole e indici».",
     });
   } else if (!live.checked) {
     items.push({
@@ -237,7 +254,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Firestore: collezioni e indici",
       state: "warn",
       detail: `Nessun documento in ${live.collectionsMissing.length} collezioni su ${live.collectionsTotal}: ${listNames(live.collectionsMissing)}.`,
-      hint: "Fai deploy delle regole e indici: firebase deploy --only firestore:rules,firestore:indexes",
+      hint: "Le collezioni si popolano con i dati del club; gli indici si creano da Impostazioni → Sistema → «Distribuisci regole e indici».",
       href: "/gestione/impostazioni#sistema",
     });
   } else {
@@ -254,9 +271,53 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     id: "storage",
     step: 2,
     title: "Firebase Storage",
-    state: firebase ? "ok" : "todo",
-    detail: firebase ? "Bucket Storage configurato." : "Bucket Storage non configurato.",
-    hint: firebase ? undefined : "Il bucket viene creato automaticamente al primo deploy delle regole Storage.",
+    state: !firebase ? "todo" : live.bucketOk === false ? "warn" : live.bucketOk === true ? "ok" : "todo",
+    detail: !firebase
+      ? "Bucket Storage non configurato."
+      : live.bucketOk === false
+        ? "Bucket Storage non trovato: controlla FIREBASE_STORAGE_BUCKET."
+        : live.bucketOk === true
+          ? "Bucket Storage raggiungibile."
+          : "Il bucket si controlla con «Esegui verifica».",
+    hint: !firebase
+      ? "Attiva Storage in Firebase Console: il bucket si crea lì prima del primo deploy delle regole."
+      : live.bucketOk === false
+        ? "Il nome del bucket è in FIREBASE_STORAGE_BUCKET (Firebase Console → Storage)."
+        : undefined,
+  });
+
+  items.push({
+    id: "rules",
+    step: 2,
+    title: "Regole Firestore e Storage distribuite",
+    state: !firebase
+      ? "todo"
+      : !live.checked
+        ? "todo"
+        : live.rules.error && !live.rules.firestore
+          ? "warn"
+          : !live.rules.firestore || !live.rules.storage
+            ? "todo"
+            : live.rules.aligned === false
+              ? "warn"
+              : "ok",
+    detail: !firebase
+      ? "Si controllano dopo l'inserimento delle chiavi Firebase."
+      : !live.checked
+        ? "Premi «Esegui verifica» per leggere le regole attive sul progetto."
+        : live.rules.error && !live.rules.firestore
+          ? `Non riesco a leggere le regole attive: ${live.rules.error}`
+          : !live.rules.firestore
+            ? "Regole Firestore non ancora distribuite sul progetto."
+            : !live.rules.storage
+              ? "Regole Storage non ancora distribuite sul bucket."
+              : live.rules.aligned === false
+                ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
+                : "Regole Firestore e Storage attive e allineate al repository.",
+    hint: !live.checked || live.rules.aligned !== true
+      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (serve il ruolo Firebase Rules System al service account). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy in locale."
+      : undefined,
+    href: "/gestione/impostazioni#regole",
   });
 
   if (!firebase) {
@@ -303,13 +364,13 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "secrets",
     step: 2,
-    title: "Segreti interni (CRON_SECRET, webhook)",
-    state: env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret ? "ok" : firebase ? "todo" : "todo",
+    title: "Segreti interni (cron, webhook, push)",
+    state: env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret ? "ok" : "todo",
     detail:
       env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret
-        ? "Segreti cron, webhook SendGrid e webhook Telegram presenti."
-        : "Segreti interni mancanti: vanno impostati nelle variabili d'ambiente.",
-    hint: "Imposta CRON_SECRET, SENDGRID_WEBHOOK_SECRET, TELEGRAM_WEBHOOK_SECRET nelle variabili d'ambiente.",
+        ? "Segreti cron, webhook email e webhook Telegram presenti in settings/system."
+        : "Segreti interni mancanti in settings/system.",
+    hint: "Si generano da soli al primo avvio con le credenziali Admin (bootstrap). Se mancano, apri Impostazioni → Sistema e premi «Allinea tutti i servizi».",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -351,13 +412,13 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "sendgrid-webhook",
     step: 3,
-    title: "Webhook SendGrid",
+    title: "Webhook email (SendGrid)",
     state: env.appUrl && env.sendgridWebhookSecret ? "ok" : firebase ? "todo" : "todo",
     detail:
       env.appUrl && env.sendgridWebhookSecret
-        ? "URL pronto: va copiato in SendGrid → Assettings → Webhook."
-        : "URL non disponibile: servono APP_URL e SENDGRID_WEBHOOK_SECRET.",
-    hint: "Incolla l'URL mostrato in Impostazioni → Sistema nella sezione Webhook di SendGrid: aggiorna disiscrizioni, rimbalzi e consegne.",
+        ? "URL pronto: lo crea o aggiorna «Allinea tutti i servizi» con SENDGRID_API_KEY."
+        : "URL non disponibile: servono APP_URL e il segreto del webhook email.",
+    hint: "Se non usi la chiave API, incolla l'URL mostrato in Impostazioni → Sistema nella sezione webhook di SendGrid: aggiorna disiscrizioni, rimbalzi e consegne.",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -458,7 +519,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     hint:
       cronStatus === "active"
         ? undefined
-        : "In Impostazioni → Sistema premi «Configura Scheduler», poi verifica stato; nel frattempo puoi usare «Esegui ciclo ora».",
+        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Function»; nel frattempo puoi usare «Esegui ciclo ora».",
     href: "/gestione/impostazioni#sistema",
   });
 

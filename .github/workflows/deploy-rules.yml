@@ -1,6 +1,10 @@
 # Deploy di regole e indici Firestore + regole Storage sul progetto Firebase del club.
 # Parte solo a mano (workflow_dispatch): non consuma minuti a ogni push.
 #
+# Di norma non serve: le regole si distribuiscono dall'app (Gestione → Impostazioni →
+# Sistema → «Distribuisci regole e indici», che usa le credenziali Admin già configurate).
+# Questo workflow resta come alternativa quando le chiavi del server non sono disponibili.
+#
 # Segreti richiesti su GitHub (Settings → Secrets and variables → Actions):
 # - FIREBASE_PROJECT_ID: l'ID del progetto Firebase (es. pedale-bellariese)
 # - FIREBASE_SERVICE_ACCOUNT: il JSON completo della chiave del service account

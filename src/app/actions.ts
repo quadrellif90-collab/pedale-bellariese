@@ -80,6 +80,7 @@ import {
   randomToken,
   slugify,
   todayInRome,
+  truncate,
 } from "@/lib/utils";
 import {
   createDoc,
@@ -2423,9 +2424,13 @@ export async function refreshTickFunctionAction() {
     const { getSystemConfig } = await import("@/lib/notifications");
     const status = await getCronFunctionStatus().catch(() => "");
     const system = await getSystemConfig();
-    system.cronFunctionStatus = status;
-    system.tickFunctionStatus = status;
-    system.tickFunctionCheckedAt = new Date().toISOString();
+    system.cron_function_status = status;
+    system.tick_function_status = status;
+    system.cron_function_checked_at = new Date().toISOString();
+    // Chiavi nella grafia vecchia: eliminate per non lasciare stati doppi.
+    delete system.cronFunctionStatus;
+    delete system.tickFunctionStatus;
+    delete system.tickFunctionCheckedAt;
     const { setSetting } = await import("@/lib/firebase/firestore");
     await setSetting("system", system);
     ok = true;
@@ -2452,6 +2457,32 @@ export async function deployFunctionAction() {
   }
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
+}
+
+export async function deployRulesAction() {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    const { deploySecurityRules } = await import("@/lib/firebase/rules");
+    const report = await deploySecurityRules();
+    ok = report.ok;
+    message = [report.message, ...report.steps].filter(Boolean).join(" ");
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.regole-distribuite",
+      entityType: "settings",
+      entityId: "system",
+      summary: truncate(message, 250),
+      metadata: { ok: report.ok, steps: report.steps },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/impostazioni");
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/impostazioni", { ok: "regole", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
 
 export async function syncServicesAction(fd: FormData) {
@@ -2487,18 +2518,19 @@ export async function rotateCronSecretAction(fd: FormData) {
     const session = await requirePermission("settings.manage");
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
-    if (system.cronSecret) system.unsubscribeLegacySecret = `${system.cronSecret}::unsub`;
     if (system.cron_secret) system.unsubscribe_legacy_secret = `${system.cron_secret}::unsub`;
-    system.cronSecret = generateSystemSecret("cron");
-    system.cron_secret = system.cronSecret;
-    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), cron: new Date().toISOString() };
-    system.secrets_rotated_at = system.secretsRotatedAt;
+    if (system.cronSecret) system.unsubscribe_legacy_secret = `${system.cronSecret}::unsub`;
+    system.cron_secret = generateSystemSecret("cron");
+    system.secrets_rotated_at = { ...(system.secrets_rotated_at || system.secretsRotatedAt || {}), cron: new Date().toISOString() };
+    delete system.cronSecret;
+    delete system.secretsRotatedAt;
+    delete system.unsubscribeLegacySecret;
     const { setSetting } = await import("@/lib/firebase/firestore");
     await setSetting("system", system);
     const { deployCronFunction } = await import("@/lib/firebase/functions");
     const deploy = await deployCronFunction({ force: true });
     ok = deploy.ok;
-    message = deploy.ok ? `${deploy.message} Ricorda di aggiornare CRON_SECRET nelle variabili Cloud Scheduler.` : `Segreto cron rigenerato, ma la Function non è stata aggiornata: ${deploy.message}`;
+    message = deploy.ok ? `${deploy.message} Il job Cloud Scheduler usa già il nuovo segreto.` : `Segreto cron rigenerato, ma il job non è stato aggiornato: ${deploy.message}`;
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -2523,9 +2555,9 @@ export async function rotateTelegramWebhookSecretAction(fd: FormData) {
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
     system.telegram_webhook_secret = generateSystemSecret("tgwh");
-    system.telegramWebhookSecret = system.telegram_webhook_secret;
-    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), telegram_webhook: new Date().toISOString() };
-    system.secrets_rotated_at = system.secretsRotatedAt;
+    system.secrets_rotated_at = { ...(system.secrets_rotated_at || system.secretsRotatedAt || {}), telegram_webhook: new Date().toISOString() };
+    delete system.telegramWebhookSecret;
+    delete system.secretsRotatedAt;
     const { setSetting } = await import("@/lib/firebase/firestore");
     await setSetting("system", system);
     if (isTelegramConfigured()) {
@@ -2560,9 +2592,12 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
     system.brevo_webhook_secret = generateSystemSecret("brevo");
-    system.sendgridWebhookSecret = system.brevo_webhook_secret;
-    system.secretsRotatedAt = { ...(system.secretsRotatedAt || {}), brevo_webhook: new Date().toISOString() };
-    system.secrets_rotated_at = system.secretsRotatedAt;
+    // La rotta webhook accetta anche il segreto SendGrid: va ruotato insieme,
+    // altrimenti il vecchio valore resterebbe valido.
+    system.sendgrid_webhook_secret = system.brevo_webhook_secret;
+    system.secrets_rotated_at = { ...(system.secrets_rotated_at || system.secretsRotatedAt || {}), brevo_webhook: new Date().toISOString() };
+    delete system.sendgridWebhookSecret;
+    delete system.secretsRotatedAt;
     const { setSetting } = await import("@/lib/firebase/firestore");
     await setSetting("system", system);
     const base = await getBaseUrl();
