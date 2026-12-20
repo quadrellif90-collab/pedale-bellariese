@@ -9,7 +9,7 @@
 # - FIREBASE_PROJECT_ID: l'ID del progetto Firebase (es. pedale-bellariese)
 # - FIREBASE_SERVICE_ACCOUNT: il JSON completo della chiave del service account
 #   (Firebase Console → Impostazioni progetto → Account di servizio → Genera nuova
-#   chiave privata; il service account deve avere il ruolo "Firebase Rules System")
+#   chiave privata; il service account deve avere il ruolo "Firebase Rules Admin")
 name: Deploy regole Firebase
 
 on:

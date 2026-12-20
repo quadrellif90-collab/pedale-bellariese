@@ -315,7 +315,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
                 ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
                 : "Regole Firestore e Storage attive e allineate al repository.",
     hint: !live.checked || live.rules.aligned !== true
-      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (serve il ruolo Firebase Rules System al service account). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy in locale."
+      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy in locale."
       : undefined,
     href: "/gestione/impostazioni#regole",
   });

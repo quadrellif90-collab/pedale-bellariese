@@ -152,7 +152,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code>, <code>storage.rules</code> e gli indici mancanti di
             <code className="mx-1">firestore.indexes.json</code> usando le credenziali Admin: è lo stesso deploy di
             <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes,storage:rules</code>, senza passare da GitHub.
-            Il service account deve avere il ruolo <strong>Firebase Rules System</strong> (o Firebase Admin).
+            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi.
           </p>
           <div className="mb-3 text-xs text-nero/50">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.

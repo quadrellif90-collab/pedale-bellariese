@@ -81,7 +81,7 @@ function describeHttp(status: number, data: any): string {
   const detail = truncate(String(data?.error?.message || ""), 200);
   if (status === 401) return "credenziali del service account non valide (401).";
   if (status === 403) {
-    return `il service account non ha il permesso sulle regole (403)${detail ? `: ${detail}` : ""}. Assegna al service account il ruolo «Firebase Rules System» (o «Firebase Admin») in Google Cloud → IAM e riprova.`;
+    return `il service account non ha il permesso sulle regole (403)${detail ? `: ${detail}` : ""}. Assegna al service account il ruolo «Firebase Rules Admin» (roles/firebaserules.admin) per le regole e «Cloud Datastore Index Admin» (roles/datastore.indexAdmin) per gli indici, oppure il ruolo più ampio «Firebase Admin», in Google Cloud → IAM, e riprova.`;
   }
   if (status === 404) return `risorsa non trovata (404)${detail ? `: ${detail}` : ""}.`;
   return `${status}${detail ? `: ${detail}` : ""}`;
@@ -129,23 +129,34 @@ async function releaseRuleset(projectId: string, releaseName: string, rulesetNam
   throw new Error(describeHttp(created.status, created.data));
 }
 
-async function deployIndexes(projectId: string, raw: string): Promise<{ created: number; existing: number; failures: string[] }> {
+async function deployIndexes(
+  projectId: string,
+  raw: string,
+): Promise<{ created: number; existing: number; singles: number; failures: string[] }> {
   let parsed: any;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { created: 0, existing: 0, failures: ["firestore.indexes.json non è un JSON valido."] };
+    return { created: 0, existing: 0, singles: 0, failures: ["firestore.indexes.json non è un JSON valido."] };
   }
   const indexes: any[] = Array.isArray(parsed?.indexes) ? parsed.indexes : [];
   let created = 0;
   let existing = 0;
+  let singles = 0;
   const failures: string[] = [];
   for (const index of indexes) {
     const collectionGroup = String(index?.collectionGroup || "");
     if (!collectionGroup) continue;
+    const fields = Array.isArray(index?.fields) ? index.fields : [];
+    // L'endpoint degli indici composti vuole almeno due campi: i campi singoli sono
+    // indici automatici di Firestore (per cambiarli servono i `fieldOverrides`).
+    if (fields.length < 2) {
+      singles += 1;
+      continue;
+    }
     const body = {
       queryScope: String(index?.queryScope || "COLLECTION"),
-      fields: Array.isArray(index?.fields) ? index.fields : [],
+      fields,
       ...(index?.apiScope ? { apiScope: index.apiScope } : {}),
     };
     const { status, data } = await googleRequest(
@@ -157,7 +168,7 @@ async function deployIndexes(projectId: string, raw: string): Promise<{ created:
     else if (status === 409) existing += 1;
     else failures.push(`${collectionGroup}: ${describeHttp(status, data)}`);
   }
-  return { created, existing, failures };
+  return { created, existing, singles, failures };
 }
 
 /** Nomi candidati del bucket: prima quello configurato, poi i default di Firebase. */
@@ -211,9 +222,11 @@ export async function deploySecurityRules(): Promise<RulesDeployReport> {
 
   try {
     const result = await deployIndexes(projectId, files.indexes);
-    if (result.created || result.existing) {
+    if (result.created || result.existing || result.singles) {
       steps.push(
-        `Indici: ${result.created} creati, ${result.existing} già presenti${result.created ? " (la costruzione può richiedere qualche minuto)" : ""}.`,
+        `Indici: ${result.created} creati, ${result.existing} già presenti${
+          result.singles ? `, ${result.singles} a campo singolo (li crea Firestore da solo)` : ""
+        }${result.created ? " (la costruzione può richiedere qualche minuto)" : ""}.`,
       );
     }
     if (result.failures.length) failures.push(`Indici: ${result.failures.slice(0, 3).join(" · ")}`);

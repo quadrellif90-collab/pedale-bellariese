@@ -45,7 +45,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
-| 1 | **Deploy regole e indici**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; serve il ruolo **Firebase Rules System** al service account). Alternative: workflow GitHub «Deploy regole Firebase» o `npx firebase-tools deploy` | Gestione, o GitHub/Firebase CLI | Nessun accesso ai dati in produzione |
+| 1 | **Deploy regole e indici**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**). Alternative: workflow GitHub «Deploy regole Firebase» o `npx firebase-tools deploy` | Gestione, o GitHub/Firebase CLI | Nessun accesso ai dati in produzione |
 | 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` (+ mittente) e `TELEGRAM_BOT_TOKEN` | variabili d'ambiente dell'hosting (le schede chiave le crea l'app) | App non configurata: build ok ma tutto il backend spento |
 | 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
 | 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` + verifica email | `/registrati` | Nessun accesso a `/gestione` |
