@@ -148,7 +148,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: env.bootstrapAdminEmail ? env.bootstrapAdminEmail : "BOOTSTRAP_ADMIN_EMAIL mancante.",
     hint: env.bootstrapAdminEmail
       ? undefined
-      : "È l'email con cui ti registri sul sito: dopo la verifica il ruolo Amministratore viene assegnato una sola volta.",
+      : "È l'email con cui ti registri sul sito: il ruolo Amministratore viene assegnato una sola volta, senza aspettare la verifica dell'email.",
   });
 
   if (!env.appUrl) {
@@ -327,7 +327,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Primo amministratore",
       state: "todo",
       detail: "Si registra dopo il primo avvio con Firebase configurato.",
-      hint: "Vai su /registrati con l'email di BOOTSTRAP_ADMIN_EMAIL, verifica l'email e accedi.",
+      hint: "Vai su /registrati con l'email di BOOTSTRAP_ADMIN_EMAIL: dopo la registrazione entri subito in gestione come amministratore.",
     });
   } else if (!live.checked) {
     items.push({
@@ -345,8 +345,8 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       state: "todo",
       detail: "Nessun amministratore in archivio.",
       hint: env.bootstrapAdminEmail
-        ? `Registrati su /registrati con ${env.bootstrapAdminEmail}, verifica l'email e accedi: il ruolo Amministratore viene assegnato una sola volta.`
-        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email e verificala.",
+        ? `Registrati su /registrati con ${env.bootstrapAdminEmail}: il ruolo Amministratore viene assegnato una sola volta e l'accesso è automatico.`
+        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email.",
       href: "/registrati",
     });
   } else if (live.adminVerified === false) {
@@ -354,9 +354,9 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       id: "first-admin",
       step: 2,
       title: "Primo amministratore",
-      state: "warn",
-      detail: "Amministratore registrato ma con email non verificata: senza verifica non si attiva la MFA.",
-      hint: "Apri il link di verifica ricevuto via email, oppure reinvialo da Gestione → Sicurezza MFA.",
+      state: "ok",
+      detail: "Amministratore attivo; email non ancora verificata (facoltativa).",
+      hint: "Se vuoi, invia il link di verifica da Gestione → Sicurezza MFA; non blocca più né la MFA né la gestione.",
       href: "/gestione/sicurezza",
     });
   }
@@ -383,7 +383,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     state: live.checked && live.admins === 0 ? "todo" : "warn",
     manual: true,
     detail: live.checked && live.admins === 0 ? "Prima crea almeno un amministratore." : "Verifica a mano: chi opera deve avere un ruolo e la MFA attiva.",
-    hint: "Crea gli account operatori da Gestione → Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA con email verificata.",
+    hint: "Crea gli account operatori da Gestione → Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA.",
     href: "/gestione/utenti",
   });
 

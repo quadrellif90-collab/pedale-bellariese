@@ -346,9 +346,6 @@ export async function mfaStartSetupAction() {
   try {
     const session = await getSessionUser();
     if (!session) throw new Error("Devi effettuare l'accesso.");
-    if (!session.emailVerified) {
-      throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
-    }
     const setup = await generateTotpSetup(session.uid);
     await saveMfaRecord(session.uid, { secret: setup.secret, enabled: false });
     await saveMfaSetup(setup);
@@ -398,9 +395,6 @@ export async function mfaEnableAction() {
   try {
     const session = await getSessionUser();
     if (!session) throw new Error("Devi effettuare l'accesso.");
-    if (!session.emailVerified) {
-      throw new Error("Verifica prima il tuo indirizzo email per attivare la MFA.");
-    }
     const record = await getMfaRecord(session.uid);
     if (!record?.secret) throw new Error("Configura prima l'autenticatore TOTP.");
     const codes = newRecoveryCodes();
@@ -495,6 +489,7 @@ export async function registerAction(fd: FormData) {
   else if (password.length < 8) error = "La password deve avere almeno 8 caratteri."
   else if (fd.get("privacy") !== "on") error = "Devi accettare l'informativa privacy per registrarti."
   if (error) redirect(withQuery("/registrati", { errore: error }))
+  let target = "/verifica-email"
   try {
     const displayName = `${firstName} ${lastName}`.trim()
     const res = await registerWithPassword({ email, password, displayName, phone, fiscalCode, birthDate })
@@ -503,10 +498,19 @@ export async function registerAction(fd: FormData) {
     } catch (mailError) {
       console.warn("[auth] email di verifica:", getErrorMessage(mailError))
     }
+    // Accesso automatico: dopo la registrazione si entra subito (il primo admin va in /gestione).
+    try {
+      const access = await loginWithPassword(email, password)
+      if ("idToken" in access) target = withQuery("/mfa", { next: null })
+      else target = access.staff ? "/gestione" : "/area"
+    } catch (loginError) {
+      console.warn("[auth] accesso automatico dopo la registrazione:", getErrorMessage(loginError))
+      target = "/verifica-email"
+    }
   } catch (e) {
     redirect(withQuery("/registrati", { errore: friendlyAuthError(e) }))
   }
-  redirect("/verifica-email")
+  redirect(target)
 }
 
 export async function logoutAction() {

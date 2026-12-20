@@ -20,7 +20,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 - Bootstrap all'avvio: segreti interni (`cron_secret`, `unsubscribe_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID valide) in `settings/system`.
 
 ### Autenticazione
-- Login via Identity Toolkit REST + session cookie Admin SDK, registrazione e account operatore via Admin SDK, verifica email e reset password con token HMAC senza stato, MFA TOTP con codici di recupero, primo amministratore da `BOOTSTRAP_ADMIN_EMAIL` (solo con email verificata).
+- Login via Identity Toolkit REST + session cookie Admin SDK, registrazione e account operatore via Admin SDK, verifica email e reset password con token HMAC senza stato, MFA TOTP con codici di recupero, primo amministratore da `BOOTSTRAP_ADMIN_EMAIL` già alla registrazione (una sola volta; l'email di verifica non è più richiesta) e accesso automatico dopo la registrazione.
 
 ### Funzionalità ristabilite su Firestore
 - Tutte le ~30 Server Actions (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, contenuti, sponsor, messaggi, utenti/ruoli, impostazioni, import, segreti, cron).
@@ -48,7 +48,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 | 1 | **Deploy regole e indici**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**). Alternative: workflow GitHub «Deploy regole Firebase» o `npx firebase-tools deploy` | Gestione, o GitHub/Firebase CLI | Nessun accesso ai dati in produzione |
 | 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` (+ mittente) e `TELEGRAM_BOT_TOKEN` | variabili d'ambiente dell'hosting (le schede chiave le crea l'app) | App non configurata: build ok ma tutto il backend spento |
 | 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
-| 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` + verifica email | `/registrati` | Nessun accesso a `/gestione` |
+| 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
 | 5 | **Attivazione**: «Distribuisci regole e indici», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
 | 6 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
 | 7 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
@@ -59,10 +59,8 @@ La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di la
 
 ## Come diventare amministratore (dopo i punti 1–4)
 
-1. Registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`.
-2. Verificare l'email (link ricevuto via SendGrid).
-3. Login: il ruolo Amministratore viene assegnato automaticamente (una sola volta, solo con email verificata).
-4. Se attivata l'MFA da Gestione → Sicurezza MFA, al login successivo compare la challenge su `/mfa`.
+1. Registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato già alla registrazione (una sola volta, se non esistono altri admin) e la registrazione fa l'accesso automatico in `/gestione`, senza aspettare l'email di verifica.
+2. Se attivata l'MFA da Gestione → Sicurezza MFA (non serve l'email verificata), al login successivo compare la challenge su `/mfa`.
 
 ---
 

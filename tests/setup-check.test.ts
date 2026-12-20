@@ -123,9 +123,12 @@ describe("buildSetupChecklist", () => {
     expect(admin.hint).toContain("admin@example.it");
   });
 
-  it("con amministratore non verificato avvisa", () => {
+  it("con amministratore senza email verificata la fase resta verde", () => {
     const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, adminVerified: false });
-    expect(byId(items, "first-admin").state).toBe("warn");
+    const admin = byId(items, "first-admin");
+    expect(admin.state).toBe("ok");
+    expect(admin.detail).toContain("email non ancora verificata");
+    expect(setupSummary(items).done).toBe(true);
   });
 
   it("segnala se APP_URL non corrisponde al dominio da cui si naviga", () => {

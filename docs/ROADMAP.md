@@ -14,12 +14,12 @@ Il codice è su Firebase e compila (build verde, preview pubblicata). Resta:
 6. **[x] Storage: certificati e documenti** — codice completato (2026-12-19): upload da area socio e scheda socio su Firebase Storage (documenti privati), verifica della segreteria con approvazione/rifiuto e notifica in-app, download privato via `/api/documenti` con controllo proprietario/permesso (certificato → `certificates.verify`, documento → `members.read`) e log audit a ogni accesso. **Da provare sul vivo**: upload, verifica e download con le chiavi del club.
 7. **[x] Handoff e istruzioni per il club** — `HANDOFF.md` riscritto per Firebase (stato, debito camelCase restante, tabella delle azioni del club), `CLAUDE.md` allineato (citava ancora lo schema Appwrite), guida passo-passo del club in `attivazione-firebase.md` e `docs/OPERATIONS.md`.
 
-## Fase 0 — Mettere in esercizio (nessun codice, operazioni del club)
+## Fase 0 — Mettere in esercizio
 
-Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`), con stato «Pronto / Da controllare / Da fare» e pulsante «Esegui verifica». Le voci qui sotto si spuntano quando il club ha finito il passaggio; fino ad allora restano il lavoro da fare (non si possono completare da qui: servono le chiavi).
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`), con stato «Pronto / Da controllare / Da fare» e pulsante «Esegui verifica». Le voci qui sotto le completa l'agente con la sessione del club nel browser condiviso (Console Firebase, IAM, pulsanti del gestionale); al club restano solo i segreti che l'agente non vede (valori delle schede chiave) e le decisioni di piano.
 
-1. **Variabili d'ambiente dell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (client), `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY` (server), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram. Vedi `.env.example`.
-2. **Primo avvio**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrare il primo admin con l'email di bootstrap e verificare l'email.
+1. **Variabili d'ambiente dell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (client), `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY` (server; si può incollare l'intero JSON della chiave in `FIREBASE_ADMIN_PRIVATE_KEY`), `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` quando il club attiva email e Telegram. Vedi `.env.example`.
+2. **Primo avvio**: verificare il bootstrap (pagina Messa in esercizio o Impostazioni → Sistema); registrarsi su `/registrati` con l'email di bootstrap: il ruolo Amministratore si assegna già alla registrazione (una volta sola) e l'accesso è automatico, senza aspettare l'email di verifica.
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
 5. **Backup**: sul piano Free non è automatico; salvare `/api/export/completo` e i file del bucket, e provare il ripristino su un progetto di prova (vedi `docs/MIGRATION.md`).
@@ -71,5 +71,5 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 1. Leggere `AGENTS.md` prima di ogni modifica; `docs/STATUS.md` è la checklist da aggiornare a ogni consegna.
 2. Ogni voce qui sopra vale una frase di consegna; le voci con `[ ]` sono senza codice già scritto. Nuovi campi/permessi seguono le regole in `AGENTS.md` (schema canonico, matrice permessi, audit).
-3. Prima di tutto: chiudere la Fase 0 con il club (le chiavi non si possono inserire da qui) — è il preconditioner di tutto.
+3. Prima di tutto: chiudere la Fase 0 — l'agente può farla quasi tutta con la sessione del club nel browser condiviso (Console Firebase, IAM, pulsanti del gestionale); al club restano solo i valori delle schede chiave e le decisioni di piano.
 4. Preferire modifiche incrementali e verificabili: build (publish preview) a ogni step, test unità dove c'è logica pura, E2E quando la Fase 1 li ha resi disponibili.

@@ -23,19 +23,19 @@ Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla
    - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` (dal JSON della chiave di servizio)
    - `FIREBASE_STORAGE_BUCKET` (nome del bucket Storage)
    - `APP_URL` (URL pubblico del sito, es. `https://sito.example.it`)
-   - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: dopo registrazione e verifica diventi Amministratore)
+   - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: alla registrazione diventi Amministratore, una sola volta, con accesso automatico)
    - `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (facoltative finché non attivi le email)
    - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
    - `CRON_SCHEDULE` (opzionale; default `*/10 * * * *`, ogni dieci minuti)
 3. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
 4. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** (controlli guidati della Fase 0) o in Gestione → Impostazioni → Sistema.
-5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`, verifica l'email e accedi: il ruolo Amministratore viene assegnato automaticamente una sola volta (serve email verificata).
+5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico (l'email di verifica non blocca più: senza SendGrid non arriverebbe).
 6. **Regole di sicurezza e indici**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules`, `storage.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM.
 7. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email. Le email di verifica, reset password e invito operatore partono da SendGrid.
 8. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
 9. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`, con il segreto generato in `settings/system`. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
 10. **Backup**: il piano Free non ha backup automatici. Salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e i file del bucket; procedura in `docs/OPERATIONS.md`.
-11. **Sicurezza operatori**: ogni operatore con email verificata attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
+11. **Sicurezza operatori**: ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta (serve un'app di autenticazione; l'email verificata non è più richiesta). Al login successivo serviranno password e codice a 6 cifre.
 
 Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le collezioni e i segreti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 

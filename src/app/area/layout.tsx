@@ -57,8 +57,8 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
 
       <main className="container-pb py-8 sm:py-10">
         {!verified ? (
-          <Notice tone="warn" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Il tuo indirizzo email non è ancora verificato. Controlla la casella o richiedi un nuovo link.</span>
+          <Notice tone="info" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>Il tuo indirizzo email non è ancora verificato (facoltativo): puoi usare l'area soci lo stesso.</span>
             <form action={resendVerificationAction}>
               <input type="hidden" name="back" value="/area" />
               <button type="submit" className="btn-outline btn-sm shrink-0">Invia verifica</button>
