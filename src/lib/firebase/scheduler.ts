@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { firebaseProjectId, firebaseRegion, appUrl, getCronSchedule, describeCronSchedule } from "@/lib/deploy-config";
 import { getSetting, setSetting } from "./firestore";
+import { adminCredentials } from "./admin";
 import { googleRequest } from "./google-auth";
 import { getErrorMessage, truncate } from "@/lib/utils";
 
@@ -112,8 +113,7 @@ export async function deployCronSchedule(opts: { force?: boolean } = {}): Promis
 /** Stato del job Cloud Scheduler: active, paused, deploy_in_corso, non_distribuita, errore. */
 export async function getCronScheduleStatus(): Promise<string> {
   const projectId = firebaseProjectId();
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+  const { clientEmail, privateKey } = adminCredentials();
   if (!projectId || !clientEmail || !privateKey) return "";
   try {
     const { status, data } = await schedulerRequest(jobPath(projectId, firebaseRegion()), { method: "GET" });

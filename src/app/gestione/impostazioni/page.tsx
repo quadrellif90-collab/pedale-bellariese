@@ -1,6 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getSetting } from "@/lib/firebase";
+import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
 import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type SiteSettings } from "@/lib/defaults";
 import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/notifications";
 import {
@@ -42,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
   const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
-  const configured = Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID && process.env.FIREBASE_ADMIN_CLIENT_EMAIL && process.env.FIREBASE_ADMIN_PRIVATE_KEY);
+  const configured = isFirebaseAdminConfigured();
   const brevo = isEmailConfigured();
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);

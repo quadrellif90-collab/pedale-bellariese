@@ -64,7 +64,19 @@ export function deployTarget(): string {
 
 /** ID progetto Firebase. */
 export function firebaseProjectId(): string {
-  return (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_ADMIN_PROJECT_ID || "").trim();
+  const direct = (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_ADMIN_PROJECT_ID || "").trim();
+  if (direct) return direct;
+  // Se nella variabile della chiave è stato incollato l'intero JSON del service account,
+  // l'ID progetto si legge da lì.
+  const raw = (process.env.FIREBASE_ADMIN_PRIVATE_KEY || "").trim();
+  if (raw.startsWith("{")) {
+    try {
+      return String(JSON.parse(raw).project_id || "").trim();
+    } catch {
+      return "";
+    }
+  }
+  return "";
 }
 
 /** Region Firebase (default europe-west1 per GDPR). */

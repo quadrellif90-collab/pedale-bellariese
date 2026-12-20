@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { registerAction } from "@/app/actions";
+import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export const metadata = { title: "Registrati" };
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const configured = Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID && process.env.FIREBASE_ADMIN_CLIENT_EMAIL && process.env.FIREBASE_ADMIN_PRIVATE_KEY);
+  const configured = isFirebaseAdminConfigured();
   return (
     <div>
       <div className="kicker mb-2">Diventa socio</div>

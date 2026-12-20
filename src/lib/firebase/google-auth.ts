@@ -1,12 +1,12 @@
 import "server-only";
 import { GoogleAuth, type OAuth2Client } from "google-auth-library";
+import { adminCredentials } from "./admin";
 
 const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 
 /** Client OAuth con le credenziali del service account Admin SDK (scope cloud-platform). */
 export async function googleApiClient(): Promise<OAuth2Client> {
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const { clientEmail, privateKey } = adminCredentials();
   if (!clientEmail || !privateKey) {
     throw new Error("Credenziali Admin mancanti: servono FIREBASE_ADMIN_CLIENT_EMAIL e FIREBASE_ADMIN_PRIVATE_KEY.");
   }

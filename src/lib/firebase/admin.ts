@@ -9,10 +9,37 @@ let adminAuth: Auth;
 let adminDb: Firestore;
 let adminStorage: Storage;
 
+/**
+ * Credenziali del service account, tolleranti a come vengono incollate.
+ *
+ * Capita spesso (soprattutto dal telefono) che nelle schede finisca **l'intero JSON**
+ * della chiave invece dei singoli campi: in quel caso si leggono `client_email`,
+ * `private_key` e `project_id` dal JSON. Altrimenti si usano le tre variabili
+ * separate, con `\n` letterali convertiti in veri a capo.
+ */
+export function adminCredentials(): { projectId: string; clientEmail: string; privateKey: string } {
+  const rawKey = (process.env.FIREBASE_ADMIN_PRIVATE_KEY || "").trim();
+  let projectId = (process.env.FIREBASE_ADMIN_PROJECT_ID || "").trim();
+  let clientEmail = (process.env.FIREBASE_ADMIN_CLIENT_EMAIL || "").trim();
+  let privateKey = rawKey;
+
+  if (rawKey.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(rawKey);
+      projectId = projectId || String(parsed.project_id || "").trim();
+      clientEmail = clientEmail || String(parsed.client_email || "").trim();
+      privateKey = String(parsed.private_key || "").trim();
+    } catch {
+      // JSON malformato: si prova comunque con i valori separati.
+    }
+  }
+
+  privateKey = privateKey.replace(/\\n/g, "\n").trim();
+  return { projectId, clientEmail, privateKey };
+}
+
 function getServiceAccount() {
-  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const { projectId, clientEmail, privateKey } = adminCredentials();
 
   if (!projectId || !clientEmail || !privateKey) {
     throw new Error("Firebase Admin credentials not configured. Set FIREBASE_ADMIN_PROJECT_ID, FIREBASE_ADMIN_CLIENT_EMAIL, FIREBASE_ADMIN_PRIVATE_KEY");

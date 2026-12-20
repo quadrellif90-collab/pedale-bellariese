@@ -5,6 +5,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { getFunctions } from "firebase-admin/functions";
 import { firebaseProjectId as getProjectId } from "@/lib/deploy-config";
+import { adminCredentials } from "./admin";
 import { deployCronSchedule, getCronScheduleStatus } from "./scheduler";
 
 let app: App | null = null;
@@ -15,8 +16,7 @@ export function getFirebaseAdminApp(): App {
   if (!projectId) throw new Error("FIREBASE_ADMIN_PROJECT_ID non configurato.");
   const existing = getApps().find((a) => a.options.projectId === projectId);
   if (existing) return (app = existing);
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const { clientEmail, privateKey } = adminCredentials();
   if (!clientEmail || !privateKey) throw new Error("FIREBASE_ADMIN_CLIENT_EMAIL e FIREBASE_ADMIN_PRIVATE_KEY richiesti per l'admin SDK.");
   app = initializeApp({
     credential: cert({ projectId, clientEmail, privateKey }),
