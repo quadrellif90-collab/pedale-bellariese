@@ -15,8 +15,8 @@ export async function GET(req: NextRequest) {
         await updateDoc(COLLECTIONS.mailingSubscribers, rows[0].id, {
           status: "confermato",
           consent: true,
-          confirmed_at: new Date().toISOString(),
-          unsubscribed_at: null,
+          confirmedAt: new Date().toISOString(),
+          unsubscribedAt: null,
         });
         target = "/contatti?mailing=confermato";
       }

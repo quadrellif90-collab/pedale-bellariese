@@ -6,13 +6,13 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 
 | Tabella | Contenuto |
 | --- | --- |
-| `settings` | Righe chiave-valore JSON con `$id` = chiave: `site`, `email`, `telegram`, `reminders`, `system`. La riga `system` contiene i segreti interni e lo stato del sistema: `cron_secret`, `unsubscribe_secret` (firma dei link di disiscrizione, separato dal cron), `email_secret` (firma dei token senza stato per verifica email, reset password e invito operatore), `telegram_webhook_secret`, `brevo_webhook_secret`, `vapid_public_key` / `vapid_private_key` (sola lettura), `secrets_rotated_at` (oggetto `{ cron, telegram_webhook, brevo_webhook }` con l'ISO dell'ultima rotazione), stato bootstrap e deployment della Function (`tick_deploy_hash`, `tick_function_status`, `tick_deployment_id`, `tick_function_error`, `tick_function_checked_at`, `last_bootstrap_at`, `services_synced_at` = ultimo riallineamento automatico dei servizi). Lo stato dei singoli servizi non è salvato: si legge live da Telegram e dal servizio email. |
+| `settings` | Righe chiave-valore JSON con id documento = chiave: `site`, `email`, `telegram`, `reminders`, `system`. La riga `system` contiene i segreti interni e lo stato del sistema: `cron_secret`, `unsubscribe_secret` (firma dei link di disiscrizione, separato dal cron), `email_secret` (firma dei token senza stato per verifica email, reset password e invito operatore), `telegram_webhook_secret`, `sendgrid_webhook_secret` / `brevo_webhook_secret`, `vapid_public_key` / `vapid_private_key` (sola lettura), `secrets_rotated_at` (oggetto `{ cron, telegram_webhook, brevo_webhook }` con l'ISO dell'ultima rotazione), stato bootstrap e deployment del cron (`cron_deploy_hash`, `cron_function_status`, `tick_function_status`, `cron_function_checked_at`, `last_bootstrap_at`, `services_synced_at` = ultimo riallineamento automatico dei servizi). Lo stato dei singoli servizi non è salvato: si legge live da Telegram e dal servizio email. |
 | `users` | Mirror dell'account Firebase Auth: `email`, `displayName`, `photoURL`, `emailVerified`. Contiene anche lo stato MFA in `mfa` (`secret` TOTP, `enabled`, `recoveryCodes`). |
 | `roles` | Ruoli (`admin`, `segreteria`, `vestiario`, `eventi`, `comunicazioni`, `atleta` + personalizzati). |
-| `role_permissions` | Coppie `role_id` / `permission`. |
-| `user_roles` | Assegnazioni utente Appwrite → ruolo, con email e nome denormalizzati. |
-| `audit_log` | Registro attività (attore, azione, entità, riepilogo, metadata JSON). |
-| `rate_limits` | Contatori di frequenza condivisi tra istanze: `$id` = hash della chiave, `hits` (incrementato con `incrementRowColumn`), `reset_at`. Le righe scadute da oltre un giorno vengono rimosse dal cron. |
+| `role_permissions` | Coppie `roleId` / `permission`. |
+| `user_roles` | Assegnazioni utente → ruolo: `userId`, `roleId`, `userEmail`, `userName`, `createdAt`. |
+| `audit_log` | Registro attività: `actorUserId`, `actorName`, `action`, `entityType`, `entityId`, `summary`, `metadata` (JSON), `createdAt`. |
+| `rate_limits` | Contatori di frequenza condivisi tra istanze: documento con id `rl+hash` della chiave, `hits` (incremento atomico con `FieldValue.increment`), `resetAt`. Le righe scadute da oltre un giorno vengono eliminate dal cron. |
 
 ## Soci, certificati, tesseramenti, pagamenti
 

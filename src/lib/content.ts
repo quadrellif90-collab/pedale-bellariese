@@ -26,8 +26,8 @@ export async function getSitePage(slug: string): Promise<{
       slug: row.slug || slug,
       title: row.title || "",
       subtitle: row.subtitle || "",
-      body_md: row.body_md || "",
-      cover_file_id: row.cover_file_id || "",
+      body_md: row.bodyMd || "",
+      cover_file_id: row.coverFileId || "",
     };
   }
   const fallback = DEFAULT_PAGES.find((p) => p.slug === slug);

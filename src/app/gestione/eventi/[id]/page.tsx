@@ -37,7 +37,7 @@ export default async function AdminEventDetailPage({
   const errore = typeof sp.errore === "string" ? sp.errore : "";
 
   const renderReg = (r: any) => {
-    const member = membersById[r.member_id];
+    const member = membersById[r.memberId];
     return (
       <div key={r.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -86,7 +86,7 @@ export default async function AdminEventDetailPage({
           </form>
           {canPay && !["pagato", "esente"].includes(r.paymentStatus) && Number(event.feeCents || 0) > 0 ? (
             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4 sm:grid-cols-2 lg:grid-cols-5">
-              <input type="hidden" name="member_id" value={r.member_id || ""} />
+              <input type="hidden" name="member_id" value={r.memberId || ""} />
               <input type="hidden" name="target_type" value="event_registration" />
               <input type="hidden" name="target_id" value={r.id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
@@ -199,7 +199,7 @@ export default async function AdminEventDetailPage({
               <input name="fee" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlist_enabled !== false} className="checkbox" /> Lista d'attesa</label>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlistEnabled !== false} className="checkbox" /> Lista d'attesa</label>
             </div>
             <div className="sm:col-span-2">
               <label className="label">Descrizione</label>

@@ -117,7 +117,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                               <form action={adminRecordPaymentAction} className="grid gap-3">
                                 <input type="hidden" name="member_id" value={ms.memberId} />
                                 <input type="hidden" name="target_type" value="membership" />
-                                <input type="hidden" name="target_id" value={ms.$id} />
+                                <input type="hidden" name="target_id" value={ms.id} />
                                 <input type="hidden" name="back" value="/gestione/tesseramenti" />
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>

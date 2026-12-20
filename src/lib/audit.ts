@@ -13,14 +13,14 @@ export async function logAudit(input: {
 }) {
   try {
     await createDoc(COLLECTIONS.auditLog, {
-      actor_user_id: input.actorUserId || "",
-      actor_name: input.actorName || "Sistema",
+      actorUserId: input.actorUserId || "",
+      actorName: input.actorName || "Sistema",
       action: input.action,
-      entity_type: input.entityType || "",
-      entity_id: input.entityId || "",
+      entityType: input.entityType || "",
+      entityId: input.entityId || "",
       summary: (input.summary || "").slice(0, 250),
       metadata: JSON.stringify(input.metadata || {}),
-      created_at: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
     });
   } catch (error) {
     console.warn("[audit] impossibile scrivere il registro:", getErrorMessage(error));

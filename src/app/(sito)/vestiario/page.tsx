@@ -15,11 +15,11 @@ export default async function ClothingPublicPage() {
     campaigns
       .filter((c) => campaignEffectiveStatus(c) === "open")
       .map(async (c) => {
-        const items = await getCampaignItems(c.$id);
+        const items = await getCampaignItems(c.id);
         const expanded = await Promise.all(
           items.map(async (ci) => {
-            const garment = await getGarment(ci.garment_id);
-            const variants = garment ? await getVariantsForGarment(garment.$id) : [];
+            const garment = await getGarment(ci.garmentId);
+            const variants = garment ? await getVariantsForGarment(garment.id) : [];
             return { ci, garment, variants };
           }),
         );
@@ -51,7 +51,7 @@ export default async function ClothingPublicPage() {
         {detailed.length ? (
           <div className="space-y-14">
             {detailed.map(({ campaign, items }) => (
-              <div key={campaign.$id} className="overflow-hidden rounded-3xl border border-nero/10 bg-cream">
+              <div key={campaign.id} className="overflow-hidden rounded-3xl border border-nero/10 bg-cream">
                 <div className="grid gap-6 border-b border-nero/10 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -63,16 +63,16 @@ export default async function ClothingPublicPage() {
                   </div>
                   <div className="rounded-2xl border border-nero/10 bg-paper px-5 py-4 text-sm">
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Ordini fino al</div>
-                    <div className="mt-1 font-display text-2xl font-bold uppercase">{formatDate(campaign.closes_at)}</div>
-                    {campaign.opens_at ? <div className="mt-1 text-xs text-nero/50">Aperti dal {formatDate(campaign.opens_at)}</div> : null}
+                    <div className="mt-1 font-display text-2xl font-bold uppercase">{formatDate(campaign.closesAt)}</div>
+                    {campaign.opensAt ? <div className="mt-1 text-xs text-nero/50">Aperti dal {formatDate(campaign.opensAt)}</div> : null}
                   </div>
                 </div>
                 {items.length ? (
                   <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-3">
                     {items.map(({ ci, garment, variants }) =>
                       garment ? (
-                        <div key={ci.$id} className="flex flex-col overflow-hidden rounded-2xl border border-nero/10 bg-paper">
-                          <CoverFrame fileId={garment.image_file_id} label={garment.category || "Vestiario"} className="h-44 w-full" />
+                        <div key={ci.id} className="flex flex-col overflow-hidden rounded-2xl border border-nero/10 bg-paper">
+                          <CoverFrame fileId={garment.imageFileId} label={garment.category || "Vestiario"} className="h-44 w-full" />
                           <div className="flex flex-1 flex-col p-5">
                             <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
                             <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none tracking-tight">{garment.name}</h3>
@@ -80,7 +80,7 @@ export default async function ClothingPublicPage() {
                             <div className="mt-4 flex flex-wrap gap-1.5">
                               {variants.length ? (
                                 variants.slice(0, 8).map((v) => (
-                                  <span key={v.$id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">
+                                  <span key={v.id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">
                                     {v.label || [v.size, v.color].filter(Boolean).join(" · ")}
                                   </span>
                                 ))
@@ -89,8 +89,8 @@ export default async function ClothingPublicPage() {
                               )}
                             </div>
                             <div className="mt-5 flex items-center justify-between border-t border-nero/10 pt-4">
-                              <span className="font-display text-2xl font-bold">{euro(Number(ci.price_cents || 0) > 0 ? ci.price_cents : garment.base_price_cents)}</span>
-                              {ci.max_per_member ? <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-nero/45">Max {ci.max_per_member} pz</span> : null}
+                              <span className="font-display text-2xl font-bold">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : garment.basePriceCents)}</span>
+                              {ci.maxPerMember ? <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-nero/45">Max {ci.maxPerMember} pz</span> : null}
                             </div>
                           </div>
                         </div>
@@ -102,7 +102,7 @@ export default async function ClothingPublicPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-nero/10 bg-paper/60 px-6 py-5 sm:px-8">
                   <div className="text-sm text-nero/60">
-                    {campaign.pickup_info ? campaign.pickup_info : "Ritiro e consegne comunicati dalla segreteria."}
+                    {campaign.pickupInfo ? campaign.pickupInfo : "Ritiro e consegne comunicati dalla segreteria."}
                   </div>
                   <Link href="/area/vestiario" className="btn-dark btn-sm">Ordina ora <Icon name="arrow" /></Link>
                 </div>

@@ -58,14 +58,14 @@ export function CoverFrame({
 }
 
 export function EventCard({ event }: { event: any }) {
-  const start = event.start_at ? new Date(event.start_at) : null;
+  const start = event.startAt ? new Date(event.startAt) : null;
   const day = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit" }).format(start) : "—";
   const month = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", month: "short" }).format(start).replace(".", "") : "";
   const state = eventRegistrationState(event);
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-nero/10 bg-cream shadow-card transition-transform duration-200 hover:-translate-y-0.5">
       <div className="relative h-44">
-        <CoverFrame fileId={event.cover_file_id} label={EVENT_TYPE_LABEL[event.type] || "Evento"} className="h-full w-full" />
+        <CoverFrame fileId={event.coverFileId} label={EVENT_TYPE_LABEL[event.type] || "Evento"} className="h-full w-full" />
         <div className="absolute left-4 top-4 rounded-xl bg-paper px-3 py-2 text-center leading-none shadow-sm">
           <div className="font-display text-3xl font-extrabold text-nero">{day}</div>
           <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyano">{month}</div>
@@ -81,20 +81,20 @@ export function EventCard({ event }: { event: any }) {
           {start ? (
             <div className="flex items-center gap-2">
               <Icon name="calendar" className="text-cyano" />
-              <span>{formatDateLong(event.start_at)} · {formatTime(event.start_at)}</span>
+              <span>{formatDateLong(event.startAt)} · {formatTime(event.startAt)}</span>
             </div>
           ) : null}
-          {event.location_name ? (
+          {event.locationName ? (
             <div className="flex items-center gap-2">
               <Icon name="flag" className="text-cyano" />
-              <span>{event.location_name}</span>
+              <span>{event.locationName}</span>
             </div>
           ) : null}
         </div>
         {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{truncate(event.description.replace(/[#*_`]/g, ""), 130)}</p> : null}
         <div className="mt-5 flex items-center justify-between border-t border-nero/10 pt-4">
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-nero/45">Dettagli e iscrizione</span>
-          <Link href={`/eventi/${event.slug || event.$id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+          <Link href={`/eventi/${event.slug || event.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
             Apri <Icon name="arrow" />
           </Link>
         </div>
@@ -106,23 +106,23 @@ export function EventCard({ event }: { event: any }) {
 export function NewsCard({ post, featured = false }: { post: any; featured?: boolean }) {
   return (
     <article className={`group ${featured ? "grid gap-6 sm:grid-cols-[1.1fr_0.9fr] sm:items-center" : "flex h-full flex-col"}`}>
-      <Link href={`/news/${post.slug || post.$id}`} className="block overflow-hidden rounded-2xl border border-nero/10">
-        <CoverFrame fileId={post.cover_file_id} label={post.category || "News"} className={featured ? "h-64 w-full sm:h-80" : "h-44 w-full"} />
+      <Link href={`/news/${post.slug || post.id}`} className="block overflow-hidden rounded-2xl border border-nero/10">
+        <CoverFrame fileId={post.coverFileId} label={post.category || "News"} className={featured ? "h-64 w-full sm:h-80" : "h-44 w-full"} />
       </Link>
       <div className={featured ? "py-2" : "flex flex-1 flex-col pt-4"}>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">
           <span className="text-cyano">{post.category || "Club"}</span>
           <span>·</span>
-          <span>{formatDateTime(post.published_at || post.created_at)}</span>
+          <span>{formatDateTime(post.publishedAt || post.createdAt)}</span>
         </div>
         <h3 className={`mt-2 font-display font-bold uppercase leading-[0.98] tracking-tight text-nero ${featured ? "text-4xl sm:text-5xl" : "text-2xl"}`}>
-          <Link href={`/news/${post.slug || post.$id}`} className="hover:text-nero">
+          <Link href={`/news/${post.slug || post.id}`} className="hover:text-nero">
             {post.title}
           </Link>
         </h3>
         {post.excerpt ? <p className="mt-3 text-sm leading-relaxed text-nero/60">{post.excerpt}</p> : null}
         <div className={featured ? "mt-5" : "mt-auto pt-4"}>
-          <Link href={`/news/${post.slug || post.$id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+          <Link href={`/news/${post.slug || post.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
             Leggi <Icon name="arrow" />
           </Link>
         </div>

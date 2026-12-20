@@ -48,15 +48,15 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     .filter((x) => ["scaduto", "in_scadenza", "assente", "rifiutato"].includes(x.status.code))
     .sort((a, b) => (a.status.daysLeft ?? 999) - (b.status.daysLeft ?? 999));
   const year = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
-  const unpaidMemberships = memberships.filter((m) => Number(m.season_year) === year && !["pagato", "esente"].includes(m.payment_status));
+  const unpaidMemberships = memberships.filter((m) => Number(m.seasonYear) === year && !["pagato", "esente"].includes(m.paymentStatus));
   const now = new Date().toISOString();
   const upcomingEvents = events
-    .filter((e) => e.status === "published" && e.start_at && e.start_at >= now)
-    .sort((a, b) => String(a.start_at).localeCompare(String(b.start_at)))
+    .filter((e) => e.status === "published" && e.startAt && e.startAt >= now)
+    .sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))
     .slice(0, 5);
   const openOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
   const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
-  const pendingCerts = certs.filter((c) => c.review_status === "in_attesa");
+  const pendingCerts = certs.filter((c) => c.reviewStatus === "in_attesa");
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
 
@@ -102,14 +102,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 </thead>
                 <tbody>
                   {expiring.slice(0, 7).map(({ member, cert, status }) => (
-                    <tr key={member.$id}>
+                    <tr key={member.id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
                         <div className="text-xs text-nero/45">{member.email || "—"}</div>
                       </td>
-                      <td className="whitespace-nowrap">{cert?.expires_on ? formatDate(cert.expires_on) : "—"}</td>
+                      <td className="whitespace-nowrap">{cert?.expiresOn ? formatDate(cert.expiresOn) : "—"}</td>
                       <td><Badge tone={status.tone}>{status.label}</Badge></td>
-                      <td><Link href={`/gestione/soci/${member.$id}`} className="btn-ghost btn-sm">Scheda <Icon name="arrow" /></Link></td>
+                      <td><Link href={`/gestione/soci/${member.id}`} className="btn-ghost btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
                   ))}
                 </tbody>
@@ -128,9 +128,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {birthdays.length ? (
             <div className="space-y-2.5">
               {birthdays.map(({ member, date, days, turning }) => (
-                <div key={member.$id} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
+                <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.first_name || "?").charAt(0)}</div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.firstName || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
                       <div className="text-xs text-nero/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
@@ -155,10 +155,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {upcomingEvents.length ? (
             <div className="space-y-2.5">
               {upcomingEvents.map((e) => (
-                <Link key={e.$id} href={`/gestione/eventi/${e.$id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
+                <Link key={e.id} href={`/gestione/eventi/${e.id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
                   <div>
                     <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.start_at)} · {formatTime(e.start_at)}{e.location_name ? ` · ${e.location_name}` : ""}</div>
+                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.startAt)} · {formatTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}</div>
                   </div>
                   <Icon name="arrow" />
                 </Link>
@@ -177,12 +177,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {unpaidMemberships.length ? (
             <div className="space-y-2.5">
               {unpaidMemberships.slice(0, 6).map((ms) => (
-                <div key={ms.$id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
+                <div key={ms.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div>
-                    <div className="text-sm font-semibold">{membersById[ms.member_id] ? fullName(membersById[ms.member_id]) : "Socio"}</div>
-                    <div className="text-xs text-nero/45">{ms.season_year} · {ms.membership_type_name || "Tesseramento"} · {(Number(ms.fee_cents || 0) / 100).toFixed(2)} €</div>
+                    <div className="text-sm font-semibold">{membersById[ms.memberId] ? fullName(membersById[ms.memberId]) : "Socio"}</div>
+                    <div className="text-xs text-nero/45">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"} · {(Number(ms.feeCents || 0) / 100).toFixed(2)} €</div>
                   </div>
-                  <Badge tone={ms.payment_status === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.payment_status)}</Badge>
+                  <Badge tone={ms.paymentStatus === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
                 </div>
               ))}
             </div>

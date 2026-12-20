@@ -28,11 +28,11 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   let filtered = members;
   if (q) {
     filtered = filtered.filter((m) =>
-      [m.first_name, m.last_name, m.email, m.fiscal_code, m.city, fullName(m)].some((v) => String(v || "").toLowerCase().includes(q)),
+      [m.firstName, m.lastName, m.email, m.fiscalCode, m.city, fullName(m)].some((v) => String(v || "").toLowerCase().includes(q)),
     );
   }
   if (stato) filtered = filtered.filter((m) => m.status === stato);
-  filtered.sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`));
+  filtered.sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
   const canWrite = hasPermission(session, "members.write");
 
   return (
@@ -96,7 +96,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                     <tr key={m.id}>
                       <td>
                         <div className="font-semibold">{fullName(m)}</div>
-                        <div className="text-xs text-nero/45">{m.fiscal_code || "—"}{m.city ? ` · ${m.city}` : ""}</div>
+                        <div className="text-xs text-nero/45">{m.fiscalCode || "—"}{m.city ? ` · ${m.city}` : ""}</div>
                       </td>
                       <td>
                         <div className="text-sm">{m.email || "—"}</div>
@@ -104,7 +104,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                       </td>
                       <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
                       <td><Badge tone={st.tone}>{st.label}</Badge></td>
-                      <td className="whitespace-nowrap text-nero/60">{m.joined_on ? formatDate(m.joined_on) : "—"}</td>
+                      <td className="whitespace-nowrap text-nero/60">{m.joinedOn ? formatDate(m.joinedOn) : "—"}</td>
                       <td>                      <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
                     </tr>
                   );

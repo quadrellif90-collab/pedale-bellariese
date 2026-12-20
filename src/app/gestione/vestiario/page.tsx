@@ -42,7 +42,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   for (const g of garments) garmentsById[g.id] = g;
   const campaignsById: Record<string, any> = {};
   for (const c of campaigns) campaignsById[c.id] = c;
-  campaigns.sort((a, b) => String(b.opens_at || "").localeCompare(String(a.opens_at || "")));
+  campaigns.sort((a, b) => String(b.opensAt || "").localeCompare(String(a.opensAt || "")));
   orders.sort((a, b) => String(b.submitted_at || "").localeCompare(String(a.submitted_at || "")));
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
   const workingOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
@@ -99,7 +99,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         return (
                           <div key={ci.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
                             <span className="font-semibold">{g?.name || "Capo"}</span>
-                            <span className="text-xs text-nero/55">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.base_price_cents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
+                            <span className="text-xs text-nero/55">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.basePriceCents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
                           </div>
                         );
                       })}
