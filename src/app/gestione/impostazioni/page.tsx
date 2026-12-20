@@ -371,7 +371,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </section>
 
         <div className="space-y-8">
-          <section className="card">
+          <section id="email" className="card">
             <div className="mb-5">
               <div className="kicker mb-1">Email</div>
               <h2 className="panel-title">Mittente e risposta</h2>
@@ -397,7 +397,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </form>
           </section>
 
-          <section className="card">
+          <section id="telegram" className="card">
             <div className="mb-5">
               <div className="kicker mb-1">Telegram</div>
               <h2 className="panel-title">Canale del club</h2>
