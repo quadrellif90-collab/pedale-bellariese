@@ -1,13 +1,11 @@
 export * from "./admin";
 export * from "./auth";
 export * from "./firestore";
-export * from "./storage";
 export * from "./functions";
 export * from "./bootstrap";
 export * from "./indexes";
 export { COLLECTIONS } from "./indexes";
 export { where, orderBy, getDoc, listDocs, listAllDocs, createDoc, updateDoc, deleteDoc, getSetting, setSetting } from "./firestore";
-export { mediaUrl, uploadMedia, uploadPrivateFile, downloadPrivateFile, deleteFile, getSignedUrl } from "./storage";
 export { deployCronFunction, getCronFunctionStatus } from "./functions";
 export { ensureFirebaseReady, seedSystemSecrets } from "./bootstrap";
 export { isFirebaseConfigured } from "./client";

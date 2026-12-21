@@ -1,6 +1,6 @@
 ﻿"use server";
 
-import { getAdminDb, getAdminAuth, getAdminStorage } from "@/lib/firebase/admin";
+import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
 import { getErrorMessage } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
@@ -15,6 +15,8 @@ import {
   type SetupLiveData,
 } from "./setup-check";
 import { firebaseProjectId } from "./deploy-config";
+import { getR2Configuration } from "./r2-config";
+import { verifyR2Bucket } from "./r2-storage";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -46,10 +48,13 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     }
   }
   const projectId = firebaseProjectId();
+  const r2Configuration = getR2Configuration();
   const env: SetupEnv = {
     projectId,
     appUrl: (process.env.APP_URL || "").trim().replace(/\/+$/, ""),
     bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || "").trim(),
+    r2Configured: Boolean(r2Configuration.config),
+    r2Missing: r2Configuration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
@@ -67,7 +72,16 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
 async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
   if (!env.projectId) {
-    return { ...live, checked: false, error: "Firebase non configurato: inserisci Project ID." };
+    live.error = "Firebase non configurato: inserisci Project ID.";
+    if (env.r2Configured) {
+      try {
+        await verifyR2Bucket();
+        live.r2BucketOk = true;
+      } catch {
+        live.r2BucketOk = false;
+      }
+    }
+    return live;
   }
 
   try {
@@ -84,30 +98,24 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     live.error = getErrorMessage(error);
   }
 
-  try {
-    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || `${env.projectId}.appspot.com`;
-    const [bucketExists] = await getAdminStorage().bucket(bucketName).exists();
-    live.bucketOk = bucketExists;
-    if (!bucketExists) {
-      live.error = (live.error ? live.error + "; " : "") + `Bucket Storage ${bucketName} non trovato.`;
+  if (env.r2Configured) {
+    try {
+      await verifyR2Bucket();
+      live.r2BucketOk = true;
+    } catch {
+      live.r2BucketOk = false;
     }
-  } catch (error) {
-    if (!live.error) live.error = getErrorMessage(error);
   }
 
   try {
     const rules = await getDeployedRulesStatus();
     live.rules = {
       firestore: rules.firestore.deployed,
-      storage: rules.storage.deployed,
-      aligned:
-        rules.firestore.deployed && rules.firestore.aligned !== null && rules.storage.deployed && rules.storage.aligned !== null
-          ? rules.firestore.aligned && rules.storage.aligned
-          : null,
+      aligned: rules.firestore.deployed && rules.firestore.aligned !== null ? rules.firestore.aligned : null,
       error: rules.error,
     };
   } catch (error) {
-    live.rules = { firestore: false, storage: false, aligned: null, error: getErrorMessage(error) };
+    live.rules = { firestore: false, aligned: null, error: getErrorMessage(error) };
   }
 
   try {

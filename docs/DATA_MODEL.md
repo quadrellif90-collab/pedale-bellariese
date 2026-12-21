@@ -1,6 +1,6 @@
 # Modello dati
 
-Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`) + `firestore.indexes.json` (indici) e `firestore.rules` (permessi). Backend: **Cloud Firestore** di Firebase. Ogni documento ha un `id` assegnato da Firestore e campi **camelCase** (`firstName`, `expiresOn`, `paymentStatus`, ...); i form continuano a inviare nomi snake_case, che le Server Actions mappano ai campi. Date e orari sono ISO UTC, le date "di calendario" sono stringhe `YYYY-MM-DD`, gli importi interi in centesimi (`feeCents`, `totalCents`, ...). Tutte le scritture passano dall'Admin SDK (`src/lib/firebase/firestore.ts`): nessuna scrittura dal browser, e le security rules (`firestore.rules`, `storage.rules`) negano in toto l'accesso diretto dei client ai dati.
+Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`) + `firestore.indexes.json` (indici) e `firestore.rules` (permessi). Backend dati: **Cloud Firestore** di Firebase; file: **Cloudflare R2** privato con giurisdizione UE. Ogni documento ha un `id` assegnato da Firestore e campi **camelCase** (`firstName`, `expiresOn`, `paymentStatus`, ...); i form continuano a inviare nomi snake_case, che le Server Actions mappano ai campi. Date e orari sono ISO UTC, le date "di calendario" sono stringhe `YYYY-MM-DD`, gli importi interi in centesimi (`feeCents`, `totalCents`, ...). Tutte le scritture Firestore passano dall'Admin SDK (`src/lib/firebase/firestore.ts`); R2 è accessibile solo dal server e non ha regole Firebase Storage.
 
 ## Impostazioni, ruoli, sistema
 
@@ -19,8 +19,8 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 | Tabella | Contenuto |
 | --- | --- |
 | `members` | Anagrafica completa: stato (`in_attesa`, `attivo`, `sospeso`, `cessato`), dati personali, residenza, tutore, contatto emergenza, taglia, tag, note, `prefs` JSON (canali), `user_id` collegato all'account Auth. |
-| `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, file privato, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
-| `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), file privati. |
+| `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, chiave privata in R2, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
+| `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), chiavi private in R2. |
 | `membership_types` | Tipi di tesseramento con quota di default. |
 | `memberships` | Tesseramenti per stagione: tipo, federazione, tessera, validità, quota, stato, pagamento, note. |
 | `payments` | Incassi manuali (contanti/bonifico/POS) collegati a `membership`, `clothing_order` o `event_registration`. |
@@ -61,7 +61,11 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
 | `notifications` | Centro notifiche interno per utente. |
 | `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). |
-| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket documenti, rimossi alla conferma). |
+| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (chiavi `documents/` private R2, rimossi alla conferma o dalla pulizia programmata). |
+
+## File in Cloudflare R2
+
+Le chiavi `media/` sono generate dal server e possono essere servite pubblicamente solo tramite `/api/media`; il bucket non deve avere accesso pubblico. Le chiavi `documents/` contengono certificati, documenti e file temporanei e sono scaricabili solo da `/api/documenti` dopo autorizzazione e audit. Le chiavi Firebase Storage legacy non vengono risolte dal proxy R2 e non sono migrate automaticamente.
 
 ## Indici principali
 

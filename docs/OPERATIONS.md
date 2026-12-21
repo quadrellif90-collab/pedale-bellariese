@@ -2,12 +2,12 @@
 
 ## Checklist di messa online
 
-Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firebase (collezioni, bucket, amministratori, soci, quote), le regole di sicurezza attive, lo stato reale del job Cloud Scheduler e Telegram senza modificare dati.
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firestore, l'accessibilità del bucket Cloudflare R2, gli amministratori, i soci, le regole Firestore, Cloud Scheduler e Telegram senza modificare dati. La reachability R2 non verifica privacy o giurisdizione: quelle vanno controllate nel pannello Cloudflare.
 
-1. **Progetto Firebase** (regione UE, consigliata `europe-west1`): progetto creato; **Authentication** (email/password), **Firestore**, **Storage** e **Cloud Scheduler** attivati; dominio del sito aggiunto in Authentication → Authorized domains.
-2. **Regole e indici**: si distribuiscono **dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Invia `firestore.rules`, `storage.rules` e gli indici mancanti di `firestore.indexes.json` con le credenziali Admin, quindi bastano le chiavi del punto 4 (nessun segreto su GitHub). Al service account servono i ruoli **Firebase Rules Admin** (`roles/firebaserules.admin`) e **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`), oppure il più ampio **Firebase Admin**: senza, l'API risponde 403 con il messaggio che lo spiega. Alternative: workflow manuale «Deploy regole Firebase» su GitHub (segreti `FIREBASE_PROJECT_ID` e `FIREBASE_SERVICE_ACCOUNT`) o `npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules` in locale. Le regole negano ogni accesso diretto dal client: i dati passano solo dall'Admin SDK del server.
+1. **Progetto Firebase** (regione UE): progetto creato; **Authentication** (email/password) e **Firestore** attivati; dominio del sito aggiunto in Authentication → Authorized domains. Firebase Storage non è usato.
+2. **Regole e indici Firestore**: si distribuiscono **dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Invia `firestore.rules` e gli indici mancanti di `firestore.indexes.json` con le credenziali Admin, quindi bastano le chiavi Firebase del punto 4 (nessun segreto su GitHub). Al service account servono i ruoli **Firebase Rules Admin** (`roles/firebaserules.admin`) e **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`), oppure il più ampio **Firebase Admin**. Alternative: workflow manuale «Deploy regole Firebase» su GitHub o `firebase deploy --only firestore:rules,firestore:indexes`. Le regole negano ogni accesso diretto dal client; R2 è server-only e non usa Firebase Storage rules.
 3. **Chiavi di servizio**: Firebase Console → Impostazioni progetto → Account di servizio → «Genera nuova chiave privata»; le tre voci del JSON vanno nelle variabili d'ambiente `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`. In alternativa, si può incollare **l'intero JSON** nella scheda `FIREBASE_ADMIN_PRIVATE_KEY`: l'app ne ricava da sola `client_email`, `private_key` e project ID (`adminCredentials()` in `src/lib/firebase/admin.ts`). Se la chiave viene scaricata nel browser dell'app e il file non si trova, generarla da Safari o da Cloud Shell. Le chiavi web (`NEXT_PUBLIC_FIREBASE_*`) vengono da Impostazioni progetto → Generali.
-4. **Variabili d'ambiente dell'hosting** (vedi `.env.example`): chiavi Firebase sopra, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY`, `TELEGRAM_BOT_TOKEN` (facoltativo).
+4. **Variabili d'ambiente dell'hosting** (vedi `.env.example`): chiavi Firebase, `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` (facoltativo). I valori R2 si inseriscono solo nelle schede dell'hosting, mai in chat o nel repository.
 5. **Primo avvio**: all'avvio l'app scrive in `settings/system` i segreti interni (cron, webhook Telegram, webhook email, token email, chiavi VAPID). Controllare in Gestione → Impostazioni → Sistema che i segreti risultino generati.
 6. **Primo admin**: registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta **già alla registrazione** e l'accesso è automatico (si finisce direttamente in `/gestione`). L'email di verifica non è più necessaria: senza `SENDGRID_API_KEY` il link non arriverebbe. Se si preferisce, l'email si verifica più tardi da Gestione → Sicurezza MFA.
 7. **Email**: impostare il mittente in Impostazioni → Email (e il dominio verificato su SendGrid); inviare un test da Comunicazioni.
@@ -15,22 +15,29 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 9. **Cron**: configurare Cloud Scheduler verso `POST {APP_URL}/api/cron/run` con `CRON_SECRET` (vedi sezione Cron); nel frattempo usare «Esegui ciclo ora» in Impostazioni → Sistema.
 10. **Contenuti**: completare pagine e impostazioni sito; pubblicare le prime news/eventi.
 11. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
-12. **Backup**: salvare periodicamente `/api/export/completo` (NDJSON) e i file Storage; procedura qui sotto.
+12. **Backup**: salvare periodicamente `/api/export/completo` (NDJSON) e gli oggetti R2; procedura qui sotto.
+
+## Cloudflare R2
+
+- Crea un bucket con giurisdizione **EU** e lascia disattivato l'accesso pubblico. La giurisdizione non è verificata dall'app e va confermata nel pannello Cloudflare.
+- Crea un token con permesso **Object Read & Write**, limitato al solo bucket. Inserisci nelle variabili d'ambiente dell'hosting `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` e `CLOUDFLARE_R2_BUCKET`; non incollare i valori in chat o nel repository.
+- Guida ufficiale token: [Cloudflare R2 API tokens](https://developers.cloudflare.com/r2/api/tokens/). La pagina **Messa in esercizio** invia `HeadBucket` per verificare che le credenziali possano raggiungere il bucket; un controllo riuscito non dimostra che sia privato o nella giurisdizione UE.
+- `media/` è servito solo da `/api/media` per chiavi generate dal server e file immagine consentiti. `documents/` contiene certificati, documenti e file temporanei; è accessibile solo tramite `/api/documenti`, con permesso/proprietario e audit. Le chiavi legacy Firebase non vengono risolte né migrate automaticamente.
 
 ## Regole di sicurezza e indici
 
-- **Dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Crea un nuovo ruleset per Firestore e uno per Storage, li aggancia alle release `cloud.firestore` e `firebase.storage/{bucket}` e crea gli indici di `firestore.indexes.json` che non esistono ancora (gli altri vengono saltati; la costruzione degli indici può richiedere qualche minuto).
-- **Permessi**: servono `firebaserules.*` (ruolo **Firebase Rules Admin**) e `datastore.indexes.create` (ruolo **Cloud Datastore Index Admin**), oppure **Firebase Admin** che li comprende. Attenzione: «Firebase Rules System» **non** basta, è il ruolo del backend. Con un 403 l'app lo dice nel messaggio d'errore.
+- **Dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Crea un ruleset Firestore collegato alla release `cloud.firestore` e crea gli indici mancanti di `firestore.indexes.json` (gli altri vengono saltati; la costruzione può richiedere qualche minuto).
+- **Permessi**: servono `firebaserules.*` (ruolo **Firebase Rules Admin**) e `datastore.indexes.create` (ruolo **Cloud Datastore Index Admin**), oppure **Firebase Admin** che li comprende. Attenzione: «Firebase Rules System» **non** basta. Con un 403 l'app lo dice nel messaggio d'errore.
 - **Indici a campo singolo**: le voci di `firestore.indexes.json` con un solo campo non vengono inviate all'API (Firestore crea da solo gli indici a campo singolo); per cambiarli servono i `fieldOverrides`.
-- **Verifica**: Gestione → Messa in esercizio → «Esegui verifica» legge l'API Firebase Rules e confronta il contenuto delle regole attive con i file del repository: se qualcuno le modifica dalla Console, il controllo diventa «Da controllare».
-- **Nell'immagine Docker** i tre file devono stare nella radice dell'app (il `Dockerfile` li copia); altrove si può indicare la cartella con `RULES_DIR`.
-- Con `firebase deploy` o il workflow GitHub i file sono gli stessi del repository: il controllo di allineamento resta verde.
+- **Verifica**: Gestione → Messa in esercizio → «Esegui verifica» legge l'API Firebase Rules e confronta le regole Firestore attive con il file del repository.
+- **Nell'immagine Docker** `firestore.rules` e `firestore.indexes.json` devono stare nella radice dell'app (il `Dockerfile` li copia); altrove si può indicare la cartella con `RULES_DIR`.
+- Il comando e il workflow deployano solo `firestore:rules,firestore:indexes`; R2 è server-side e non usa regole Firebase Storage.
 
 ## Backup e ripristino
 
 - `GET /api/export/completo` (permesso `settings.manage`, NDJSON, segreti oscurati) salvato fuori dal progetto, con la data nel nome.
 - Backup gestito di Firestore: `gcloud firestore export gs://<bucket-backup>` (o backup pianificati da Console) — i ripristini vanno provati su un progetto di prova prima di caricare i dati reali.
-- File: Firebase Console → Storage (download dei documenti privati e dei media).
+- Oggetti: esportare il bucket R2 privato con uno strumento compatibile S3 e conservare la copia separatamente. Fare un ripristino di prova; non esporre i file durante l'operazione.
 
 ## Comunicazioni e code
 
@@ -103,7 +110,7 @@ Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare 
 
 ## Sicurezza e privacy
 
-- Certificati e documenti: file privati su Firebase Storage, download solo via `/api/documenti` con controllo proprietario/permesso e audit.
+- Certificati, documenti e file temporanei: chiavi private nel namespace R2 `documents/`; download solo via `/api/documenti` con controllo proprietario/permesso e audit. Media: namespace `media/`, proxy pubblico limitato a immagini generate dal server.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
 - Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
 - Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è condiviso nella collezione `rate_limits` di Firestore (se Firestore non risponde si usa un contatore in memoria per istanza); le righe scadute da oltre un giorno le rimuove il cron.
@@ -117,7 +124,7 @@ Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare 
 | Email di verifica non arriva | `SENDGRID_API_KEY` o mittente non verificati | configurare chiave e mittente, controllare lo spam |
 | Le email non partono | `SENDGRID_API_KEY` o mittente mancante | configurare chiave e mittente; inviare test da Comunicazioni |
 | Collezioni Firestore «senza documenti» in verifica | credenziali Admin di un altro progetto, o Firestore non creato | controllare `FIREBASE_ADMIN_PROJECT_ID`; creare il database Firestore nella regione scelta |
-| Regole non applicate | deploy delle regole non eseguito | `firebase deploy --only firestore:rules,firestore:indexes,storage:rules` o workflow GitHub |
+| Regole Firestore non applicate | deploy delle regole non eseguito | `firebase deploy --only firestore:rules,firestore:indexes` o workflow GitHub |
 | Push non disponibile su iPhone | sito aperto in Safari, non installato | Aggiungi alla schermata Home (iOS 16.4+) e riapri da lì |
 | Consegne Telegram fallite | socio non collegato o token mancante | collegare Telegram da Preferenze; verificare token |
 | Import: file non trovati | nomi file nello ZIP diversi dal foglio | usare gli stessi nomi (case-insensitive) |

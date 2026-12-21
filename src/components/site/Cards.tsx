@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon } from "@/components/ui";
-import { mediaUrl } from "@/lib/firebase/storage";
+import { mediaUrl } from "@/lib/storage";
 import { eventRegistrationState } from "@/lib/domain";
 import { formatDateLong, formatDateTime, formatTime, truncate } from "@/lib/utils";
 

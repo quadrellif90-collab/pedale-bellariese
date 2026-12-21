@@ -6,36 +6,38 @@ Repository: [quadrellif90-collab/pedale-bellariese](https://github.com/quadrelli
 
 ## Stack
 
-- **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker `standalone` eseguibile su qualsiasi host (Appwrite Sites, VPS, Fly.io...).
-- **Appwrite Cloud** (regione UE, default Francoforte): TablesDB, Auth, Storage, Function schedulata; piano Free sufficiente (un bucket, cron orario).
-- **Brevo** per le email transazionali e newsletter; **Telegram Bot API**; **Web Push VAPID** con PWA e service worker.
+- **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker `standalone` eseguibile su un host compatibile.
+- **Firebase** per Authentication e Firestore; **Cloud Scheduler** per i processi periodici.
+- **Cloudflare R2** per i file: bucket privato in giurisdizione UE; solo media generati dal server sono esposti dal proxy same-origin `/api/media`, mentre documenti e certificati restano privati.
+- **SendGrid** per le email transazionali, **Telegram Bot API** e **Web Push VAPID** con PWA e service worker.
 - **PWA** installabile (manifest + service worker), notifiche push su Android/desktop e su iPhone/iPad solo con sito aggiunto alla schermata Home (iOS 16.4+).
 
-Nessun legame con un hosting: tutto si configura da variabili d'ambiente (vedi `.env.example` e `docs/MIGRATION.md`).
+La configurazione dell'app è in variabili d'ambiente (vedi `.env.example` e `docs/OPERATIONS.md`).
 
-Tutto l'accesso ad Appwrite avviene dal server con API key: il browser non parla mai direttamente con il backend e non riceve chiavi.
+L'accesso a Firebase e R2 avviene dal server: il browser non riceve credenziali. I documenti R2 si scaricano solo da `/api/documenti` dopo il controllo di permessi/proprietario e la registrazione dell'audit.
 
 ## Avvio rapido (produzione gratuita)
 
-1. **Firebase**: crea un progetto nella regione UE (consigliata `europe-west1`); attiva **Authentication** (email/password), **Firestore**, **Storage** e **Cloud Scheduler**. Poi in Impostazioni progetto → Account di servizio genera una chiave privata (serve al server).
-2. **Hosting del sito**: esegui il `Dockerfile` su qualsiasi host con Docker. Imposta le variabili d'ambiente (mai nel repo):
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` (Impostazioni progetto → Generali)
+1. **Firebase**: crea un progetto in regione UE; attiva **Authentication** (email/password) e **Firestore**. Non serve Firebase Storage. Poi in Impostazioni progetto → Account di servizio genera una chiave privata (serve al server).
+2. **Cloudflare R2**: crea un bucket privato con giurisdizione **EU**. Crea un token **Object Read & Write** limitato al solo bucket; non abilitarne l'accesso pubblico. La reachability si verifica da Gestione → Messa in esercizio, ma privacy e giurisdizione vanno confermate nel pannello Cloudflare.
+3. **Hosting del sito**: esegui il `Dockerfile` su un host compatibile. Imposta le variabili d'ambiente (mai nel repo):
+   - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` (Impostazioni progetto → Generali)
    - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` (dal JSON della chiave di servizio)
-   - `FIREBASE_STORAGE_BUCKET` (nome del bucket Storage)
+   - `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET` (Cloudflare R2; access key e secret del token limitato al bucket)
    - `APP_URL` (URL pubblico del sito, es. `https://sito.example.it`)
    - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: alla registrazione diventi Amministratore, una sola volta, con accesso automatico)
    - `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (facoltative finché non attivi le email)
    - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
    - `CRON_SCHEDULE` (opzionale; default `*/10 * * * *`, ogni dieci minuti)
-3. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
-4. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** (controlli guidati della Fase 0) o in Gestione → Impostazioni → Sistema.
-5. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico (l'email di verifica non blocca più: senza SendGrid non arriverebbe).
-6. **Regole di sicurezza e indici**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules`, `storage.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM.
-7. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email. Le email di verifica, reset password e invito operatore partono da SendGrid.
-8. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram». I soci collegano il proprio account da Area soci → Preferenze.
-9. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`, con il segreto generato in `settings/system`. Puoi sempre lanciare un ciclo a mano con «Esegui ciclo ora».
-10. **Backup**: il piano Free non ha backup automatici. Salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e i file del bucket; procedura in `docs/OPERATIONS.md`.
-11. **Sicurezza operatori**: ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta (serve un'app di autenticazione; l'email verificata non è più richiesta). Al login successivo serviranno password e codice a 6 cifre.
+4. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
+5. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** o in Gestione → Impostazioni → Sistema.
+6. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico.
+7. **Regole e indici Firestore**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM. R2 non usa regole Firebase Storage.
+8. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email.
+9. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram».
+10. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`.
+11. **Backup**: salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e gli oggetti R2 in un backup separato; procedura in `docs/OPERATIONS.md`.
+12. **Sicurezza operatori**: ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
 Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le collezioni e i segreti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 
@@ -53,9 +55,9 @@ Gestione → Importa dati:
 
 - File soci in **CSV o XLSX** (template scaricabile dalla pagina; massimo 500 righe per lotto).
 - Archivio **ZIP** (o singolo PDF) con certificati e documenti, nominati come nelle colonne `certificato_file` e `documento_file`.
-- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture): i file vengono conservati temporaneamente nel bucket privato dei documenti, così puoi confermare l'import dalla pagina del lotto senza ricaricarli; in alternativa ricarichi gli stessi file togliendo la spunta.
-- Dopo la conferma (o l'analisi) i file temporanei vengono rimossi; i certificati importati restano **in attesa** di verifica e le date vengono prese dal foglio, non estratte automaticamente dai PDF.
-- I file finiscono nel bucket documenti (privato per file); scaricamenti tracciati nel registro attività.
+- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture): i file vengono conservati temporaneamente nel bucket R2 privato dei documenti, così puoi confermare l'import dalla pagina del lotto senza ricaricarli; in alternativa ricarichi gli stessi file togliendo la spunta.
+- Dopo la conferma (o la scadenza della pulizia) i file temporanei vengono rimossi; i certificati importati restano **in attesa** di verifica e le date vengono prese dal foglio.
+- Certificati e documenti finiscono nel namespace privato R2 e si scaricano solo tramite `/api/documenti`, con controlli e audit.
 
 ## Sviluppo locale
 
@@ -67,7 +69,7 @@ npm run test
 npm run build
 ```
 
-Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere lanciato semplicemente avviando l'app con le variabili Appwrite impostate.
+Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere lanciato avviando l'app con le variabili Firebase e, per i file, le credenziali R2 impostate.
 
 ## Struttura
 
@@ -77,9 +79,9 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 - `src/app/gestione` — suite amministratori (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, mailing, contenuti, sponsor, messaggi dal sito, import, utenti, impostazioni, messa in esercizio, audit).
 - `src/app/actions.ts` — tutte le Server Actions (pubbliche, socio, gestione).
 - `src/app/api` — cron, webhook Telegram e Brevo, push, documenti, export dati socio, export completo database, conferma mailing, template import, health.
-- `src/lib/deploy-config.ts` — configurazione portabile (cron, URL, bucket, ambiente).
-- `src/lib/appwrite/schema.ts` — **schema canonico** del database.
-- `src/lib/appwrite/bootstrap.ts` — creazione idempotente di tabelle/colonne/indici/bucket, Function cron e segreti interni.
+- `src/lib/deploy-config.ts` — configurazione Firebase/Cloud Scheduler e URL.
+- `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules` — schema, indici e regole Firestore.
+- `src/lib/r2-storage.ts` — archivio file privato R2 e namespace media/documenti.
 - `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione, GDPR (`gdpr.ts`) e rate limiting (`rate-limit.ts`).
 - `docs/` — architettura, modello dati, operazioni, decisioni, stato.
 - `AGENTS.md` / `CLAUDE.md` — guida per agenti AI.
@@ -87,8 +89,8 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 ## Limiti noti di questa versione
 
 - Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online; gli incassi si registrano da tesseramenti, ordini vestiario e iscrizioni eventi.
-- MFA TOTP disponibile per gli operatori da Gestione → Sicurezza MFA (richiede email verificata; Appwrite Auth supporta un solo autenticatore TOTP per account).
-- Rate limiting applicativo in memoria per istanza (oltre ai limiti Appwrite); il webhook Brevo va configurato a mano in Brevo con l'URL mostrato in Impostazioni → Sistema.
+- MFA TOTP disponibile per gli operatori da Gestione → Sicurezza MFA; l'email verificata non è richiesta.
+- Rate limiting condiviso tramite Firestore; il webhook email va configurato in SendGrid con l'URL mostrato in Impostazioni → Sistema.
 - Interfaccia solo in italiano.
 - Il push web su iPhone/iPad richiede l'aggiunta alla schermata Home.
 - La funzione cron viene creata via Server SDK; se la distribuzione fallisce, lo stato è visibile in Impostazioni → Sistema e il ciclo si può lanciare a mano.

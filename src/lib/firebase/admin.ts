@@ -2,12 +2,10 @@ import "server-only";
 import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue as AdminFieldValue, Timestamp as AdminTimestamp, type Firestore } from "firebase-admin/firestore";
-import { getStorage, type Storage } from "firebase-admin/storage";
 
 let adminApp: App;
 let adminAuth: Auth;
 let adminDb: Firestore;
-let adminStorage: Storage;
 
 /**
  * Credenziali del service account, tolleranti a come vengono incollate.
@@ -54,7 +52,6 @@ export function getAdminApp(): App {
     adminApp = getApps().length ? getApps()[0] : initializeApp({
       credential: cert(serviceAccount),
       projectId: serviceAccount.projectId,
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || `${serviceAccount.projectId}.appspot.com`,
     });
   }
   return adminApp;
@@ -74,13 +71,6 @@ export function getAdminDb(): Firestore {
     adminDb.settings({ ignoreUndefinedProperties: true });
   }
   return adminDb;
-}
-
-export function getAdminStorage(): Storage {
-  if (!adminStorage) {
-    adminStorage = getStorage(getAdminApp());
-  }
-  return adminStorage;
 }
 
 export const FieldValue = AdminFieldValue;

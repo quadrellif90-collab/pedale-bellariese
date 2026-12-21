@@ -1,8 +1,8 @@
 # HANDOFF — Pedale Bellariese (ASD)
 
-**Data:** 2026-12-19  
-**Ramo:** `main` su `github` (`quadrellif90-collab/pedale-bellariese`)  
-**Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Storage, Cloud Scheduler)  
+**Data:** 2026-12-20  
+**Ramo:** `feat/regole-messa-in-esercizio` su `github` (`quadrellif90-collab/pedale-bellariese`)  
+**Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Cloud Scheduler) + Cloudflare R2 per i file privati  
 **Comunicazioni:** SendGrid (email + event webhook), Telegram Bot API, Web Push VAPID
 
 Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/OPERATIONS.md` (operazioni del club), `docs/ROADMAP.md` (prossimi passi).
@@ -13,10 +13,14 @@ Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MOD
 
 Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker. Migrazione da Appwrite **completata nel codice**: tutti i moduli leggono/scrivono Firestore con campi **camelCase** solo tramite l'Admin SDK (`src/lib/firebase/firestore.ts`); le security rules sono deny-by-default.
 
-## Cosa è fatto (codice, build Docker verde e CI verde)
+## Funzionalità e stato delle verifiche
+
+La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/regole-messa-in-esercizio`. Il build Next.js via preview FreeMilk è riuscito dopo aver corretto un export mancante (`downloadMedia`); `npm run test` non è stato eseguito. `package-lock.json` resta non sincronizzata con `package.json`. Le quattro variabili R2 sono registrate nelle chiavi protette ma senza valori; bucket e token R2 non sono configurati. Non c'è migrazione automatica dei file legacy. Il deploy live delle regole Firestore e i flussi upload/download restano da verificare.
+
+### Codice già presente prima della migrazione R2
 
 ### Backend Firebase
-- Livello dati completo: `src/lib/firebase/` (admin, auth, firestore, storage, functions, bootstrap, indexes, scheduler), regole e indici pronti al deploy (`firestore.rules`, `storage.rules`, `firestore.indexes.json`).
+- Livello dati Firebase: `src/lib/firebase/` (admin, auth, firestore, bootstrap, indexes, scheduler), regole Firestore e indici (`firestore.rules`, `firestore.indexes.json`). Storage file ora è gestito da `src/lib/r2-storage.ts`; deploy Firestore-only.
 - Bootstrap all'avvio: segreti interni (`cron_secret`, `unsubscribe_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID valide) in `settings/system`.
 
 ### Autenticazione
@@ -25,7 +29,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 ### Funzionalità ristabilite su Firestore
 - Tutte le ~30 Server Actions (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, contenuti, sponsor, messaggi, utenti/ruoli, impostazioni, import, segreti, cron).
 - Cron e promemoria su Cloud Scheduler: l'app crea/aggiorna da sola il job `pedale-cron`; promemoria (certificati, tessere, campagne, compleanni) su campi camelCase con deduplica in `reminder_dispatches`.
-- Certificati e documenti su Storage privato: upload, verifica segreteria, download privato via `/api/documenti` con controllo proprietario/permesso e log audit.
+- Certificati e documenti: upload/download privato via `/api/documenti` con controllo proprietario/permesso e log audit; file attivi su R2, non su Firebase Storage.
 - Webhook email (SendGrid provider principale, rotta condivisa `/api/webhooks/brevo?token=…` che gestisce anche gli eventi Brevo), Telegram e push allineati ai campi camelCase.
 - Import soci CSV/XLSX + ZIP su Firestore camelCase: anteprima, conferma dal lotto, riconoscimento per codice fiscale/email, pulizia reale dei file temporanei.
 - Identità visiva ufficiale PB (palette, logo pixelato, sponsor) già applicata, mantenuta nella migrazione.
@@ -45,8 +49,8 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
-| 1 | **Deploy regole e indici**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**). Alternative: workflow GitHub «Deploy regole Firebase» o `npx firebase-tools deploy` | Gestione, o GitHub/Firebase CLI | Nessun accesso ai dati in produzione |
-| 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_PROJECT_ID` / `FIREBASE_ADMIN_CLIENT_EMAIL` / `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` (+ mittente) e `TELEGRAM_BOT_TOKEN` | variabili d'ambiente dell'hosting (le schede chiave le crea l'app) | App non configurata: build ok ma tutto il backend spento |
+| 1 | **Deploy regole e indici Firestore**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; al service account servono **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**). Deploy limitato a `firestore:rules,firestore:indexes`; R2 non usa regole Firebase. | Gestione, o GitHub/Firebase CLI | Da verificare sul progetto del club |
+| 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (senza storageBucket), `FIREBASE_ADMIN_*`, le quattro `CLOUDFLARE_R2_*`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` se usati | variabili d'ambiente / schede hosting | Mancano bucket e credenziali R2; nessun valore va in chat o nel repo |
 | 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
 | 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
 | 5 | **Attivazione**: «Distribuisci regole e indici», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
@@ -79,7 +83,7 @@ npm run test
 npm run build
 
 # Deploy manuale delle regole (di norma non serve: si fa dall'app)
-npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage:rules
+npx firebase-tools deploy --only firestore:rules,firestore:indexes
 
 # Salute dell'app
 curl "$APP_URL/api/health"
@@ -93,11 +97,11 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 
 | Area | File |
 |------|------|
-| Schema canonico | `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules`, `storage.rules` |
+| Schema canonico | `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules` |
 | Accesso dati | `src/lib/firebase/firestore.ts`, `src/lib/firebase/admin.ts` |
 | Auth e permessi | `src/lib/firebase/auth.ts`, `src/lib/mfa.ts`, `src/lib/permissions.ts` |
 | Cron e promemoria | `src/lib/firebase/scheduler.ts`, `src/lib/reminders.ts`, `src/app/api/cron/run/route.ts` |
-| Storage documenti | `src/lib/firebase/storage.ts`, `src/app/api/documenti/route.ts` |
+| File R2 | `src/lib/r2-storage.ts`, `src/lib/storage.ts`, `src/app/api/media/route.ts`, `src/app/api/documenti/route.ts` |
 | Notifiche | `src/lib/notifications.ts`, `src/lib/sendgrid.ts`, `src/app/api/webhooks/brevo/route.ts` |
 | Import | `src/lib/import.ts`, `src/lib/import-parse.ts` |
 | Messa in esercizio | `src/lib/setup-check.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |

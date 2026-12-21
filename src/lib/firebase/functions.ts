@@ -2,7 +2,6 @@ import "server-only";
 import { initializeApp, cert, getApps, App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { getFunctions } from "firebase-admin/functions";
 import { firebaseProjectId as getProjectId } from "@/lib/deploy-config";
 import { adminCredentials } from "./admin";
@@ -21,7 +20,6 @@ export function getFirebaseAdminApp(): App {
   app = initializeApp({
     credential: cert({ projectId, clientEmail, privateKey }),
     projectId,
-    storageBucket: `${projectId}.appspot.com`,
   });
   return app;
 }
@@ -32,10 +30,6 @@ export function getAuthAdmin() {
 
 export function getFirestoreAdmin() {
   return getFirestore(getFirebaseAdminApp());
-}
-
-export function getStorageAdmin() {
-  return getStorage(getFirebaseAdminApp());
 }
 
 export function getFunctionsAdmin() {

@@ -27,8 +27,8 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-# Regole e indici: servono a Impostazioni → Sistema → «Distribuisci regole e indici».
-COPY --from=builder --chown=nextjs:nodejs /app/firestore.rules /app/storage.rules /app/firestore.indexes.json ./
+# Regole Firestore e indici: servono a Impostazioni → Sistema → «Distribuisci regole e indici».
+COPY --from=builder --chown=nextjs:nodejs /app/firestore.rules /app/firestore.indexes.json ./
 USER nextjs
 EXPOSE 8080
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \

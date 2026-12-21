@@ -20,6 +20,7 @@ import { formatDateTime } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
+import { getR2Configuration } from "@/lib/r2-config";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
   const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
+  const r2Configured = Boolean(getR2Configuration().config);
   const brevo = isEmailConfigured();
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);
@@ -91,9 +93,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <Badge tone={configured ? "ok" : "warn"}>{configured ? "Firebase collegato" : "Firebase non configurato"}</Badge>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
             ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
+            ["Archivio Cloudflare R2", r2Configured, r2Configured ? "Credenziali e bucket configurati" : "Configura CLOUDFLARE_R2_* nell'hosting"],
             ["Email SendGrid", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
@@ -143,17 +146,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Regole di sicurezza e indici</div>
-              <div className="text-sm font-semibold">Firestore e Storage chiusi al client, indici del database</div>
+              <div className="text-sm font-semibold">Regole Firestore e indici; file gestiti da R2 lato server</div>
             </div>
             <Badge tone={rulesStatus === "active" ? "ok" : rulesStatus === "error" ? "danger" : "warn"}>
               {rulesStatus === "active" ? "Distribuite" : rulesStatus === "error" ? "Errore" : "Mai distribuite da qui"}
             </Badge>
           </div>
           <p className="mb-3 text-xs leading-relaxed text-nero/55">
-            «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code>, <code>storage.rules</code> e gli indici mancanti di
+            «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code> e gli indici mancanti di
             <code className="mx-1">firestore.indexes.json</code> usando le credenziali Admin: è lo stesso deploy di
-            <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes,storage:rules</code>, senza passare da GitHub.
-            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi.
+            <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes</code>, senza passare da GitHub.
+            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi. I file R2 non usano regole Firebase Storage.
           </p>
           <div className="mb-3 text-xs text-nero/50">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.

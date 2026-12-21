@@ -1,6 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { listAllDocs, COLLECTIONS, orderBy, mediaUrl } from "@/lib/firebase";
+import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
+import { mediaUrl } from "@/lib/storage";
 import { deleteSponsorAction, saveSponsorAction } from "@/app/actions";
 import { getErrorMessage } from "@/lib/utils";
 

@@ -25,6 +25,8 @@ export type SetupEnv = {
   projectId: string;
   appUrl: string;
   bootstrapAdminEmail: string;
+  r2Configured: boolean;
+  r2Missing: string[];
   hasSendGridKey: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
@@ -47,8 +49,8 @@ export type SetupLiveData = {
   pendingCertificates: number;
   unpaidMemberships: number;
   telegramBot: string;
-  /** Bucket Storage presente (null se non verificato). */
-  bucketOk: boolean | null;
+  /** Bucket R2 raggiungibile (null se non verificato o non configurato). */
+  r2BucketOk: boolean | null;
   /** Regole di sicurezza attive sul progetto. */
   rules: RulesLive;
 };
@@ -56,13 +58,12 @@ export type SetupLiveData = {
 /** Stato delle regole distribuite, letto dall'API Firebase Rules. */
 export type RulesLive = {
   firestore: boolean;
-  storage: boolean;
   /** Contenuto identico ai file del repository (null se non verificabile). */
   aligned: boolean | null;
   error: string;
 };
 
-export const EMPTY_RULES: RulesLive = { firestore: false, storage: false, aligned: null, error: "" };
+export const EMPTY_RULES: RulesLive = { firestore: false, aligned: null, error: "" };
 
 export const EMPTY_LIVE: SetupLiveData = {
   checked: false,
@@ -75,13 +76,13 @@ export const EMPTY_LIVE: SetupLiveData = {
   pendingCertificates: 0,
   unpaidMemberships: 0,
   telegramBot: "",
-  bucketOk: null,
+  r2BucketOk: null,
   rules: { ...EMPTY_RULES },
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
   { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
-  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
+  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio Cloudflare R2 e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
   { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
@@ -136,7 +137,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: firebase ? `Progetto ${env.projectId}` : "Mancano NEXT_PUBLIC_FIREBASE_PROJECT_ID e/o credenziali Admin.",
     hint: firebase
       ? undefined
-      : "Crea il progetto su Firebase Console in regione europe-west1 (Francoforte). Abilita Authentication, Firestore, Storage, Functions. Copia le chiavi client e Admin SDK nelle variabili d'ambiente.",
+      : "Crea il progetto Firebase nella regione UE. Abilita Authentication (email/password) e Firestore; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano Cloudflare R2, non Firebase Storage.",
     external: firebase ? undefined : "https://console.firebase.google.com",
   });
 
@@ -270,37 +271,50 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "storage",
     step: 2,
-    title: "Firebase Storage",
-    state: !firebase ? "todo" : live.bucketOk === false ? "warn" : live.bucketOk === true ? "ok" : "todo",
-    detail: !firebase
-      ? "Bucket Storage non configurato."
-      : live.bucketOk === false
-        ? "Bucket Storage non trovato: controlla FIREBASE_STORAGE_BUCKET."
-        : live.bucketOk === true
-          ? "Bucket Storage raggiungibile."
-          : "Il bucket si controlla con «Esegui verifica».",
-    hint: !firebase
-      ? "Attiva Storage in Firebase Console: il bucket si crea lì prima del primo deploy delle regole."
-      : live.bucketOk === false
-        ? "Il nome del bucket è in FIREBASE_STORAGE_BUCKET (Firebase Console → Storage)."
+    title: "Cloudflare R2: archivio file",
+    state: !env.r2Configured
+      ? "todo"
+      : !live.checked
+        ? "todo"
+        : live.r2BucketOk === false
+          ? "warn"
+          : live.r2BucketOk === true
+            ? "ok"
+            : "todo",
+    detail: !env.r2Configured
+      ? `Configurazione incompleta: ${env.r2Missing.length ? env.r2Missing.join(", ") : "imposta le variabili CLOUDFLARE_R2_*"}.`
+      : !live.checked
+        ? "Premi «Esegui verifica» per controllare l'accesso al bucket R2."
+        : live.r2BucketOk === false
+          ? "Bucket R2 non raggiungibile: controlla account, bucket e permessi del token."
+          : live.r2BucketOk === true
+            ? "Le credenziali raggiungono il bucket R2."
+            : "Bucket R2 non verificato.",
+    hint: !env.r2Configured
+      ? "Crea un bucket privato con giurisdizione UE e un token Object Read & Write limitato a quel bucket; inserisci le quattro variabili CLOUDFLARE_R2_* nell'hosting."
+      : live.r2BucketOk === true
+        ? "HeadBucket verifica l'accessibilità, non la giurisdizione né la visibilità pubblica: conferma in Cloudflare che il bucket sia privato e in UE."
         : undefined,
+    external: !env.r2Configured ? "https://developers.cloudflare.com/r2/api/tokens/" : undefined,
   });
 
   items.push({
     id: "rules",
     step: 2,
-    title: "Regole Firestore e Storage distribuite",
+    title: "Regole Firestore e indici distribuiti",
     state: !firebase
       ? "todo"
       : !live.checked
         ? "todo"
         : live.rules.error && !live.rules.firestore
           ? "warn"
-          : !live.rules.firestore || !live.rules.storage
+          : !live.rules.firestore
             ? "todo"
             : live.rules.aligned === false
               ? "warn"
-              : "ok",
+              : live.rules.aligned === null
+                ? "warn"
+                : "ok",
     detail: !firebase
       ? "Si controllano dopo l'inserimento delle chiavi Firebase."
       : !live.checked
@@ -309,13 +323,13 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
           ? `Non riesco a leggere le regole attive: ${live.rules.error}`
           : !live.rules.firestore
             ? "Regole Firestore non ancora distribuite sul progetto."
-            : !live.rules.storage
-              ? "Regole Storage non ancora distribuite sul bucket."
-              : live.rules.aligned === false
-                ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
-                : "Regole Firestore e Storage attive e allineate al repository.",
+            : live.rules.aligned === false
+              ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
+              : live.rules.aligned === null
+                ? "Regole Firestore attive, ma l'allineamento non è verificabile."
+                : "Regole Firestore attive e allineate al repository.",
     hint: !live.checked || live.rules.aligned !== true
-      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy in locale."
+      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy --only firestore:rules,firestore:indexes."
       : undefined,
     href: "/gestione/impostazioni#regole",
   });
@@ -476,11 +490,11 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "backup",
     step: 5,
-    title: "Backup Firestore e Storage e prova di ripristino",
+    title: "Backup Firestore e R2 e prova di ripristino",
     state: "warn",
     manual: true,
     detail: "Non controllabile dal server: da confermare a mano.",
-    hint: "Firebase: usa gcloud firestore export o scheduled backups. Verifica l'ultimo backup e prova un ripristino su un progetto di prova prima di caricare dati reali.",
+    hint: "Firestore: usa gcloud firestore export o scheduled backups. R2: esporta e conserva separatamente gli oggetti del bucket. Verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
     external: "https://console.firebase.google.com",
   });
 

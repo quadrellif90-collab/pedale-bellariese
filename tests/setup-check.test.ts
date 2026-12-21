@@ -14,6 +14,13 @@ const EMPTY_ENV: SetupEnv = {
   projectId: "",
   appUrl: "",
   bootstrapAdminEmail: "",
+  r2Configured: false,
+  r2Missing: [
+    "CLOUDFLARE_R2_ACCOUNT_ID",
+    "CLOUDFLARE_R2_ACCESS_KEY_ID",
+    "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
+    "CLOUDFLARE_R2_BUCKET",
+  ],
   hasSendGridKey: false,
   fromEmail: "",
   hasTelegramToken: false,
@@ -30,6 +37,8 @@ const FULL_ENV: SetupEnv = {
   projectId: "proj123",
   appUrl: "https://pedale.example.it",
   bootstrapAdminEmail: "admin@example.it",
+  r2Configured: true,
+  r2Missing: [],
   hasSendGridKey: true,
   fromEmail: "info@example.it",
   hasTelegramToken: true,
@@ -50,8 +59,8 @@ const OK_LIVE: SetupLiveData = {
   adminVerified: true,
   members: 40,
   telegramBot: "@PedaleBot",
-  bucketOk: true,
-  rules: { firestore: true, storage: true, aligned: true, error: "" },
+  r2BucketOk: true,
+  rules: { firestore: true, aligned: true, error: "" },
 };
 
 function byId(items: SetupItem[], id: string): SetupItem {
@@ -174,7 +183,7 @@ describe("buildSetupChecklist", () => {
   it("chiede il deploy delle regole finché non risultano attive", () => {
     const missing = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, storage: false, aligned: null, error: "" },
+      rules: { firestore: false, aligned: null, error: "" },
     });
     const rules = byId(missing, "rules");
     expect(rules.state).toBe("todo");
@@ -183,16 +192,16 @@ describe("buildSetupChecklist", () => {
 
     const partial = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, storage: false, aligned: null, error: "" },
+      rules: { firestore: true, aligned: null, error: "" },
     });
-    expect(byId(partial, "rules").state).toBe("todo");
-    expect(byId(partial, "rules").detail).toContain("Storage");
+    expect(byId(partial, "rules").state).toBe("warn");
+    expect(byId(partial, "rules").detail).toContain("allineamento");
   });
 
   it("avvisa se le regole distribuite non corrispondono al repository", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, storage: true, aligned: false, error: "" },
+      rules: { firestore: true, aligned: false, error: "" },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
@@ -203,18 +212,25 @@ describe("buildSetupChecklist", () => {
   it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, storage: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+      rules: { firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
     expect(rules.detail).toContain("403");
   });
 
-  it("segnala il bucket Storage mancante", () => {
-    const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, bucketOk: false });
-    const storage = byId(items, "storage");
+  it("segnala la configurazione R2 incompleta senza esporre valori segreti", () => {
+    const env = { ...FULL_ENV, r2Configured: false, r2Missing: ["CLOUDFLARE_R2_BUCKET"] };
+    const live = { ...OK_LIVE, r2BucketOk: null };
+    const storage = byId(buildSetupChecklist(env, live), "storage");
+    expect(storage.state).toBe("todo");
+    expect(storage.detail).toContain("CLOUDFLARE_R2_BUCKET");
+  });
+
+  it("segnala un bucket R2 configurato ma non raggiungibile", () => {
+    const storage = byId(buildSetupChecklist(FULL_ENV, { ...OK_LIVE, r2BucketOk: false }), "storage");
     expect(storage.state).toBe("warn");
-    expect(storage.detail).toContain("FIREBASE_STORAGE_BUCKET");
+    expect(storage.detail).toContain("non raggiungibile");
   });
 
   it("segnala il bot Telegram non raggiungibile", () => {

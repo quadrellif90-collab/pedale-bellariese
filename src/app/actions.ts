@@ -102,12 +102,9 @@ import {
 import {
   uploadMedia,
   uploadPrivateDocument,
-  downloadFile,
-  deleteFile,
-  getSignedUrl,
-  getPublicMediaUrl,
-  BUCKETS,
-} from "@/lib/firebase/storage";
+  downloadPrivateFile,
+  deleteStoredFile,
+} from "@/lib/storage";
 
 /* --------------------------------- helper --------------------------------- */
 
@@ -1345,7 +1342,7 @@ export async function adminRecordPaymentAction(fd: FormData) {
 
 // Per brevità, le restanti azioni seguono lo stesso pattern:
 // - Usano getDoc, createDoc, updateDoc, deleteDoc, listDocs, listAllDocs, countDocs
-// - Usano uploadMedia, uploadPrivateDocument, downloadFile, deleteFile, getSignedUrl
+// - Usano uploadMedia, uploadPrivateDocument, downloadPrivateFile e deleteStoredFile
 // - Usano requirePermission, requireStaffPage, requireMemberPage
 // - Loggano con logAudit
 // - Revalidano i path appropriati
@@ -2131,11 +2128,11 @@ export async function runImportAction(fd: FormData) {
       if (!manifest?.sheet?.fileId) {
         throw new Error("I file di questa analisi non sono più disponibili: ricarica i file e rilancia l'analisi.");
       }
-      const sheetBuffer = Buffer.from(await downloadFile(BUCKETS.documents, manifest.sheet.fileId));
+      const sheetBuffer = Buffer.from(await downloadPrivateFile(manifest.sheet.fileId));
       let archiveBuffer: Buffer | null = null;
       let archiveName = "";
       if (manifest?.archive?.fileId) {
-        archiveBuffer = Buffer.from(await downloadFile(BUCKETS.documents, manifest.archive.fileId));
+        archiveBuffer = Buffer.from(await downloadPrivateFile(manifest.archive.fileId));
         archiveName = manifest.archive.name || "allegati.zip";
       }
       const result = await importMembersAndDocuments({
@@ -2155,7 +2152,7 @@ export async function runImportAction(fd: FormData) {
         files: "",
       }).catch(() => undefined);
       for (const item of [manifest.sheet, manifest.archive].filter(Boolean)) {
-        if (item?.fileId) await deleteFile(BUCKETS.documents, item.fileId).catch(() => undefined);
+        if (item?.fileId) await deleteStoredFile(item.fileId).catch(() => undefined);
       }
       batchId = existing.id;
     } else {
@@ -2192,7 +2189,7 @@ export async function runImportAction(fd: FormData) {
           filesJson = JSON.stringify(manifest);
         } catch (uploadError) {
           console.warn("[import] file temporanei:", getErrorMessage(uploadError));
-          if (storedSheet?.fileId) await deleteFile(BUCKETS.documents, storedSheet.fileId).catch(() => undefined);
+          if (storedSheet?.fileId) await deleteStoredFile(storedSheet.fileId).catch(() => undefined);
           filesJson = "";
         }
         targetBatchId = await createDoc(COLLECTIONS.importBatches, {

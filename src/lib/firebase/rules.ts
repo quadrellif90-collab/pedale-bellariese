@@ -11,7 +11,6 @@ import { getErrorMessage, truncate } from "@/lib/utils";
  * credenziali del service account Admin SDK: niente GitHub Actions né Firebase CLI.
  *
  * - Regole Firestore: release `cloud.firestore`.
- * - Regole Storage: release `firebase.storage/{bucket}`.
  * - Indici: creati quelli mancanti da `firestore.indexes.json` (i presenti vengono saltati).
  *
  * Serve il permesso `firebaserules.*` sul service account: se manca, l'API risponde 403
@@ -21,11 +20,9 @@ import { getErrorMessage, truncate } from "@/lib/utils";
 const RULES_API = "https://firebaserules.googleapis.com/v1";
 const FIRESTORE_API = "https://firestore.googleapis.com/v1";
 const FIRESTORE_RELEASE = "cloud.firestore";
-const STORAGE_RELEASE_PREFIX = "firebase.storage/";
 
 const RULE_FILES = {
   firestore: "firestore.rules",
-  storage: "storage.rules",
   indexes: "firestore.indexes.json",
 } as const;
 
@@ -46,7 +43,6 @@ export type RulesReleaseState = {
 
 export type RulesStatus = {
   firestore: RulesReleaseState;
-  storage: RulesReleaseState;
   /** Errore di lettura (credenziali, permessi) o stringa vuota. */
   error: string;
 };
@@ -65,11 +61,10 @@ async function readRuleFile(name: string): Promise<string> {
   return readFile(`${dir}/${name}`, "utf8");
 }
 
-async function readLocalFiles(): Promise<{ firestore: string; storage: string; indexes: string } | null> {
+async function readLocalFiles(): Promise<{ firestore: string; indexes: string } | null> {
   try {
     return {
       firestore: await readRuleFile(RULE_FILES.firestore),
-      storage: await readRuleFile(RULE_FILES.storage),
       indexes: await readRuleFile(RULE_FILES.indexes),
     };
   } catch {
@@ -171,14 +166,7 @@ async function deployIndexes(
   return { created, existing, singles, failures };
 }
 
-/** Nomi candidati del bucket: prima quello configurato, poi i default di Firebase. */
-function bucketCandidates(projectId: string): string[] {
-  const configured = (process.env.FIREBASE_STORAGE_BUCKET || "").trim();
-  const names = [configured, `${projectId}.firebasestorage.app`, `${projectId}.appspot.com`];
-  return [...new Set(names.filter(Boolean))];
-}
-
-/** Distribuisce regole Firestore, regole Storage e indici mancanti. */
+/** Distribuisce regole Firestore e indici mancanti. */
 export async function deploySecurityRules(): Promise<RulesDeployReport> {
   const projectId = firebaseProjectId();
   if (!projectId) {
@@ -189,7 +177,7 @@ export async function deploySecurityRules(): Promise<RulesDeployReport> {
     return {
       ok: false,
       message:
-        "File delle regole non trovati nell'app: firestore.rules, storage.rules e firestore.indexes.json devono stare nella radice (nell'immagine Docker vengono copiati lì; puoi indicare un'altra cartella con RULES_DIR).",
+        "File delle regole non trovati nell'app: firestore.rules e firestore.indexes.json devono stare nella radice (nell'immagine Docker vengono copiati lì; puoi indicare un'altra cartella con RULES_DIR).",
       steps: [],
     };
   }
@@ -204,21 +192,6 @@ export async function deploySecurityRules(): Promise<RulesDeployReport> {
   } catch (error) {
     failures.push(`Regole Firestore: ${getErrorMessage(error)}`);
   }
-
-  const bucketFailures: string[] = [];
-  let storageDone = false;
-  for (const bucket of bucketCandidates(projectId)) {
-    try {
-      const ruleset = await createRuleset(projectId, RULE_FILES.storage, files.storage);
-      await releaseRuleset(projectId, `${STORAGE_RELEASE_PREFIX}${bucket}`, ruleset);
-      steps.push(`Regole Storage distribuite sul bucket ${bucket} (ruleset ${shortName(ruleset)}).`);
-      storageDone = true;
-      break;
-    } catch (error) {
-      bucketFailures.push(`${bucket}: ${getErrorMessage(error)}`);
-    }
-  }
-  if (!storageDone) failures.push(`Regole Storage: ${bucketFailures.join(" · ")}`);
 
   try {
     const result = await deployIndexes(projectId, files.indexes);
@@ -242,7 +215,7 @@ export async function deploySecurityRules(): Promise<RulesDeployReport> {
   await persistDeploy({
     ok,
     message,
-    hash: hashOf(`${files.firestore}\n${files.storage}\n${files.indexes}`),
+    hash: hashOf(`${files.firestore}\n${files.indexes}`),
   }).catch(() => undefined);
 
   return { ok, message, steps };
@@ -262,7 +235,7 @@ async function persistDeploy(result: { ok: boolean; message: string; hash: strin
 export async function getDeployedRulesStatus(): Promise<RulesStatus> {
   const empty: RulesReleaseState = { deployed: false, aligned: null, updatedAt: "" };
   const projectId = firebaseProjectId();
-  const status: RulesStatus = { firestore: { ...empty }, storage: { ...empty }, error: "" };
+  const status: RulesStatus = { firestore: { ...empty }, error: "" };
   if (!projectId) {
     status.error = "Firebase non configurato.";
     return status;
@@ -291,16 +264,6 @@ export async function getDeployedRulesStatus(): Promise<RulesStatus> {
 
   const firestore = await inspect(FIRESTORE_RELEASE, files?.firestore);
   if (firestore) status.firestore = firestore;
-
-  // Il bucket è quello configurato, altrimenti il primo candidato esistente.
-  for (const bucket of bucketCandidates(projectId)) {
-    const storage = await inspect(`${STORAGE_RELEASE_PREFIX}${bucket}`, files?.storage);
-    if (!storage) break;
-    if (storage.deployed) {
-      status.storage = storage;
-      break;
-    }
-  }
 
   return status;
 }

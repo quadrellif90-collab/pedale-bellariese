@@ -71,7 +71,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciÃ² che è pronto e di ciÃ² che manca. I controlli dal vivo leggono Firebase, la Function cron e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Firestore, il bucket Cloudflare R2, Cloud Scheduler e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Firebase, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
+          Lo stato di Firestore, Cloudflare R2, Cloud Scheduler e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
         </Notice>
       )}
 
@@ -152,13 +152,16 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, SendGrid e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, i bucket dei file, gli amministratori e i soci.
+            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
+          </li>
+          <li>
+            <strong className="text-nero">Cloudflare R2</strong>: con le variabili R2 configurate viene eseguito HeadBucket; il controllo verifica l&apos;accesso, non la giurisdizione UE né la visibilità pubblica. Conferma nel pannello Cloudflare che il bucket sia privato e nella giurisdizione corretta.
           </li>
           <li>
             <strong className="text-nero">Cloud Scheduler</strong>: viene letto lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore) e salvato in Impostazioni → Sistema.
           </li>
           <li>
-            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore e Storage sono attive e se coincidono con i file del repository.
+            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore sono attive e se coincidono con i file del repository.
           </li>
           <li>
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
