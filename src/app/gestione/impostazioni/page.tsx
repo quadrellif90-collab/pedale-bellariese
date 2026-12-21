@@ -20,7 +20,7 @@ import { formatDateTime } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
-import { getR2Configuration } from "@/lib/r2-config";
+import { getStorageConfiguration } from "@/lib/storage-config";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
   const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
-  const r2Configured = Boolean(getR2Configuration().config);
+  const storageConfigured = Boolean(getStorageConfiguration().config);
   const brevo = isEmailConfigured();
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);
@@ -96,7 +96,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
             ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
-            ["Archivio Cloudflare R2", r2Configured, r2Configured ? "Credenziali e bucket configurati" : "Configura CLOUDFLARE_R2_* nell'hosting"],
+            ["Archivio file (S3)", storageConfigured, storageConfigured ? "Credenziali e bucket configurati" : "Configura S3_* nell'hosting"],
             ["Email SendGrid", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],

@@ -25,8 +25,8 @@ export type SetupEnv = {
   projectId: string;
   appUrl: string;
   bootstrapAdminEmail: string;
-  r2Configured: boolean;
-  r2Missing: string[];
+  storageConfigured: boolean;
+  storageMissing: string[];
   hasSendGridKey: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
@@ -49,8 +49,8 @@ export type SetupLiveData = {
   pendingCertificates: number;
   unpaidMemberships: number;
   telegramBot: string;
-  /** Bucket R2 raggiungibile (null se non verificato o non configurato). */
-  r2BucketOk: boolean | null;
+  /** Bucket S3 raggiungibile (null se non verificato o non configurato). */
+  storageBucketOk: boolean | null;
   /** Regole di sicurezza attive sul progetto. */
   rules: RulesLive;
 };
@@ -76,13 +76,13 @@ export const EMPTY_LIVE: SetupLiveData = {
   pendingCertificates: 0,
   unpaidMemberships: 0,
   telegramBot: "",
-  r2BucketOk: null,
+  storageBucketOk: null,
   rules: { ...EMPTY_RULES },
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
   { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
-  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio Cloudflare R2 e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
+  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
   { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
@@ -271,31 +271,31 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "storage",
     step: 2,
-    title: "Cloudflare R2: archivio file",
-    state: !env.r2Configured
+    title: "Archivio file (API S3)",
+    state: !env.storageConfigured
       ? "todo"
       : !live.checked
         ? "todo"
-        : live.r2BucketOk === false
+        : live.storageBucketOk === false
           ? "warn"
-          : live.r2BucketOk === true
+          : live.storageBucketOk === true
             ? "ok"
             : "todo",
-    detail: !env.r2Configured
-      ? `Configurazione incompleta: ${env.r2Missing.length ? env.r2Missing.join(", ") : "imposta le variabili CLOUDFLARE_R2_*"}.`
+    detail: !env.storageConfigured
+      ? `Configurazione incompleta: ${env.storageMissing.length ? env.storageMissing.join(", ") : "imposta le variabili S3_*"}.`
       : !live.checked
-        ? "Premi «Esegui verifica» per controllare l'accesso al bucket R2."
-        : live.r2BucketOk === false
-          ? "Bucket R2 non raggiungibile: controlla account, bucket e permessi del token."
-          : live.r2BucketOk === true
-            ? "Le credenziali raggiungono il bucket R2."
-            : "Bucket R2 non verificato.",
-    hint: !env.r2Configured
-      ? "Crea un bucket privato con giurisdizione UE e un token Object Read & Write limitato a quel bucket; inserisci le quattro variabili CLOUDFLARE_R2_* nell'hosting."
-      : live.r2BucketOk === true
-        ? "HeadBucket verifica l'accessibilità, non la giurisdizione né la visibilità pubblica: conferma in Cloudflare che il bucket sia privato e in UE."
+        ? "Premi «Esegui verifica» per controllare l'accesso al bucket."
+        : live.storageBucketOk === false
+          ? "Bucket non raggiungibile: controlla endpoint, regione, nome del bucket e credenziali S3."
+          : live.storageBucketOk === true
+            ? "Le credenziali raggiungono il bucket."
+            : "Bucket non verificato.",
+    hint: !env.storageConfigured
+      ? "Supabase Storage (1 GB gratuito, senza carta): crea un bucket privato e una coppia di chiavi S3 in Storage → S3, poi inserisci S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID e S3_SECRET_ACCESS_KEY nell'hosting."
+      : live.storageBucketOk === true
+        ? "HeadBucket verifica l'accessibilità, non la visibilità pubblica: conferma nel pannello del provider che il bucket non sia pubblico."
         : undefined,
-    external: !env.r2Configured ? "https://developers.cloudflare.com/r2/api/tokens/" : undefined,
+    external: !env.storageConfigured ? "https://supabase.com/docs/guides/storage/s3/authentication" : undefined,
   });
 
   items.push({
@@ -490,11 +490,11 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "backup",
     step: 5,
-    title: "Backup Firestore e R2 e prova di ripristino",
+    title: "Backup Firestore e archivio file e prova di ripristino",
     state: "warn",
     manual: true,
     detail: "Non controllabile dal server: da confermare a mano.",
-    hint: "Firestore: usa gcloud firestore export o scheduled backups. R2: esporta e conserva separatamente gli oggetti del bucket. Verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
+    hint: "Firestore: usa gcloud firestore export o scheduled backups. Archivio file: esporta e conserva separatamente gli oggetti del bucket. Verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
     external: "https://console.firebase.google.com",
   });
 

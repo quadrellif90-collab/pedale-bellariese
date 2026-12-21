@@ -2,12 +2,12 @@
 
 ## Checklist di messa online
 
-Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firestore, l'accessibilità del bucket Cloudflare R2, gli amministratori, i soci, le regole Firestore, Cloud Scheduler e Telegram senza modificare dati. La reachability R2 non verifica privacy o giurisdizione: quelle vanno controllate nel pannello Cloudflare.
+Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-esercizio`). Mostra ogni controllo della Fase 0 con stato «Pronto», «Da controllare» o «Da fare»; con «Esegui verifica» legge Firestore, l'accessibilità del bucket dell'archivio file, gli amministratori, i soci, le regole Firestore, Cloud Scheduler e Telegram senza modificare dati. La reachability non verifica la visibilità pubblica del bucket: quella va controllata nel pannello del provider.
 
 1. **Progetto Firebase** (regione UE): progetto creato; **Authentication** (email/password) e **Firestore** attivati; dominio del sito aggiunto in Authentication → Authorized domains. Firebase Storage non è usato.
 2. **Regole e indici Firestore**: si distribuiscono **dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici». Invia `firestore.rules` e gli indici mancanti di `firestore.indexes.json` con le credenziali Admin, quindi bastano le chiavi Firebase del punto 4 (nessun segreto su GitHub). Al service account servono i ruoli **Firebase Rules Admin** (`roles/firebaserules.admin`) e **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`), oppure il più ampio **Firebase Admin**. Alternative: workflow manuale «Deploy regole Firebase» su GitHub o `firebase deploy --only firestore:rules,firestore:indexes`. Le regole negano ogni accesso diretto dal client; R2 è server-only e non usa Firebase Storage rules.
 3. **Chiavi di servizio**: Firebase Console → Impostazioni progetto → Account di servizio → «Genera nuova chiave privata»; le tre voci del JSON vanno nelle variabili d'ambiente `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY`. In alternativa, si può incollare **l'intero JSON** nella scheda `FIREBASE_ADMIN_PRIVATE_KEY`: l'app ne ricava da sola `client_email`, `private_key` e project ID (`adminCredentials()` in `src/lib/firebase/admin.ts`). Se la chiave viene scaricata nel browser dell'app e il file non si trova, generarla da Safari o da Cloud Shell. Le chiavi web (`NEXT_PUBLIC_FIREBASE_*`) vengono da Impostazioni progetto → Generali.
-4. **Variabili d'ambiente dell'hosting** (vedi `.env.example`): chiavi Firebase, `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` (facoltativo). I valori R2 si inseriscono solo nelle schede dell'hosting, mai in chat o nel repository.
+4. **Variabili d'ambiente dell'hosting** (vedi `.env.example`): chiavi Firebase, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` (facoltativo). I valori dell'archivio si inseriscono solo nelle schede dell'hosting, mai in chat o nel repository.
 5. **Primo avvio**: all'avvio l'app scrive in `settings/system` i segreti interni (cron, webhook Telegram, webhook email, token email, chiavi VAPID). Controllare in Gestione → Impostazioni → Sistema che i segreti risultino generati.
 6. **Primo admin**: registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta **già alla registrazione** e l'accesso è automatico (si finisce direttamente in `/gestione`). L'email di verifica non è più necessaria: senza `SENDGRID_API_KEY` il link non arriverebbe. Se si preferisce, l'email si verifica più tardi da Gestione → Sicurezza MFA.
 7. **Email**: impostare il mittente in Impostazioni → Email (e il dominio verificato su SendGrid); inviare un test da Comunicazioni.
@@ -15,15 +15,18 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 9. **Cron**: configurare Cloud Scheduler verso `POST {APP_URL}/api/cron/run` con `CRON_SECRET` (vedi sezione Cron); nel frattempo usare «Esegui ciclo ora» in Impostazioni → Sistema.
 10. **Contenuti**: completare pagine e impostazioni sito; pubblicare le prime news/eventi.
 11. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
-12. **Backup**: salvare periodicamente `/api/export/completo` (NDJSON) e gli oggetti R2; procedura qui sotto.
+12. **Backup**: salvare periodicamente `/api/export/completo` (NDJSON) e gli oggetti del bucket; procedura qui sotto.
 
-## Cloudflare R2
+## Archivio file (API S3)
 
-- Crea un bucket con giurisdizione **EU** e lascia disattivato l'accesso pubblico. La giurisdizione non è verificata dall'app e va confermata nel pannello Cloudflare.
-- Crea un token con permesso **Object Read & Write**, limitato al solo bucket. Inserisci nelle variabili d'ambiente dell'hosting `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` e `CLOUDFLARE_R2_BUCKET`; non incollare i valori in chat o nel repository.
-- Guida ufficiale token: [Cloudflare R2 API tokens](https://developers.cloudflare.com/r2/api/tokens/). La pagina **Messa in esercizio** invia `HeadBucket` per verificare che le credenziali possano raggiungere il bucket; un controllo riuscito non dimostra che sia privato o nella giurisdizione UE.
+L'archivio è qualunque servizio compatibile S3: cambiano solo i cinque valori `S3_*`, non il codice. Provider consigliato: **Supabase Storage**, perché il piano gratuito (1 GB, file fino a 50 MB) non richiede carta di credito e il progetto si crea nella regione UE (`eu-central-1`, Francoforte).
+
+- **Supabase Storage**: nel progetto apri Storage → Buckets e crea un bucket **privato** (nessun accesso pubblico); poi Storage → S3 e genera una coppia di chiavi. I valori sono `S3_ENDPOINT=https://<ref>.storage.supabase.co/storage/v1/s3`, `S3_REGION` = regione del progetto (per esempio `eu-central-1`), `S3_BUCKET` = nome del bucket, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` = la coppia generata. Guida: [Supabase S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication).
+- **Cloudflare R2** resta possibile con gli stessi nomi: `S3_ENDPOINT=https://<account>.eu.r2.cloudflarestorage.com`, `S3_REGION=auto`, e un token `Object Read & Write` limitato al bucket ([token R2](https://developers.cloudflare.com/r2/api/tokens/)). Richiede l'attivazione di R2 con una carta.
+- I valori si inseriscono **solo** nelle variabili d'ambiente dell'hosting, mai in chat o nel repository. `S3_FORCE_PATH_STYLE` si lascia vuoto (default `true`), che è ciò che vogliono Supabase e R2.
+- La pagina **Messa in esercizio** invia `HeadBucket` per verificare che le credenziali raggiungano il bucket; un controllo riuscito non dimostra che il bucket sia privato.
 - `media/` è servito solo da `/api/media` per chiavi generate dal server e file immagine consentiti. `documents/` contiene certificati, documenti e file temporanei; è accessibile solo tramite `/api/documenti`, con permesso/proprietario e audit. Le chiavi legacy Firebase non vengono risolte né migrate automaticamente.
-- Il client S3 dell'app disattiva i checksum CRC32 che l'SDK AWS aggiunge dal 3.729 (`requestChecksumCalculation` e `responseChecksumValidation` = `WHEN_REQUIRED`): R2 non li implementa e risponde `NotImplemented` a ogni upload. Se un upload fallisce con quell'errore, è tornata la configurazione predefinita dell'SDK.
+- Il client S3 dell'app disattiva i checksum flessibili che l'SDK AWS aggiunge dal 3.729 (`requestChecksumCalculation` e `responseChecksumValidation` = `WHEN_REQUIRED`): R2 risponde `NotImplemented`, Supabase non accetta `Content-MD5`, e senza quelle opzioni ogni upload fallisce. Se un upload smette di funzionare con un errore sui checksum, è tornata la configurazione predefinita dell'SDK.
 
 ## Regole di sicurezza e indici
 
@@ -32,13 +35,13 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - **Indici a campo singolo**: le voci di `firestore.indexes.json` con un solo campo non vengono inviate all'API (Firestore crea da solo gli indici a campo singolo); per cambiarli servono i `fieldOverrides`.
 - **Verifica**: Gestione → Messa in esercizio → «Esegui verifica» legge l'API Firebase Rules e confronta le regole Firestore attive con il file del repository.
 - **Nell'immagine Docker** `firestore.rules` e `firestore.indexes.json` devono stare nella radice dell'app (il `Dockerfile` li copia); altrove si può indicare la cartella con `RULES_DIR`.
-- Il comando e il workflow deployano solo `firestore:rules,firestore:indexes`; R2 è server-side e non usa regole Firebase Storage.
+- Il comando e il workflow deployano solo `firestore:rules,firestore:indexes`; l'archivio file è server-side e non usa regole Firebase Storage.
 
 ## Backup e ripristino
 
 - `GET /api/export/completo` (permesso `settings.manage`, NDJSON, segreti oscurati) salvato fuori dal progetto, con la data nel nome.
 - Backup gestito di Firestore: `gcloud firestore export gs://<bucket-backup>` (o backup pianificati da Console) — i ripristini vanno provati su un progetto di prova prima di caricare i dati reali.
-- Oggetti: esportare il bucket R2 privato con uno strumento compatibile S3 e conservare la copia separatamente. Fare un ripristino di prova; non esporre i file durante l'operazione.
+- Oggetti: esportare il bucket privato con uno strumento compatibile S3 e conservare la copia separatamente. Fare un ripristino di prova; non esporre i file durante l'operazione.
 
 ## Comunicazioni e code
 
@@ -111,7 +114,7 @@ Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare 
 
 ## Sicurezza e privacy
 
-- Certificati, documenti e file temporanei: chiavi private nel namespace R2 `documents/`; download solo via `/api/documenti` con controllo proprietario/permesso e audit. Media: namespace `media/`, proxy pubblico limitato a immagini generate dal server.
+- Certificati, documenti e file temporanei: chiavi private nel namespace `documents/`; download solo via `/api/documenti` con controllo proprietario/permesso e audit. Media: namespace `media/`, proxy pubblico limitato a immagini generate dal server.
 - Consensi: `email_marketing` separato dalle email di servizio; iscrizione mailing pubblica con doppio opt-in.
 - Diritti interessati: il socio scarica i propri dati da Area soci → Profilo (`/api/export/socio`) oppure la segreteria da Gestione → Scheda socio → «Esporta dati socio». L'anonimizzazione da Gestione → Scheda socio elimina file, certificati, documenti e account, azzera l'anagrafica, disiscrive la mailing list e conserva solo i movimenti contabili non identificativi; è irreversibile e richiede di digitare `ANONIMIZZA`.
 - Rate limiting: login 10 tentativi/10 minuti per IP+email, verifica MFA 10/10 minuti, registrazione e recupero password 5/ora, contatti e mailing 5 per 30/60 minuti. Il contatore è condiviso nella collezione `rate_limits` di Firestore (se Firestore non risponde si usa un contatore in memoria per istanza); le righe scadute da oltre un giorno le rimuove il cron.

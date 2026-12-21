@@ -7,15 +7,15 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { getR2Configuration } from "./r2-config";
-import { isR2DocumentKey, isR2MediaKey, mediaUrlForR2Key, safeR2Filename } from "./r2-keys";
+import { getStorageConfiguration } from "./storage-config";
+import { isStoredDocumentKey, isStoredMediaKey, mediaUrlForKey, safeStoredFilename } from "./storage-keys";
 
 let client: S3Client | null = null;
 
 function configuration() {
-  const result = getR2Configuration();
+  const result = getStorageConfiguration();
   if (!result.config) {
-    throw new Error(`Cloudflare R2 non configurato. Mancano o non sono valide: ${result.missing.join(", ")}.`);
+    throw new Error(`Archivio file non configurato. Mancano o non sono valide: ${result.missing.join(", ")}.`);
   }
   return result.config;
 }
@@ -25,14 +25,15 @@ function getClient(): S3Client {
   const config = configuration();
   client = new S3Client({
     endpoint: config.endpoint,
-    region: "auto",
-    forcePathStyle: true,
+    region: config.region,
+    forcePathStyle: config.forcePathStyle,
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,
     },
-    // R2 non implementa i checksum flessibili che l'SDK AWS aggiunge dal 3.729:
-    // senza queste due opzioni ogni upload torna `NotImplemented` su x-amz-checksum-crc32.
+    // I checksum flessibili che l'SDK AWS aggiunge dal 3.729 non sono implementati
+    // da tutti i provider compatibili (R2 risponde `NotImplemented`, Supabase non
+    // accetta Content-MD5): senza queste due opzioni gli upload falliscono.
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
   });
@@ -91,7 +92,7 @@ export async function uploadMedia(
   name: string,
   suppliedContentType?: string,
 ): Promise<UploadResult> {
-  const filename = safeR2Filename(name);
+  const filename = safeStoredFilename(name);
   const contentType = contentTypeFor(filename, MEDIA_TYPES, suppliedContentType);
   const key = createObjectKey("media", filename);
   const config = configuration();
@@ -104,7 +105,7 @@ export async function uploadMedia(
       CacheControl: "public, max-age=31536000, immutable",
     }),
   );
-  return { fileId: key, name: filename, publicUrl: mediaUrlForR2Key(key) };
+  return { fileId: key, name: filename, publicUrl: mediaUrlForKey(key) };
 }
 
 export async function uploadPrivateDocument(
@@ -112,7 +113,7 @@ export async function uploadPrivateDocument(
   name: string,
   suppliedContentType?: string,
 ): Promise<UploadResult> {
-  const filename = safeR2Filename(name);
+  const filename = safeStoredFilename(name);
   const contentType = contentTypeFor(filename, DOCUMENT_TYPES, suppliedContentType);
   const key = createObjectKey("documents", filename);
   const config = configuration();
@@ -140,22 +141,23 @@ async function downloadObject(fileId: string): Promise<{ buffer: ArrayBuffer; co
 }
 
 export async function downloadMedia(fileId: string): Promise<{ buffer: ArrayBuffer; contentType: string }> {
-  if (!isR2MediaKey(fileId)) throw new Error("File non trovato.");
+  if (!isStoredMediaKey(fileId)) throw new Error("File non trovato.");
   return downloadObject(fileId);
 }
 
 export async function downloadPrivateFile(fileId: string): Promise<ArrayBuffer> {
-  if (!isR2DocumentKey(fileId)) throw new Error("File non trovato.");
+  if (!isStoredDocumentKey(fileId)) throw new Error("File non trovato.");
   return (await downloadObject(fileId)).buffer;
 }
 
 export async function deleteStoredFile(fileId: string): Promise<void> {
-  if (!isR2DocumentKey(fileId) && !isR2MediaKey(fileId)) throw new Error("File non trovato.");
+  if (!isStoredDocumentKey(fileId) && !isStoredMediaKey(fileId)) throw new Error("File non trovato.");
   const config = configuration();
   await getClient().send(new DeleteObjectCommand({ Bucket: config.bucket, Key: fileId }));
 }
 
-export async function verifyR2Bucket(): Promise<void> {
+/** Verifica che credenziali ed endpoint raggiungano il bucket (HeadBucket). */
+export async function verifyStorageBucket(): Promise<void> {
   const config = configuration();
   await getClient().send(new HeadBucketCommand({ Bucket: config.bucket }));
 }

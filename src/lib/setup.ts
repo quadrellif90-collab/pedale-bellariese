@@ -15,8 +15,8 @@ import {
   type SetupLiveData,
 } from "./setup-check";
 import { firebaseProjectId } from "./deploy-config";
-import { getR2Configuration } from "./r2-config";
-import { verifyR2Bucket } from "./r2-storage";
+import { getStorageConfiguration } from "./storage-config";
+import { verifyStorageBucket } from "./object-storage";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -48,13 +48,13 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     }
   }
   const projectId = firebaseProjectId();
-  const r2Configuration = getR2Configuration();
+  const storageConfiguration = getStorageConfiguration();
   const env: SetupEnv = {
     projectId,
     appUrl: (process.env.APP_URL || "").trim().replace(/\/+$/, ""),
     bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || "").trim(),
-    r2Configured: Boolean(r2Configuration.config),
-    r2Missing: r2Configuration.missing,
+    storageConfigured: Boolean(storageConfiguration.config),
+    storageMissing: storageConfiguration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
@@ -73,12 +73,12 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
   if (!env.projectId) {
     live.error = "Firebase non configurato: inserisci Project ID.";
-    if (env.r2Configured) {
+    if (env.storageConfigured) {
       try {
-        await verifyR2Bucket();
-        live.r2BucketOk = true;
+        await verifyStorageBucket();
+        live.storageBucketOk = true;
       } catch {
-        live.r2BucketOk = false;
+        live.storageBucketOk = false;
       }
     }
     return live;
@@ -98,12 +98,12 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     live.error = getErrorMessage(error);
   }
 
-  if (env.r2Configured) {
+  if (env.storageConfigured) {
     try {
-      await verifyR2Bucket();
-      live.r2BucketOk = true;
+      await verifyStorageBucket();
+      live.storageBucketOk = true;
     } catch {
-      live.r2BucketOk = false;
+      live.storageBucketOk = false;
     }
   }
 

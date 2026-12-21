@@ -8,22 +8,22 @@ Repository: [quadrellif90-collab/pedale-bellariese](https://github.com/quadrelli
 
 - **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker `standalone` eseguibile su un host compatibile.
 - **Firebase** per Authentication e Firestore; **Cloud Scheduler** per i processi periodici.
-- **Cloudflare R2** per i file: bucket privato in giurisdizione UE; solo media generati dal server sono esposti dal proxy same-origin `/api/media`, mentre documenti e certificati restano privati.
+- **Archivio file su API S3** (Supabase Storage, bucket privato in regione UE): solo i media generati dal server sono esposti dal proxy same-origin `/api/media`, mentre documenti e certificati restano privati.
 - **SendGrid** per le email transazionali, **Telegram Bot API** e **Web Push VAPID** con PWA e service worker.
 - **PWA** installabile (manifest + service worker), notifiche push su Android/desktop e su iPhone/iPad solo con sito aggiunto alla schermata Home (iOS 16.4+).
 
 La configurazione dell'app è in variabili d'ambiente (vedi `.env.example` e `docs/OPERATIONS.md`).
 
-L'accesso a Firebase e R2 avviene dal server: il browser non riceve credenziali. I documenti R2 si scaricano solo da `/api/documenti` dopo il controllo di permessi/proprietario e la registrazione dell'audit.
+L'accesso a Firebase e all'archivio file avviene dal server: il browser non riceve credenziali. I documenti si scaricano solo da `/api/documenti` dopo il controllo di permessi/proprietario e la registrazione dell'audit.
 
 ## Avvio rapido (produzione gratuita)
 
 1. **Firebase**: crea un progetto in regione UE; attiva **Authentication** (email/password) e **Firestore**. Non serve Firebase Storage. Poi in Impostazioni progetto → Account di servizio genera una chiave privata (serve al server).
-2. **Cloudflare R2**: crea un bucket privato con giurisdizione **EU**. Crea un token **Object Read & Write** limitato al solo bucket; non abilitarne l'accesso pubblico. La reachability si verifica da Gestione → Messa in esercizio, ma privacy e giurisdizione vanno confermate nel pannello Cloudflare.
+2. **Archivio file (API S3)**: il provider consigliato è **Supabase Storage** (piano gratuito 1 GB, nessuna carta, progetto in regione UE, per esempio `eu-central-1`): crea un bucket **privato** e una coppia di chiavi in Storage → S3. Cloudflare R2 funziona con gli stessi nomi di variabile ma richiede l'attivazione con carta.
 3. **Hosting del sito**: esegui il `Dockerfile` su un host compatibile. Imposta le variabili d'ambiente (mai nel repo):
    - `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` (Impostazioni progetto → Generali)
    - `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` (dal JSON della chiave di servizio)
-   - `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET` (Cloudflare R2; access key e secret del token limitato al bucket)
+   - `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` (archivio compatibile S3; con Supabase l'endpoint è `https://<ref>.storage.supabase.co/storage/v1/s3`)
    - `APP_URL` (URL pubblico del sito, es. `https://sito.example.it`)
    - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: alla registrazione diventi Amministratore, una sola volta, con accesso automatico)
    - `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (facoltative finché non attivi le email)
@@ -32,11 +32,11 @@ L'accesso a Firebase e R2 avviene dal server: il browser non riceve credenziali.
 4. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
 5. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** o in Gestione → Impostazioni → Sistema.
 6. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico.
-7. **Regole e indici Firestore**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM. R2 non usa regole Firebase Storage.
+7. **Regole e indici Firestore**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM. L'archivio file non usa regole Firebase Storage.
 8. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email.
 9. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram».
 10. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`.
-11. **Backup**: salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e gli oggetti R2 in un backup separato; procedura in `docs/OPERATIONS.md`.
+11. **Backup**: salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e gli oggetti del bucket in un backup separato; procedura in `docs/OPERATIONS.md`.
 12. **Sicurezza operatori**: ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
 Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le collezioni e i segreti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
@@ -55,9 +55,9 @@ Gestione → Importa dati:
 
 - File soci in **CSV o XLSX** (template scaricabile dalla pagina; massimo 500 righe per lotto).
 - Archivio **ZIP** (o singolo PDF) con certificati e documenti, nominati come nelle colonne `certificato_file` e `documento_file`.
-- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture): i file vengono conservati temporaneamente nel bucket R2 privato dei documenti, così puoi confermare l'import dalla pagina del lotto senza ricaricarli; in alternativa ricarichi gli stessi file togliendo la spunta.
+- Prima esecuzione in modalità **Solo analisi** (anteprima senza scritture): i file vengono conservati temporaneamente nel namespace privato `documents/` dell'archivio, così puoi confermare l'import dalla pagina del lotto senza ricaricarli; in alternativa ricarichi gli stessi file togliendo la spunta.
 - Dopo la conferma (o la scadenza della pulizia) i file temporanei vengono rimossi; i certificati importati restano **in attesa** di verifica e le date vengono prese dal foglio.
-- Certificati e documenti finiscono nel namespace privato R2 e si scaricano solo tramite `/api/documenti`, con controlli e audit.
+- Certificati e documenti finiscono nel namespace privato `documents/` e si scaricano solo tramite `/api/documenti`, con controlli e audit.
 
 ## Sviluppo locale
 
@@ -69,7 +69,7 @@ npm run test
 npm run build
 ```
 
-Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere lanciato avviando l'app con le variabili Firebase e, per i file, le credenziali R2 impostate.
+Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere lanciato avviando l'app con le variabili Firebase e, per i file, le credenziali `S3_*` impostate.
 
 ## Struttura
 
@@ -81,7 +81,7 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 - `src/app/api` — cron, webhook Telegram e Brevo, push, documenti, export dati socio, export completo database, conferma mailing, template import, health.
 - `src/lib/deploy-config.ts` — configurazione Firebase/Cloud Scheduler e URL.
 - `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules` — schema, indici e regole Firestore.
-- `src/lib/r2-storage.ts` — archivio file privato R2 e namespace media/documenti.
+- `src/lib/object-storage.ts` — archivio file compatibile S3 e namespace media/documenti.
 - `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione, GDPR (`gdpr.ts`) e rate limiting (`rate-limit.ts`).
 - `docs/` — architettura, modello dati, operazioni, decisioni, stato.
 - `AGENTS.md` / `CLAUDE.md` — guida per agenti AI.

@@ -14,12 +14,13 @@ const EMPTY_ENV: SetupEnv = {
   projectId: "",
   appUrl: "",
   bootstrapAdminEmail: "",
-  r2Configured: false,
-  r2Missing: [
-    "CLOUDFLARE_R2_ACCOUNT_ID",
-    "CLOUDFLARE_R2_ACCESS_KEY_ID",
-    "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
-    "CLOUDFLARE_R2_BUCKET",
+  storageConfigured: false,
+  storageMissing: [
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+    "S3_BUCKET",
   ],
   hasSendGridKey: false,
   fromEmail: "",
@@ -37,8 +38,8 @@ const FULL_ENV: SetupEnv = {
   projectId: "proj123",
   appUrl: "https://pedale.example.it",
   bootstrapAdminEmail: "admin@example.it",
-  r2Configured: true,
-  r2Missing: [],
+  storageConfigured: true,
+  storageMissing: [],
   hasSendGridKey: true,
   fromEmail: "info@example.it",
   hasTelegramToken: true,
@@ -59,7 +60,7 @@ const OK_LIVE: SetupLiveData = {
   adminVerified: true,
   members: 40,
   telegramBot: "@PedaleBot",
-  r2BucketOk: true,
+  storageBucketOk: true,
   rules: { firestore: true, aligned: true, error: "" },
 };
 
@@ -219,16 +220,16 @@ describe("buildSetupChecklist", () => {
     expect(rules.detail).toContain("403");
   });
 
-  it("segnala la configurazione R2 incompleta senza esporre valori segreti", () => {
-    const env = { ...FULL_ENV, r2Configured: false, r2Missing: ["CLOUDFLARE_R2_BUCKET"] };
-    const live = { ...OK_LIVE, r2BucketOk: null };
+  it("segnala la configurazione dell'archivio incompleta senza esporre valori segreti", () => {
+    const env = { ...FULL_ENV, storageConfigured: false, storageMissing: ["S3_BUCKET"] };
+    const live = { ...OK_LIVE, storageBucketOk: null };
     const storage = byId(buildSetupChecklist(env, live), "storage");
     expect(storage.state).toBe("todo");
-    expect(storage.detail).toContain("CLOUDFLARE_R2_BUCKET");
+    expect(storage.detail).toContain("S3_BUCKET");
   });
 
-  it("segnala un bucket R2 configurato ma non raggiungibile", () => {
-    const storage = byId(buildSetupChecklist(FULL_ENV, { ...OK_LIVE, r2BucketOk: false }), "storage");
+  it("segnala un bucket configurato ma non raggiungibile", () => {
+    const storage = byId(buildSetupChecklist(FULL_ENV, { ...OK_LIVE, storageBucketOk: false }), "storage");
     expect(storage.state).toBe("warn");
     expect(storage.detail).toContain("non raggiungibile");
   });

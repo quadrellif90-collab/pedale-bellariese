@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getR2Configuration } from "@/lib/r2-config";
-import { isR2MediaKey } from "@/lib/r2-keys";
+import { getStorageConfiguration } from "@/lib/storage-config";
+import { isStoredMediaKey } from "@/lib/storage-keys";
 import { downloadMedia } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -8,12 +8,12 @@ export const runtime = "nodejs";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
-/** Proxy pubblico limitato a chiavi media generate; il bucket R2 resta sempre privato. */
+/** Proxy pubblico limitato a chiavi media generate; il bucket resta sempre privato. */
 export async function GET(req: NextRequest) {
   const fileId = req.nextUrl.searchParams.get("fileId") || "";
-  if (!isR2MediaKey(fileId)) return new NextResponse("File non trovato", { status: 404 });
+  if (!isStoredMediaKey(fileId)) return new NextResponse("File non trovato", { status: 404 });
 
-  if (!getR2Configuration().config) {
+  if (!getStorageConfiguration().config) {
     return new NextResponse("Archivio media non configurato", { status: 503 });
   }
 

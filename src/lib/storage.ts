@@ -1,12 +1,12 @@
 import "server-only";
-import { mediaUrlForR2Key } from "./r2-keys";
+import { mediaUrlForKey } from "./storage-keys";
 import {
   deleteStoredFile,
   downloadMedia,
   downloadPrivateFile,
   uploadMedia,
   uploadPrivateDocument,
-} from "./r2-storage";
+} from "./object-storage";
 
 export {
   deleteStoredFile,
@@ -17,7 +17,7 @@ export {
 };
 
 export function mediaUrl(fileId: string): string {
-  return mediaUrlForR2Key(fileId);
+  return mediaUrlForKey(fileId);
 }
 
 export async function uploadPrivateFile(

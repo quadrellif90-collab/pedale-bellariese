@@ -71,7 +71,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Firestore, il bucket Cloudflare R2, Cloud Scheduler e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Firestore, il bucket dell'archivio file, Cloud Scheduler e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Firestore, Cloudflare R2, Cloud Scheduler e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
+          Lo stato di Firestore, dell'archivio file, di Cloud Scheduler e di Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
         </Notice>
       )}
 
@@ -155,7 +155,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
           </li>
           <li>
-            <strong className="text-nero">Cloudflare R2</strong>: con le variabili R2 configurate viene eseguito HeadBucket; il controllo verifica l&apos;accesso, non la giurisdizione UE né la visibilità pubblica. Conferma nel pannello Cloudflare che il bucket sia privato e nella giurisdizione corretta.
+            <strong className="text-nero">Archivio file (API S3)</strong>: con le variabili <code>S3_*</code> configurate viene eseguito HeadBucket; il controllo verifica l&apos;accesso, non la visibilità pubblica del bucket. Conferma nel pannello del provider che il bucket sia privato.
           </li>
           <li>
             <strong className="text-nero">Cloud Scheduler</strong>: viene letto lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore) e salvato in Impostazioni → Sistema.

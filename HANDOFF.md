@@ -15,12 +15,12 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 ## Funzionalità e stato delle verifiche
 
-La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c`). Il build Next.js via preview FreeMilk è riuscito dopo aver corretto un export mancante (`downloadMedia`) e la CI è verde sul ramo (`typecheck`, `test`, `build`). `package-lock.json` resta non sincronizzata con `package.json`. Le quattro variabili R2 sono registrate nelle chiavi protette ma senza valori; bucket e token R2 non sono configurati. Non c'è migrazione automatica dei file legacy. Il deploy live delle regole Firestore e i flussi upload/download restano da verificare.
+La migrazione da Firebase Storage a un archivio compatibile S3 (Supabase Storage) è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c` e successivi). Il build Next.js via preview FreeMilk è riuscito dopo aver corretto un export mancante (`downloadMedia`) e la CI è verde sul ramo (`typecheck`, `test`, `build`). `package-lock.json` resta non sincronizzata con `package.json`. Le variabili `S3_*` sono registrate nelle chiavi protette ma senza valori; il bucket non è ancora creato. Non c'è migrazione automatica dei file legacy. I flussi upload/download restano da provare sul runtime.
 
 ### Codice già presente prima della migrazione R2
 
 ### Backend Firebase
-- Livello dati Firebase: `src/lib/firebase/` (admin, auth, firestore, bootstrap, indexes, scheduler), regole Firestore e indici (`firestore.rules`, `firestore.indexes.json`). Storage file ora è gestito da `src/lib/r2-storage.ts`; deploy Firestore-only.
+- Livello dati Firebase: `src/lib/firebase/` (admin, auth, firestore, bootstrap, indexes, scheduler), regole Firestore e indici (`firestore.rules`, `firestore.indexes.json`). Storage file ora è gestito da `src/lib/object-storage.ts` (API S3); deploy Firestore-only.
 - Bootstrap all'avvio: segreti interni (`cron_secret`, `unsubscribe_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID valide) in `settings/system`.
 
 ### Autenticazione
@@ -50,7 +50,7 @@ La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/reg
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
 | 1 | **Indici composti Firestore**: gli indici di `firestore.indexes.json` non esistono ancora sul progetto (verificato in Console il 2026-12-21). Li crea «Distribuisci regole e indici» con le credenziali Admin, oppure `firebase deploy --only firestore:indexes`. Le **regole Firestore sono già state pubblicate** ed è identica al repository. | Gestione, o GitHub/Firebase CLI | Le query con filtro + ordinamento falliscono finché mancano |
-| 2 | **Attivare Cloudflare R2 e creare il bucket**: R2 non è attivo sull'account; l'attivazione richiede carta di pagamento e accettazione dei termini (checkout abbandonato dall'agente). Poi bucket privato **UE** e token `Object Read & Write` limitato al bucket, e i valori nelle quattro schede `CLOUDFLARE_R2_*`. | dashboard Cloudflare → R2 | Nessun file caricabile o scaricabile |
+| 2 | **Archivio file su Supabase Storage** (gratis, senza carta): crea un bucket **privato** nel progetto Supabase e una coppia di chiavi in Storage → S3; inserisci nelle schede `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Cloudflare R2 resta possibile con gli stessi nomi ma richiede una carta. | pannello Supabase → Storage | Nessun file caricabile o scaricabile |
 | 3 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (le sei web, senza storageBucket), `FIREBASE_ADMIN_PROJECT_ID` / `CLIENT_EMAIL` / `PRIVATE_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` se usati. | variabili d'ambiente / schede hosting | Senza le chiavi web non si può accedere al gestionale |
 | 4 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
 | 5 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
@@ -102,7 +102,7 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 | Accesso dati | `src/lib/firebase/firestore.ts`, `src/lib/firebase/admin.ts` |
 | Auth e permessi | `src/lib/firebase/auth.ts`, `src/lib/mfa.ts`, `src/lib/permissions.ts` |
 | Cron e promemoria | `src/lib/firebase/scheduler.ts`, `src/lib/reminders.ts`, `src/app/api/cron/run/route.ts` |
-| File R2 | `src/lib/r2-storage.ts`, `src/lib/storage.ts`, `src/app/api/media/route.ts`, `src/app/api/documenti/route.ts` |
+| File (archivio S3) | `src/lib/object-storage.ts`, `src/lib/storage-config.ts`, `src/lib/storage.ts`, `src/app/api/media/route.ts`, `src/app/api/documenti/route.ts` |
 | Notifiche | `src/lib/notifications.ts`, `src/lib/sendgrid.ts`, `src/app/api/webhooks/brevo/route.ts` |
 | Import | `src/lib/import.ts`, `src/lib/import-parse.ts` |
 | Messa in esercizio | `src/lib/setup-check.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |
