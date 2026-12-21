@@ -15,7 +15,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 ## Funzionalità e stato delle verifiche
 
-La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/regole-messa-in-esercizio`. Il build Next.js via preview FreeMilk è riuscito dopo aver corretto un export mancante (`downloadMedia`); `npm run test` non è stato eseguito. `package-lock.json` resta non sincronizzata con `package.json`. Le quattro variabili R2 sono registrate nelle chiavi protette ma senza valori; bucket e token R2 non sono configurati. Non c'è migrazione automatica dei file legacy. Il deploy live delle regole Firestore e i flussi upload/download restano da verificare.
+La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c`). Il build Next.js via preview FreeMilk è riuscito dopo aver corretto un export mancante (`downloadMedia`) e la CI è verde sul ramo (`typecheck`, `test`, `build`). `package-lock.json` resta non sincronizzata con `package.json`. Le quattro variabili R2 sono registrate nelle chiavi protette ma senza valori; bucket e token R2 non sono configurati. Non c'è migrazione automatica dei file legacy. Il deploy live delle regole Firestore e i flussi upload/download restano da verificare.
 
 ### Codice già presente prima della migrazione R2
 

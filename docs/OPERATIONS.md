@@ -23,6 +23,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - Crea un token con permesso **Object Read & Write**, limitato al solo bucket. Inserisci nelle variabili d'ambiente dell'hosting `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY` e `CLOUDFLARE_R2_BUCKET`; non incollare i valori in chat o nel repository.
 - Guida ufficiale token: [Cloudflare R2 API tokens](https://developers.cloudflare.com/r2/api/tokens/). La pagina **Messa in esercizio** invia `HeadBucket` per verificare che le credenziali possano raggiungere il bucket; un controllo riuscito non dimostra che sia privato o nella giurisdizione UE.
 - `media/` è servito solo da `/api/media` per chiavi generate dal server e file immagine consentiti. `documents/` contiene certificati, documenti e file temporanei; è accessibile solo tramite `/api/documenti`, con permesso/proprietario e audit. Le chiavi legacy Firebase non vengono risolte né migrate automaticamente.
+- Il client S3 dell'app disattiva i checksum CRC32 che l'SDK AWS aggiunge dal 3.729 (`requestChecksumCalculation` e `responseChecksumValidation` = `WHEN_REQUIRED`): R2 non li implementa e risponde `NotImplemented` a ogni upload. Se un upload fallisce con quell'errore, è tornata la configurazione predefinita dell'SDK.
 
 ## Regole di sicurezza e indici
 

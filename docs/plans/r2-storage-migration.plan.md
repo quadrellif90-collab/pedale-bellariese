@@ -11,6 +11,9 @@ Rimuovere la dipendenza da Firebase Storage/Blaze mantenendo Firebase Auth, Fire
 5. Preview pubblicata; il primo build ha trovato un export mancante di `downloadMedia`, corretto prima del build riuscito. I test unitari non sono stati eseguiti in questo ambiente.
 6. Restano necessari bucket R2 privato `eu`, credenziali R2 nelle schede hosting, deploy/verifica Firebase e prova runtime; la milestone resta in corso fino a tali verifiche.
 
+## Compatibilità con l'API S3 di R2
+Dall'SDK AWS 3.729 il client S3 calcola di default un checksum CRC32 sugli upload; R2 non lo implementa e risponde `NotImplemented` su `x-amz-checksum-crc32`, quindi ogni `PutObject` fallirebbe. Il client in `src/lib/r2-storage.ts` imposta `requestChecksumCalculation` e `responseChecksumValidation` a `WHEN_REQUIRED`, la configurazione indicata da Cloudflare per l'uso con R2. L'integrità resta garantita dalla firma SigV4 e dall'ETag calcolato da R2.
+
 ## Rischi e contenimento
 - Un oggetto privato non deve essere ottenibile tramite `/api/media`: il proxy accetta solo chiavi R2 nuove con prefisso `media/`.
 - Nessun bucket pubblico o URL diretto R2 per immagini e certificati.
