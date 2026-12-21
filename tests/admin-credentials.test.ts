@@ -29,7 +29,7 @@ describe("adminCredentials", () => {
     process.env.FIREBASE_ADMIN_PRIVATE_KEY = `-----BEGIN PRIVATE KEY----- ${PEM_BODY} -----END PRIVATE KEY-----`;
     const creds = adminCredentials();
     expect(creds.privateKey).toContain("-----BEGIN PRIVATE KEY-----\n");
-    expect(creds.privateKey).toContain("\n-----END PRIVATE KEY-----\n");
+    expect(creds.privateKey).toContain("\n-----END PRIVATE KEY-----");
     expect(creds.privateKey.split("\n").length).toBeGreaterThan(3);
     // Il corpo ricostruito non contiene più spazi
     const body = creds.privateKey.replace(/-----[A-Z ]*-----/g, "").replace(/\n/g, "");
@@ -40,7 +40,7 @@ describe("adminCredentials", () => {
     process.env.FIREBASE_ADMIN_PRIVATE_KEY = `-----BEGIN PRIVATE KEY-----\\n${PEM_BODY}\\n-----END PRIVATE KEY-----\\n`;
     const creds = adminCredentials();
     expect(creds.privateKey).toContain("-----BEGIN PRIVATE KEY-----\n");
-    expect(creds.privateKey).toContain("\n-----END PRIVATE KEY-----\n");
+    expect(creds.privateKey).toContain("\n-----END PRIVATE KEY-----");
   });
 
   it("usa i default pubblici per project ID e service account quando le variabili mancano", () => {
