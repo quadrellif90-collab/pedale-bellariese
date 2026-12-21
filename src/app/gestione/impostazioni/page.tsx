@@ -146,7 +146,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Regole di sicurezza e indici</div>
-              <div className="text-sm font-semibold">Regole Firestore e indici; file gestiti da R2 lato server</div>
+              <div className="text-sm font-semibold">Regole Firestore e indici; file gestiti dall&apos;archivio S3 lato server</div>
             </div>
             <Badge tone={rulesStatus === "active" ? "ok" : rulesStatus === "error" ? "danger" : "warn"}>
               {rulesStatus === "active" ? "Distribuite" : rulesStatus === "error" ? "Errore" : "Mai distribuite da qui"}
@@ -156,7 +156,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code> e gli indici mancanti di
             <code className="mx-1">firestore.indexes.json</code> usando le credenziali Admin: è lo stesso deploy di
             <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes</code>, senza passare da GitHub.
-            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi. I file R2 non usano regole Firebase Storage.
+            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi. L&apos;archivio file non usa regole Firebase Storage.
           </p>
           <div className="mb-3 text-xs text-nero/50">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.

@@ -137,7 +137,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: firebase ? `Progetto ${env.projectId}` : "Mancano NEXT_PUBLIC_FIREBASE_PROJECT_ID e/o credenziali Admin.",
     hint: firebase
       ? undefined
-      : "Crea il progetto Firebase nella regione UE. Abilita Authentication (email/password) e Firestore; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano Cloudflare R2, non Firebase Storage.",
+      : "Crea il progetto Firebase nella regione UE. Abilita Authentication (email/password) e Firestore; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano un archivio compatibile S3, non Firebase Storage.",
     external: firebase ? undefined : "https://console.firebase.google.com",
   });
 
