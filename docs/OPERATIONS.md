@@ -36,7 +36,7 @@ L'archivio è qualunque servizio compatibile S3: cambiano solo i cinque valori `
 - **Permessi**: servono `firebaserules.*` (ruolo **Firebase Rules Admin**) e `datastore.indexes.create` (ruolo **Cloud Datastore Index Admin**), oppure **Firebase Admin** che li comprende. Attenzione: «Firebase Rules System» **non** basta. Con un 403 l'app lo dice nel messaggio d'errore.
 - **Indici a campo singolo**: le voci di `firestore.indexes.json` con un solo campo non vengono inviate all'API (Firestore crea da solo gli indici a campo singolo); per cambiarli servono i `fieldOverrides`.
 - **Verifica**: Gestione → Messa in esercizio → «Esegui verifica» legge l'API Firebase Rules e confronta le regole Firestore attive con il file del repository.
-- **Stato (2026-12-21)**: regole Firestore pubblicate; i **16 indici composti** di `firestore.indexes.json` sono stati creati dalla Console (in creazione; controllare in Console che diventino attivi). Gli indici a campo singolo non servono nel file.
+- **Stato (2026-12-21)**: regole Firestore pubblicate; i **16 indici composti** di `firestore.indexes.json` sono stati creati dalla Console e risultano tutti **Abilitato**. Gli indici a campo singolo non servono nel file.
 - **Nell'immagine Docker** `firestore.rules` e `firestore.indexes.json` devono stare nella radice dell'app (il `Dockerfile` li copia); altrove si può indicare la cartella con `RULES_DIR`.
 - Il comando e il workflow deployano solo `firestore:rules,firestore:indexes`; l'archivio file è server-side e non usa regole Firebase Storage.
 
