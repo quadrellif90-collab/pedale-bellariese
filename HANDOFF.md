@@ -49,13 +49,14 @@ La migrazione da Firebase Storage a Cloudflare R2 è in corso nel ramo `feat/reg
 
 | # | Azione | Dove | Blocco |
 |---|--------|------|--------|
-| 1 | **Deploy regole e indici Firestore**: Impostazioni → Sistema → «Distribuisci regole e indici» (usa le credenziali Admin; al service account servono **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**). Deploy limitato a `firestore:rules,firestore:indexes`; R2 non usa regole Firebase. | Gestione, o GitHub/Firebase CLI | Da verificare sul progetto del club |
-| 2 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (senza storageBucket), `FIREBASE_ADMIN_*`, le quattro `CLOUDFLARE_R2_*`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` se usati | variabili d'ambiente / schede hosting | Mancano bucket e credenziali R2; nessun valore va in chat o nel repo |
-| 3 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
-| 4 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
-| 5 | **Attivazione**: «Distribuisci regole e indici», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
-| 6 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
-| 7 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
+| 1 | **Indici composti Firestore**: gli indici di `firestore.indexes.json` non esistono ancora sul progetto (verificato in Console il 2026-12-21). Li crea «Distribuisci regole e indici» con le credenziali Admin, oppure `firebase deploy --only firestore:indexes`. Le **regole Firestore sono già state pubblicate** ed è identica al repository. | Gestione, o GitHub/Firebase CLI | Le query con filtro + ordinamento falliscono finché mancano |
+| 2 | **Attivare Cloudflare R2 e creare il bucket**: R2 non è attivo sull'account; l'attivazione richiede carta di pagamento e accettazione dei termini (checkout abbandonato dall'agente). Poi bucket privato **UE** e token `Object Read & Write` limitato al bucket, e i valori nelle quattro schede `CLOUDFLARE_R2_*`. | dashboard Cloudflare → R2 | Nessun file caricabile o scaricabile |
+| 3 | **Chiavi nell'hosting**: `NEXT_PUBLIC_FIREBASE_*` (le sei web, senza storageBucket), `FIREBASE_ADMIN_PROJECT_ID` / `CLIENT_EMAIL` / `PRIVATE_KEY`, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`; poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` se usati. | variabili d'ambiente / schede hosting | Senza le chiavi web non si può accedere al gestionale |
+| 4 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
+| 5 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
+| 6 | **Attivazione**: «Distribuisci regole e indici», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
+| 7 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
+| 8 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
 
 La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di lavoro dell'agente) e in `docs/OPERATIONS.md`.
 
