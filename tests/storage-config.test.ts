@@ -33,16 +33,21 @@ describe("getStorageConfiguration", () => {
     expect(result.config?.forcePathStyle).toBe(false);
   });
 
-  it("elenca i nomi delle credenziali mancanti senza restituire valori", () => {
+  it("elenca le credenziali mancanti senza restituire valori", () => {
     const result = getStorageConfiguration({});
     expect(result.config).toBeNull();
-    expect(result.missing).toEqual([
-      "S3_ENDPOINT",
-      "S3_REGION",
-      "S3_ACCESS_KEY_ID",
-      "S3_SECRET_ACCESS_KEY",
-      "S3_BUCKET",
-    ]);
+    expect(result.missing).toEqual(["S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"]);
+  });
+
+  it("usa i valori pubblici predefiniti per endpoint, regione e bucket quando l'ambiente non li fornisce", () => {
+    const result = getStorageConfiguration({
+      S3_ACCESS_KEY_ID: "access-key-id",
+      S3_SECRET_ACCESS_KEY: "secret-access-key",
+    });
+    expect(result.missing).toEqual([]);
+    expect(result.config?.endpoint).toBe("https://yfevncleekmwuxxfvjja.storage.supabase.co/storage/v1/s3");
+    expect(result.config?.region).toBe("eu-west-2");
+    expect(result.config?.bucket).toBe("pedale-bellariese-files");
   });
 
   it("rifiuta endpoint e nomi bucket malformati", () => {

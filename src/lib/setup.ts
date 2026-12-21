@@ -17,6 +17,7 @@ import {
 import { firebaseProjectId } from "./deploy-config";
 import { getStorageConfiguration } from "./storage-config";
 import { verifyStorageBucket } from "./object-storage";
+import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_APP_URL, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -47,12 +48,12 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
       await setSetting("system", current).catch(() => undefined);
     }
   }
-  const projectId = firebaseProjectId();
+  const projectId = firebaseProjectId() || DEFAULT_ADMIN_PROJECT_ID;
   const storageConfiguration = getStorageConfiguration();
   const env: SetupEnv = {
     projectId,
-    appUrl: (process.env.APP_URL || "").trim().replace(/\/+$/, ""),
-    bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || "").trim(),
+    appUrl: (process.env.APP_URL || DEFAULT_APP_URL).trim().replace(/\/+$/, ""),
+    bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || DEFAULT_BOOTSTRAP_ADMIN_EMAIL).trim(),
     storageConfigured: Boolean(storageConfiguration.config),
     storageMissing: storageConfiguration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),

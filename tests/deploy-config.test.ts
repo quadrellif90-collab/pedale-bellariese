@@ -8,6 +8,7 @@ import {
   firebaseProjectId,
   getCronSchedule,
 } from "../src/lib/deploy-config";
+import { DEFAULT_APP_URL } from "../src/lib/project-defaults";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -87,9 +88,9 @@ describe("appUrl", () => {
     expect(appUrl()).toBe("https://socio.example.it");
   });
 
-  it("restituisce stringa vuota se non configurato", () => {
+  it("ripiega sull'hosting di preview quando APP_URL non è configurata", () => {
     delete process.env.APP_URL;
-    expect(appUrl()).toBe("");
+    expect(appUrl()).toBe(DEFAULT_APP_URL);
   });
 });
 

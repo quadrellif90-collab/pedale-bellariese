@@ -7,6 +7,8 @@
  * quindi si possono cambiare senza ricompilare quando l'hosting lo consente.
  */
 
+import { DEFAULT_APP_URL } from "./project-defaults";
+
 /** Schedule del cron per Cloud Scheduler. Default ogni 10 minuti. */
 export const DEFAULT_CRON_SCHEDULE = "*/10 * * * *";
 
@@ -52,9 +54,9 @@ export function cronIntervalMinutes(schedule = DEFAULT_CRON_SCHEDULE): number | 
   return null;
 }
 
-/** URL pubblico del sito, senza barra finale. Vuoto se non configurato. */
+/** URL pubblico del sito, senza barra finale. Default: hosting di preview (`src/lib/project-defaults.ts`), finché APP_URL non indica il dominio definitivo. */
 export function appUrl(): string {
-  return (process.env.APP_URL || "").replace(/\/+$/, "");
+  return (process.env.APP_URL || DEFAULT_APP_URL).replace(/\/+$/, "");
 }
 
 /** Nome dell'ambiente di distribuzione (es. `firebase`, `vps`, `locale`). Solo informativo. */

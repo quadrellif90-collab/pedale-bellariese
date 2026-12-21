@@ -4,6 +4,7 @@ import { getAdminAuth, getAdminDb, FieldValue } from "./admin";
 import { identitySignIn } from "./rest";
 import { COLLECTIONS, getSetting, listDocs, setSetting, where } from "./firestore";
 import { addDays, generateSystemSecret, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from "@/lib/utils";
+import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "@/lib/project-defaults";
 import { getMfaRecord } from "../mfa";
 import type { DecodedIdToken } from "firebase-admin/auth";
 
@@ -219,7 +220,7 @@ async function ensureUserDoc(input: UserDocInput): Promise<void> {
  *  Non serve l'email verificata: senza SendGrid il link di verifica non arriverebbe e il club resterebbe
  *  chiuso fuori da /gestione. La regola resta a colpo singolo: appena esiste un admin non si riassegna più. */
 async function maybeAssignBootstrapAdmin(uid: string, email: string, displayName: string): Promise<void> {
-  const bootstrapEmail = normalizeEmail(process.env.BOOTSTRAP_ADMIN_EMAIL || "");
+  const bootstrapEmail = normalizeEmail(process.env.BOOTSTRAP_ADMIN_EMAIL || DEFAULT_BOOTSTRAP_ADMIN_EMAIL);
   if (!bootstrapEmail || bootstrapEmail !== normalizeEmail(email)) return;
   const admins = await listDocs(COLLECTIONS.userRoles, [where("roleId", "==", "admin")], null, 5);
   if (admins.length) return;

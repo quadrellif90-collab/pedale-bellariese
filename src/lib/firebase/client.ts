@@ -3,13 +3,16 @@ import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getFunctions, type Functions } from "firebase/functions";
 import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
+import { FIREBASE_WEB_DEFAULTS } from "@/lib/project-defaults";
 
+/** Config web Firebase: variabili d'ambiente dell'hosting, con i valori pubblici del progetto come default. */
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || FIREBASE_WEB_DEFAULTS.apiKey,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || FIREBASE_WEB_DEFAULTS.authDomain,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || FIREBASE_WEB_DEFAULTS.projectId,
+  messagingSenderId:
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || FIREBASE_WEB_DEFAULTS.messagingSenderId,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || FIREBASE_WEB_DEFAULTS.appId,
 };
 
 let app: FirebaseApp;
@@ -54,9 +57,5 @@ export async function getFirebaseMessaging(): Promise<Messaging | null> {
 }
 
 export function isFirebaseConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
-    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  );
+  return Boolean(firebaseConfig.projectId && firebaseConfig.apiKey && firebaseConfig.authDomain);
 }

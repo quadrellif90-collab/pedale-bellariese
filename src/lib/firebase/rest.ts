@@ -1,5 +1,7 @@
 import "server-only";
 
+import { FIREBASE_WEB_DEFAULTS } from "@/lib/project-defaults";
+
 /**
  * Client REST di Firebase Identity Toolkit (server-side).
  * L'SDK client non può girare dentro le Server Actions: l'accesso con email e
@@ -30,11 +32,11 @@ const DESCRIPTIONS: Record<string, string> = {
 };
 
 export function isFirebaseClientConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  return Boolean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY || FIREBASE_WEB_DEFAULTS.apiKey);
 }
 
 async function call(path: string, body: Record<string, unknown>): Promise<any> {
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || FIREBASE_WEB_DEFAULTS.apiKey;
   if (!apiKey) throw new IdentityError("CONFIGURATION_NOT_FOUND", DESCRIPTIONS.CONFIGURATION_NOT_FOUND);
   let res: Response;
   try {

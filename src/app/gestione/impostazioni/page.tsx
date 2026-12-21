@@ -21,6 +21,7 @@ import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 import { getStorageConfiguration } from "@/lib/storage-config";
+import { DEFAULT_APP_URL } from "@/lib/project-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
-  const appUrl = (process.env.APP_URL || "").replace(/\/+$/, "");
+  const appUrl = (process.env.APP_URL || DEFAULT_APP_URL).replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
   const brevo = isEmailConfigured();
