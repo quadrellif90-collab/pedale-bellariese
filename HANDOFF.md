@@ -1,6 +1,6 @@
 # HANDOFF — Pedale Bellariese (ASD)
 
-**Data:** 2026-12-21  
+**Data:** 2026-12-22  
 **Ramo:** `feat/regole-messa-in-esercizio` su `github` (`quadrellif90-collab/pedale-bellariese`)  
 **Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Cloud Scheduler) + archivio file su API S3 (Supabase Storage)  
 **Comunicazioni:** SendGrid (email + event webhook), Telegram Bot API, Web Push VAPID
@@ -15,7 +15,7 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 ## Funzionalità e stato delle verifiche
 
-La migrazione da Firebase Storage a un archivio compatibile S3 (Supabase Storage) è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c` e successivi). Il build Next.js via preview FreeMilk è riuscito e la CI è verde sul ramo (`typecheck`, `test`, `build`). `package-lock.json` resta non sincronizzata con `package.json`. Nel progetto Supabase collegato il bucket `pedale-bellariese-files` esiste ed è privato, la connessione S3 è attiva e una chiave S3 è stata creata (`pedale-bellariese-app`); le variabili `S3_*` sono registrate nelle chiavi protette ma **senza valori**. Le regole Firestore sono pubblicate e i 16 indici composti sono stati creati e risultano abilitati in Console. Non c'è migrazione automatica dei file legacy. I flussi upload/download restano da provare sul runtime.
+La migrazione da Firebase Storage a un archivio compatibile S3 (Supabase Storage) è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c` e successivi). Il build Next.js via preview FreeMilk è riuscito e la CI è verde sul ramo (`typecheck`, `test`, `build`). La lockfile non sincronizzata è stata **rimossa** (2026-12-22): CI e `Dockerfile` installano con `npm install` da `package.json`. Il 2026-12-22 la preview era risultata non più pubblicata ed è stata ripubblicata; regole Firestore e 16 indici composti verificati **direttamente** in Console. Nel progetto Supabase collegato il bucket `pedale-bellariese-files` esiste ed è privato, la connessione S3 è attiva e una chiave S3 è stata creata (`pedale-bellariese-app`); le variabili `S3_*` sono registrate nelle chiavi protette ma **senza valori**. Non c'è migrazione automatica dei file legacy. I flussi upload/download restano da provare sul runtime.
 
 ### Codice già presente prima della migrazione a Supabase Storage
 
@@ -44,7 +44,7 @@ La migrazione da Firebase Storage a un archivio compatibile S3 (Supabase Storage
 - **Verifica a runtime** di tutto ciò che richiede le chiavi del club (non provabile finché non sono attive).
 - La passata di coerenza camelCase è chiusa (2026-12-19): `gdpr.ts`, `audit.ts`, `rate-limit.ts`, dashboard, elenco soci, tesseramenti, vestiario, eventi, sponsor, utenti, comunicazioni, news/eventi sito e `Cards.tsx` sono tutti su campi camelCase. Restano snake_case per scelta: i nomi degli input dei form e le chiavi dei documenti `settings` e del JSON `prefs`.
 - Test unitari da eseguire in locale con `npm run test` (in CI passano a ogni push; in questo ambiente senza shell non sono mai stati eseguiti direttamente).
-- `package-lock.json` non è sincronizzata con `package.json`: rigenerarla con `npm install` in locale o in CI.
+- La lockfile non sincronizzata è stata rimossa (2026-12-22): rigenerarla con `npm install` solo se in futuro si vuole passare a `npm ci` (e aggiornare allora il workflow CI).
 
 ## Cosa MANCA — lato club (operazioni, bloccanti per tutto il resto)
 
