@@ -40,7 +40,7 @@
     "firebase-tools": "^16.0.1",
     "postcss": "8.5.35",
     "supabase": "3.7.0",
-    "tailwindcss": "3.4.17",
+    "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vitest": "^3.0.0"
   }
