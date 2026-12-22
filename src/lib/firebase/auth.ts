@@ -115,21 +115,26 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     })(),
   ]);
   const permissions = new Set<string>();
-  for (const role of roles) {
-    const perms = ROLE_PERMISSIONS[role] || [];
-    for (const p of perms) permissions.add(p);
-  }
-  // I permessi salvati da Gestione → Utenti e ruoli (ruoli personalizzati e
-  // permessi revocati) valgono quanto quelli predefiniti.
+  // Fonte unica: se per un ruolo esistono permessi salvati in Gestione → Utenti
+  // e ruoli, valgono solo quelli (la revoca e efficace). I preset sono il
+  // fallback per i ruoli mai seminati/salvati.
+  let savedByRole = new Map<string, string[]>();
   if (roles.length) {
     try {
       const saved = await listDocs(COLLECTIONS.rolePermissions, [where("roleId", "in", roles)], null, 500);
       for (const row of saved) {
-        if (row.permission) permissions.add(String(row.permission));
+        if (!row.roleId || !row.permission) continue;
+        const list = savedByRole.get(String(row.roleId)) || [];
+        list.push(String(row.permission));
+        savedByRole.set(String(row.roleId), list);
       }
     } catch {
-      // in assenza dei documenti valgono i permessi predefiniti
+      savedByRole = new Map();
     }
+  }
+  for (const role of roles) {
+    const perms = savedByRole.get(role) ?? ROLE_PERMISSIONS[role] ?? [];
+    for (const p of perms) permissions.add(p);
   }
   const isAdmin = roles.includes("admin");
   if (isAdmin) permissions.add("admin.access");
@@ -373,19 +378,22 @@ async function systemEmailSecret(): Promise<string> {
   return secret;
 }
 
-export async function createAccountToken(userId: string, days = 7): Promise<string> {
+export type AccountTokenPurpose = "verifica-email" | "password";
+
+/** Token monoscopo: un link di verifica non vale per il reset password e viceversa. */
+export async function createAccountToken(userId: string, days = 7, purpose: AccountTokenPurpose = "password"): Promise<string> {
   const secret = await systemEmailSecret();
   const expiry = addDays(todayInRome(), days);
-  return `${expiry}.${hmacToken(`${userId}|${expiry}`, secret)}`;
+  return `${expiry}.${hmacToken(`${purpose}|${userId}|${expiry}`, secret)}`;
 }
 
-export async function verifyAccountToken(userId: string, token: string): Promise<boolean> {
+export async function verifyAccountToken(userId: string, token: string, purpose: AccountTokenPurpose = "password"): Promise<boolean> {
   const parts = String(token || "").split(".");
   if (parts.length !== 2) return false;
   const [expiry, mac] = parts;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry < todayInRome()) return false;
   const secret = await systemEmailSecret();
-  return verifyHmacToken(`${userId}|${expiry}`, mac, secret);
+  return verifyHmacToken(`${purpose}|${userId}|${expiry}`, mac, secret);
 }
 
 export async function markEmailVerified(userId: string): Promise<void> {
@@ -395,7 +403,11 @@ export async function markEmailVerified(userId: string): Promise<void> {
 }
 
 export async function resetPassword(userId: string, password: string): Promise<void> {
-  await getAdminAuth().updateUser(userId, { password });
+  const auth = getAdminAuth();
+  await auth.updateUser(userId, { password });
+  // Il reset chiude le sessioni esistenti: chi aveva accesso con la vecchia
+  // password non resta dentro.
+  await auth.revokeRefreshTokens(userId).catch(() => undefined);
 }
 
 export async function createOperatorAccount(data: { name: string; email: string; roleId: string }): Promise<{ userId: string }> {

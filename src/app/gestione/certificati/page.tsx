@@ -73,8 +73,8 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                   <input type="hidden" name="cert_id" value={c.id} />
                   <input type="hidden" name="decision" value="reject" />
                   <input type="hidden" name="back" value={back} />
-                  <label className="label">Motivo rifiuto</label>
-                  <input name="rejection_reason" required placeholder="Es. scaduto, illeggibile, tipo errato" className="input py-2 text-xs" />
+                  <label htmlFor="f-rejection-reason" className="label">Motivo rifiuto</label>
+                  <input id="f-rejection-reason" name="rejection_reason" required placeholder="Es. scaduto, illeggibile, tipo errato" className="input py-2 text-xs" />
                   <button type="submit" className="btn-danger btn-sm w-full">Rifiuta</button>
                 </form>
               </>

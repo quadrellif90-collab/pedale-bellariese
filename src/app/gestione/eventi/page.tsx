@@ -96,12 +96,12 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
         </summary>
         <form action={saveEventAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Titolo *</label>
-            <input name="title" required className="input" placeholder="Es. Giro delle colline" />
+            <label htmlFor="f-title" className="label">Titolo *</label>
+            <input id="f-title" name="title" required className="input" placeholder="Es. Giro delle colline" />
           </div>
           <div>
-            <label className="label">Tipo</label>
-            <select name="type" className="select">
+            <label htmlFor="f-type" className="label">Tipo</label>
+            <select id="f-type" name="type" className="select">
               <option value="uscita">Uscita</option>
               <option value="gara">Gara</option>
               <option value="evento">Evento</option>
@@ -110,40 +110,40 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             </select>
           </div>
           <div>
-            <label className="label">Inizio</label>
-            <input name="start_at" type="datetime-local" className="input" />
+            <label htmlFor="f-start-at" className="label">Inizio</label>
+            <input id="f-start-at" name="start_at" type="datetime-local" className="input" />
           </div>
           <div>
-            <label className="label">Fine</label>
-            <input name="end_at" type="datetime-local" className="input" />
+            <label htmlFor="f-end-at" className="label">Fine</label>
+            <input id="f-end-at" name="end_at" type="datetime-local" className="input" />
           </div>
           <div>
-            <label className="label">Apertura iscrizioni</label>
-            <input name="reg_opens_at" type="datetime-local" className="input" />
+            <label htmlFor="f-reg-opens-at" className="label">Apertura iscrizioni</label>
+            <input id="f-reg-opens-at" name="reg_opens_at" type="datetime-local" className="input" />
           </div>
           <div>
-            <label className="label">Chiusura iscrizioni</label>
-            <input name="reg_closes_at" type="datetime-local" className="input" />
+            <label htmlFor="f-reg-closes-at" className="label">Chiusura iscrizioni</label>
+            <input id="f-reg-closes-at" name="reg_closes_at" type="datetime-local" className="input" />
           </div>
           <div>
-            <label className="label">Luogo</label>
-            <input name="location_name" className="input" placeholder="Es. Bellaria-Igea Marina" />
+            <label htmlFor="f-location-name" className="label">Luogo</label>
+            <input id="f-location-name" name="location_name" className="input" placeholder="Es. Bellaria-Igea Marina" />
           </div>
           <div>
-            <label className="label">Indirizzo</label>
-            <input name="address" className="input" />
+            <label htmlFor="f-address" className="label">Indirizzo</label>
+            <input id="f-address" name="address" className="input" />
           </div>
           <div>
-            <label className="label">Max partecipanti (0 = nessun limite)</label>
-            <input name="max_participants" type="number" min={0} defaultValue={0} className="input" />
+            <label htmlFor="f-max-participants" className="label">Max partecipanti (0 = nessun limite)</label>
+            <input id="f-max-participants" name="max_participants" type="number" min={0} defaultValue={0} className="input" />
           </div>
           <div>
-            <label className="label">Quota €</label>
-            <input name="fee" className="input" placeholder="0,00" />
+            <label htmlFor="f-fee" className="label">Quota €</label>
+            <input id="f-fee" name="fee" className="input" placeholder="0,00" />
           </div>
           <div>
-            <label className="label">Stato</label>
-            <select name="status" className="select">
+            <label htmlFor="f-status" className="label">Stato</label>
+            <select id="f-status" name="status" className="select">
               <option value="draft">Bozza</option>
               <option value="published">Pubblicato</option>
             </select>
@@ -152,16 +152,16 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked className="checkbox" /> Lista d'attesa se pieno</label>
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Descrizione</label>
-            <textarea name="description" className="textarea" placeholder="Ritrovo, percorso, note…" />
+            <label htmlFor="f-description" className="label">Descrizione</label>
+            <textarea id="f-description" name="description" className="textarea" placeholder="Ritrovo, percorso, note…" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Note pagamento</label>
-            <input name="payment_note" className="input" placeholder="Es. quota da versare in sede" />
+            <label htmlFor="f-payment-note" className="label">Note pagamento</label>
+            <input id="f-payment-note" name="payment_note" className="input" placeholder="Es. quota da versare in sede" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Copertina (immagine)</label>
-            <input name="cover" type="file" accept="image/*" className="input py-2" />
+            <label htmlFor="f-cover" className="label">Copertina (immagine)</label>
+            <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="sm:col-span-2">
             <button type="submit" className="btn-primary">Crea evento <Icon name="arrow" /></button>

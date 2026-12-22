@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Wave 1 resto (2026-12-22)
+
+- **Fatto**: permessi a fonte unica (permessi salvati per ruolo esclusivi, preset solo fallback: revoca efficace); token account monoscopo verifica-email/password e reset che revoca le sessioni; 200 label associate con `htmlFor`/`id`; `xlsx` vulnerabile sostituito da `exceljs` + parser CSV proprio (template e import verificati da test, 122/122); `npm update` patch/minor nel lockfile.
+- **Non fatto, dichiarato**: cache pagine pubbliche (layout sito legge la sessione: serve scelta design header client o ISR con stato login separato), MFA re-autenticazione, health reale/uptime/Sentry (W1-7).
+
 ## Wave 1 UX e affidabilita, prima parte (2026-12-22)
 
 - **Fatto**: `loading.tsx`/`error.tsx` in italiano; contrasto testi piccoli (nero/45 e /55 -> /65, hover cyano -> cyano-dark, placeholder /60); rimosse `zod` e `@sendgrid/mail` mai importate; area soci raggiungibile (`getSessionUser` popola `member`); seed idempotente ruoli predefiniti e permessi al bootstrap; export completo con redazione ricorsiva MFA/token/password (`src/lib/export-redact.ts`, test dedicato). Test 120/120, typecheck e build ok.

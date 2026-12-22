@@ -102,32 +102,32 @@ export default async function MemberDetailPage({
             <form action={adminSaveMemberAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="member_id" value={member.id} />
               <div>
-                <label className="label">Nome</label>
-                <input name="first_name" defaultValue={member.firstName || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-first-name" className="label">Nome</label>
+                <input id="f-first-name" name="first_name" defaultValue={member.firstName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Cognome</label>
-                <input name="last_name" defaultValue={member.lastName || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-last-name" className="label">Cognome</label>
+                <input id="f-last-name" name="last_name" defaultValue={member.lastName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Email</label>
-                <input name="email" type="email" defaultValue={member.email || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-email" className="label">Email</label>
+                <input id="f-email" name="email" type="email" defaultValue={member.email || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Telefono</label>
-                <input name="phone" defaultValue={member.phone || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-phone" className="label">Telefono</label>
+                <input id="f-phone" name="phone" defaultValue={member.phone || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Codice fiscale</label>
-                <input name="fiscal_code" defaultValue={member.fiscalCode || ""} disabled={!canWrite} className="input uppercase" />
+                <label htmlFor="f-fiscal-code" className="label">Codice fiscale</label>
+                <input id="f-fiscal-code" name="fiscal_code" defaultValue={member.fiscalCode || ""} disabled={!canWrite} className="input uppercase" />
               </div>
               <div>
-                <label className="label">Data di nascita</label>
-                <input name="birth_date" type="date" defaultValue={member.birthDate || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-birth-date" className="label">Data di nascita</label>
+                <input id="f-birth-date" name="birth_date" type="date" defaultValue={member.birthDate || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Genere</label>
-                <select name="gender" defaultValue={member.gender || ""} disabled={!canWrite} className="select">
+                <label htmlFor="f-gender" className="label">Genere</label>
+                <select id="f-gender" name="gender" defaultValue={member.gender || ""} disabled={!canWrite} className="select">
                   <option value="">—</option>
                   <option value="M">Uomo</option>
                   <option value="F">Donna</option>
@@ -135,8 +135,8 @@ export default async function MemberDetailPage({
                 </select>
               </div>
               <div>
-                <label className="label">Stato</label>
-                <select name="status" defaultValue={member.status || "attivo"} disabled={!canWrite} className="select">
+                <label htmlFor="f-status" className="label">Stato</label>
+                <select id="f-status" name="status" defaultValue={member.status || "attivo"} disabled={!canWrite} className="select">
                   <option value="in_attesa">In attesa</option>
                   <option value="attivo">Attivo</option>
                   <option value="sospeso">Sospeso</option>
@@ -144,62 +144,62 @@ export default async function MemberDetailPage({
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Indirizzo</label>
-                <input name="address" defaultValue={member.address || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-address" className="label">Indirizzo</label>
+                <input id="f-address" name="address" defaultValue={member.address || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Città </label>
-                <input name="city" defaultValue={member.city || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-city" className="label">Città </label>
+                <input id="f-city" name="city" defaultValue={member.city || ""} disabled={!canWrite} className="input" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="label">Provincia</label>
-                  <input name="province" defaultValue={member.province || ""} disabled={!canWrite} className="input uppercase" />
+                  <label htmlFor="f-province" className="label">Provincia</label>
+                  <input id="f-province" name="province" defaultValue={member.province || ""} disabled={!canWrite} className="input uppercase" />
                 </div>
                 <div>
-                  <label className="label">CAP</label>
-                  <input name="postal_code" defaultValue={member.postalCode || ""} disabled={!canWrite} className="input" />
+                  <label htmlFor="f-postal-code" className="label">CAP</label>
+                  <input id="f-postal-code" name="postal_code" defaultValue={member.postalCode || ""} disabled={!canWrite} className="input" />
                 </div>
               </div>
               <div>
-                <label className="label">Nazione</label>
-                <input name="country" defaultValue={member.country || "Italia"} disabled={!canWrite} className="input" />
+                <label htmlFor="f-country" className="label">Nazione</label>
+                <input id="f-country" name="country" defaultValue={member.country || "Italia"} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Taglia</label>
-                <input name="jersey_size" defaultValue={member.jerseySize || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-jersey-size" className="label">Taglia</label>
+                <input id="f-jersey-size" name="jersey_size" defaultValue={member.jerseySize || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Iscritto dal</label>
-                <input name="joined_on" type="date" defaultValue={member.joinedOn || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-joined-on" className="label">Iscritto dal</label>
+                <input id="f-joined-on" name="joined_on" type="date" defaultValue={member.joinedOn || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Tag</label>
-                <input name="tags" defaultValue={(member.tags || []).join(", ")} disabled={!canWrite} className="input" placeholder="Es. under23, agonista" />
+                <label htmlFor="f-tags" className="label">Tag</label>
+                <input id="f-tags" name="tags" defaultValue={(member.tags || []).join(", ")} disabled={!canWrite} className="input" placeholder="Es. under23, agonista" />
               </div>
               <div>
-                <label className="label">Tutore</label>
-                <input name="guardian_name" defaultValue={member.guardianName || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-guardian-name" className="label">Tutore</label>
+                <input id="f-guardian-name" name="guardian_name" defaultValue={member.guardianName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Telefono tutore</label>
-                <input name="guardian_phone" defaultValue={member.guardianPhone || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-guardian-phone" className="label">Telefono tutore</label>
+                <input id="f-guardian-phone" name="guardian_phone" defaultValue={member.guardianPhone || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Email tutore</label>
-                <input name="guardian_email" type="email" defaultValue={member.guardianEmail || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-guardian-email" className="label">Email tutore</label>
+                <input id="f-guardian-email" name="guardian_email" type="email" defaultValue={member.guardianEmail || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Contatto emergenza</label>
-                <input name="emergency_name" defaultValue={member.emergencyName || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-emergency-name" className="label">Contatto emergenza</label>
+                <input id="f-emergency-name" name="emergency_name" defaultValue={member.emergencyName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Telefono emergenza</label>
-                <input name="emergency_phone" defaultValue={member.emergencyPhone || ""} disabled={!canWrite} className="input" />
+                <label htmlFor="f-emergency-phone" className="label">Telefono emergenza</label>
+                <input id="f-emergency-phone" name="emergency_phone" defaultValue={member.emergencyPhone || ""} disabled={!canWrite} className="input" />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Note interne</label>
-                <textarea name="notes" defaultValue={member.notes || ""} disabled={!canWrite} className="textarea" />
+                <label htmlFor="f-notes" className="label">Note interne</label>
+                <textarea id="f-notes" name="notes" defaultValue={member.notes || ""} disabled={!canWrite} className="textarea" />
               </div>
               {canWrite ? (
                 <div className="sm:col-span-2">
@@ -242,28 +242,28 @@ export default async function MemberDetailPage({
                 <input type="hidden" name="member_id" value={member.id} />
                 <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                 <div>
-                  <label className="label">Tipo</label>
-                  <select name="cert_type" className="select">
+                  <label htmlFor="f-cert-type" className="label">Tipo</label>
+                  <select id="f-cert-type" name="cert_type" className="select">
                     <option value="agonistico">Agonistico</option>
                     <option value="non_agonistico">Non agonistico</option>
                     <option value="altro">Altro</option>
                   </select>
                 </div>
                 <div>
-                  <label className="label">Scadenza *</label>
-                  <input name="expires_on" type="date" required className="input" />
+                  <label htmlFor="f-expires-on" className="label">Scadenza *</label>
+                  <input id="f-expires-on" name="expires_on" type="date" required className="input" />
                 </div>
                 <div>
-                  <label className="label">Emissione</label>
-                  <input name="issued_on" type="date" className="input" />
+                  <label htmlFor="f-issued-on" className="label">Emissione</label>
+                  <input id="f-issued-on" name="issued_on" type="date" className="input" />
                 </div>
                 <div>
-                  <label className="label">Medico</label>
-                  <input name="doctor_name" className="input" />
+                  <label htmlFor="f-doctor-name" className="label">Medico</label>
+                  <input id="f-doctor-name" name="doctor_name" className="input" />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="label">File</label>
-                  <input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="input py-2" />
+                  <label htmlFor="f-file" className="label">File</label>
+                  <input id="f-file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="input py-2" />
                 </div>
                 <div className="sm:col-span-2">
                   <button type="submit" className="btn-dark btn-sm"><Icon name="upload" /> Carica certificato per il socio</button>
@@ -294,8 +294,8 @@ export default async function MemberDetailPage({
                 <input type="hidden" name="member_id" value={member.id} />
                 <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                 <div>
-                  <label className="label">Tipo</label>
-                  <select name="doc_type" className="select">
+                  <label htmlFor="f-doc-type" className="label">Tipo</label>
+                  <select id="f-doc-type" name="doc_type" className="select">
                     <option value="identita">Documento di identità </option>
                     <option value="modulistica">Modulistica firmata</option>
                     <option value="liberatoria">Liberatoria</option>
@@ -303,16 +303,16 @@ export default async function MemberDetailPage({
                   </select>
                 </div>
                 <div>
-                  <label className="label">Titolo</label>
-                  <input name="title" className="input" />
+                  <label htmlFor="f-title" className="label">Titolo</label>
+                  <input id="f-title" name="title" className="input" />
                 </div>
                 <div>
-                  <label className="label">Scadenza</label>
-                  <input name="expires_on" type="date" className="input" />
+                  <label htmlFor="f-expires-on-2" className="label">Scadenza</label>
+                  <input id="f-expires-on-2" name="expires_on" type="date" className="input" />
                 </div>
                 <div>
-                  <label className="label">File</label>
-                  <input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/*" className="input py-2" />
+                  <label htmlFor="f-file-2" className="label">File</label>
+                  <input id="f-file-2" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/*" className="input py-2" />
                 </div>
                 <div className="sm:col-span-2">
                   <button type="submit" className="btn-dark btn-sm"><Icon name="upload" /> Carica documento</button>
@@ -353,12 +353,12 @@ export default async function MemberDetailPage({
                           <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="label">Importo €</label>
-                              <input name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                              <label htmlFor="f-amount" className="label">Importo €</label>
+                              <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                             </div>
                             <div>
-                              <label className="label">Metodo</label>
-                              <select name="method" className="select">
+                              <label htmlFor="f-method" className="label">Metodo</label>
+                              <select id="f-method" name="method" className="select">
                                 <option value="bonifico">Bonifico</option>
                                 <option value="contanti">Contanti</option>
                                 <option value="pos">POS</option>
@@ -366,12 +366,12 @@ export default async function MemberDetailPage({
                               </select>
                             </div>
                             <div>
-                              <label className="label">Data</label>
-                              <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                              <label htmlFor="f-paid-on" className="label">Data</label>
+                              <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
                             </div>
                             <div>
-                              <label className="label">Ricevuta</label>
-                              <input name="receipt_no" className="input" />
+                              <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                              <input id="f-receipt-no" name="receipt_no" className="input" />
                             </div>
                           </div>
                           <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
@@ -391,58 +391,58 @@ export default async function MemberDetailPage({
                 <form action={adminAddMembershipAction} className="mt-4 grid gap-3 sm:grid-cols-2">
                   <input type="hidden" name="member_id" value={member.id} />
                   <div>
-                    <label className="label">Stagione *</label>
-                    <input name="season_year" type="number" defaultValue={year} required className="input" />
+                    <label htmlFor="f-season-year" className="label">Stagione *</label>
+                    <input id="f-season-year" name="season_year" type="number" defaultValue={year} required className="input" />
                   </div>
                   <div>
-                    <label className="label">Tipo</label>
-                    <select name="membership_type_id" className="select">
+                    <label htmlFor="f-membership-type-id" className="label">Tipo</label>
+                    <select id="f-membership-type-id" name="membership_type_id" className="select">
                       <option value="">—</option>
                       {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="label">Federazione</label>
-                    <input name="federation" className="input" placeholder="Es. FCI, UISP" />
+                    <label htmlFor="f-federation" className="label">Federazione</label>
+                    <input id="f-federation" name="federation" className="input" placeholder="Es. FCI, UISP" />
                   </div>
                   <div>
-                    <label className="label">Numero tessera</label>
-                    <input name="card_number" className="input" />
+                    <label htmlFor="f-card-number" className="label">Numero tessera</label>
+                    <input id="f-card-number" name="card_number" className="input" />
                   </div>
                   <div>
-                    <label className="label">Valido dal</label>
-                    <input name="valid_from" type="date" className="input" />
+                    <label htmlFor="f-valid-from" className="label">Valido dal</label>
+                    <input id="f-valid-from" name="valid_from" type="date" className="input" />
                   </div>
                   <div>
-                    <label className="label">Valido fino al</label>
-                    <input name="valid_until" type="date" className="input" />
+                    <label htmlFor="f-valid-until" className="label">Valido fino al</label>
+                    <input id="f-valid-until" name="valid_until" type="date" className="input" />
                   </div>
                   <div>
-                    <label className="label">Quota €</label>
-                    <input name="fee" className="input" placeholder="0,00" />
+                    <label htmlFor="f-fee" className="label">Quota €</label>
+                    <input id="f-fee" name="fee" className="input" placeholder="0,00" />
                   </div>
                   <div>
-                    <label className="label">Stato</label>
-                    <select name="status" className="select">
+                    <label htmlFor="f-status-2" className="label">Stato</label>
+                    <select id="f-status-2" name="status" className="select">
                       <option value="attiva">Attiva</option>
                       <option value="in_attesa">In attesa</option>
                     </select>
                   </div>
                   <div>
-                    <label className="label">Pagamento</label>
-                    <select name="payment_status" className="select">
+                    <label htmlFor="f-payment-status" className="label">Pagamento</label>
+                    <select id="f-payment-status" name="payment_status" className="select">
                       <option value="da_pagare">Da pagare</option>
                       <option value="pagato">Pagato</option>
                       <option value="esente">Esente</option>
                     </select>
                   </div>
                   <div>
-                    <label className="label">Data pagamento</label>
-                    <input name="paid_on" type="date" className="input" />
+                    <label htmlFor="f-paid-on-2" className="label">Data pagamento</label>
+                    <input id="f-paid-on-2" name="paid_on" type="date" className="input" />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="label">Note</label>
-                    <input name="notes" className="input" />
+                    <label htmlFor="f-notes-2" className="label">Note</label>
+                    <input id="f-notes-2" name="notes" className="input" />
                   </div>
                   <div className="sm:col-span-2">
                     <button type="submit" className="btn-primary btn-sm">Salva tesseramento</button>
@@ -465,8 +465,8 @@ export default async function MemberDetailPage({
                 <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
                   <input type="hidden" name="member_id" value={member.id} />
                   <div>
-                    <label className="label">Scrivi ANONIMIZZA per confermare</label>
-                    <input name="confirm" required placeholder="ANONIMIZZA" autoComplete="off" className="input" />
+                    <label htmlFor="f-confirm" className="label">Scrivi ANONIMIZZA per confermare</label>
+                    <input id="f-confirm" name="confirm" required placeholder="ANONIMIZZA" autoComplete="off" className="input" />
                   </div>
                   <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Anonimizza socio</button>
                 </form>

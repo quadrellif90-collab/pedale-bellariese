@@ -170,7 +170,7 @@ function friendlyMfaError(error: any): string {
 /* ---------------- Email account: verifica, reset password e invito operatore ---------------- */
 
 async function sendVerificationEmailMessage(userId: string, email: string, name: string): Promise<void> {
-  const token = await createAccountToken(userId, 7);
+  const token = await createAccountToken(userId, 7, "verifica-email");
   const base = await getBaseUrl();
   const link = `${base}/verifica-email?userId=${encodeURIComponent(userId)}&token=${encodeURIComponent(token)}`;
   const bodyMd = `Ciao${name ? ` ${name}` : ""},

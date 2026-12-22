@@ -110,19 +110,19 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <form action={addCampaignItemAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_120px_120px_auto]">
                       <input type="hidden" name="campaign_id" value={c.id} />
                       <div>
-                        <label className="label">Capo</label>
-                        <select name="garment_id" required className="select">
+                        <label htmlFor="f-garment-id" className="label">Capo</label>
+                        <select id="f-garment-id" name="garment_id" required className="select">
                           <option value="">Seleziona…</option>
                           {garments.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="label">Prezzo €</label>
-                        <input name="price" className="input" placeholder="0,00" />
+                        <label htmlFor="f-price" className="label">Prezzo €</label>
+                        <input id="f-price" name="price" className="input" placeholder="0,00" />
                       </div>
                       <div>
-                        <label className="label">Max per socio</label>
-                        <input name="max_per_member" type="number" min={0} defaultValue={0} className="input" />
+                        <label htmlFor="f-max-per-member" className="label">Max per socio</label>
+                        <input id="f-max-per-member" name="max_per_member" type="number" min={0} defaultValue={0} className="input" />
                       </div>
                       <div className="flex items-end">
                         <button type="submit" className="btn-dark btn-sm w-full">Aggiungi</button>
@@ -134,24 +134,24 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <form action={saveCampaignAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="campaign_id" value={c.id} />
                       <div>
-                        <label className="label">Nome</label>
-                        <input name="name" defaultValue={c.name || ""} required className="input" />
+                        <label htmlFor="f-name" className="label">Nome</label>
+                        <input id="f-name" name="name" defaultValue={c.name || ""} required className="input" />
                       </div>
                       <div>
-                        <label className="label">Stagione</label>
-                        <input name="season" defaultValue={c.season || ""} className="input" />
+                        <label htmlFor="f-season" className="label">Stagione</label>
+                        <input id="f-season" name="season" defaultValue={c.season || ""} className="input" />
                       </div>
                       <div>
-                        <label className="label">Apertura</label>
-                        <input name="opens_at" type="datetime-local" defaultValue={isoToLocalInput(c.opensAt)} className="input" />
+                        <label htmlFor="f-opens-at" className="label">Apertura</label>
+                        <input id="f-opens-at" name="opens_at" type="datetime-local" defaultValue={isoToLocalInput(c.opensAt)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Chiusura</label>
-                        <input name="closes_at" type="datetime-local" defaultValue={isoToLocalInput(c.closesAt)} className="input" />
+                        <label htmlFor="f-closes-at" className="label">Chiusura</label>
+                        <input id="f-closes-at" name="closes_at" type="datetime-local" defaultValue={isoToLocalInput(c.closesAt)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Stato</label>
-                        <select name="status" defaultValue={c.status || "draft"} className="select">
+                        <label htmlFor="f-status" className="label">Stato</label>
+                        <select id="f-status" name="status" defaultValue={c.status || "draft"} className="select">
                           <option value="draft">Bozza</option>
                           <option value="open">Aperta (ordini attivi nella finestra)</option>
                           <option value="closed">Chiusa</option>
@@ -159,16 +159,16 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         </select>
                       </div>
                       <div>
-                        <label className="label">Informazioni ritiro</label>
-                        <input name="pickup_info" defaultValue={c.pickupInfo || ""} className="input" />
+                        <label htmlFor="f-pickup-info" className="label">Informazioni ritiro</label>
+                        <input id="f-pickup-info" name="pickup_info" defaultValue={c.pickupInfo || ""} className="input" />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="label">Descrizione</label>
-                        <textarea name="description" defaultValue={c.description || ""} className="textarea" />
+                        <label htmlFor="f-description" className="label">Descrizione</label>
+                        <textarea id="f-description" name="description" defaultValue={c.description || ""} className="textarea" />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="label">Note / condizioni</label>
-                        <textarea name="terms_md" defaultValue={c.termsMd || ""} className="textarea" />
+                        <label htmlFor="f-terms-md" className="label">Note / condizioni</label>
+                        <textarea id="f-terms-md" name="terms_md" defaultValue={c.termsMd || ""} className="textarea" />
                       </div>
                       <div className="sm:col-span-2">
                         <button type="submit" className="btn-primary btn-sm">Salva campagna</button>
@@ -187,35 +187,35 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
             </summary>
             <form action={saveCampaignAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Nome *</label>
-                <input name="name" required className="input" placeholder="Es. Collezione Primavera 2026" />
+                <label htmlFor="f-name-2" className="label">Nome *</label>
+                <input id="f-name-2" name="name" required className="input" placeholder="Es. Collezione Primavera 2026" />
               </div>
               <div>
-                <label className="label">Stagione</label>
-                <input name="season" className="input" placeholder="Es. 2026" />
+                <label htmlFor="f-season-2" className="label">Stagione</label>
+                <input id="f-season-2" name="season" className="input" placeholder="Es. 2026" />
               </div>
               <div>
-                <label className="label">Apertura</label>
-                <input name="opens_at" type="datetime-local" className="input" />
+                <label htmlFor="f-opens-at-2" className="label">Apertura</label>
+                <input id="f-opens-at-2" name="opens_at" type="datetime-local" className="input" />
               </div>
               <div>
-                <label className="label">Chiusura</label>
-                <input name="closes_at" type="datetime-local" className="input" />
+                <label htmlFor="f-closes-at-2" className="label">Chiusura</label>
+                <input id="f-closes-at-2" name="closes_at" type="datetime-local" className="input" />
               </div>
               <div>
-                <label className="label">Stato</label>
-                <select name="status" className="select">
+                <label htmlFor="f-status-2" className="label">Stato</label>
+                <select id="f-status-2" name="status" className="select">
                   <option value="draft">Bozza</option>
                   <option value="open">Aperta</option>
                 </select>
               </div>
               <div>
-                <label className="label">Ritiro</label>
-                <input name="pickup_info" className="input" placeholder="Es. in sede il venerdì sera" />
+                <label htmlFor="f-pickup-info-2" className="label">Ritiro</label>
+                <input id="f-pickup-info-2" name="pickup_info" className="input" placeholder="Es. in sede il venerdì sera" />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Descrizione</label>
-                <textarea name="description" className="textarea" />
+                <label htmlFor="f-description-2" className="label">Descrizione</label>
+                <textarea id="f-description-2" name="description" className="textarea" />
               </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary">Crea campagna <Icon name="arrow" /></button>
@@ -251,24 +251,24 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <form action={saveVariantAction} className="mt-3 grid gap-2 sm:grid-cols-2">
                       <input type="hidden" name="garment_id" value={g.id} />
                       <div>
-                        <label className="label">Etichetta</label>
-                        <input name="label" className="input" placeholder="Es. L · Blu notte" />
+                        <label htmlFor="f-label" className="label">Etichetta</label>
+                        <input id="f-label" name="label" className="input" placeholder="Es. L · Blu notte" />
                       </div>
                       <div>
-                        <label className="label">SKU</label>
-                        <input name="sku" className="input" />
+                        <label htmlFor="f-sku" className="label">SKU</label>
+                        <input id="f-sku" name="sku" className="input" />
                       </div>
                       <div>
-                        <label className="label">Taglia</label>
-                        <input name="size" className="input" />
+                        <label htmlFor="f-size" className="label">Taglia</label>
+                        <input id="f-size" name="size" className="input" />
                       </div>
                       <div>
-                        <label className="label">Colore</label>
-                        <input name="color" className="input" />
+                        <label htmlFor="f-color" className="label">Colore</label>
+                        <input id="f-color" name="color" className="input" />
                       </div>
                       <div>
-                        <label className="label">Prezzo €</label>
-                        <input name="price" className="input" placeholder="0,00" />
+                        <label htmlFor="f-price-2" className="label">Prezzo €</label>
+                        <input id="f-price-2" name="price" className="input" placeholder="0,00" />
                       </div>
                       <div className="flex items-end">
                         <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attiva</label>
@@ -290,24 +290,24 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
             </summary>
             <form action={saveGarmentAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Nome *</label>
-                <input name="name" required className="input" placeholder="Es. Maglia estiva" />
+                <label htmlFor="f-name-3" className="label">Nome *</label>
+                <input id="f-name-3" name="name" required className="input" placeholder="Es. Maglia estiva" />
               </div>
               <div>
-                <label className="label">Categoria</label>
-                <input name="category" className="input" placeholder="Es. Maglie, Pantaloncini" />
+                <label htmlFor="f-category" className="label">Categoria</label>
+                <input id="f-category" name="category" className="input" placeholder="Es. Maglie, Pantaloncini" />
               </div>
               <div>
-                <label className="label">Prezzo base €</label>
-                <input name="base_price" className="input" placeholder="0,00" />
+                <label htmlFor="f-base-price" className="label">Prezzo base €</label>
+                <input id="f-base-price" name="base_price" className="input" placeholder="0,00" />
               </div>
               <div>
-                <label className="label">Immagine</label>
-                <input name="image" type="file" accept="image/*" className="input py-2" />
+                <label htmlFor="f-image" className="label">Immagine</label>
+                <input id="f-image" name="image" type="file" accept="image/*" className="input py-2" />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Descrizione</label>
-                <textarea name="description" className="textarea" />
+                <label htmlFor="f-description-3" className="label">Descrizione</label>
+                <textarea id="f-description-3" name="description" className="textarea" />
               </div>
               <div className="sm:col-span-2 flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo</label>
@@ -355,8 +355,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                           <form action={updateOrderStatusAction} className="grid gap-3">
                             <input type="hidden" name="order_id" value={o.id} />
                             <div>
-                              <label className="label">Stato ordine</label>
-                              <select name="status" defaultValue={o.status || "inviata"} className="select">
+                              <label htmlFor="f-status-3" className="label">Stato ordine</label>
+                              <select id="f-status-3" name="status" defaultValue={o.status || "inviata"} className="select">
                                 <option value="inviata">Inviata</option>
                                 <option value="confermata">Confermata</option>
                                 <option value="consegnata">Consegnata</option>
@@ -364,8 +364,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               </select>
                             </div>
                             <div>
-                              <label className="label">Pagamento</label>
-                              <select name="payment_status" defaultValue={o.paymentStatus || "da_pagare"} className="select">
+                              <label htmlFor="f-payment-status" className="label">Pagamento</label>
+                              <select id="f-payment-status" name="payment_status" defaultValue={o.paymentStatus || "da_pagare"} className="select">
                                 <option value="da_pagare">Da pagare</option>
                                 <option value="parziale">Parziale</option>
                                 <option value="pagato">Pagato</option>
@@ -373,8 +373,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               </select>
                             </div>
                             <div>
-                              <label className="label">Note</label>
-                              <textarea name="notes" defaultValue={o.notes || ""} className="textarea min-h-[70px]" />
+                              <label htmlFor="f-notes" className="label">Note</label>
+                              <textarea id="f-notes" name="notes" defaultValue={o.notes || ""} className="textarea min-h-[70px]" />
                             </div>
                             <button type="submit" className="btn-primary btn-sm">Aggiorna ordine</button>
                           </form>
@@ -385,12 +385,12 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <input type="hidden" name="target_id" value={o.id} />
                               <input type="hidden" name="back" value="/gestione/vestiario" />
                               <div>
-                                <label className="label">Importo €</label>
-                                <input name="amount" defaultValue={(Number(o.totalCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                <label htmlFor="f-amount" className="label">Importo €</label>
+                                <input id="f-amount" name="amount" defaultValue={(Number(o.totalCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                               </div>
                               <div>
-                                <label className="label">Metodo</label>
-                                <select name="method" className="select">
+                                <label htmlFor="f-method" className="label">Metodo</label>
+                                <select id="f-method" name="method" className="select">
                                   <option value="bonifico">Bonifico</option>
                                   <option value="contanti">Contanti</option>
                                   <option value="pos">POS</option>
@@ -398,12 +398,12 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 </select>
                               </div>
                               <div>
-                                <label className="label">Data</label>
-                                <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                                <label htmlFor="f-paid-on" className="label">Data</label>
+                                <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
                               </div>
                               <div>
-                                <label className="label">Ricevuta</label>
-                                <input name="receipt_no" className="input" />
+                                <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                                <input id="f-receipt-no" name="receipt_no" className="input" />
                               </div>
                               <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                               <button type="submit" className="btn-primary btn-sm">Registra incasso</button>

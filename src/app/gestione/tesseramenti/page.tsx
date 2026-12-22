@@ -121,12 +121,12 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                 <input type="hidden" name="back" value="/gestione/tesseramenti" />
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>
-                                    <label className="label">Importo €</label>
-                                    <input name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                    <label htmlFor="f-amount" className="label">Importo €</label>
+                                    <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
                                   </div>
                                   <div>
-                                    <label className="label">Metodo</label>
-                                    <select name="method" className="select">
+                                    <label htmlFor="f-method" className="label">Metodo</label>
+                                    <select id="f-method" name="method" className="select">
                                       <option value="bonifico">Bonifico</option>
                                       <option value="contanti">Contanti</option>
                                       <option value="pos">POS</option>
@@ -134,17 +134,17 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                     </select>
                                   </div>
                                   <div>
-                                    <label className="label">Data</label>
-                                    <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                                    <label htmlFor="f-paid-on" className="label">Data</label>
+                                    <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
                                   </div>
                                   <div>
-                                    <label className="label">Ricevuta</label>
-                                    <input name="receipt_no" className="input" />
+                                    <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                                    <input id="f-receipt-no" name="receipt_no" className="input" />
                                   </div>
                                 </div>
                                 <div>
-                                  <label className="label">Riferimento</label>
-                                  <input name="reference" className="input" placeholder="CRO, note…" />
+                                  <label htmlFor="f-reference" className="label">Riferimento</label>
+                                  <input id="f-reference" name="reference" className="input" placeholder="CRO, note…" />
                                 </div>
                                 <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                                 <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
@@ -199,12 +199,12 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           </summary>
           <form action={adminSaveMembershipTypeAction} className="mt-5 grid gap-3 sm:grid-cols-[1fr_160px_auto]">
             <div>
-              <label className="label">Nome *</label>
-              <input name="name" required className="input" />
+              <label htmlFor="f-name" className="label">Nome *</label>
+              <input id="f-name" name="name" required className="input" />
             </div>
             <div>
-              <label className="label">Quota €</label>
-              <input name="default_fee" className="input" placeholder="0,00" />
+              <label htmlFor="f-default-fee" className="label">Quota €</label>
+              <input id="f-default-fee" name="default_fee" className="input" placeholder="0,00" />
             </div>
             <div className="flex items-end">
               <button type="submit" className="btn-primary w-full">Aggiungi</button>

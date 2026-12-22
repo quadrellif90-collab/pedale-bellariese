@@ -57,28 +57,28 @@ export default async function AdminEventDetailPage({
             <input type="hidden" name="registration_id" value={r.id} />
             <input type="hidden" name="event_id" value={event.id} />
             <div>
-              <label className="label">Stato</label>
-              <select name="status" defaultValue={r.status || "confermata"} className="select">
+              <label htmlFor="f-status" className="label">Stato</label>
+              <select id="f-status" name="status" defaultValue={r.status || "confermata"} className="select">
                 <option value="confermata">Confermata</option>
                 <option value="lista_attesa">Lista d'attesa</option>
                 <option value="annullata">Annullata</option>
               </select>
             </div>
             <div>
-              <label className="label">Pagamento</label>
-              <select name="payment_status" defaultValue={r.paymentStatus || "da_pagare"} className="select">
+              <label htmlFor="f-payment-status" className="label">Pagamento</label>
+              <select id="f-payment-status" name="payment_status" defaultValue={r.paymentStatus || "da_pagare"} className="select">
                 <option value="da_pagare">Da pagare</option>
                 <option value="pagato">Pagato</option>
                 <option value="esente">Esente</option>
               </select>
             </div>
             <div>
-              <label className="label">Pettorale</label>
-              <input name="bib_number" defaultValue={r.bibNumber || ""} className="input" />
+              <label htmlFor="f-bib-number" className="label">Pettorale</label>
+              <input id="f-bib-number" name="bib_number" defaultValue={r.bibNumber || ""} className="input" />
             </div>
             <div>
-              <label className="label">Note</label>
-              <input name="notes" defaultValue={r.notes || ""} className="input" />
+              <label htmlFor="f-notes" className="label">Note</label>
+              <input id="f-notes" name="notes" defaultValue={r.notes || ""} className="input" />
             </div>
             <div className="flex items-end">
               <button type="submit" className="btn-primary btn-sm w-full">Aggiorna</button>
@@ -91,12 +91,12 @@ export default async function AdminEventDetailPage({
               <input type="hidden" name="target_id" value={r.id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
               <div>
-                <label className="label">Importo €</label>
-                <input name="amount" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                <label htmlFor="f-amount" className="label">Importo €</label>
+                <input id="f-amount" name="amount" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
               </div>
               <div>
-                <label className="label">Metodo</label>
-                <select name="method" className="select">
+                <label htmlFor="f-method" className="label">Metodo</label>
+                <select id="f-method" name="method" className="select">
                   <option value="bonifico">Bonifico</option>
                   <option value="contanti">Contanti</option>
                   <option value="pos">POS</option>
@@ -104,12 +104,12 @@ export default async function AdminEventDetailPage({
                 </select>
               </div>
               <div>
-                <label className="label">Data</label>
-                <input name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                <label htmlFor="f-paid-on" className="label">Data</label>
+                <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
               </div>
               <div>
-                <label className="label">Ricevuta</label>
-                <input name="receipt_no" className="input" />
+                <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                <input id="f-receipt-no" name="receipt_no" className="input" />
               </div>
               <div className="flex flex-col justify-end gap-2">
                 <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Pagato</label>
@@ -149,69 +149,69 @@ export default async function AdminEventDetailPage({
           <form action={saveEventAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="event_id" value={event.id} />
             <div className="sm:col-span-2">
-              <label className="label">Titolo</label>
-              <input name="title" defaultValue={event.title || ""} required className="input" />
+              <label htmlFor="f-title" className="label">Titolo</label>
+              <input id="f-title" name="title" defaultValue={event.title || ""} required className="input" />
             </div>
             <div>
-              <label className="label">Tipo</label>
-              <select name="type" defaultValue={event.type || "evento"} className="select">
+              <label htmlFor="f-type" className="label">Tipo</label>
+              <select id="f-type" name="type" defaultValue={event.type || "evento"} className="select">
                 {["uscita", "gara", "evento", "riunione", "altro"].map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">Stato</label>
-              <select name="status" defaultValue={event.status || "draft"} className="select">
+              <label htmlFor="f-status-2" className="label">Stato</label>
+              <select id="f-status-2" name="status" defaultValue={event.status || "draft"} className="select">
                 <option value="draft">Bozza</option>
                 <option value="published">Pubblicato</option>
                 <option value="cancelled">Annullato</option>
               </select>
             </div>
             <div>
-              <label className="label">Inizio</label>
-              <input name="start_at" type="datetime-local" defaultValue={isoToLocalInput(event.startAt)} className="input" />
+              <label htmlFor="f-start-at" className="label">Inizio</label>
+              <input id="f-start-at" name="start_at" type="datetime-local" defaultValue={isoToLocalInput(event.startAt)} className="input" />
             </div>
             <div>
-              <label className="label">Fine</label>
-              <input name="end_at" type="datetime-local" defaultValue={isoToLocalInput(event.endAt)} className="input" />
+              <label htmlFor="f-end-at" className="label">Fine</label>
+              <input id="f-end-at" name="end_at" type="datetime-local" defaultValue={isoToLocalInput(event.endAt)} className="input" />
             </div>
             <div>
-              <label className="label">Apertura iscrizioni</label>
-              <input name="reg_opens_at" type="datetime-local" defaultValue={isoToLocalInput(event.regOpensAt)} className="input" />
+              <label htmlFor="f-reg-opens-at" className="label">Apertura iscrizioni</label>
+              <input id="f-reg-opens-at" name="reg_opens_at" type="datetime-local" defaultValue={isoToLocalInput(event.regOpensAt)} className="input" />
             </div>
             <div>
-              <label className="label">Chiusura iscrizioni</label>
-              <input name="reg_closes_at" type="datetime-local" defaultValue={isoToLocalInput(event.regClosesAt)} className="input" />
+              <label htmlFor="f-reg-closes-at" className="label">Chiusura iscrizioni</label>
+              <input id="f-reg-closes-at" name="reg_closes_at" type="datetime-local" defaultValue={isoToLocalInput(event.regClosesAt)} className="input" />
             </div>
             <div>
-              <label className="label">Luogo</label>
-              <input name="location_name" defaultValue={event.locationName || ""} className="input" />
+              <label htmlFor="f-location-name" className="label">Luogo</label>
+              <input id="f-location-name" name="location_name" defaultValue={event.locationName || ""} className="input" />
             </div>
             <div>
-              <label className="label">Indirizzo</label>
-              <input name="address" defaultValue={event.address || ""} className="input" />
+              <label htmlFor="f-address" className="label">Indirizzo</label>
+              <input id="f-address" name="address" defaultValue={event.address || ""} className="input" />
             </div>
             <div>
-              <label className="label">Max partecipanti (0 = nessun limite)</label>
-              <input name="max_participants" type="number" min={0} defaultValue={Number(event.maxParticipants || 0)} className="input" />
+              <label htmlFor="f-max-participants" className="label">Max partecipanti (0 = nessun limite)</label>
+              <input id="f-max-participants" name="max_participants" type="number" min={0} defaultValue={Number(event.maxParticipants || 0)} className="input" />
             </div>
             <div>
-              <label className="label">Quota €</label>
-              <input name="fee" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+              <label htmlFor="f-fee" className="label">Quota €</label>
+              <input id="f-fee" name="fee" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked={event.waitlistEnabled !== false} className="checkbox" /> Lista d'attesa</label>
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Descrizione</label>
-              <textarea name="description" defaultValue={event.description || ""} className="textarea" />
+              <label htmlFor="f-description" className="label">Descrizione</label>
+              <textarea id="f-description" name="description" defaultValue={event.description || ""} className="textarea" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Note pagamento</label>
-              <input name="payment_note" defaultValue={event.paymentNote || ""} className="input" />
+              <label htmlFor="f-payment-note" className="label">Note pagamento</label>
+              <input id="f-payment-note" name="payment_note" defaultValue={event.paymentNote || ""} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Cambia copertina</label>
-              <input name="cover" type="file" accept="image/*" className="input py-2" />
+              <label htmlFor="f-cover" className="label">Cambia copertina</label>
+              <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
             </div>
             <div className="sm:col-span-2">
               <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>

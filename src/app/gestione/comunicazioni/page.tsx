@@ -230,32 +230,32 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <form action={saveCommunicationTemplateAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                     <input type="hidden" name="template_id" value={t.id} />
                     <div>
-                      <label className="label">Nome *</label>
-                      <input name="name" defaultValue={t.name || ""} required className="input" />
+                      <label htmlFor="f-name" className="label">Nome *</label>
+                      <input id="f-name" name="name" defaultValue={t.name || ""} required className="input" />
                     </div>
                     <div>
-                      <label className="label">Canale</label>
-                      <select name="channel" defaultValue={t.channel || "email"} className="select">
+                      <label htmlFor="f-channel" className="label">Canale</label>
+                      <select id="f-channel" name="channel" defaultValue={t.channel || "email"} className="select">
                         {[["email", "Email"], ["inapp", "Centro notifiche"], ["telegram", "Telegram personale"], ["push", "Push web"], ["telegram_channel", "Canale Telegram"]].map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label className="label">Categoria</label>
-                      <select name="category" defaultValue={t.category || "informativa"} className="select">
+                      <label htmlFor="f-category" className="label">Categoria</label>
+                      <select id="f-category" name="category" defaultValue={t.category || "informativa"} className="select">
                         <option value="informativa">Informativa</option>
                         <option value="servizio">Di servizio</option>
                         <option value="marketing">Marketing</option>
                       </select>
                     </div>
                     <div>
-                      <label className="label">Oggetto email</label>
-                      <input name="subject" defaultValue={t.subject || ""} className="input" />
+                      <label htmlFor="f-subject" className="label">Oggetto email</label>
+                      <input id="f-subject" name="subject" defaultValue={t.subject || ""} className="input" />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="label">Testo (Markdown semplice) *</label>
-                      <textarea name="body_md" defaultValue={t.bodyMd || ""} required rows={5} className="textarea" />
+                      <label htmlFor="f-body-md" className="label">Testo (Markdown semplice) *</label>
+                      <textarea id="f-body-md" name="body_md" defaultValue={t.bodyMd || ""} required rows={5} className="textarea" />
                     </div>
                     <div className="flex items-end">
                       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={t.active !== false} className="checkbox" /> Attivo</label>
@@ -279,12 +279,12 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-nero">Nuovo template</summary>
           <form action={saveCommunicationTemplateAction} className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Nome *</label>
-              <input name="name" required className="input" placeholder="Es. Promemoria certificati" />
+              <label htmlFor="f-name-2" className="label">Nome *</label>
+              <input id="f-name-2" name="name" required className="input" placeholder="Es. Promemoria certificati" />
             </div>
             <div>
-              <label className="label">Canale</label>
-              <select name="channel" defaultValue="email" className="select">
+              <label htmlFor="f-channel-2" className="label">Canale</label>
+              <select id="f-channel-2" name="channel" defaultValue="email" className="select">
                 <option value="email">Email</option>
                 <option value="inapp">Centro notifiche</option>
                 <option value="telegram">Telegram personale</option>
@@ -293,20 +293,20 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               </select>
             </div>
             <div>
-              <label className="label">Categoria</label>
-              <select name="category" defaultValue="informativa" className="select">
+              <label htmlFor="f-category-2" className="label">Categoria</label>
+              <select id="f-category-2" name="category" defaultValue="informativa" className="select">
                 <option value="informativa">Informativa</option>
                 <option value="servizio">Di servizio</option>
                 <option value="marketing">Marketing</option>
               </select>
             </div>
             <div>
-              <label className="label">Oggetto email</label>
-              <input name="subject" className="input" placeholder="Se vuoto usa il nome" />
+              <label htmlFor="f-subject-2" className="label">Oggetto email</label>
+              <input id="f-subject-2" name="subject" className="input" placeholder="Se vuoto usa il nome" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Testo (Markdown semplice) *</label>
-              <textarea name="body_md" required rows={5} className="textarea" placeholder={"Ciao a tutti,\n\n..."} />
+              <label htmlFor="f-body-md-2" className="label">Testo (Markdown semplice) *</label>
+              <textarea id="f-body-md-2" name="body_md" required rows={5} className="textarea" placeholder={"Ciao a tutti,\n\n..."} />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo</label>
