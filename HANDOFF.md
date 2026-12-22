@@ -90,9 +90,9 @@ npm run typecheck && npm run test && npm run build
 5. Messa in esercizio → «Esegui verifica», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora»; import dati reali; backup `/api/export/completo` + oggetti del bucket; `CSP_MODE=enforce` solo dopo zero violazioni.
 6. Non toccare il vecchio progetto Supabase `yfevncleekmwuxxfvjja`: resta intatto con i suoi dati/backup (`fuel-backups`).
 
-### E. Passata UI/UX (chiesta dal club, non ancora fatta)
+### E. Passata UI/UX (fatta il 2026-12-22 sul ramo `feat/ui-ux-leggibilita`, da verificare in preview)
 
-Nessun file toccato in questa passata: le modifiche qui sotto sono state trovate leggendo il codice e vanno applicate e provate nella preview.
+Elenco originale dei difetti, applicato per intero il 2026-12-22 (vedi `docs/STATUS.md`); resta da provare la resa nella preview.
 
 Elenco dei difetti trovati (file: punti da correggere):
 

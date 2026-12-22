@@ -119,25 +119,25 @@ export function isTelegramConfigured(): boolean {
 export function emailLayout(opts: { title: string; bodyMd: string; unsubscribeUrl?: string; preheader?: string }): string {
   const content = renderMarkdown(opts.bodyMd);
   const unsub = opts.unsubscribeUrl
-    ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#66707a">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#19364a">Disiscriviti</a>.</p>`
+    ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#4c5a61">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#0066B3">Disiscriviti</a>.</p>`
     : "";
   return `<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(opts.title)}</title></head>
-<body style="margin:0;padding:0;background:#f3eee4;color:#111a22;font-family:Arial,Helvetica,sans-serif">
+<body style="margin:0;padding:0;background:#f7f7f7;color:#001319;font-family:Arial,Helvetica,sans-serif">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(opts.preheader || opts.title)}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3eee4;padding:24px 12px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f7f7;padding:24px 12px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#fbf8f1;border:1px solid #e2d8c8">
-        <tr><td style="background:#111a22;padding:22px 28px">
-          <div style="font-family:Impact,'Arial Narrow',sans-serif;font-size:26px;letter-spacing:1px;text-transform:uppercase;color:#f3eee4">Pedale <span style="color:#e2402c">Bellariese</span></div>
-          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c9bfae;margin-top:4px">Bellaria-Igea Marina</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #d9dee0">
+        <tr><td style="background:#001319;padding:22px 28px">
+          <div style="font-family:Impact,'Arial Narrow',sans-serif;font-size:26px;letter-spacing:1px;text-transform:uppercase;color:#f7f7f7">Pedale <span style="color:#1DBECF">Bellariese</span></div>
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b8c4c8;margin-top:4px">Bellaria-Igea Marina</div>
         </td></tr>
         <tr><td style="padding:30px 28px 26px">
-          <h1 style="margin:0 0 18px;font-family:Impact,'Arial Narrow',sans-serif;font-size:30px;line-height:1.05;text-transform:uppercase;color:#111a22">${escapeHtml(opts.title)}</h1>
+          <h1 style="margin:0 0 18px;font-family:Impact,'Arial Narrow',sans-serif;font-size:30px;line-height:1.05;text-transform:uppercase;color:#001319">${escapeHtml(opts.title)}</h1>
           <div style="font-size:15px;line-height:1.65;color:#26323c">${content}</div>
           ${unsub}
         </td></tr>
-        <tr><td style="padding:18px 28px;background:#ece4d6;font-size:11px;line-height:1.6;color:#5d6670">
+        <tr><td style="padding:18px 28px;background:#eef1f2;font-size:11px;line-height:1.6;color:#4c5a61">
           ASD Pedale Bellariese · Bellaria-Igea Marina (RN) · Messaggio inviato dal sito del club.
         </td></tr>
       </table>

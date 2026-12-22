@@ -15,7 +15,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
     <article>
       <header className="border-b border-nero/10 bg-cream">
         <div className="container-pb max-w-4xl py-12 sm:py-16">
-          <Link href="/news" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+          <Link href="/news" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
             <Icon name="arrow" className="rotate-180" /> Tutte le news
           </Link>
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">

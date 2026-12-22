@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BrandMark, Icon } from "@/components/ui";
 import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
+import { NavLink } from "@/components/client/NavLink";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
   { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
   { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
-  { href: "/gestione/audit", label: "Registro attività ", icon: "bookmark", perm: "audit.read" },
+  { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -34,28 +35,29 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[252px_1fr]">
+      <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
       <aside className="hidden flex-col bg-nero text-paper lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="border-b border-paper/10 px-5 py-5">
-          <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark light /></Link>
-          <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/40">Suite gestione club</div>
+          <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
+          <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu gestione">
           {items.map((item) => (
-            <Link key={item.href} href={item.href} className="aside-link">
+            <NavLink key={item.href} href={item.href} exact={item.href === "/gestione"} className="aside-link">
               <Icon name={item.icon} className="h-[17px] w-[17px]" />
               <span>{item.label}</span>
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <div className="border-t border-paper/10 p-4">
           <div className="rounded-xl bg-white/[0.05] px-3.5 py-3">
             <div className="truncate text-sm font-semibold text-paper">{session.displayName || session.email}</div>
-            <div className="truncate text-[11px] text-paper/45">{session.email}</div>
+            <div className="truncate text-[11px] text-paper/65">{session.email}</div>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/55 hover:text-paper">Vai al sito</Link>
+            <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">Vai al sito</Link>
             <form action={logoutAction}>
-              <button type="submit" className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/55 hover:text-paper">
+              <button type="submit" className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">
                 <Icon name="logout" /> Esci
               </button>
             </form>
@@ -76,13 +78,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
           <div className="flex gap-2 overflow-x-auto px-5 pb-3">
             {items.map((item) => (
-              <Link key={item.href} href={item.href} className="tab-link shrink-0">
+              <NavLink key={item.href} href={item.href} exact={item.href === "/gestione"} className="tab-link shrink-0">
                 <Icon name={item.icon} /> {item.label}
-              </Link>
+              </NavLink>
             ))}
           </div>
         </header>
-        <main className="px-5 py-7 sm:px-8 sm:py-9 xl:px-12">{children}</main>
+        <main id="contenuto" className="px-5 py-7 sm:px-8 sm:py-9 xl:px-12">{children}</main>
       </div>
     </div>
   );

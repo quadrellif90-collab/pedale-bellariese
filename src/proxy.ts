@@ -6,7 +6,7 @@ import { buildCsp, buildNonce, cspHeaderName, parseCspMode } from "@/lib/csp";
  *
  * Il nonce viene scritto sia nell'header `x-nonce` sia nell'header CSP della request:
  * così Next lo applica da sé agli script che inietta (nessun `'unsafe-inline'`).
- * Modalità  a due stadi con `CSP_MODE=report-only` (default) o `enforce`.
+ * Modalità a due stadi con `CSP_MODE=report-only` (default) o `enforce`.
  */
 export function proxy(request: NextRequest) {
   const nonce = buildNonce();

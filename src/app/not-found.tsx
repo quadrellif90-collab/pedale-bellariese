@@ -8,7 +8,7 @@ export default function NotFound() {
     <div className="hero flex min-h-screen flex-col">
       <div className="hero-grid" />
       <div className="container-pb relative flex flex-1 flex-col justify-center py-20">
-        <Link href="/" className="mb-12 w-fit"><BrandMark light /></Link>
+        <Link href="/" className="mb-12 w-fit"><BrandMark onDark /></Link>
         <div className="kicker mb-4 text-paper/70">Errore 404 · fuori percorso</div>
         <h1 className="display text-6xl text-paper sm:text-8xl">Questa strada<br />non porta al mare.</h1>
         <p className="mt-6 max-w-lg text-base leading-relaxed text-paper/65">

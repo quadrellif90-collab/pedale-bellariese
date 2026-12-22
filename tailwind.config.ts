@@ -34,6 +34,7 @@ const config: Config = {
         moss: "#00FABC",
         verde: "#00FABC",
         turchese: "#1DBECF",
+        danger: "#c0392b",
       },
       fontFamily: {
         display: ["'Barlow Condensed'", "Impact", "sans-serif"],

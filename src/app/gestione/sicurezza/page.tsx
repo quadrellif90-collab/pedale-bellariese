@@ -29,7 +29,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <Link href="/gestione" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+      <Link href="/gestione" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Dashboard
       </Link>
       <PageHeader
@@ -69,21 +69,21 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Email verificata</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Email verificata</span>
             <Badge tone={emailVerified ? "ok" : "warn"}>{emailVerified ? "Sì" : "Da verificare"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">Obbligatoria per il reset password; non blocca più la MFA.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Autenticatore TOTP</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Autenticatore TOTP</span>
             <Badge tone={totpReady ? "ok" : "warn"}>{totpReady ? "Configurato" : "Da configurare"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">App di autenticazione con codice a 6 cifre.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">MFA</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">MFA</span>
             <Badge tone={mfaActive ? "ok" : "neutral"}>{mfaActive ? "Attiva" : "Non attiva"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">Richiesta a ogni nuovo login.</div>

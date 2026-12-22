@@ -124,7 +124,7 @@ export default async function AdminEventDetailPage({
 
   return (
     <div>
-      <Link href="/gestione/eventi" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+      <Link href="/gestione/eventi" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Elenco eventi
       </Link>
       <PageHeader

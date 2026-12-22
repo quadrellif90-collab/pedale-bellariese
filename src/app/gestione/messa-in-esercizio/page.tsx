@@ -22,7 +22,7 @@ function CheckItem({ item }: { item: SetupItem }) {
         <Badge tone={STATE_TONE[item.state]}>{STATE_LABEL[item.state]}</Badge>
       </div>
       <div className="mt-1 break-words text-xs text-nero/60">{item.detail}</div>
-      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-nero/50">{item.hint}</p> : null}
+      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.hint}</p> : null}
       {item.href || item.external ? (
         <div className="mt-3 flex flex-wrap gap-4">
           {item.href ? (
@@ -107,7 +107,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </div>
 
       {summary.manual > 0 ? (
-        <p className="mb-8 text-xs text-nero/50">
+        <p className="mb-8 text-xs text-nero/65">
           Verifiche manuali da confermare a mano, non conteggiate sopra: {summary.manual}. Sono il backup (passo 5) e lo stato di operatori e MFA (passo 3).
         </p>
       ) : null}
@@ -167,7 +167,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
           </li>
           <li>
-            <strong className="text-nero">Registro attività </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
+            <strong className="text-nero">Registro attività </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/45">

@@ -77,7 +77,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
               </label>
             </div>
             <button type="submit" className="btn-primary">Salva preferenze <Icon name="check" /></button>
-            <p className="text-xs leading-relaxed text-nero/50">
+            <p className="text-xs leading-relaxed text-nero/65">
               Puoi disiscriverti anche dal link presente in fondo a ogni email promozionale. Le comunicazioni di servizio non includono newsletter.
             </p>
           </form>

@@ -53,7 +53,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
             </div>
             {c.doctorName ? <div className="mt-1 text-xs text-nero/45">Medico: {c.doctorName}</div> : null}
             {c.rejectionReason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejectionReason}</div> : null}
-            {c.notes ? <div className="mt-2 text-xs text-nero/50">{c.notes}</div> : null}
+            {c.notes ? <div className="mt-2 text-xs text-nero/65">{c.notes}</div> : null}
           </div>
           <div className="flex flex-col gap-2 lg:min-w-[270px]">
             {c.fileId ? (
@@ -92,7 +92,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
       <PageHeader
         kicker="Salute e sicurezza"
         title="Certificati medici."
-        intro="Verifica i certificati caricati dai soci. L'approvazione aggiorna lo stato del socio e invia una notifica; ogni apertura del file viene registrata nel log attività ."
+        intro="Verifica i certificati caricati dai soci. L'approvazione aggiorna lo stato del socio e invia una notifica; ogni apertura del file viene registrata nel log attività."
         actions={<Badge tone={pending.length ? "danger" : "ok"}>{pending.length} in attesa</Badge>}
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}

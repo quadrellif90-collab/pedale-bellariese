@@ -64,7 +64,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
                     <tr key={s.id}>
                       <td>
                         <div className="font-semibold">{s.firstName ? `${s.firstName} ` : ""}{s.lastName || ""}{!s.firstName && !s.lastName ? "—" : ""}</div>
-                        <div className="text-xs text-nero/50">{s.email}</div>
+                        <div className="text-xs text-nero/65">{s.email}</div>
                       </td>
                       <td><Badge tone={s.status === "confermato" ? "ok" : s.status === "in_attesa" ? "warn" : "neutral"}>{s.status || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{s.source || "—"}</td>

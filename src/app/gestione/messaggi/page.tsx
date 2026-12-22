@@ -64,7 +64,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold">{m.subject || "Messaggio dal sito"}</div>
-                      <div className="text-xs text-nero/50">{m.name || "—"}{m.email ? ` · ${m.email}` : ""}{m.phone ? ` · ${m.phone}` : ""} · {formatDateTime(m.createdAt)}</div>
+                      <div className="text-xs text-nero/65">{m.name || "—"}{m.email ? ` · ${m.email}` : ""}{m.phone ? ` · ${m.phone}` : ""} · {formatDateTime(m.createdAt)}</div>
                     </div>
                     <Badge tone={status === "nuovo" ? "warn" : status === "letto" ? "info" : "neutral"}>{STATUS_LABEL[status] || status}</Badge>
                   </div>

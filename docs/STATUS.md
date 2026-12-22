@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Passata UI/UX HANDOFF §3E (2026-12-22, ramo `feat/ui-ux-leggibilita`)
+
+- **Leggibilità**: navigazione sito (`nav-link`) e gestionale (`aside-link`) ora chiare su fondo scuro; `BrandMark` rinominato da `light` a `onDark` e corretto in tutti i 9 punti (aside/header scuri con testo bianco, fondi chiari con testo scuro); kicker su fondo chiaro in `cyano-dark`.
+- **Errori distinguibili**: nuovo colore `danger` (`#c0392b`, `--rosso`): `notice-error`, `tone-danger`, `btn-danger` e `form-error` in rosso, non più turchesi come i successi. Palette vecchia rimossa anche da `Cards.tsx` e dal template email (`notifications.ts`).
+- **Navigazione attiva**: nuovo componente client `NavLink` (`aria-current="page"`, esatto per `/area` e `/gestione`) nelle navigazioni sito, area soci e gestionale (desktop e mobile); menu mobile del sito riscritto come componente client `MobileMenu` (si chiude con Esc, tocco fuori e cambio pagina, `aria-expanded`/`aria-controls`, pulsante 44px).
+- **Accessibilità**: `Notice` con `role="alert"` per gli errori e `role="status"` per gli altri, con icona di stato; link «Salta al contenuto» e `id="contenuto"` nei layout sito, area e gestionale; stato push annunciato con `role="status"`/`aria-live`; misure di tocco alzate (`btn-sm` min 40px, `tab-link`/`aside-link` min 44px).
+- **Contrasti e pulizia**: testi `text-paper/35-45` su scuro e `text-nero/50` su chiaro alzati; `themeColor` `#001319`; badge tipo evento in area soci con `EventTypeBadge`; spazi doppi e spazi unificatori (U+00A0) dopo gli accenti rimossi in tutto `src/` (inclusa l'etichetta «Registro attività»).
+- **Verifica locale (2026-12-22)**: `npm run typecheck` ok, `npm run test` 116/116, `npm run build` ok. Smoke con `next start`: `/login` 200 con avviso `role="alert"` e tema corretto; home ed eventi rispondono 500 in locale per credenziali Firebase Admin assenti in questo ambiente (non una regressione UI: in preview con le chiavi rispondevano 200). **Non verificato**: resa visiva in preview e navigazione attiva/menu mobile nel browser reale, da provare dopo la pubblicazione del ramo.
+
 ## Collegamento Supabase (2026-12-23)
 
 - **Collegamento**: aggiunti `@supabase/supabase-js` (2.121.0) e `@supabase/ssr` (0.12.7) in `package.json`, e la CLI `supabase` (3.7.0) in devDependencies. Nuovi `src/lib/supabase/config.ts` (legge le variabili, con i default pubblici in `src/lib/project-defaults.ts`), `client.ts` (browser), `server.ts` (cookie di sessione), `admin.ts` (chiave secret, solo server). Aggiunta la rotta `src/app/auth/callback/route.ts` per quando si attiva anche Supabase Auth: il login del sito resta Firebase.
@@ -8,7 +17,7 @@
 - **Configurazione**: `supabase/config.toml` (progetto, bucket privato, Auth con redirect locale) e `supabase/seed.sql`; `.env.example` e `.env.local` (ignorato da git) con i nomi delle variabili. La password del database e la chiave secret non sono nel repo.
 - **Da fare nel terminale del club**: `npm install`, `npx supabase login`, `npx supabase link --project-ref qmfvmntrvnheknutvias`, poi `npx supabase db pull --dry-run` per vedere le tabelle; ogni scrittura sul progetto ospitato aspetta l'ok del club.
 - **Verificato in preview (2026-12-22)**: build e pubblicazione riuscite con le nuove dipendenze; `/api/supabase/check` risponde `ok: true, reachable: true, tables: null, tablesNeedsSecretKey: true`; `/api/supabase/check?table=todos` risponde «Could not find the table 'public.todos' in the schema cache» (quindi `todos` non esiste e la chiave pubblicabile arriva a PostgREST). La home risponde 200 con i contenuti di riserva; al primo caricamento nel browser è comparsa «This page couldn't load» (React #441), poi la pagina si è caricata normalmente. Non eseguiti: comandi CLI (nessun terminale qui), elenco tabelle e prove di scrittura (nessuna).
-- **Passata UI/UX non ancora fatta**: nessun file di interfaccia modificato. L'elenco dei difetti trovati (navigazione scura su scuro, logo capovolto, errori uguali ai successi, voce attiva mancante, menu mobile, ruoli/aria, spazi doppi, contrasti) e come correggerli è in `HANDOFF.md`, sezione 3E. `HANDOFF.md` è il punto di ripresa per l'agente sul PC.
+- **Passata UI/UX fatta** (2026-12-22, ramo `feat/ui-ux-leggibilita`): vedi la sezione in testa a questo file. Resta la verifica visiva in preview.
 
 ## Preparazione per andare online (2026-12-22)
 
