@@ -19,7 +19,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [ ] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22).
 - [x] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
 - [x] **W1-6 Sostituire `xlsx`** (resta)**, rimuovere `zod`/`@sendgrid/mail` inutilizzati** (fatto)**, patch Next/AWS** (resta).
-- [ ] **W1-7 Health reale + uptime/Sentry gratuiti.**
+- [x] **W1-7 Health reale + uptime/Sentry gratuiti.**
 
 ### Wave 2 — P2 semplificazione/upgrade
 - [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo.

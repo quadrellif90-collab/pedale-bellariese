@@ -386,7 +386,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div>
                 <label htmlFor="f-from-email" className="label">Email mittente *</label>
                 <input id="f-from-email" name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
-                <p className="hint">Deve essere verificata su Brevo (mittente o dominio).</p>
+                <p className="hint">Deve essere verificata su SendGrid (mittente o dominio).</p>
               </div>
               <div>
                 <label htmlFor="f-from-name" className="label">Nome mittente</label>

@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Health reale e label SendGrid (2026-12-22)
+
+- `/api/health` include `components.firestore` (probe reale con timeout 3s, health resta 200 per evitare restart loop) e `components.storage`.
+- Label UI Brevo -> SendGrid (compatibilita webhook invariata).
+- Uptime esterno e Sentry restano da attivare con account/DSN di Filippo (gratis, serve lui).
+
 ## Wave 1 resto (2026-12-22)
 
 - **Fatto**: permessi a fonte unica (permessi salvati per ruolo esclusivi, preset solo fallback: revoca efficace); token account monoscopo verifica-email/password e reset che revoca le sessioni; 200 label associate con `htmlFor`/`id`; `xlsx` vulnerabile sostituito da `exceljs` + parser CSV proprio (template e import verificati da test, 122/122); `npm update` patch/minor nel lockfile.
