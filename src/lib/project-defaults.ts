@@ -23,15 +23,32 @@ export const FIREBASE_WEB_DEFAULTS = {
   appId: "1:364328843959:web:b779872aa2b6b2c61f2b32",
 } as const;
 
-/** Archivio file: progetto Supabase collegato, bucket privato. */
+/** Archivio file: progetto Supabase «pedale» (West EU/Ireland), bucket privato. */
 export const STORAGE_DEFAULTS = {
-  endpoint: "https://yfevncleekmwuxxfvjja.storage.supabase.co/storage/v1/s3",
-  region: "eu-west-2",
+  endpoint: "https://qmfvmntrvnheknutvias.storage.supabase.co/storage/v1/s3",
+  region: "eu-west-1",
   bucket: "pedale-bellariese-files",
 } as const;
 
-/** URL pubblico: hosting di preview attuale, finché APP_URL non indica il dominio definitivo del club. */
-export const DEFAULT_APP_URL = "https://pedale-bellariese-gest-tw36--preview.freemilk.app";
+/**
+ * Supabase (Postgres, Auth, Realtime, Edge Functions): progetto «pedale».
+ * URL e chiave pubblicabile sono pubblici (la chiave pubblicabile è fatta per
+ * stare nel browser); la chiave secret è un segreto e non ha default.
+ */
+export const SUPABASE_DEFAULTS = {
+  url: "https://qmfvmntrvnheknutvias.supabase.co",
+  publishableKey: "sb_publishable_7_xERWDjBuO-gq0Dq8_0Cw_N0Zl3INY",
+} as const;
+
+/**
+ * URL pubblico del sito: nessun default in codice.
+ *
+ * Finché `APP_URL` non è impostato, il sito usa l'host della richiesta
+ * (`getBaseUrl`), così i link nelle email restano corretti su qualunque dominio;
+ * cron e webhook hanno bisogno di un indirizzo stabile e restano «da fare» nella
+ * Messa in esercizio finché `APP_URL` non viene impostato.
+ */
+export const DEFAULT_APP_URL = "";
 
 /** Progetto Firebase e service account Admin (dati pubblici della Console). */
 export const DEFAULT_ADMIN_PROJECT_ID = "pedale-bellariese";

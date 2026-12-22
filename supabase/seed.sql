@@ -1,0 +1,3 @@
+-- File di seed per lo sviluppo locale (`npx supabase start`).
+-- Non viene eseguito sul progetto ospitato: lì i dati si scrivono con le migrazioni.
+-- Per ora è vuoto: il database del gestionale del club è su Firestore.
