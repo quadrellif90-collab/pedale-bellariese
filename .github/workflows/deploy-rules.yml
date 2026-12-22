@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
       - name: Installa le dipendenze
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Scrivi le credenziali del service account
         run: echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" > "$RUNNER_TEMP/firebase-service-account.json"
       - name: Deploy regole e indici
