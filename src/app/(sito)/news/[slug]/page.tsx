@@ -1,4 +1,6 @@
 ﻿import type { Metadata } from "next";
+import { ShareButtons } from "@/components/site/ShareButtons";
+import { siteUrl } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverFrame } from "@/components/site/Cards";
@@ -57,6 +59,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
             ) : null}
           </div>
           <h1 className="display mt-3 text-5xl sm:text-6xl">{post.title}</h1>
+            <ShareButtons title={post.title} url={`${siteUrl()}/news/${slug}`} />
           {post.excerpt ? <p className="mt-5 text-lg leading-relaxed text-nero/65">{post.excerpt}</p> : null}
         </div>
       </header>

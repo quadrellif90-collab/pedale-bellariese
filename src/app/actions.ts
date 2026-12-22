@@ -15,6 +15,7 @@ import {
   markEmailVerified,
   createOperatorAccount,
   resetPassword,
+  verifyCurrentPassword,
   logOutCurrent,
 } from "@/lib/firebase/auth";
 import { getAdminAuth } from "@/lib/firebase/admin";
@@ -419,6 +420,9 @@ export async function mfaDisableAction(fd: FormData) {
     if (!session) throw new Error("Devi effettuare l'accesso.")
     if (str(fd, "confirm").toUpperCase() !== "DISATTIVA") {
       throw new Error("Scrivi DISATTIVA per confermare.");
+    }
+    if (!(await verifyCurrentPassword(session.email || "", str(fd, "password")))) {
+      throw new Error("Password non corretta: la MFA resta attiva.");
     }
     await saveMfaRecord(session.uid, { enabled: false, recoveryCodes: [] });
     await clearMfaRecoveryCodes();

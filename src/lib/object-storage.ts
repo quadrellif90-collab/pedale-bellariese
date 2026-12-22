@@ -73,6 +73,21 @@ function contentTypeFor(name: string, allowed: Record<string, string>, supplied?
   return contentType;
 }
 
+/** Verifica firma binaria: l'estensione da sola non basta. */
+function assertMagicBytes(buffer: Buffer | Uint8Array, contentType: string): void {
+  const b = Buffer.from(buffer);
+  const starts = (...bytes: number[]) => bytes.every((v, i) => b[i] === v);
+  const ok =
+    contentType === "image/png" ? starts(0x89, 0x50, 0x4e, 0x47) :
+    contentType === "image/jpeg" ? starts(0xff, 0xd8, 0xff) :
+    contentType === "image/gif" ? b.subarray(0, 4).toString("ascii") === "GIF8" :
+    contentType === "image/webp" ? b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP" :
+    contentType === "application/pdf" ? b.subarray(0, 4).toString("ascii") === "%PDF" :
+    contentType === "application/zip" || contentType.includes("openxmlformats") ? starts(0x50, 0x4b, 0x03, 0x04) :
+    true;
+  if (!ok) throw new Error("Il contenuto del file non corrisponde al formato dichiarato.");
+}
+
 function createObjectKey(namespace: "media" | "documents", filename: string): string {
   return `${namespace}/${Date.now()}-${randomUUID()}-${filename}`;
 }
@@ -94,6 +109,7 @@ export async function uploadMedia(
 ): Promise<UploadResult> {
   const filename = safeStoredFilename(name);
   const contentType = contentTypeFor(filename, MEDIA_TYPES, suppliedContentType);
+  assertMagicBytes(buffer, contentType);
   const key = createObjectKey("media", filename);
   const config = configuration();
   await getClient().send(
@@ -115,6 +131,7 @@ export async function uploadPrivateDocument(
 ): Promise<UploadResult> {
   const filename = safeStoredFilename(name);
   const contentType = contentTypeFor(filename, DOCUMENT_TYPES, suppliedContentType);
+  assertMagicBytes(buffer, contentType);
   const key = createObjectKey("documents", filename);
   const config = configuration();
   await getClient().send(
