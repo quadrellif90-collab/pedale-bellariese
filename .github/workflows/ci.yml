@@ -13,9 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      # Senza package-lock.json nel repo si usa npm install; quando il lockfile sarà committato
-      # si può passare a `npm ci` e riattivare `cache: npm` in setup-node.
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build

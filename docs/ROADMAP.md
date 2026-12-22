@@ -10,7 +10,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W0-1 Bootstrap admin**: niente email admin di default nel codice pubblico; bootstrap solo da `BOOTSTRAP_ADMIN_EMAIL` impostata sull'host. DoD: registrazione senza env non crea admin. Rollback: revert.
 - [x] **W0-2 `/api/supabase/check` protetta**: solo staff con `settings.manage`. DoD: anonimo 401/403 sul vivo. Rollback: revert.
 - [x] **W0-3 APP_URL fail-closed**: in produzione i link token non derivano mai dall'header host. DoD: host falso non cambia i link. Rollback: revert.
-- [ ] **W0-4 Lockfile + `npm ci` + Dependabot**: build riproducibili, audit eseguibile. DoD: CI/Docker con `npm ci` verdi. Rollback: revert.
+- [x] **W0-4 Lockfile + `npm ci` + Dependabot**: build riproducibili, audit eseguibile. DoD: CI/Docker con `npm ci` verdi. Rollback: revert.
 
 ### Wave 1 — P1 core UX e affidabilita
 - [ ] **W1-1 Area soci raggiungibile + seed ruoli + permessi a fonte unica** (revoca efficace).
