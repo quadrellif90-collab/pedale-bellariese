@@ -87,7 +87,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Certificati da tenere d'occhio</h2>
-            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Apri sezione</Link>
+            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
           </div>
           {expiring.length ? (
             <div className="table-wrap">
@@ -150,7 +150,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Prossimi eventi</h2>
-            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Gestisci</Link>
+            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Gestisci</Link>
           </div>
           {upcomingEvents.length ? (
             <div className="space-y-2.5">
@@ -158,7 +158,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <Link key={e.id} href={`/gestione/eventi/${e.id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
                   <div>
                     <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                    <div className="mt-1 text-xs text-nero/50">{formatDate(e.startAt)} · {formatTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}</div>
+                    <div className="mt-1 text-xs text-nero/65">{formatDate(e.startAt)} · {formatTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}</div>
                   </div>
                   <Icon name="arrow" />
                 </Link>
@@ -172,7 +172,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Quote e tesseramenti</h2>
-            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Apri sezione</Link>
+            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
           </div>
           {unpaidMemberships.length ? (
             <div className="space-y-2.5">

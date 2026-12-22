@@ -24,7 +24,7 @@ function pick(value: any): string {
 }
 
 /**
- * Collettore delle violazioni CSP (solo in modalità  `report-only`).
+ * Collettore delle violazioni CSP (solo in modalità `report-only`).
  * Nessuna autenticazione: il report arriva dal browser. Nessun dato personale,
  * nessuna scrittura su Appwrite, solo una riga di log troncata.
  */

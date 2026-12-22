@@ -89,7 +89,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       <h3 className="mt-2 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
                       <div className="mt-2 text-xs text-nero/55">Apre {formatDateTime(c.opensAt)} · Chiude {formatDateTime(c.closesAt)}</div>
                     </div>
-                    <span className="text-xs font-semibold text-nero/50">{cItems.length} articoli</span>
+                    <span className="text-xs font-semibold text-nero/65">{cItems.length} articoli</span>
                   </div>
                   {c.description ? <p className="mt-2 text-sm leading-relaxed text-nero/60">{c.description}</p> : null}
                   {cItems.length ? (
@@ -130,7 +130,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     </form>
                   </details>
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/50">Modifica campagna / apri / chiudi</summary>
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/65">Modifica campagna / apri / chiudi</summary>
                     <form action={saveCampaignAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="campaign_id" value={c.id} />
                       <div>

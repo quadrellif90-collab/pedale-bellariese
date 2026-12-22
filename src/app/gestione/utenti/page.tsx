@@ -57,7 +57,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="font-display text-2xl font-bold uppercase leading-none tracking-tight">{role.name}</div>
-                    <div className="mt-1 text-xs text-nero/50">{role.description || "—"}</div>
+                    <div className="mt-1 text-xs text-nero/65">{role.description || "—"}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
@@ -141,7 +141,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
 
           <div className="card">
             <h2 className="panel-title mb-2">Aggiungi operatore</h2>
-            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrà  accedere subito dopo.</p>
+            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrà accedere subito dopo.</p>
             <form action={addOperatorAction} className="grid gap-4">
               <div>
                 <label className="label">Nome e cognome *</label>

@@ -57,7 +57,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center">
           <div className="font-display text-3xl font-bold uppercase tracking-tight">Ancora nessuna comunicazione.</div>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/55">
-            Quando il club invierà  un avviso lo troverai qui. Per ricevere anche email, Telegram o push controlla le tue <Link href="/area/preferenze" className="font-semibold text-nero underline underline-offset-2">preferenze</Link>.
+            Quando il club invierà un avviso lo troverai qui. Per ricevere anche email, Telegram o push controlla le tue <Link href="/area/preferenze" className="font-semibold text-nero underline underline-offset-2">preferenze</Link>.
           </p>
         </div>
       )}

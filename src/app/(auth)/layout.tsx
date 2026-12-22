@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="hero-grid" />
         <div className="relative">
           <Link href="/" aria-label="Torna al sito">
-            <BrandMark light />
+            <BrandMark onDark />
           </Link>
         </div>
         <div className="relative">
@@ -22,16 +22,16 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />
             <span className="text-cyano">nell'area soci.</span>
           </div>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-paper/60">
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-paper/70">
             Certificati, tesseramento, ordini vestiario, eventi e comunicazioni: tutto quello che serve per pedalare con il Pedale Bellariese, in un unico posto.
           </p>
-          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-[0.14em] text-paper/45">
+          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-[0.14em] text-paper/65">
             <span className="inline-flex items-center gap-2"><Icon name="shield" className="text-cyano" /> Dati protetti</span>
             <span className="inline-flex items-center gap-2"><Icon name="bell" className="text-cyano" /> Avvisi e scadenze</span>
             <span className="inline-flex items-center gap-2"><Icon name="bike" className="text-cyano" /> Bellaria-Igea Marina</span>
           </div>
         </div>
-        <div className="relative text-[11px] uppercase tracking-[0.14em] text-paper/35">ASD Pedale Bellariese</div>
+        <div className="relative text-[11px] uppercase tracking-[0.14em] text-paper/70">ASD Pedale Bellariese</div>
       </aside>
       <main className="flex flex-col">
         <div className="flex items-center justify-between px-5 py-5 sm:px-8 lg:justify-end">

@@ -56,7 +56,7 @@ export default async function MemberDetailPage({
 
   return (
     <div>
-      <Link href="/gestione/soci" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+      <Link href="/gestione/soci" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Elenco soci
       </Link>
       <PageHeader
@@ -148,7 +148,7 @@ export default async function MemberDetailPage({
                 <input name="address" defaultValue={member.address || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
-                <label className="label">Città </label>
+                <label className="label">Città </label>
                 <input name="city" defaultValue={member.city || ""} disabled={!canWrite} className="input" />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -212,7 +212,7 @@ export default async function MemberDetailPage({
           <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Certificati medici</h2>
-              <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Coda verifica</Link>
+              <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Coda verifica</Link>
             </div>
             {certs.length ? (
               <div className="space-y-2.5">
@@ -296,7 +296,7 @@ export default async function MemberDetailPage({
                 <div>
                   <label className="label">Tipo</label>
                   <select name="doc_type" className="select">
-                    <option value="identita">Documento di identità </option>
+                    <option value="identita">Documento di identità </option>
                     <option value="modulistica">Modulistica firmata</option>
                     <option value="liberatoria">Liberatoria</option>
                     <option value="documento">Altro</option>
@@ -454,7 +454,7 @@ export default async function MemberDetailPage({
 
           <section className="card">
             <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
-            <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L'esportazione viene registrata nel log attività .</p>
+            <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L'esportazione viene registrata nel log attività.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href={`/api/export/socio?id=${member.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Icon name="download" /> Esporta dati socio</a>
             </div>
@@ -496,7 +496,7 @@ export default async function MemberDetailPage({
           <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Ordini vestiario</h2>
-              <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Sezione</Link>
+              <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Sezione</Link>
             </div>
             {orders.length ? (
               <div className="space-y-2">

@@ -104,7 +104,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           ].map(([label, good, hint]) => (
             <div key={label as string} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{label as string}</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">{label as string}</span>
                 <Badge tone={good ? "ok" : "warn"}>{good ? "OK" : "Da fare"}</Badge>
               </div>
               <div className="mt-2 break-all text-xs text-nero/60">{hint as string}</div>
@@ -129,7 +129,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
             <div className="break-all text-xs text-nero/60">{appUrl ? `${appUrl}/api/telegram/webhook` : "Imposta APP_URL per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {telegramSecret ? "generato" : "mancante"} · chiave VAPID push: {vapidKey ? "generata" : "mancante"}</div>
+            <div className="mt-1 text-xs text-nero/65">Segreto webhook: {telegramSecret ? "generato" : "mancante"} · chiave VAPID push: {vapidKey ? "generata" : "mancante"}</div>
             <form action={setupTelegramAction} className="mt-4">
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
@@ -138,7 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook email</div>
             <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${emailWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
-            <div className="mt-1 text-xs text-nero/50">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
+            <div className="mt-1 text-xs text-nero/65">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
             <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>SENDGRID_API_KEY</code> impostata il webhook eventi viene creato o aggiornato da solo in SendGrid (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes</code>, senza passare da GitHub.
             Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi. L&apos;archivio file non usa regole Firebase Storage.
           </p>
-          <div className="mb-3 text-xs text-nero/50">
+          <div className="mb-3 text-xs text-nero/65">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.
           </div>
           {rulesError ? <div className="mb-3 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{rulesError}</div> : null}
@@ -190,7 +190,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {services.items.map((item) => (
                 <div key={item.id} className="rounded-lg border border-nero/10 bg-cream/60 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{item.title}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">{item.title}</span>
                     <Badge tone={stateTone(item.state)}>{SERVICE_STATE_LABEL[item.state]}</Badge>
                   </div>
                   <div className="mt-2 text-xs leading-relaxed text-nero/60">{item.detail}</div>
@@ -231,7 +231,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "cron",
                 label: "Segreto cron",
                 value: cronSecret,
-                warning: "Il job Cloud Scheduler «pedale-cron» viene ricreato; i link di disiscrizione già  inviati restano validi.",
+                warning: "Il job Cloud Scheduler «pedale-cron» viene ricreato; i link di disiscrizione già inviati restano validi.",
                 action: rotateCronSecretAction,
               },
               {
@@ -251,13 +251,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ].map((item) => (
               <div key={item.key} className="rounded-lg border border-nero/10 bg-cream/60 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">{item.label}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">{item.label}</span>
                   <Badge tone={item.value ? "ok" : "warn"}>{item.value ? "generato" : "mancante"}</Badge>
                 </div>
                 <div className="mt-2 text-xs text-nero/55">
                   Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-nero/50">{item.warning}</p>
+                <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.warning}</p>
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
                   <button type="submit" className="btn-outline btn-sm"><Icon name="shield" /> Rigenera</button>
@@ -267,10 +267,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="mt-4 rounded-lg border border-dashed border-nero/15 px-3 py-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Chiavi push VAPID</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Chiavi push VAPID</span>
               <Badge tone={vapidKey ? "ok" : "warn"}>{vapidKey ? "generata" : "mancante"}</Badge>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-nero/50">
+            <p className="mt-2 text-xs leading-relaxed text-nero/65">
               Solo lettura: la rotazione invaliderebbe tutte le sottoscrizioni push dei soci. Si fa solo su un progetto nuovo, rigenerando le chiavi dal bootstrap.
             </p>
           </div>
@@ -290,7 +290,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input name="club_name" defaultValue={site.club_name} className="input" />
             </div>
             <div>
-              <label className="label">Città  / sede</label>
+              <label className="label">Città / sede</label>
               <input name="city" defaultValue={site.city} className="input" />
             </div>
             <div className="sm:col-span-2">

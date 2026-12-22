@@ -5,7 +5,7 @@ import { formatDateTime, getErrorMessage, parseJson, truncate } from "@/lib/util
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Registro attività " };
+export const metadata = { title: "Registro attività" };
 
 export default async function AuditPage() {
   await requireStaffPage("audit.read");
@@ -21,7 +21,7 @@ export default async function AuditPage() {
     <div>
       <PageHeader
         kicker="Trasparenza"
-        title="Registro attività ."
+        title="Registro attività."
         intro="Le operazioni sensibili del gestionale: accessi ai file, verifiche dei certificati, modifiche a ruoli, pagamenti, importazioni e comunicazioni."
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
@@ -53,7 +53,7 @@ export default async function AuditPage() {
             {rows.length > 300 ? <p className="mt-3 text-xs text-nero/45">Mostrati gli ultimi 300 eventi.</p> : null}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessuna attività  registrata finora.</p>
+          <p className="text-sm text-nero/55">Nessuna attività registrata finora.</p>
         )}
       </div>
     </div>

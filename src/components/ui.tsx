@@ -10,7 +10,13 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone |
 export function Notice({ tone = "info", children, className }: { tone?: string; children: ReactNode; className?: string }) {
   const cls =
     tone === "ok" ? "notice-ok" : tone === "warn" ? "notice-warn" : tone === "error" || tone === "danger" ? "notice-error" : "notice-info";
-  return <div className={cn("notice", cls, className)}>{children}</div>;
+  const icon = tone === "ok" ? "check" : tone === "warn" || tone === "error" || tone === "danger" ? "alert" : "bell";
+  return (
+    <div role={tone === "error" || tone === "danger" ? "alert" : "status"} className={cn("notice flex items-start gap-3", cls, className)}>
+      <Icon name={icon} className="mt-0.5 h-[18px] w-[18px]" />
+      {children}
+    </div>
+  );
 }
 
 export function PageHeader({
@@ -64,7 +70,7 @@ export function SectionHead({
 export function EmptyState({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-nero/[0.06] text-nero/50">
+      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-nero/[0.06] text-nero/65">
         <Icon name="bike" className="h-5 w-5" />
       </div>
       <div className="font-display text-2xl font-bold uppercase tracking-tight text-nero">{title}</div>
@@ -79,7 +85,7 @@ export function StatCard({ label, value, hint, href }: { label: string; value: R
     <>
       <div className="stat-value">{value}</div>
       <div className="stat-label">{label}</div>
-      {hint ? <div className="mt-1 text-xs text-nero/50">{hint}</div> : null}
+      {hint ? <div className="mt-1 text-xs text-nero/65">{hint}</div> : null}
     </>
   );
   return href ? (
@@ -290,9 +296,9 @@ export function Markdown({ content, className }: { content: any; className?: str
 // import locale per evitare dipendenze circolari nei componenti server
 import { renderMarkdown as renderMarkdownSafe } from "@/lib/utils";
 
-export function BrandMark({ light = false }: { light?: boolean }) {
+export function BrandMark({ onDark = false }: { onDark?: boolean }) {
   const logoSrc = "/images/loghi/pb-pixel.svg";
-  const textColor = light ? "text-nero" : "text-bianco";
+  const textColor = onDark ? "text-bianco" : "text-nero";
   return (
     <span className="inline-flex items-center gap-3">
       <img src={logoSrc} alt="" aria-hidden="true" className="h-10 w-10 shrink-0" />

@@ -122,7 +122,7 @@ export async function syncBrevoWebhook(opts: { appUrl: string; secret: string })
   const urlChanged = ours.url !== targetUrl;
   const eventsMissing = BREVO_TRANSACTIONAL_EVENTS.some((e) => !ours.events.includes(e));
   if (!urlChanged && !eventsMissing) {
-    return { ok: true, action: "unchanged", message: "Webhook Brevo già  allineato.", webhookId: ours.id };
+    return { ok: true, action: "unchanged", message: "Webhook Brevo già allineato.", webhookId: ours.id };
   }
 
   const res = await brevoCall({

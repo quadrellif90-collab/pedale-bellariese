@@ -115,7 +115,11 @@ export function PushSetup({ vapidPublicKey }: { vapidPublicKey: string }) {
           )}
         </div>
       )}
-      {message ? <p className="text-xs font-semibold text-nero">{message}</p> : null}
+      {message ? (
+        <p role="status" aria-live="polite" className="text-xs font-semibold text-nero">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

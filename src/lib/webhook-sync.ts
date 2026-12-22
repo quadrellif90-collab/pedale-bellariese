@@ -38,7 +38,7 @@ export function normalizeBrevoEvent(raw: unknown): string {
   return EVENT_ALIASES[key] || original;
 }
 
-/** Unione degli eventi già  sottoscritti con quelli richiesti, senza duplicati. */
+/** Unione degli eventi già sottoscritti con quelli richiesti, senza duplicati. */
 export function mergeBrevoEvents(existing: string[] | undefined | null, desired: string[]): string[] {
   const set = new Set<string>();
   for (const event of [...(existing || []), ...desired]) {
