@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Pacchetto SEO e condivisione (2026-12-22, ramo `feat/seo-condivisione`)
+
+- **Prove dirette prima**: pagine pubbliche 200 e protette, ma Open Graph/canonical/JSON-LD assenti, `/robots.txt` e `/sitemap.xml` 404, favicon.ico 404, manifest con colori vecchi.
+- **Fatto**: `src/lib/seo.ts` (URL canonico da `APP_URL`, ripiego Render), metadata Open Graph/Twitter/canonical/robots nel layout, JSON-LD `SportsClub`, immagine di condivisione generata 1200x630 (`opengraph-image`/`twitter-image`), `robots.ts` (area/gestione/api/auth esclusi), `sitemap.ts` (pagine statiche + eventi/news pubblicati), metadata dinamici su dettaglio evento e news, `/favicon.ico` rimanda alla PNG esistente, colori manifest allineati a `#001319`. Test `tests/seo.test.ts`.
+- **Verifica locale**: typecheck ok, test 119/119, build ok; smoke: robots/sitemap/OG image/favicon/manifest 200, meta OG e canonical presenti. Da verificare sul vivo dopo il merge: anteprima WhatsApp/Facebook e sitemap con contenuti reali quando il database sara popolato.
+
 ## Hosting Render Free, via da FreeMilk (2026-12-22)
 
 - **Sito online**: https://pedale-bellariese.onrender.com — Blueprint Render (`render.yaml`, Docker, piano Free, Francoforte, healthcheck `/api/health`), PR #9 unita su `main` il 2026-12-22 (merge `836f373`) e deploy Render allineato a `main` (`branch: main` in `render.yaml` e nel servizio). Il piano Free si spegne con l'inattivita: prima visita lenta (~50s).

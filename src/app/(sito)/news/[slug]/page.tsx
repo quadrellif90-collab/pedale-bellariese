@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverFrame } from "@/components/site/Cards";
 import { Icon, Markdown } from "@/components/ui";
@@ -6,6 +7,32 @@ import { getNewsBySlug } from "@/lib/content";
 import { formatDateLong } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getNewsBySlug(slug).catch(() => null);
+  if (!post) return { title: "News" };
+  const description = String(post.excerpt || post.bodyMd || "News del Pedale Bellariese.")
+    .replace(/[#>*_`\[\]()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+  return {
+    title: post.title,
+    description,
+    alternates: { canonical: `/news/${slug}` },
+    openGraph: {
+      type: "article",
+      locale: "it_IT",
+      title: `${post.title} · Pedale Bellariese`,
+      description,
+      url: `/news/${slug}`,
+      publishedTime: post.publishedAt || post.createdAt || undefined,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", title: post.title, description, images: ["/twitter-image"] },
+  };
+}
 
 export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

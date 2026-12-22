@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverFrame, EventTypeBadge } from "@/components/site/Cards";
 import { Badge, Icon, Markdown } from "@/components/ui";
@@ -8,6 +9,31 @@ import { eventRegistrationState } from "@/lib/domain";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const event = await getEventBySlug(slug).catch(() => null);
+  if (!event) return { title: "Evento" };
+  const description = String(event.description || "Evento del Pedale Bellariese a Bellaria-Igea Marina.")
+    .replace(/[#>*_`\[\]()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+  return {
+    title: event.title,
+    description,
+    alternates: { canonical: `/eventi/${slug}` },
+    openGraph: {
+      type: "website",
+      locale: "it_IT",
+      title: `${event.title} · Pedale Bellariese`,
+      description,
+      url: `/eventi/${slug}`,
+      images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", title: event.title, description, images: ["/twitter-image"] },
+  };
+}
 
 export default async function EventDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
