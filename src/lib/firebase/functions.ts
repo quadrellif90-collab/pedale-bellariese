@@ -37,7 +37,7 @@ export function getFunctionsAdmin() {
 }
 
 /** Crea o aggiorna il job Cloud Scheduler verso /api/cron/run. */
-export async function deployCronFunction(opts: { force?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+export async function deployCronFunction(opts: { force?: boolean; baseUrl?: string } = {}): Promise<{ ok: boolean; message: string }> {
   return deployCronSchedule(opts);
 }
 

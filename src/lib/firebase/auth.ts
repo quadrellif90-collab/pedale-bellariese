@@ -7,10 +7,11 @@ import { addDays, generateSystemSecret, hmacToken, normalizeEmail, todayInRome, 
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "@/lib/project-defaults";
 import { getMfaRecord } from "../mfa";
 import type { DecodedIdToken } from "firebase-admin/auth";
+import { SESSION_COOKIE_EXPIRES_IN_MS, SESSION_COOKIE_MAX_AGE_SECONDS } from "./session-config";
 
 const SESSION_COOKIE_NAME = "fb_session";
 
-export async function createSessionCookie(idToken: string, expiresIn = 60 * 60 * 24 * 30 * 1000): Promise<string> {
+export async function createSessionCookie(idToken: string, expiresIn = SESSION_COOKIE_EXPIRES_IN_MS): Promise<string> {
   const auth = getAdminAuth();
   return auth.createSessionCookie(idToken, { expiresIn });
 }
@@ -29,7 +30,7 @@ export async function getSessionCookie(): Promise<string | null> {
   return store.get(SESSION_COOKIE_NAME)?.value || null;
 }
 
-export async function setSessionCookieCookie(token: string, maxAge = 60 * 60 * 24 * 30): Promise<void> {
+export async function setSessionCookieCookie(token: string, maxAge = SESSION_COOKIE_MAX_AGE_SECONDS): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,

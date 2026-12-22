@@ -75,7 +75,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                         <span className="font-semibold">{counts.confirmed}</span> confermati
                         {counts.waitlist ? <div className="text-xs text-nero/45">{counts.waitlist} in lista d'attesa</div> : null}
                       </td>
-                      <td className="text-sm">{Number(e.maxParticipants || 0) > 0 ? e.maxParticipants : "âˆž"}</td>
+                      <td className="text-sm">{Number(e.maxParticipants || 0) > 0 ? e.maxParticipants : "∞"}</td>
                       <td><Badge tone={e.status === "published" ? "ok" : e.status === "cancelled" ? "danger" : "warn"}>{e.status || "draft"}</Badge></td>
                       <td><Link href={`/gestione/eventi/${e.id}`} className="btn-outline btn-sm">Gestisci <Icon name="arrow" /></Link></td>
                     </tr>

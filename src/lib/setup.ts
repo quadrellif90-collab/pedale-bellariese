@@ -2,7 +2,7 @@
 
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
-import { getErrorMessage } from "./utils";
+import { getBaseUrl, getErrorMessage } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
 import { COLLECTIONS } from "@/lib/firebase/indexes";
 import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
@@ -17,7 +17,7 @@ import {
 import { firebaseProjectId } from "./deploy-config";
 import { getStorageConfiguration } from "./storage-config";
 import { verifyStorageBucket } from "./object-storage";
-import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_APP_URL, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
+import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -52,7 +52,7 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
   const storageConfiguration = getStorageConfiguration();
   const env: SetupEnv = {
     projectId,
-    appUrl: (process.env.APP_URL || DEFAULT_APP_URL).trim().replace(/\/+$/, ""),
+    appUrl: (process.env.APP_URL || (await getBaseUrl())).trim().replace(/\/+$/, ""),
     bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || DEFAULT_BOOTSTRAP_ADMIN_EMAIL).trim(),
     storageConfigured: Boolean(storageConfiguration.config),
     storageMissing: storageConfiguration.missing,

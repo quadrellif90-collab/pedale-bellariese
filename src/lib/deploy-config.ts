@@ -54,9 +54,10 @@ export function cronIntervalMinutes(schedule = DEFAULT_CRON_SCHEDULE): number | 
   return null;
 }
 
-/** URL pubblico del sito, senza barra finale. Default: hosting di preview (`src/lib/project-defaults.ts`), finché APP_URL non indica il dominio definitivo. */
+/** URL pubblico del sito, senza barra finale. Vuoto se `APP_URL` non è impostato:
+ *  chi lavora dentro una richiesta usa `getBaseUrl()` (host reale) come ripiego. */
 export function appUrl(): string {
-  return (process.env.APP_URL || DEFAULT_APP_URL).replace(/\/+$/, "");
+  return (process.env.APP_URL || DEFAULT_APP_URL).trim().replace(/\/+$/, "");
 }
 
 /** Nome dell'ambiente di distribuzione (es. `firebase`, `vps`, `locale`). Solo informativo. */

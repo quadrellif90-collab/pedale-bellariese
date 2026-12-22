@@ -21,7 +21,7 @@ import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 import { getStorageConfiguration } from "@/lib/storage-config";
-import { DEFAULT_APP_URL } from "@/lib/project-defaults";
+import { getBaseUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
-  const appUrl = (process.env.APP_URL || DEFAULT_APP_URL).replace(/\/+$/, "");
+  const appUrl = (process.env.APP_URL || (await getBaseUrl())).replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
   const brevo = isEmailConfigured();
@@ -122,9 +122,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
-              <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Function</button></form>
+              <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza Function attiva, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza job attivo, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -231,7 +231,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "cron",
                 label: "Segreto cron",
                 value: cronSecret,
-                warning: "La Function cron viene ridistribuita; i link di disiscrizione giÃ  inviati restano validi.",
+                warning: "Il job Cloud Scheduler «pedale-cron» viene ricreato; i link di disiscrizione già  inviati restano validi.",
                 action: rotateCronSecretAction,
               },
               {
@@ -290,7 +290,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <input name="club_name" defaultValue={site.club_name} className="input" />
             </div>
             <div>
-              <label className="label">CittÃ  / sede</label>
+              <label className="label">Città  / sede</label>
               <input name="city" defaultValue={site.city} className="input" />
             </div>
             <div className="sm:col-span-2">
@@ -438,7 +438,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div>
                 <label className="label">Giorno digest compleanni</label>
                 <select name="birthday_digest_day" defaultValue={String(reminders.birthday_digest_day || 1)} className="select">
-                  {["LunedÃ¬", "MartedÃ¬", "MercoledÃ¬", "GiovedÃ¬", "VenerdÃ¬", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+                  {["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
                 </select>
               </div>
               <div>

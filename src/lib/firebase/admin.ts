@@ -119,12 +119,12 @@ export function getAdminApp(): App {
     let credential: App["options"]["credential"];
     try {
       credential = cert(serviceAccount);
-    } catch (error) {
-      // Diagnostica della forma del valore incollato: intestazioni e lunghezze
-      // non sono segreti, servono a capire perché il PEM non si legge.
+    } catch {
+      // Riporta solo metadati di formato: anche i primi caratteri di un PEM
+      // contengono materiale privato e non devono finire in UI o nei log.
       const k = serviceAccount.privateKey;
-      const shape = `lunghezza=${k.length} begin=${k.startsWith("-----BEGIN")} righe=${k.split("\n").length} inizio=${JSON.stringify(k.slice(0, 28))}`;
-      throw new Error(`Chiave Admin non leggibile (${shape}): ${error instanceof Error ? error.message : String(error)}`);
+      const shape = `lunghezza=${k.length} begin=${k.startsWith("-----BEGIN")} righe=${k.split("\n").length}`;
+      throw new Error(`Chiave Admin non leggibile (${shape}). Verifica il JSON completo o il formato PEM.`);
     }
     adminApp = getApps().length ? getApps()[0] : initializeApp({
       credential,

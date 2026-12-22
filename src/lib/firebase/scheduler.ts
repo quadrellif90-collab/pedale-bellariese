@@ -62,9 +62,9 @@ async function markDeployed(desiredHash: string): Promise<void> {
 }
 
 /** Crea o aggiorna il job Cloud Scheduler verso /api/cron/run. */
-export async function deployCronSchedule(opts: { force?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+export async function deployCronSchedule(opts: { force?: boolean; baseUrl?: string } = {}): Promise<{ ok: boolean; message: string }> {
   const projectId = firebaseProjectId();
-  const url = appUrl();
+  const url = (opts.baseUrl || appUrl()).replace(/\/+$/, "");
   if (!projectId) return { ok: false, message: "FIREBASE_ADMIN_PROJECT_ID mancante: non posso configurare Cloud Scheduler." };
   if (!url) return { ok: false, message: "APP_URL mancante: non posso configurare Cloud Scheduler." };
   const schedule = getCronSchedule();

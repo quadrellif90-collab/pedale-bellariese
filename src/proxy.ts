@@ -5,8 +5,8 @@ import { buildCsp, buildNonce, cspHeaderName, parseCspMode } from "@/lib/csp";
  * Content-Security-Policy con nonce per request (Next 16: `proxy.ts` sostituisce `middleware.ts`).
  *
  * Il nonce viene scritto sia nell'header `x-nonce` sia nell'header CSP della request:
- * cosÃ¬ Next lo applica da sé agli script che inietta (nessun `'unsafe-inline'`).
- * ModalitÃ  a due stadi con `CSP_MODE=report-only` (default) o `enforce`.
+ * così Next lo applica da sé agli script che inietta (nessun `'unsafe-inline'`).
+ * Modalità  a due stadi con `CSP_MODE=report-only` (default) o `enforce`.
  */
 export function proxy(request: NextRequest) {
   const nonce = buildNonce();

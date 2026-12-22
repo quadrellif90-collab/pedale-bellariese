@@ -109,7 +109,7 @@ export default async function EditContentPage({
           <div>
             <label className="label">Testo (Markdown semplice)</label>
             <textarea name="body_md" rows={18} defaultValue={page.bodyMd || ""} className="textarea" />
-            <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrÃ  sostituito con l'email del club.</p>
+            <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrà  sostituito con l'email del club.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn-primary">Salva pagina <Icon name="check" /></button>

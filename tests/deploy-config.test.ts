@@ -88,9 +88,10 @@ describe("appUrl", () => {
     expect(appUrl()).toBe("https://socio.example.it");
   });
 
-  it("ripiega sull'hosting di preview quando APP_URL non è configurata", () => {
+  it("senza APP_URL restituisce stringa vuota: l'host si ricava dalla richiesta", () => {
     delete process.env.APP_URL;
-    expect(appUrl()).toBe(DEFAULT_APP_URL);
+    expect(appUrl()).toBe("");
+    expect(DEFAULT_APP_URL).toBe("");
   });
 });
 

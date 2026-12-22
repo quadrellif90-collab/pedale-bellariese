@@ -211,7 +211,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </div>
               <div>
                 <label className="label">Ritiro</label>
-                <input name="pickup_info" className="input" placeholder="Es. in sede il venerdÃ¬ sera" />
+                <input name="pickup_info" className="input" placeholder="Es. in sede il venerdì sera" />
               </div>
               <div className="sm:col-span-2">
                 <label className="label">Descrizione</label>

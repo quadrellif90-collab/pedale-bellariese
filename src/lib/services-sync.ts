@@ -83,8 +83,8 @@ async function collectReport(appUrlOverride?: string): Promise<ServicesReport> {
 
 /**
  * Lettura dello stato di allineamento con i servizi collegati.
- * Interroga Firebase, la Cloud Function cron, il webhook Telegram (getWebhookInfo) e l'elenco webhook Brevo.
- * Non modifica nulla: aggiorna solo lo stato della Cloud Function cron in settings/system.
+ * Interroga Firebase, il job Cloud Scheduler, il webhook Telegram (getWebhookInfo) e l'elenco webhook email.
+ * Non modifica nulla: aggiorna solo lo stato del cron in settings/system.
  */
 export async function collectServicesReport(opts: { appUrl?: string } = {}): Promise<ServicesReport> {
   const appUrl = (opts.appUrl ?? (await getBaseUrl())).replace(/\/+$/, "");
@@ -97,7 +97,7 @@ export async function collectServicesReport(opts: { appUrl?: string } = {}): Pro
 /**
  * Allinea i servizi collegati con lo stato del sito:
  * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
- * - se APP_URL c'è, ridistribuisce la Cloud Function cron (force: aggiorna variabili APP_URL/CRON_SECRET e codice);
+ * - se APP_URL c'è, ricrea/aggiorna il job Cloud Scheduler «pedale-cron» (URL, segreto e schedule attuali);
  * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
  * - se SENDGRID_API_KEY o BREVO_API_KEY ci sono, crea/aggiorna l'event webhook con l'URL e il segreto attuali.
  *
@@ -132,7 +132,7 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
     const deploy = await deployCronFunction({ force }).catch((error) => ({ ok: false, message: getErrorMessage(error) }));
     actions.push(deploy.message);
   } else {
-    actions.push("APP_URL mancante: Function cron e webhook non allineati.");
+    actions.push("APP_URL mancante: cron e webhook non allineati.");
   }
 
   if (isTelegramConfigured()) {

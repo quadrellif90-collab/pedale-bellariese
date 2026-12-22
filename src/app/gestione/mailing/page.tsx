@@ -87,7 +87,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
             <div className="kicker mb-2">Newsletter senza rischi</div>
             <div className="font-display text-3xl font-bold uppercase leading-none">Doppio opt-in, sempre.</div>
             <p className="mt-3 text-sm leading-relaxed text-paper/65">
-              Ogni iscritto conferma via email e puÃ² disiscriversi con un clic. Nelle campagne marketing inseriamo automaticamente il link di disiscrizione e gli header List-Unsubscribe; il tracciamento aperture non è necessario.
+              Ogni iscritto conferma via email e può disiscriversi con un clic. Nelle campagne marketing inseriamo automaticamente il link di disiscrizione e gli header List-Unsubscribe; il tracciamento aperture non è necessario.
             </p>
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/65">

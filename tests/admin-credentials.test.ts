@@ -1,10 +1,20 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { adminCredentials } from "../src/lib/firebase/admin";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const certMock = vi.hoisted(() => vi.fn());
+
+vi.mock("firebase-admin/app", () => ({
+  cert: certMock,
+  getApps: vi.fn(() => []),
+  initializeApp: vi.fn(),
+}));
+
+import { adminCredentials, getAdminApp } from "../src/lib/firebase/admin";
 
 const ORIGINAL_ENV = { ...process.env };
 
 afterEach(() => {
   process.env = { ...ORIGINAL_ENV };
+  certMock.mockReset();
 });
 
 const PEM_BODY =
@@ -50,5 +60,24 @@ describe("adminCredentials", () => {
     const creds = adminCredentials();
     expect(creds.projectId).toBe("pedale-bellariese");
     expect(creds.clientEmail).toBe("firebase-adminsdk-fbsvc@pedale-bellariese.iam.gserviceaccount.com");
+  });
+
+  it("non include bytes della chiave privata nel messaggio di errore", () => {
+    const privateKey = "-----BEGIN PRIVATE KEY-----\nprivate-key-material-must-stay-secret\n-----END PRIVATE KEY-----";
+    process.env.FIREBASE_ADMIN_PRIVATE_KEY = privateKey;
+    certMock.mockImplementation(() => {
+      throw new Error(`invalid key: ${privateKey}`);
+    });
+
+    let message = "";
+    try {
+      getAdminApp();
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(message).toContain("Chiave Admin non leggibile");
+    expect(message).not.toContain("private-key-material-must-stay-secret");
+    expect(message).not.toContain("invalid key:");
   });
 });

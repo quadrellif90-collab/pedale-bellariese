@@ -63,7 +63,7 @@ export default async function JoinPage() {
             </ul>
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/60">
-            <div className="eyebrow mb-2">Hai giÃ  pedalato con noi?</div>
+            <div className="eyebrow mb-2">Hai già  pedalato con noi?</div>
             Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-nero underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l'iscrizione.
           </div>
         </aside>

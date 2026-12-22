@@ -20,9 +20,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       : mailing === "conferma-inviata"
         ? { tone: "ok", text: "Ti abbiamo inviato una email: conferma l'iscrizione con il link." }
         : mailing === "gia-iscritto"
-          ? { tone: "info", text: "Questa email è giÃ  iscritta alla mailing list." }
+          ? { tone: "info", text: "Questa email è già  iscritta alla mailing list." }
           : mailing === "token-non-valido"
-            ? { tone: "error", text: "Link di conferma non valido o giÃ  utilizzato." }
+            ? { tone: "error", text: "Link di conferma non valido o già  utilizzato." }
             : mailing === "conferma-non-inviata"
               ? { tone: "warn", text: "Iscrizione registrata, ma non è stato possibile inviare l'email di conferma. Riprova più tardi o scrivici." }
               : mailing.startsWith("errore")

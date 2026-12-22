@@ -167,7 +167,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
           </li>
           <li>
-            <strong className="text-nero">Registro attivitÃ </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
+            <strong className="text-nero">Registro attività </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/45">

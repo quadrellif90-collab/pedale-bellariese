@@ -58,7 +58,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
         intro="Tutto quello che serve per essere in regola e pronto a pedalare con il Pedale Bellariese."
         actions={<Badge tone={session.member.status === "attivo" ? "ok" : "warn"}>{session.member.status === "attivo" ? "Socio attivo" : session.member.status}</Badge>}
       />
-      {sp.ok === "registrato" ? <Notice tone="ok" className="mb-6">Registrazione completata! Abbiamo inviato una email di verifica. La segreteria approverÃ  la tua scheda a breve.</Notice> : null}
+      {sp.ok === "registrato" ? <Notice tone="ok" className="mb-6">Registrazione completata! Abbiamo inviato una email di verifica. La segreteria approverà  la tua scheda a breve.</Notice> : null}
       {sp.ok === "email-verificata" ? <Notice tone="ok" className="mb-6">Email verificata. Grazie!</Notice> : null}
       {sp.ok === "verifica-inviata" ? <Notice tone="ok" className="mb-6">Email di verifica inviata: controlla la casella di posta.</Notice> : null}
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}

@@ -28,10 +28,10 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
       <PageHeader
         kicker="Vestiario ufficiale"
         title="Ordini e taglie."
-        intro="Scegli la campagna aperta, indica le quantitÃ  per ogni variante e invia il tuo ordine. Lo stato e il pagamento vengono aggiornati dalla segreteria."
+        intro="Scegli la campagna aperta, indica le quantità  per ogni variante e invia il tuo ordine. Lo stato e il pagamento vengono aggiornati dalla segreteria."
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {sp.ok === "ordine-inviato" ? <Notice tone="ok" className="mb-6">Ordine inviato! Trovi il riepilogo qui sotto. La segreteria ti contatterÃ  per pagamento e ritiro.</Notice> : null}
+      {sp.ok === "ordine-inviato" ? <Notice tone="ok" className="mb-6">Ordine inviato! Trovi il riepilogo qui sotto. La segreteria ti contatterà  per pagamento e ritiro.</Notice> : null}
 
       <section className="mb-10">
         <h2 className="panel-title mb-4">Campagne</h2>

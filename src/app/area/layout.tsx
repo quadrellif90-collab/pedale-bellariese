@@ -70,7 +70,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="clock" />
               <span>
-                La tua scheda socio è <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi giÃ  completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l'approvazione della segreteria.
+                La tua scheda socio è <strong>{member.status === "in_attesa" ? "in attesa di approvazione" : member.status}</strong>. Puoi già  completare profilo e certificato; ordini, eventi e tesseramento si attivano dopo l'approvazione della segreteria.
               </span>
               <Badge tone="warn">Stato: {member.status}</Badge>
             </div>

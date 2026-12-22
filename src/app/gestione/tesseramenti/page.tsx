@@ -77,7 +77,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                 <tr>
                   <th>Socio</th>
                   <th>Stagione / tipo</th>
-                  <th>ValiditÃ </th>
+                  <th>Validità </th>
                   <th>Quota</th>
                   <th>Stato</th>
                   <th>Pagamento</th>

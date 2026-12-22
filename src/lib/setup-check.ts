@@ -533,7 +533,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     hint:
       cronStatus === "active"
         ? undefined
-        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Function»; nel frattempo puoi usare «Esegui ciclo ora».",
+        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora».",
     href: "/gestione/impostazioni#sistema",
   });
 

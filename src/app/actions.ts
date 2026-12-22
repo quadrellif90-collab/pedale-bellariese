@@ -1338,18 +1338,6 @@ export async function adminRecordPaymentAction(fd: FormData) {
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "pagamento" }))
 }
 
-/* ... resto delle azioni admin (certificati, vestiario, eventi, comunicazioni, utenti, impostazioni, import, etc.) ... */
-
-// Per brevità, le restanti azioni seguono lo stesso pattern:
-// - Usano getDoc, createDoc, updateDoc, deleteDoc, listDocs, listAllDocs, countDocs
-// - Usano uploadMedia, uploadPrivateDocument, downloadPrivateFile e deleteStoredFile
-// - Usano requirePermission, requireStaffPage, requireMemberPage
-// - Loggano con logAudit
-// - Revalidano i path appropriati
-// - Redirect con messaggi di errore/successo
-
-// Le azioni complete sono nel file originale actions.ts e vanno migrate seguendo lo stesso pattern
-
 /* ---------------------- Azioni ripristinate (Firebase) ---------------------- */
 
 export async function saveNewsAction(fd: FormData) {
@@ -2450,7 +2438,8 @@ export async function deployFunctionAction() {
   try {
     await requirePermission("settings.manage");
     const { deployCronFunction } = await import("@/lib/firebase/functions");
-    const res = await deployCronFunction({ force: true });
+    // Senza APP_URL si usa l'host da cui si preme il pulsante: il job punta al sito reale.
+    const res = await deployCronFunction({ force: true, baseUrl: await getBaseUrl() });
     ok = res.ok;
     message = res.message;
   } catch (e) {

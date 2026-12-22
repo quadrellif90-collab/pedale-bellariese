@@ -1,5 +1,4 @@
 ﻿import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   getSessionUser as firebaseGetSessionUser,
@@ -14,8 +13,6 @@ import {
   verifyAccountToken as firebaseVerifyAccountToken,
   createOperatorAccount as firebaseCreateOperatorAccount,
   logOutCurrent as firebaseLogOutCurrent,
-  getSessionCookie,
-  verifySessionCookie,
   type SessionUser,
 } from "@/lib/firebase/auth";
 import { ALL_PERMISSION_KEYS, type PermissionKey } from "./permissions";
@@ -27,45 +24,6 @@ export { ALL_PERMISSION_KEYS };
 
 export function sessionCookieName(): string {
   return "fb_session";
-}
-
-export async function getSessionSecret(): Promise<string | null> {
-  return getSessionCookie();
-}
-
-export async function setSessionCookie(secret: string, expire?: string) {
-  const store = await cookies();
-  let maxAge = 30 * 24 * 60 * 60;
-  if (expire) {
-    const d = new Date(expire);
-    if (!Number.isNaN(d.getTime())) maxAge = Math.floor((d.getTime() - Date.now()) / 1000);
-  }
-  store.set(sessionCookieName(), secret, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production" || process.env.APP_URL?.startsWith("https://") === true,
-    sameSite: "lax",
-    path: "/",
-    maxAge,
-  });
-}
-
-export async function clearSessionCookie() {
-  const store = await cookies();
-  store.set(sessionCookieName(), "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
-}
-
-export async function getCurrentUser(): Promise<SessionUser | null> {
-  const secret = await getSessionSecret();
-  if (!secret) return null;
-  const decoded = await verifySessionCookie(secret);
-  if (!decoded) return null;
-  return firebaseGetSessionUser();
 }
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {

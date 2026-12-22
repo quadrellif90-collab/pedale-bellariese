@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import {
   getDoc,
-  updateDoc,
+  setDoc,
   deleteDoc,
   listAllDocs,
   COLLECTIONS,
@@ -57,12 +57,16 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     const now = Date.now();
     const rowId = `rl${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
     const current = await getDoc(COLLECTIONS.rateLimits, rowId);
-    
+
+    // La riga può non esistere ancora: `update` su un documento assente fallirebbe
+    // e il contatore finirebbe sempre nel ripiego in memoria.
     if (!current || Date.parse(current.resetAt) <= now) {
-      await updateDoc(COLLECTIONS.rateLimits, rowId, {
-        hits: 0,
-        resetAt: new Date(now + windowMs).toISOString()
-      });
+      await setDoc(
+        COLLECTIONS.rateLimits,
+        rowId,
+        { hits: 0, resetAt: new Date(now + windowMs).toISOString() },
+        true,
+      );
     }
     
     // Use atomic increment
@@ -90,7 +94,6 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
 /** Rimuove i contatori scaduti da oltre un giorno (chiamato dal cron). */
 export async function purgeExpiredRateLimits(): Promise<number> {
   try {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const rows = await listAllDocs(COLLECTIONS.rateLimits, [], null, 100);
     let deleted = 0;
     for (const row of rows) {

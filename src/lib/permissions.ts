@@ -13,7 +13,7 @@
   { key: "users.manage", label: "Gestire utenti e ruoli", group: "Sistema" },
   { key: "settings.manage", label: "Modificare impostazioni", group: "Sistema" },
   { key: "import.manage", label: "Importare dati e documenti", group: "Sistema" },
-  { key: "audit.read", label: "Consultare il registro attivitÃ ", group: "Sistema" },
+  { key: "audit.read", label: "Consultare il registro attività ", group: "Sistema" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

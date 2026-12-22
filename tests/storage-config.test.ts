@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { getStorageConfiguration } from "../src/lib/storage-config";
 
 const VALID_ENV = {
-  S3_ENDPOINT: "https://yfevncleekmwuxxfvjja.storage.supabase.co/storage/v1/s3",
-  S3_REGION: "eu-central-1",
+  S3_ENDPOINT: "https://qmfvmntrvnheknutvias.storage.supabase.co/storage/v1/s3",
+  S3_REGION: "eu-west-1",
   S3_ACCESS_KEY_ID: "access-key-id",
   S3_SECRET_ACCESS_KEY: "secret-access-key",
   S3_BUCKET: "pedale-bellariese-files",
@@ -14,8 +14,8 @@ describe("getStorageConfiguration", () => {
     const result = getStorageConfiguration(VALID_ENV);
     expect(result.missing).toEqual([]);
     expect(result.config).toEqual({
-      endpoint: "https://yfevncleekmwuxxfvjja.storage.supabase.co/storage/v1/s3",
-      region: "eu-central-1",
+      endpoint: "https://qmfvmntrvnheknutvias.storage.supabase.co/storage/v1/s3",
+      region: "eu-west-1",
       accessKeyId: "access-key-id",
       secretAccessKey: "secret-access-key",
       bucket: "pedale-bellariese-files",
@@ -45,8 +45,8 @@ describe("getStorageConfiguration", () => {
       S3_SECRET_ACCESS_KEY: "secret-access-key",
     });
     expect(result.missing).toEqual([]);
-    expect(result.config?.endpoint).toBe("https://yfevncleekmwuxxfvjja.storage.supabase.co/storage/v1/s3");
-    expect(result.config?.region).toBe("eu-west-2");
+    expect(result.config?.endpoint).toBe("https://qmfvmntrvnheknutvias.storage.supabase.co/storage/v1/s3");
+    expect(result.config?.region).toBe("eu-west-1");
     expect(result.config?.bucket).toBe("pedale-bellariese-files");
   });
 

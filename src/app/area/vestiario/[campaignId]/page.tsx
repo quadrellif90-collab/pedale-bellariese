@@ -106,7 +106,7 @@ export default async function OrderCampaignPage({
                             <div className="text-xs text-nero/50">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}</div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/50" htmlFor={`qty_${ci.id}_${v.id}`}>QuantitÃ </label>
+                            <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/50" htmlFor={`qty_${ci.id}_${v.id}`}>Quantità </label>
                             <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={20} defaultValue={0} className="input w-20 text-center" />
                           </div>
                         </div>
@@ -154,7 +154,7 @@ export default async function OrderCampaignPage({
                 <ul className="mt-4 space-y-1.5 border-t border-nero/10 pt-3 text-sm text-nero/70">
                   {(orderItemsByOrder[o.id] || []).map((it) => (
                     <li key={it.id} className="flex justify-between gap-4">
-                      <span>{it.quantity}Ã— {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}</span>
+                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}</span>
                       <span className="font-semibold">{euro(it.lineTotalCents)}</span>
                     </li>
                   ))}

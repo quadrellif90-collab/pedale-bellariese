@@ -23,7 +23,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
   { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
   { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
-  { href: "/gestione/audit", label: "Registro attivitÃ ", icon: "bookmark", perm: "audit.read" },
+  { href: "/gestione/audit", label: "Registro attività ", icon: "bookmark", perm: "audit.read" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

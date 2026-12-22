@@ -49,7 +49,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "test-inviato" ? <Notice tone="ok" className="mb-6">Email di prova inviata al tuo indirizzo.</Notice> : null}
       {ok === "inviata" ? <Notice tone="ok" className="mb-6">Comunicazione messa in coda e inviata ai destinatari selezionati. Controlla il riepilogo qui sotto.</Notice> : null}
-      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrÃ  inviata alla data indicata dal cron del club.</Notice> : null}
+      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà  inviata alla data indicata dal cron del club.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
       {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
@@ -194,7 +194,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <h2 className="panel-title mb-3">Come funziona</h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-nero/65">
               <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Cloud Scheduler): elabora code, promemoria e campagne programmate.</span></li>
               <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-cyano-dark" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>

@@ -92,7 +92,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
       <PageHeader
         kicker="Salute e sicurezza"
         title="Certificati medici."
-        intro="Verifica i certificati caricati dai soci. L'approvazione aggiorna lo stato del socio e invia una notifica; ogni apertura del file viene registrata nel log attivitÃ ."
+        intro="Verifica i certificati caricati dai soci. L'approvazione aggiorna lo stato del socio e invia una notifica; ogni apertura del file viene registrata nel log attività ."
         actions={<Badge tone={pending.length ? "danger" : "ok"}>{pending.length} in attesa</Badge>}
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}

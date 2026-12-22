@@ -38,13 +38,13 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       <PageHeader
         kicker="Persone e permessi"
         title="Utenti e ruoli."
-        intro="Invita gli operatori, assegna i ruoli e decidi con precisione cosa puÃ² fare ciascuno. Il ruolo Amministratore ha sempre tutti i permessi; gli atleti accedono ai propri dati tramite la scheda socio."
+        intro="Invita gli operatori, assegna i ruoli e decidi con precisione cosa può fare ciascuno. Il ruolo Amministratore ha sempre tutti i permessi; gli atleti accedono ai propri dati tramite la scheda socio."
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "permessi" ? <Notice tone="ok" className="mb-6">Permessi del ruolo aggiornati.</Notice> : null}
       {ok === "ruolo" ? <Notice tone="ok" className="mb-6">Nuovo ruolo creato.</Notice> : null}
-      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non è partita: l'operatore puÃ² usare «Password dimenticata» con la sua email."}</Notice> : null}
+      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non è partita: l'operatore può usare «Password dimenticata» con la sua email."}</Notice> : null}
       {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall'utente.</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -136,12 +136,12 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             ) : (
               <p className="text-sm text-nero/55">Nessun operatore aggiunto. Il primo amministratore è quello configurato con l'email di bootstrap.</p>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non puÃ² essere rimosso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non può essere rimosso.</p>
           </div>
 
           <div className="card">
             <h2 className="panel-title mb-2">Aggiungi operatore</h2>
-            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrÃ  accedere subito dopo.</p>
+            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrà  accedere subito dopo.</p>
             <form action={addOperatorAction} className="grid gap-4">
               <div>
                 <label className="label">Nome e cognome *</label>
@@ -159,7 +159,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">L'invio dell'email di invito usa il servizio email di Appwrite: verifica che il dominio del sito sia tra le Web platform del progetto e che l'email sia configurata.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/45">L'email di invito parte con SendGrid (SENDGRID_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
           </div>
         </section>
       </div>

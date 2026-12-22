@@ -139,7 +139,7 @@ export default async function AdminEventDetailPage({
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="stat-card"><div className="stat-value">{confirmed.length}</div><div className="stat-label">Confermati</div></div>
         <div className="stat-card"><div className="stat-value">{waitlist.length}</div><div className="stat-label">In lista d'attesa</div></div>
-        <div className="stat-card"><div className="stat-value">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "âˆž"}</div><div className="stat-label">Posti disponibili</div></div>
+        <div className="stat-card"><div className="stat-value">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "∞"}</div><div className="stat-label">Posti disponibili</div></div>
         <div className="stat-card"><div className="stat-value">{cancelled.length}</div><div className="stat-label">Annullate</div></div>
       </div>
 
