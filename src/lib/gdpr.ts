@@ -8,7 +8,7 @@ import {
   deleteDoc,
   COLLECTIONS,
 } from "@/lib/firebase/firestore";
-import { deleteFile, BUCKETS } from "@/lib/firebase/storage";
+import { deleteStoredFile } from "@/lib/storage";
 import { getAdminAuth } from "@/lib/firebase/admin";
 import { logAudit } from "./audit";
 import { normalizeEmail } from "./utils";
@@ -98,7 +98,7 @@ export async function anonymizeMember(
   for (const row of [...certs, ...docs]) {
     if (!row.fileId) continue;
     try {
-      await deleteFile(BUCKETS.documents, row.fileId);
+      await deleteStoredFile(row.fileId);
       filesDeleted++;
     } catch (error) {
       console.warn("[gdpr] file:", error);

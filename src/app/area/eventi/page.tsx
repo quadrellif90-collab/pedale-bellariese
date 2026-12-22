@@ -61,13 +61,13 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                     </div>
                     {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{event.description.replace(/[#*_`]/g, "").slice(0, 220)}</p> : null}
                     {mine?.status === "lista_attesa" ? <p className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs leading-relaxed text-amber-900">Sei in lista d'attesa. Se un partecipante annulla, il sistema ti promuove automaticamente e ti invia una notifica.</p> : null}
-                    {lastCancelled && state.open ? <p className="mt-3 text-xs text-nero/50">Hai annullato questa iscrizione: puoi iscriverti di nuovo finché le iscrizioni sono aperte.</p> : null}
+                    {lastCancelled && state.open ? <p className="mt-3 text-xs text-nero/65">Hai annullato questa iscrizione: puoi iscriverti di nuovo finché le iscrizioni sono aperte.</p> : null}
                   </div>
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-nero/10 bg-paper/70 p-4">
                     <div className="space-y-2 text-sm">
-                      <div className="flex justify-between gap-2"><span className="text-nero/50">Quota</span><span className="font-semibold">{Number(event.feeCents || 0) > 0 ? euro(event.feeCents) : "Gratuita"}</span></div>
-                      <div className="flex justify-between gap-2"><span className="text-nero/50">Posti</span><span className="font-semibold">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "Nessun limite"}</span></div>
-                      {mine?.paymentStatus ? <div className="flex justify-between gap-2"><span className="text-nero/50">Pagamento</span><span className="font-semibold capitalize">{mine.paymentStatus.replace("_", " ")}</span></div> : null}
+                      <div className="flex justify-between gap-2"><span className="text-nero/65">Quota</span><span className="font-semibold">{Number(event.feeCents || 0) > 0 ? euro(event.feeCents) : "Gratuita"}</span></div>
+                      <div className="flex justify-between gap-2"><span className="text-nero/65">Posti</span><span className="font-semibold">{Number(event.maxParticipants || 0) > 0 ? event.maxParticipants : "Nessun limite"}</span></div>
+                      {mine?.paymentStatus ? <div className="flex justify-between gap-2"><span className="text-nero/65">Pagamento</span><span className="font-semibold capitalize">{mine.paymentStatus.replace("_", " ")}</span></div> : null}
                     </div>
                     <div className="space-y-2">
                       {mine ? (
@@ -82,7 +82,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                           <button type="submit" className="btn-primary btn-sm w-full">Iscriviti <Icon name="arrow" /></button>
                         </form>
                       ) : (
-                        <span className="block rounded-full bg-nero/[0.06] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-nero/50">{state.reason || "Non iscrivibile"}</span>
+                        <span className="block rounded-full bg-nero/[0.06] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-nero/65">{state.reason || "Non iscrivibile"}</span>
                       )}
                       <Link href={`/eventi/${event.slug || event.id}`} className="block text-center text-xs font-bold uppercase tracking-[0.1em] text-nero/55 underline decoration-cyano underline-offset-4 hover:text-nero">Dettagli evento</Link>
                     </div>

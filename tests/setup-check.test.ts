@@ -14,6 +14,14 @@ const EMPTY_ENV: SetupEnv = {
   projectId: "",
   appUrl: "",
   bootstrapAdminEmail: "",
+  storageConfigured: false,
+  storageMissing: [
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+    "S3_BUCKET",
+  ],
   hasSendGridKey: false,
   fromEmail: "",
   hasTelegramToken: false,
@@ -30,6 +38,8 @@ const FULL_ENV: SetupEnv = {
   projectId: "proj123",
   appUrl: "https://pedale.example.it",
   bootstrapAdminEmail: "admin@example.it",
+  storageConfigured: true,
+  storageMissing: [],
   hasSendGridKey: true,
   fromEmail: "info@example.it",
   hasTelegramToken: true,
@@ -50,6 +60,8 @@ const OK_LIVE: SetupLiveData = {
   adminVerified: true,
   members: 40,
   telegramBot: "@PedaleBot",
+  storageBucketOk: true,
+  rules: { firestore: true, aligned: true, error: "" },
 };
 
 function byId(items: SetupItem[], id: string): SetupItem {
@@ -84,6 +96,7 @@ describe("buildSetupChecklist", () => {
       "telegram",
       "firestore",
       "storage",
+      "rules",
       "secrets",
       "telegram-webhook",
       "sendgrid-webhook",
@@ -98,7 +111,7 @@ describe("buildSetupChecklist", () => {
     // Con un amministratore verificato il controllo «Primo amministratore» non viene proposto.
     expect(items.some((i) => i.id === "first-admin")).toBe(false);
     const summary = setupSummary(items);
-    expect(summary).toEqual({ ok: 15, warn: 0, todo: 0, manual: 2, total: 15, done: true });
+    expect(summary).toEqual({ ok: 16, warn: 0, todo: 0, manual: 2, total: 16, done: true });
   });
 
   it("elenca le collezioni mancanti e rimanda al deploy delle regole", () => {
@@ -120,9 +133,12 @@ describe("buildSetupChecklist", () => {
     expect(admin.hint).toContain("admin@example.it");
   });
 
-  it("con amministratore non verificato avvisa", () => {
+  it("con amministratore senza email verificata la fase resta verde", () => {
     const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, adminVerified: false });
-    expect(byId(items, "first-admin").state).toBe("warn");
+    const admin = byId(items, "first-admin");
+    expect(admin.state).toBe("ok");
+    expect(admin.detail).toContain("email non ancora verificata");
+    expect(setupSummary(items).done).toBe(true);
   });
 
   it("segnala se APP_URL non corrisponde al dominio da cui si naviga", () => {
@@ -163,6 +179,59 @@ describe("buildSetupChecklist", () => {
     const data = byId(items, "data");
     expect(data.state).toBe("todo");
     expect(data.href).toBe("/gestione/importa");
+  });
+
+  it("chiede il deploy delle regole finché non risultano attive", () => {
+    const missing = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: false, aligned: null, error: "" },
+    });
+    const rules = byId(missing, "rules");
+    expect(rules.state).toBe("todo");
+    expect(rules.detail).toContain("non ancora distribuite");
+    expect(rules.hint).toContain("Distribuisci regole e indici");
+
+    const partial = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: true, aligned: null, error: "" },
+    });
+    expect(byId(partial, "rules").state).toBe("warn");
+    expect(byId(partial, "rules").detail).toContain("allineamento");
+  });
+
+  it("avvisa se le regole distribuite non corrispondono al repository", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: true, aligned: false, error: "" },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("diverse dai file del repository");
+    expect(setupSummary(items).done).toBe(false);
+  });
+
+  it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: { firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("403");
+  });
+
+  it("segnala la configurazione dell'archivio incompleta senza esporre valori segreti", () => {
+    const env = { ...FULL_ENV, storageConfigured: false, storageMissing: ["S3_BUCKET"] };
+    const live = { ...OK_LIVE, storageBucketOk: null };
+    const storage = byId(buildSetupChecklist(env, live), "storage");
+    expect(storage.state).toBe("todo");
+    expect(storage.detail).toContain("S3_BUCKET");
+  });
+
+  it("segnala un bucket configurato ma non raggiungibile", () => {
+    const storage = byId(buildSetupChecklist(FULL_ENV, { ...OK_LIVE, storageBucketOk: false }), "storage");
+    expect(storage.state).toBe("warn");
+    expect(storage.detail).toContain("non raggiungibile");
   });
 
   it("segnala il bot Telegram non raggiungibile", () => {

@@ -63,7 +63,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
             </label>
             <label className="flex items-start gap-2.5 rounded-xl border border-nero/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="update_existing" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Aggiorna soci giÃ  esistenti</strong><span className="mt-0.5 block text-xs text-nero/55">Riconoscimento per codice fiscale o email. Se disattivato, i soci giÃ  presenti vengono saltati.</span></span>
+              <span><strong>Aggiorna soci già esistenti</strong><span className="mt-0.5 block text-xs text-nero/55">Riconoscimento per codice fiscale o email. Se disattivato, i soci già presenti vengono saltati.</span></span>
             </label>
           </div>
           <button type="submit" className="btn-primary w-full"><Icon name="upload" /> Elabora file</button>

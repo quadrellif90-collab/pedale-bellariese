@@ -26,7 +26,7 @@ export default async function EditContentPage({
     if (!news) notFound();
     return (
       <div>
-        <Link href={back} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+        <Link href={back} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
           <Icon name="arrow" className="rotate-180" /> Contenuti
         </Link>
         <PageHeader kicker="News" title="Modifica articolo" intro={news.title} actions={news.status === "published" ? <Link href={`/news/${news.slug}`} className="btn-outline btn-sm">Apri sul sito <Icon name="external" /></Link> : null} />
@@ -82,7 +82,7 @@ export default async function EditContentPage({
     const publicPath = slug === "chi-siamo" ? "/club" : `/${slug}`;
     return (
       <div>
-        <Link href={back} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+        <Link href={back} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
           <Icon name="arrow" className="rotate-180" /> Contenuti
         </Link>
         <PageHeader kicker="Pagina del sito" title="Modifica pagina" intro={`/${slug}`} actions={<Link href={publicPath} className="btn-outline btn-sm">Apri sul sito <Icon name="external" /></Link>} />
@@ -109,7 +109,7 @@ export default async function EditContentPage({
           <div>
             <label className="label">Testo (Markdown semplice)</label>
             <textarea name="body_md" rows={18} defaultValue={page.bodyMd || ""} className="textarea" />
-            <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrÃ  sostituito con l'email del club.</p>
+            <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrà sostituito con l'email del club.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="btn-primary">Salva pagina <Icon name="check" /></button>

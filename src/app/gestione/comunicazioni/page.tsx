@@ -49,7 +49,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "test-inviato" ? <Notice tone="ok" className="mb-6">Email di prova inviata al tuo indirizzo.</Notice> : null}
       {ok === "inviata" ? <Notice tone="ok" className="mb-6">Comunicazione messa in coda e inviata ai destinatari selezionati. Controlla il riepilogo qui sotto.</Notice> : null}
-      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrÃ  inviata alla data indicata dal cron del club.</Notice> : null}
+      {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà inviata alla data indicata dal cron del club.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
       {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
@@ -194,7 +194,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <h2 className="panel-title mb-3">Come funziona</h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-nero/65">
               <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Function Appwrite): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Cloud Scheduler): elabora code, promemoria e campagne programmate.</span></li>
               <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-cyano-dark" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
@@ -218,7 +218,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-nero/50">{t.channel} · {t.category}{t.subject ? ` · oggetto: ${t.subject}` : ""}</div>
+                    <div className="text-xs text-nero/65">{t.channel} · {t.category}{t.subject ? ` · oggetto: ${t.subject}` : ""}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={t.active !== false ? "ok" : "neutral"}>{t.active !== false ? "Attivo" : "Disattivo"}</Badge>
@@ -328,7 +328,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <span className="font-semibold">{d.recipientName || d.address || d.recipientId} <span className="font-normal text-nero/45">· {d.channel}</span></span>
                   <Badge tone={d.status === "fallita" ? "danger" : "warn"}>{d.status === "fallita" ? "Fallita" : `Tentativi ${d.attempts || 0}`}</Badge>
                 </div>
-                <div className="mt-1 text-xs text-nero/50">{messagesById[d.messageId]?.title || "Comunicazione"} — {truncate(d.lastError || "in attesa di invio", 180)}</div>
+                <div className="mt-1 text-xs text-nero/65">{messagesById[d.messageId]?.title || "Comunicazione"} — {truncate(d.lastError || "in attesa di invio", 180)}</div>
               </div>
             ))}
           </div>

@@ -25,7 +25,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       <PageHeader
         kicker="Salute e sicurezza"
         title="Certificati e documenti."
-        intro="Carica qui il certificato medico per l'attivitÃ  sportiva. La segreteria lo verifica e ti avvisa appena è approvato."
+        intro="Carica qui il certificato medico per l'attività sportiva. La segreteria lo verifica e ti avvisa appena è approvato."
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {sp.ok === "caricato" ? <Notice tone="ok" className="mb-6">Certificato caricato: ora è in attesa di verifica da parte della segreteria.</Notice> : null}
@@ -109,7 +109,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               <div>
                 <label className="label" htmlFor="doc-type">Tipo</label>
                 <select id="doc-type" name="doc_type" className="select">
-                  <option value="identita">Documento di identitÃ </option>
+                  <option value="identita">Documento di identità </option>
                   <option value="modulistica">Modulistica firmata</option>
                   <option value="liberatoria">Liberatoria / consenso</option>
                   <option value="documento">Altro documento</option>
@@ -117,7 +117,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               </div>
               <div>
                 <label className="label" htmlFor="doc-title">Titolo</label>
-                <input id="doc-title" name="title" className="input" placeholder="Es. Carta d'identitÃ " />
+                <input id="doc-title" name="title" className="input" placeholder="Es. Carta d'identità " />
               </div>
               <div>
                 <label className="label" htmlFor="doc-expires">Scadenza (facoltativa)</label>

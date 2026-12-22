@@ -20,7 +20,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
       <header className="border-b border-nero/10 bg-cream">
         <div className="container-pb grid gap-8 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
-            <Link href="/eventi" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+            <Link href="/eventi" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
               <Icon name="arrow" className="rotate-180" /> Calendario
             </Link>
             <div className="mt-5 flex flex-wrap items-center gap-2">

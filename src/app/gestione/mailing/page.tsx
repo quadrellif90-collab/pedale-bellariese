@@ -64,7 +64,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
                     <tr key={s.id}>
                       <td>
                         <div className="font-semibold">{s.firstName ? `${s.firstName} ` : ""}{s.lastName || ""}{!s.firstName && !s.lastName ? "—" : ""}</div>
-                        <div className="text-xs text-nero/50">{s.email}</div>
+                        <div className="text-xs text-nero/65">{s.email}</div>
                       </td>
                       <td><Badge tone={s.status === "confermato" ? "ok" : s.status === "in_attesa" ? "warn" : "neutral"}>{s.status || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{s.source || "—"}</td>
@@ -87,7 +87,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
             <div className="kicker mb-2">Newsletter senza rischi</div>
             <div className="font-display text-3xl font-bold uppercase leading-none">Doppio opt-in, sempre.</div>
             <p className="mt-3 text-sm leading-relaxed text-paper/65">
-              Ogni iscritto conferma via email e puÃ² disiscriversi con un clic. Nelle campagne marketing inseriamo automaticamente il link di disiscrizione e gli header List-Unsubscribe; il tracciamento aperture non è necessario.
+              Ogni iscritto conferma via email e può disiscriversi con un clic. Nelle campagne marketing inseriamo automaticamente il link di disiscrizione e gli header List-Unsubscribe; il tracciamento aperture non è necessario.
             </p>
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/65">

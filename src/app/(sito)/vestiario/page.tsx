@@ -64,7 +64,7 @@ export default async function ClothingPublicPage() {
                   <div className="rounded-2xl border border-nero/10 bg-paper px-5 py-4 text-sm">
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Ordini fino al</div>
                     <div className="mt-1 font-display text-2xl font-bold uppercase">{formatDate(campaign.closesAt)}</div>
-                    {campaign.opensAt ? <div className="mt-1 text-xs text-nero/50">Aperti dal {formatDate(campaign.opensAt)}</div> : null}
+                    {campaign.opensAt ? <div className="mt-1 text-xs text-nero/65">Aperti dal {formatDate(campaign.opensAt)}</div> : null}
                   </div>
                 </div>
                 {items.length ? (
@@ -111,7 +111,7 @@ export default async function ClothingPublicPage() {
           </div>
         ) : (
           <div className="rounded-3xl border border-dashed border-nero/20 bg-cream/60 px-6 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-nero/[0.06] text-nero/50">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-nero/[0.06] text-nero/65">
               <Icon name="shirt" className="h-5 w-5" />
             </div>
             <div className="font-display text-3xl font-bold uppercase tracking-tight">Nessuna campagna aperta in questo momento.</div>

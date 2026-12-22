@@ -1,0 +1,27 @@
+# Hosting fuori da FreeMilk: servizio web Docker su Render.
+# I valori pubblici (Firebase web, endpoint/bucket S3, Supabase publishable)
+# hanno gia i default in src/lib/project-defaults.ts: qui stanno solo i segreti
+# e APP_URL, da inserire nella dashboard Render (sync: false = mai nel repo).
+# Finche la PR #9 non e su main, il deploy segue il suo ramo.
+services:
+  - type: web
+    name: pedale-bellariese
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: feat/regole-messa-in-esercizio
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: FIREBASE_ADMIN_PRIVATE_KEY
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SENDGRID_API_KEY
+        sync: false

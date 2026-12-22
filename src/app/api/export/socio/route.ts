@@ -1,11 +1,18 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
+import { listDocs, where, COLLECTIONS } from "@/lib/firebase/firestore";
 import { buildMemberExport } from "@/lib/gdpr";
 import { logAudit } from "@/lib/audit";
 import { getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+/** Scheda socio collegata all'account: `getSessionUser` non la include. */
+async function linkedMemberId(userId: string): Promise<string> {
+  const rows = await listDocs(COLLECTIONS.members, [where("userId", "==", userId)], null, 1).catch(() => []);
+  return rows[0]?.id || "";
+}
 
 export async function GET(req: NextRequest) {
   const session = await getSessionUser();
@@ -15,10 +22,9 @@ export async function GET(req: NextRequest) {
   if (requestedId) {
     if (!hasPermission(session, "members.read")) return new NextResponse("Non autorizzato", { status: 403 });
     memberId = requestedId;
-  } else if (session.member) {
-    memberId = session.memberId || session.member?.id || "";
   } else {
-    return new NextResponse("Nessuna scheda socio collegata", { status: 404 });
+    memberId = await linkedMemberId(session.uid);
+    if (!memberId) return new NextResponse("Nessuna scheda socio collegata", { status: 404 });
   }
   try {
     const data = await buildMemberExport(memberId);

@@ -52,7 +52,7 @@ export async function DELETE(req: NextRequest) {
     if (!endpoint) return NextResponse.json({ error: "Endpoint mancante" }, { status: 400 });
     const existing = await listDocs(COLLECTIONS.pushSubscriptions, [where("userId", "==", session.uid)], null, 50);
     for (const row of existing.filter((r) => r.endpoint === endpoint)) {
-      await updateDoc(COLLECTIONS.pushSubscriptions, row.id, { active: false, last_seen_at: new Date().toISOString() });
+      await updateDoc(COLLECTIONS.pushSubscriptions, row.id, { active: false, lastSeenAt: new Date().toISOString() });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -78,7 +78,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <input id="p-address" name="address" defaultValue={m.address || ""} className="input" autoComplete="street-address" />
             </div>
             <div>
-              <label className="label" htmlFor="p-city">CittÃ </label>
+              <label className="label" htmlFor="p-city">Città </label>
               <input id="p-city" name="city" defaultValue={m.city || ""} className="input" autoComplete="address-level2" />
             </div>
             <div>
@@ -124,7 +124,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className="btn-primary">Salva il profilo <Icon name="check" /></button>
-          <span className="text-xs text-nero/50">Le modifiche vengono registrate nel log attivitÃ .</span>
+          <span className="text-xs text-nero/65">Le modifiche vengono registrate nel log attività.</span>
         </div>
       </form>
 

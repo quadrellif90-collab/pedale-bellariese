@@ -52,7 +52,7 @@ Nessun nome di hosting è cablato: endpoint, progetto, database, bucket, id dell
 ## Autenticazione
 
 - Registrazione atleta: `Users.create` (admin) → sessione → riga `members` in stato `in_attesa` → email di verifica Appwrite.
-- Primo admin: `BOOTSTRAP_ADMIN_EMAIL` + email verificata + nessun admin esistente → `user_roles(admin)`; poi la regola si disattiva.
+- Primo admin: `BOOTSTRAP_ADMIN_EMAIL` + nessun admin esistente → `user_roles(admin)` già alla registrazione (una volta sola), con accesso automatico; l'email verificata non è più richiesta. Poi la regola si disattiva.
 - Operatori: `Users.create` + `account.createRecovery` (email di invito) + `user_roles`.
 - Recupero password: `account.createRecovery` / `account.updateRecovery`.
 - Verifica email: link Appwrite → `/verifica-email` → `updateVerification`.

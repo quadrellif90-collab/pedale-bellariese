@@ -1,8 +1,9 @@
 import "server-only";
-import { GoogleAuth, type OAuth2Client } from "google-auth-library";
 import { createHash } from "node:crypto";
 import { firebaseProjectId, firebaseRegion, appUrl, getCronSchedule, describeCronSchedule } from "@/lib/deploy-config";
 import { getSetting, setSetting } from "./firestore";
+import { adminCredentials } from "./admin";
+import { googleRequest } from "./google-auth";
 import { getErrorMessage, truncate } from "@/lib/utils";
 
 /**
@@ -14,20 +15,6 @@ import { getErrorMessage, truncate } from "@/lib/utils";
 
 const SCHEDULER_API = "https://cloudscheduler.googleapis.com/v1";
 const JOB_ID = "pedale-cron";
-const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
-
-async function authClient(): Promise<OAuth2Client> {
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!clientEmail || !privateKey) {
-    throw new Error("Credenziali Admin mancanti: servono FIREBASE_ADMIN_CLIENT_EMAIL e FIREBASE_ADMIN_PRIVATE_KEY.");
-  }
-  const auth = new GoogleAuth({
-    credentials: { client_email: clientEmail, private_key: privateKey },
-    scopes: [SCOPE],
-  });
-  return (await auth.getClient()) as OAuth2Client;
-}
 
 /** Percorso relativo alla radice dell'API (schedulerRequest aggiunge il prefisso). */
 function jobPath(projectId: string, region: string): string {
@@ -38,22 +25,7 @@ async function schedulerRequest(
   path: string,
   init: { method: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown },
 ): Promise<{ status: number; data: any }> {
-  const auth = await authClient();
-  const { token } = await auth.getAccessToken();
-  const res = await fetch(`${SCHEDULER_API}${path}`, {
-    method: init.method,
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: init.body ? JSON.stringify(init.body) : undefined,
-    cache: "no-store",
-  });
-  const text = await res.text().catch(() => "");
-  let data: any = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
-  return { status: res.status, data };
+  return googleRequest(SCHEDULER_API, path, init);
 }
 
 async function cronSecret(): Promise<string> {
@@ -90,9 +62,9 @@ async function markDeployed(desiredHash: string): Promise<void> {
 }
 
 /** Crea o aggiorna il job Cloud Scheduler verso /api/cron/run. */
-export async function deployCronSchedule(opts: { force?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+export async function deployCronSchedule(opts: { force?: boolean; baseUrl?: string } = {}): Promise<{ ok: boolean; message: string }> {
   const projectId = firebaseProjectId();
-  const url = appUrl();
+  const url = (opts.baseUrl || appUrl()).replace(/\/+$/, "");
   if (!projectId) return { ok: false, message: "FIREBASE_ADMIN_PROJECT_ID mancante: non posso configurare Cloud Scheduler." };
   if (!url) return { ok: false, message: "APP_URL mancante: non posso configurare Cloud Scheduler." };
   const schedule = getCronSchedule();
@@ -141,8 +113,7 @@ export async function deployCronSchedule(opts: { force?: boolean } = {}): Promis
 /** Stato del job Cloud Scheduler: active, paused, deploy_in_corso, non_distribuita, errore. */
 export async function getCronScheduleStatus(): Promise<string> {
   const projectId = firebaseProjectId();
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+  const { clientEmail, privateKey } = adminCredentials();
   if (!projectId || !clientEmail || !privateKey) return "";
   try {
     const { status, data } = await schedulerRequest(jobPath(projectId, firebaseRegion()), { method: "GET" });

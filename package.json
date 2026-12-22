@@ -10,7 +10,7 @@
     "test": "vitest run",
     "firebase:login": "firebase login",
     "firebase:deploy": "firebase deploy",
-    "firebase:deploy:rules": "firebase deploy --only firestore:rules,storage:rules",
+    "firebase:deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes",
     "firebase:deploy:indexes": "firebase deploy --only firestore:indexes",
     "firebase:deploy:functions": "firebase deploy --only functions",
     "firebase:emulators": "firebase emulators:start"
@@ -19,6 +19,9 @@
     "@fontsource-variable/manrope": "^5.1.0",
     "@fontsource/barlow-condensed": "^5.1.0",
     "@sendgrid/mail": "^8.1.6",
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
     "fflate": "0.8.4",
     "firebase": "^10.14.1",
     "firebase-admin": "^12.7.0",
@@ -38,6 +41,7 @@
     "autoprefixer": "10.4.20",
     "firebase-tools": "^13.0.0",
     "postcss": "8.4.49",
+    "supabase": "3.7.0",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.3",
     "vitest": "^3.0.0"

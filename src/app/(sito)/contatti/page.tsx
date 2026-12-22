@@ -20,9 +20,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       : mailing === "conferma-inviata"
         ? { tone: "ok", text: "Ti abbiamo inviato una email: conferma l'iscrizione con il link." }
         : mailing === "gia-iscritto"
-          ? { tone: "info", text: "Questa email è giÃ  iscritta alla mailing list." }
+          ? { tone: "info", text: "Questa email è già iscritta alla mailing list." }
           : mailing === "token-non-valido"
-            ? { tone: "error", text: "Link di conferma non valido o giÃ  utilizzato." }
+            ? { tone: "error", text: "Link di conferma non valido o già utilizzato." }
             : mailing === "conferma-non-inviata"
               ? { tone: "warn", text: "Iscrizione registrata, ma non è stato possibile inviare l'email di conferma. Riprova più tardi o scrivici." }
               : mailing.startsWith("errore")
@@ -71,7 +71,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <label className="label" htmlFor="c-message">Messaggio *</label>
             <textarea id="c-message" name="message" required minLength={10} rows={6} className="textarea" placeholder="Scrivi qui la tua richiesta…" />
           </div>
-          <p className="text-xs leading-relaxed text-nero/50">
+          <p className="text-xs leading-relaxed text-nero/65">
             Inviando il modulo accetti il trattamento dei dati per rispondere alla richiesta. Vedi la <Link href="/privacy" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link>.
           </p>
           <button type="submit" className="btn-primary">Invia messaggio <Icon name="send" /></button>

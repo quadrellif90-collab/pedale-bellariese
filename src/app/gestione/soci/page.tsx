@@ -54,7 +54,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
         <div>
           <label className="label" htmlFor="member-q">Cerca</label>
-          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, cittÃ …" />
+          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, città …" />
         </div>
         <div>
           <label className="label" htmlFor="member-status">Stato</label>
@@ -164,7 +164,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
               <input id="nm-joined" name="joined_on" type="date" className="input" />
             </div>
             <div>
-              <label className="label" htmlFor="nm-city">CittÃ </label>
+              <label className="label" htmlFor="nm-city">Città </label>
               <input id="nm-city" name="city" className="input" />
             </div>
             <div>

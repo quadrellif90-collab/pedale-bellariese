@@ -77,7 +77,7 @@ export default async function MembershipPage() {
             <p className="mt-3 text-sm leading-relaxed text-paper/65">{settings.payment_instructions}</p>
             {settings.iban ? (
               <div className="mt-4 rounded-xl border border-paper/15 bg-white/[0.04] px-4 py-3">
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-paper/45">IBAN</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-paper/65">IBAN</div>
                 <div className="mt-1 break-all font-mono text-[13px]">{settings.iban}</div>
                 <div className="mt-1 text-xs text-paper/55">{settings.iban_holder}</div>
               </div>

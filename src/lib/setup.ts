@@ -1,10 +1,12 @@
 ﻿"use server";
 
-import { getAdminDb, getAdminAuth, getAdminStorage } from "@/lib/firebase/admin";
+import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
-import { getErrorMessage } from "./utils";
+import { getBaseUrl, getErrorMessage } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
 import { COLLECTIONS } from "@/lib/firebase/indexes";
+import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
+import { getDeployedRulesStatus } from "@/lib/firebase/rules";
 import {
   EMPTY_LIVE,
   buildSetupChecklist,
@@ -12,7 +14,10 @@ import {
   type SetupItem,
   type SetupLiveData,
 } from "./setup-check";
-import { firebaseProjectId, firebaseRegion } from "./deploy-config";
+import { firebaseProjectId } from "./deploy-config";
+import { getStorageConfiguration } from "./storage-config";
+import { verifyStorageBucket } from "./object-storage";
+import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -33,23 +38,32 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     getSetting<any>("email", {}).catch(() => ({})),
     getSetting<any>("telegram", {}).catch(() => ({})),
   ]);
-  let current = system || {};
+  let current: Record<string, any> = system || {};
   if (opts.verify) {
-    // TODO: verifica stato Cloud Scheduler via API
+    // Lo stato del job Cloud Scheduler si legge dall'API e si salva in settings/system,
+    // così anche Impostazioni → Sistema mostra il valore reale.
+    const status = await getCronScheduleStatus().catch(() => "");
+    if (status) {
+      current = { ...current, cron_function_status: status, cron_function_checked_at: new Date().toISOString() };
+      await setSetting("system", current).catch(() => undefined);
+    }
   }
-  const projectId = firebaseProjectId();
+  const projectId = firebaseProjectId() || DEFAULT_ADMIN_PROJECT_ID;
+  const storageConfiguration = getStorageConfiguration();
   const env: SetupEnv = {
     projectId,
-    appUrl: (process.env.APP_URL || "").trim().replace(/\/+$/, ""),
-    bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || "").trim(),
+    appUrl: (process.env.APP_URL || (await getBaseUrl())).trim().replace(/\/+$/, ""),
+    bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || DEFAULT_BOOTSTRAP_ADMIN_EMAIL).trim(),
+    storageConfigured: Boolean(storageConfiguration.config),
+    storageMissing: storageConfiguration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-    telegramWebhookSecret: String(current?.telegram_webhook_secret || ""),
+    telegramWebhookSecret: String(current?.telegram_webhook_secret || current?.telegramWebhookSecret || ""),
     telegramChannelId: String(telegram?.channel_id || ""),
-    sendgridWebhookSecret: String(current?.sendgrid_webhook_secret || ""),
-    cronSecret: String(current?.cron_secret || ""),
-    cronFunctionStatus: String(current?.cron_function_status || ""),
+    sendgridWebhookSecret: String(current?.sendgrid_webhook_secret || current?.brevo_webhook_secret || ""),
+    cronSecret: String(current?.cron_secret || current?.cronSecret || ""),
+    cronFunctionStatus: String(current?.cron_function_status || current?.tick_function_status || ""),
     currentHost: (opts.currentHost || "").toLowerCase(),
   };
   const live: SetupLiveData = opts.verify ? await probeLive(env) : { ...EMPTY_LIVE };
@@ -59,7 +73,16 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
 async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
   if (!env.projectId) {
-    return { ...live, checked: false, error: "Firebase non configurato: inserisci Project ID." };
+    live.error = "Firebase non configurato: inserisci Project ID.";
+    if (env.storageConfigured) {
+      try {
+        await verifyStorageBucket();
+        live.storageBucketOk = true;
+      } catch {
+        live.storageBucketOk = false;
+      }
+    }
+    return live;
   }
 
   try {
@@ -76,14 +99,24 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     live.error = getErrorMessage(error);
   }
 
-  try {
-    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || `${env.projectId}.appspot.com`;
-    const [bucketExists] = await getAdminStorage().bucket(bucketName).exists();
-    if (!bucketExists) {
-      live.error = (live.error ? live.error + "; " : "") + `Bucket Storage ${bucketName} non trovato.`;
+  if (env.storageConfigured) {
+    try {
+      await verifyStorageBucket();
+      live.storageBucketOk = true;
+    } catch {
+      live.storageBucketOk = false;
     }
+  }
+
+  try {
+    const rules = await getDeployedRulesStatus();
+    live.rules = {
+      firestore: rules.firestore.deployed,
+      aligned: rules.firestore.deployed && rules.firestore.aligned !== null ? rules.firestore.aligned : null,
+      error: rules.error,
+    };
   } catch (error) {
-    if (!live.error) live.error = getErrorMessage(error);
+    live.rules = { firestore: false, aligned: null, error: getErrorMessage(error) };
   }
 
   try {

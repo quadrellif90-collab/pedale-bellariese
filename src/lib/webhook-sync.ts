@@ -1,6 +1,6 @@
 ﻿/**
  * Logica pura per tenere allineati i webhook esterni (Brevo) con il sito.
- * Niente rete né Appwrite: cosÃ¬ è testabile con Vitest e riusabile dalla route.
+ * Niente rete né Appwrite: così è testabile con Vitest e riusabile dalla route.
  */
 
 /** Eventi transazionali Brevo che il gestionale sa gestire (o che servono per la Fase 3). */
@@ -38,7 +38,7 @@ export function normalizeBrevoEvent(raw: unknown): string {
   return EVENT_ALIASES[key] || original;
 }
 
-/** Unione degli eventi giÃ  sottoscritti con quelli richiesti, senza duplicati. */
+/** Unione degli eventi già sottoscritti con quelli richiesti, senza duplicati. */
 export function mergeBrevoEvents(existing: string[] | undefined | null, desired: string[]): string[] {
   const set = new Set<string>();
   for (const event of [...(existing || []), ...desired]) {

@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { Notice, Icon } from "@/components/ui";
 import { registerAction } from "@/app/actions";
+import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -9,17 +10,17 @@ export const metadata = { title: "Registrati" };
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const configured = Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID && process.env.FIREBASE_ADMIN_CLIENT_EMAIL && process.env.FIREBASE_ADMIN_PRIVATE_KEY);
+  const configured = isFirebaseAdminConfigured();
   return (
     <div>
       <div className="kicker mb-2">Diventa socio</div>
       <h1 className="display text-5xl">Entra nel Pedale.</h1>
       <p className="mt-3 text-sm leading-relaxed text-nero/60">
-        Crea il tuo account e compila i primi dati. La segreteria approverÃ  la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
+        Crea il tuo account e compila i primi dati. La segreteria approverà la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
       </p>
 
       {!configured ? (
-        <Notice tone="warn" className="mt-6">Backend Firebase non ancora configurato: la registrazione sarÃ  possibile dopo aver inserito le credenziali Firebase.</Notice>
+        <Notice tone="warn" className="mt-6">Backend Firebase non ancora configurato: la registrazione sarà possibile dopo aver inserito le credenziali Firebase.</Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
 
@@ -68,7 +69,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </form>
 
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
-        Hai giÃ  un account?{" "}
+        Hai già un account?{" "}
         <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Accedi</Link>
       </div>
     </div>

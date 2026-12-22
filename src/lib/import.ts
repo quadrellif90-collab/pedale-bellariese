@@ -9,7 +9,7 @@ import {
   orderBy,
   COLLECTIONS,
 } from "@/lib/firebase/firestore";
-import { uploadPrivateFile, deleteFile, BUCKETS } from "@/lib/firebase/storage";
+import { uploadPrivateFile, deleteStoredFile } from "@/lib/storage";
 import { logAudit } from "./audit";
 import { extractFiles, mapHeaders, pickFile } from "./import-parse";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "./defaults";
@@ -501,7 +501,7 @@ export async function cleanupStaleImportFiles(maxAgeDays = 7): Promise<{ batches
     for (const item of [manifest?.sheet, manifest?.archive].filter(Boolean)) {
       if (!item?.fileId) continue;
       try {
-        await deleteFile(BUCKETS.documents, item.fileId);
+        await deleteStoredFile(item.fileId);
         files++;
       } catch (error) {
         console.warn("[import] pulizia file temporaneo:", getErrorMessage(error));

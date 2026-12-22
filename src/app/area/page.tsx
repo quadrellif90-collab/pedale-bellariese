@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { EventTypeBadge } from "@/components/site/Cards";
 import { requireMemberPage } from "@/lib/auth";
 import {
   getMemberCertificates,
@@ -58,7 +59,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
         intro="Tutto quello che serve per essere in regola e pronto a pedalare con il Pedale Bellariese."
         actions={<Badge tone={session.member.status === "attivo" ? "ok" : "warn"}>{session.member.status === "attivo" ? "Socio attivo" : session.member.status}</Badge>}
       />
-      {sp.ok === "registrato" ? <Notice tone="ok" className="mb-6">Registrazione completata! Abbiamo inviato una email di verifica. La segreteria approverÃ  la tua scheda a breve.</Notice> : null}
+      {sp.ok === "registrato" ? <Notice tone="ok" className="mb-6">Registrazione completata! Abbiamo inviato una email di verifica. La segreteria approverà la tua scheda a breve.</Notice> : null}
       {sp.ok === "email-verificata" ? <Notice tone="ok" className="mb-6">Email verificata. Grazie!</Notice> : null}
       {sp.ok === "verifica-inviata" ? <Notice tone="ok" className="mb-6">Email di verifica inviata: controlla la casella di posta.</Notice> : null}
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
@@ -107,14 +108,14 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Prossimi appuntamenti</h2>
-            <Link href="/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/50 hover:text-nero">Calendario</Link>
+            <Link href="/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Calendario</Link>
           </div>
           {nextEvents.length ? (
             <div className="space-y-3">
               {nextEvents.map((e) => (
                 <Link key={e.id} href={`/eventi/${e.slug || e.id}`} className="block rounded-xl border border-nero/10 bg-paper/70 p-4 transition-colors hover:border-nero/30">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="info">{e.type || "evento"}</Badge>
+                    <EventTypeBadge type={e.type} />
                     {eventRegistrationState(e).open ? <Badge tone="ok">Iscrizioni aperte</Badge> : null}
                   </div>
                   <div className="mt-2 font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>

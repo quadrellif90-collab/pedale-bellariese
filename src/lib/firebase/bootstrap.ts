@@ -1,15 +1,13 @@
 import "server-only";
 import * as webpush from "web-push";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
+import { adminCredentials } from "@/lib/firebase/admin";
 import { generateSystemSecret } from "@/lib/utils";
 
 /** Vero se le credenziali Admin SDK sono presenti nelle variabili d'ambiente. */
 export function isFirebaseAdminConfigured(): boolean {
-  return Boolean(
-    process.env.FIREBASE_ADMIN_PROJECT_ID &&
-      process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
-      process.env.FIREBASE_ADMIN_PRIVATE_KEY,
-  );
+  const { projectId, clientEmail, privateKey } = adminCredentials();
+  return Boolean(projectId && clientEmail && privateKey);
 }
 
 /** Genera i segreti di sistema mancanti e li salva in settings/system. */

@@ -1,12 +1,12 @@
 # Modello dati
 
-Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`) + `firestore.indexes.json` (indici) e `firestore.rules` (permessi). Backend: **Cloud Firestore** di Firebase. Ogni documento ha un `id` assegnato da Firestore e campi **camelCase** (`firstName`, `expiresOn`, `paymentStatus`, ...); i form continuano a inviare nomi snake_case, che le Server Actions mappano ai campi. Date e orari sono ISO UTC, le date "di calendario" sono stringhe `YYYY-MM-DD`, gli importi interi in centesimi (`feeCents`, `totalCents`, ...). Tutte le scritture passano dall'Admin SDK (`src/lib/firebase/firestore.ts`): nessuna scrittura dal browser, e le security rules (`firestore.rules`, `storage.rules`) negano in toto l'accesso diretto dei client ai dati.
+Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`) + `firestore.indexes.json` (indici) e `firestore.rules` (permessi). Backend dati: **Cloud Firestore** di Firebase; file: **archivio compatibile S3** (Supabase Storage, bucket privato in regione UE). Ogni documento ha un `id` assegnato da Firestore e campi **camelCase** (`firstName`, `expiresOn`, `paymentStatus`, ...); i form continuano a inviare nomi snake_case, che le Server Actions mappano ai campi. Date e orari sono ISO UTC, le date "di calendario" sono stringhe `YYYY-MM-DD`, gli importi interi in centesimi (`feeCents`, `totalCents`, ...). Tutte le scritture Firestore passano dall'Admin SDK (`src/lib/firebase/firestore.ts`); R2 è accessibile solo dal server e non ha regole Firebase Storage.
 
 ## Impostazioni, ruoli, sistema
 
 | Tabella | Contenuto |
 | --- | --- |
-| `settings` | Righe chiave-valore JSON con id documento = chiave: `site`, `email`, `telegram`, `reminders`, `system`. La riga `system` contiene i segreti interni e lo stato del sistema: `cron_secret`, `unsubscribe_secret` (firma dei link di disiscrizione, separato dal cron), `email_secret` (firma dei token senza stato per verifica email, reset password e invito operatore), `telegram_webhook_secret`, `sendgrid_webhook_secret` / `brevo_webhook_secret`, `vapid_public_key` / `vapid_private_key` (sola lettura), `secrets_rotated_at` (oggetto `{ cron, telegram_webhook, brevo_webhook }` con l'ISO dell'ultima rotazione), stato bootstrap e deployment del cron (`cron_deploy_hash`, `cron_function_status`, `tick_function_status`, `cron_function_checked_at`, `last_bootstrap_at`, `services_synced_at` = ultimo riallineamento automatico dei servizi). Lo stato dei singoli servizi non è salvato: si legge live da Telegram e dal servizio email. |
+| `settings` | Righe chiave-valore JSON con id documento = chiave: `site`, `email`, `telegram`, `reminders`, `system`. La riga `system` contiene i segreti interni e lo stato del sistema: `cron_secret`, `unsubscribe_secret` (firma dei link di disiscrizione, separato dal cron), `email_secret` (firma dei token senza stato per verifica email, reset password e invito operatore), `telegram_webhook_secret`, `sendgrid_webhook_secret` / `brevo_webhook_secret`, `vapid_public_key` / `vapid_private_key` (sola lettura), `secrets_rotated_at` (oggetto `{ cron, telegram_webhook, brevo_webhook }` con l'ISO dell'ultima rotazione), stato bootstrap e deployment del cron (`cron_deploy_hash`, `cron_function_status`, `tick_function_status`, `cron_function_checked_at`, `cron_deploy_error`, `last_bootstrap_at`, `services_synced_at` = ultimo riallineamento automatico dei servizi) e stato del deploy delle regole (`rules_status` = `active` / `error`, `rules_error`, `rules_deploy_hash`, `rules_checked_at`, `rules_deployed_at`). Le chiavi dei documenti `settings` sono **snake_case** (i documenti delle collezioni sono camelCase). Lo stato dei singoli servizi non è salvato: si legge live da Telegram, dal servizio email e dall'API Firebase Rules. |
 | `users` | Mirror dell'account Firebase Auth: `email`, `displayName`, `photoURL`, `emailVerified`. Contiene anche lo stato MFA in `mfa` (`secret` TOTP, `enabled`, `recoveryCodes`). |
 | `roles` | Ruoli (`admin`, `segreteria`, `vestiario`, `eventi`, `comunicazioni`, `atleta` + personalizzati). |
 | `role_permissions` | Coppie `roleId` / `permission`. |
@@ -19,8 +19,8 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 | Tabella | Contenuto |
 | --- | --- |
 | `members` | Anagrafica completa: stato (`in_attesa`, `attivo`, `sospeso`, `cessato`), dati personali, residenza, tutore, contatto emergenza, taglia, tag, note, `prefs` JSON (canali), `user_id` collegato all'account Auth. |
-| `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, file privato, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
-| `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), file privati. |
+| `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, chiave privata nell'archivio, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
+| `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), chiavi private nell'archivio. |
 | `membership_types` | Tipi di tesseramento con quota di default. |
 | `memberships` | Tesseramenti per stagione: tipo, federazione, tessera, validità, quota, stato, pagamento, note. |
 | `payments` | Incassi manuali (contanti/bonifico/POS) collegati a `membership`, `clothing_order` o `event_registration`. |
@@ -61,7 +61,11 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
 | `notifications` | Centro notifiche interno per utente. |
 | `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). |
-| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (fileId nel bucket documenti, rimossi alla conferma). |
+| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (chiavi `documents/` private, rimossi alla conferma o dalla pulizia programmata). |
+
+## File nell'archivio (API S3)
+
+Le chiavi `media/` sono generate dal server e possono essere servite pubblicamente solo tramite `/api/media`; il bucket non deve avere accesso pubblico. Le chiavi `documents/` contengono certificati, documenti e file temporanei e sono scaricabili solo da `/api/documenti` dopo autorizzazione e audit. Le chiavi Firebase Storage legacy non vengono risolte dal proxy e non sono migrate automaticamente.
 
 ## Indici principali
 

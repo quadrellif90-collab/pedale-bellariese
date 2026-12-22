@@ -1,7 +1,7 @@
 ﻿/**
  * Controlli di allineamento con i servizi collegati (Fase 1).
  * Funzioni pure, senza rete né Firebase: testabili con Vitest.
- * I dati reali (Cloud Function cron, webhook Telegram, webhook Brevo) arrivano da `src/lib/services-sync.ts`.
+ * I dati reali (Cloud Scheduler, webhook Telegram, webhook email) arrivano da `src/lib/services-sync.ts`.
  */
 
 import { describeCronSchedule, getCronSchedule } from "./deploy-config";
@@ -63,10 +63,10 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
 
   items.push({
     id: "firebase",
-    title: "Firebase: Auth, Firestore, Storage, Functions",
+    title: "Firebase: Auth, Firestore, Functions",
     state: input.firebase ? "allineato" : "non_configurato",
     detail: input.firebase
-      ? "Configurazione Firebase presente: Auth, Firestore, Storage e Functions attivi."
+      ? "Configurazione Firebase presente: Auth, Firestore e Functions attivi; i file restano sull'archivio S3."
       : "Mancano variabili Firebase (NEXT_PUBLIC_FIREBASE_* e FIREBASE_ADMIN_*).",
     hint: input.firebase ? undefined : "Inserisci le variabili Firebase nelle variabili d'ambiente, poi riavvia l'app.",
   });
@@ -75,7 +75,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   if (!input.appUrl) {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: "APP_URL mancante: la Function non può chiamare /api/cron/run.",
       hint: "Imposta APP_URL, poi premi «Allinea tutti i servizi».",
@@ -83,7 +83,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else if (!input.cron.secret) {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: "Segreto cron mancante in settings/system.",
       hint: "Premi «Allinea tutti i servizi»: il segreto viene generato e la Function ridistribuita.",
@@ -91,15 +91,15 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else if (!cronStatus || cronStatus === "non_distribuita" || cronStatus === "errore") {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: cronStatus === "errore" ? "Ultima distribuzione in errore." : "Function non ancora distribuita.",
-      hint: "Premi «Allinea tutti i servizi» e attendi un minuto; poi «Aggiorna stato Function».",
+      hint: "Premi «Allinea tutti i servizi» e attendi un minuto; poi «Aggiorna stato Scheduler».",
     });
   } else if (cronStatus !== "active") {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: `Stato Function: ${cronStatus}.`,
       hint: "La distribuzione è in corso: riprova la verifica fra un minuto.",
@@ -107,7 +107,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else if (!input.cron.deployHash) {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: "Function attiva ma il segreto potrebbe non essere quello attuale.",
       hint: "Premi «Allinea tutti i servizi» per forzare l'aggiornamento delle variabili e del codice.",
@@ -115,7 +115,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   } else {
     items.push({
       id: "cron",
-      title: "Cloud Function cron",
+      title: "Cloud Scheduler (cron)",
       state: "allineato",
       detail: `Function attiva, variabili APP_URL e CRON_SECRET allineate, ${describeCronSchedule(getCronSchedule())}.`,
     });

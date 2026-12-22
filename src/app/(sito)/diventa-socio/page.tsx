@@ -34,7 +34,7 @@ export default async function JoinPage() {
             <p className="mt-3 text-sm leading-relaxed text-paper/60">{settings.payment_instructions}</p>
             {settings.iban ? (
               <div className="mt-4 rounded-xl border border-paper/15 bg-white/[0.04] px-4 py-3 text-sm">
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-paper/45">IBAN</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-paper/65">IBAN</div>
                 <div className="mt-1 break-all font-mono text-[13px] text-paper">{settings.iban}</div>
                 <div className="mt-1 text-xs text-paper/55">{settings.iban_holder}</div>
               </div>
@@ -63,7 +63,7 @@ export default async function JoinPage() {
             </ul>
           </div>
           <div className="card-flat text-sm leading-relaxed text-nero/60">
-            <div className="eyebrow mb-2">Hai giÃ  pedalato con noi?</div>
+            <div className="eyebrow mb-2">Hai già pedalato con noi?</div>
             Scrivi a <a href={`mailto:${settings.email}`} className="font-semibold text-nero underline underline-offset-2">{settings.email}</a> oppure passa in sede: ti aiutiamo a completare l'iscrizione.
           </div>
         </aside>

@@ -86,7 +86,7 @@ export default async function HomePage() {
         <div className="container-pb relative pt-20 pb-32 sm:pt-32 sm:pb-40 lg:pt-40 lg:pb-52">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2.5 mb-6">
-              <BrandMark light={false} />
+              <BrandMark onDark />
             </div>
             <div className="kicker reveal mb-6 flex items-center gap-2 text-cyano/90">
               <span className="h-2 w-2 rounded-full bg-cyano" />
@@ -382,7 +382,7 @@ export default async function HomePage() {
                         {s.name}
                       </span>
                     )}
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-nero/50">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-nero/65">
                       {s.name}
                     </span>
                   </a>

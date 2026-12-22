@@ -25,6 +25,8 @@ export type SetupEnv = {
   projectId: string;
   appUrl: string;
   bootstrapAdminEmail: string;
+  storageConfigured: boolean;
+  storageMissing: string[];
   hasSendGridKey: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
@@ -47,7 +49,21 @@ export type SetupLiveData = {
   pendingCertificates: number;
   unpaidMemberships: number;
   telegramBot: string;
+  /** Bucket S3 raggiungibile (null se non verificato o non configurato). */
+  storageBucketOk: boolean | null;
+  /** Regole di sicurezza attive sul progetto. */
+  rules: RulesLive;
 };
+
+/** Stato delle regole distribuite, letto dall'API Firebase Rules. */
+export type RulesLive = {
+  firestore: boolean;
+  /** Contenuto identico ai file del repository (null se non verificabile). */
+  aligned: boolean | null;
+  error: string;
+};
+
+export const EMPTY_RULES: RulesLive = { firestore: false, aligned: null, error: "" };
 
 export const EMPTY_LIVE: SetupLiveData = {
   checked: false,
@@ -60,11 +76,13 @@ export const EMPTY_LIVE: SetupLiveData = {
   pendingCertificates: 0,
   unpaidMemberships: 0,
   telegramBot: "",
+  storageBucketOk: null,
+  rules: { ...EMPTY_RULES },
 };
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
   { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
-  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
+  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
   { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
@@ -119,7 +137,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: firebase ? `Progetto ${env.projectId}` : "Mancano NEXT_PUBLIC_FIREBASE_PROJECT_ID e/o credenziali Admin.",
     hint: firebase
       ? undefined
-      : "Crea il progetto su Firebase Console in regione europe-west1 (Francoforte). Abilita Authentication, Firestore, Storage, Functions. Copia le chiavi client e Admin SDK nelle variabili d'ambiente.",
+      : "Crea il progetto Firebase nella regione UE. Abilita Authentication (email/password) e Firestore; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano un archivio compatibile S3, non Firebase Storage.",
     external: firebase ? undefined : "https://console.firebase.google.com",
   });
 
@@ -131,7 +149,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     detail: env.bootstrapAdminEmail ? env.bootstrapAdminEmail : "BOOTSTRAP_ADMIN_EMAIL mancante.",
     hint: env.bootstrapAdminEmail
       ? undefined
-      : "È l'email con cui ti registri sul sito: dopo la verifica il ruolo Amministratore viene assegnato una sola volta.",
+      : "È l'email con cui ti registri sul sito: il ruolo Amministratore viene assegnato una sola volta, senza aspettare la verifica dell'email.",
   });
 
   if (!env.appUrl) {
@@ -174,7 +192,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   items.push({
     id: "brevo",
     step: 1,
-    title: "Email transazionali (Brevo)",
+    title: "Email transazionali (SendGrid)",
 state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     detail: env.hasSendGridKey && env.fromEmail
       ? `SENDGRID_API_KEY presente · mittente ${env.fromEmail}`
@@ -209,7 +227,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Firestore: collezioni e indici",
       state: "todo",
       detail: "Si controllano dopo l'inserimento delle chiavi Firebase.",
-      hint: "Le collezioni e gli indici vengono creati automaticamente al primo deploy delle regole (firebase deploy --only firestore:rules,firestore:indexes).",
+      hint: "Le collezioni e gli indici nascono al primo deploy: Impostazioni → Sistema → «Distribuisci regole e indici».",
     });
   } else if (!live.checked) {
     items.push({
@@ -237,7 +255,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Firestore: collezioni e indici",
       state: "warn",
       detail: `Nessun documento in ${live.collectionsMissing.length} collezioni su ${live.collectionsTotal}: ${listNames(live.collectionsMissing)}.`,
-      hint: "Fai deploy delle regole e indici: firebase deploy --only firestore:rules,firestore:indexes",
+      hint: "Le collezioni si popolano con i dati del club; gli indici si creano da Impostazioni → Sistema → «Distribuisci regole e indici».",
       href: "/gestione/impostazioni#sistema",
     });
   } else {
@@ -253,10 +271,67 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "storage",
     step: 2,
-    title: "Firebase Storage",
-    state: firebase ? "ok" : "todo",
-    detail: firebase ? "Bucket Storage configurato." : "Bucket Storage non configurato.",
-    hint: firebase ? undefined : "Il bucket viene creato automaticamente al primo deploy delle regole Storage.",
+    title: "Archivio file (API S3)",
+    state: !env.storageConfigured
+      ? "todo"
+      : !live.checked
+        ? "todo"
+        : live.storageBucketOk === false
+          ? "warn"
+          : live.storageBucketOk === true
+            ? "ok"
+            : "todo",
+    detail: !env.storageConfigured
+      ? `Configurazione incompleta: ${env.storageMissing.length ? env.storageMissing.join(", ") : "imposta le variabili S3_*"}.`
+      : !live.checked
+        ? "Premi «Esegui verifica» per controllare l'accesso al bucket."
+        : live.storageBucketOk === false
+          ? "Bucket non raggiungibile: controlla endpoint, regione, nome del bucket e credenziali S3."
+          : live.storageBucketOk === true
+            ? "Le credenziali raggiungono il bucket."
+            : "Bucket non verificato.",
+    hint: !env.storageConfigured
+      ? "Supabase Storage (1 GB gratuito, senza carta): crea un bucket privato e una coppia di chiavi S3 in Storage → S3, poi inserisci S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID e S3_SECRET_ACCESS_KEY nell'hosting."
+      : live.storageBucketOk === true
+        ? "HeadBucket verifica l'accessibilità, non la visibilità pubblica: conferma nel pannello del provider che il bucket non sia pubblico."
+        : undefined,
+    external: !env.storageConfigured ? "https://supabase.com/docs/guides/storage/s3/authentication" : undefined,
+  });
+
+  items.push({
+    id: "rules",
+    step: 2,
+    title: "Regole Firestore e indici distribuiti",
+    state: !firebase
+      ? "todo"
+      : !live.checked
+        ? "todo"
+        : live.rules.error && !live.rules.firestore
+          ? "warn"
+          : !live.rules.firestore
+            ? "todo"
+            : live.rules.aligned === false
+              ? "warn"
+              : live.rules.aligned === null
+                ? "warn"
+                : "ok",
+    detail: !firebase
+      ? "Si controllano dopo l'inserimento delle chiavi Firebase."
+      : !live.checked
+        ? "Premi «Esegui verifica» per leggere le regole attive sul progetto."
+        : live.rules.error && !live.rules.firestore
+          ? `Non riesco a leggere le regole attive: ${live.rules.error}`
+          : !live.rules.firestore
+            ? "Regole Firestore non ancora distribuite sul progetto."
+            : live.rules.aligned === false
+              ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
+              : live.rules.aligned === null
+                ? "Regole Firestore attive, ma l'allineamento non è verificabile."
+                : "Regole Firestore attive e allineate al repository.",
+    hint: !live.checked || live.rules.aligned !== true
+      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy --only firestore:rules,firestore:indexes."
+      : undefined,
+    href: "/gestione/impostazioni#regole",
   });
 
   if (!firebase) {
@@ -266,7 +341,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       title: "Primo amministratore",
       state: "todo",
       detail: "Si registra dopo il primo avvio con Firebase configurato.",
-      hint: "Vai su /registrati con l'email di BOOTSTRAP_ADMIN_EMAIL, verifica l'email e accedi.",
+      hint: "Vai su /registrati con l'email di BOOTSTRAP_ADMIN_EMAIL: dopo la registrazione entri subito in gestione come amministratore.",
     });
   } else if (!live.checked) {
     items.push({
@@ -284,8 +359,8 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       state: "todo",
       detail: "Nessun amministratore in archivio.",
       hint: env.bootstrapAdminEmail
-        ? `Registrati su /registrati con ${env.bootstrapAdminEmail}, verifica l'email e accedi: il ruolo Amministratore viene assegnato una sola volta.`
-        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email e verificala.",
+        ? `Registrati su /registrati con ${env.bootstrapAdminEmail}: il ruolo Amministratore viene assegnato una sola volta e l'accesso è automatico.`
+        : "Imposta BOOTSTRAP_ADMIN_EMAIL nelle variabili d'ambiente, poi registrati su /registrati con quella email.",
       href: "/registrati",
     });
   } else if (live.adminVerified === false) {
@@ -293,9 +368,9 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       id: "first-admin",
       step: 2,
       title: "Primo amministratore",
-      state: "warn",
-      detail: "Amministratore registrato ma con email non verificata: senza verifica non si attiva la MFA.",
-      hint: "Apri il link di verifica ricevuto via email, oppure reinvialo da Gestione → Sicurezza MFA.",
+      state: "ok",
+      detail: "Amministratore attivo; email non ancora verificata (facoltativa).",
+      hint: "Se vuoi, invia il link di verifica da Gestione → Sicurezza MFA; non blocca più né la MFA né la gestione.",
       href: "/gestione/sicurezza",
     });
   }
@@ -303,13 +378,13 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "secrets",
     step: 2,
-    title: "Segreti interni (CRON_SECRET, webhook)",
-    state: env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret ? "ok" : firebase ? "todo" : "todo",
+    title: "Segreti interni (cron, webhook, push)",
+    state: env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret ? "ok" : "todo",
     detail:
       env.cronSecret && env.sendgridWebhookSecret && env.telegramWebhookSecret
-        ? "Segreti cron, webhook SendGrid e webhook Telegram presenti."
-        : "Segreti interni mancanti: vanno impostati nelle variabili d'ambiente.",
-    hint: "Imposta CRON_SECRET, SENDGRID_WEBHOOK_SECRET, TELEGRAM_WEBHOOK_SECRET nelle variabili d'ambiente.",
+        ? "Segreti cron, webhook email e webhook Telegram presenti in settings/system."
+        : "Segreti interni mancanti in settings/system.",
+    hint: "Si generano da soli al primo avvio con le credenziali Admin (bootstrap). Se mancano, apri Impostazioni → Sistema e premi «Allinea tutti i servizi».",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -322,7 +397,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     state: live.checked && live.admins === 0 ? "todo" : "warn",
     manual: true,
     detail: live.checked && live.admins === 0 ? "Prima crea almeno un amministratore." : "Verifica a mano: chi opera deve avere un ruolo e la MFA attiva.",
-    hint: "Crea gli account operatori da Gestione → Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA con email verificata.",
+    hint: "Crea gli account operatori da Gestione → Utenti e ruoli; ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA.",
     href: "/gestione/utenti",
   });
 
@@ -351,13 +426,13 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "sendgrid-webhook",
     step: 3,
-    title: "Webhook SendGrid",
+    title: "Webhook email (SendGrid)",
     state: env.appUrl && env.sendgridWebhookSecret ? "ok" : firebase ? "todo" : "todo",
     detail:
       env.appUrl && env.sendgridWebhookSecret
-        ? "URL pronto: va copiato in SendGrid → Assettings → Webhook."
-        : "URL non disponibile: servono APP_URL e SENDGRID_WEBHOOK_SECRET.",
-    hint: "Incolla l'URL mostrato in Impostazioni → Sistema nella sezione Webhook di SendGrid: aggiorna disiscrizioni, rimbalzi e consegne.",
+        ? "URL pronto: lo crea o aggiorna «Allinea tutti i servizi» con SENDGRID_API_KEY."
+        : "URL non disponibile: servono APP_URL e il segreto del webhook email.",
+    hint: "Se non usi la chiave API, incolla l'URL mostrato in Impostazioni → Sistema nella sezione webhook di SendGrid: aggiorna disiscrizioni, rimbalzi e consegne.",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -415,11 +490,11 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   items.push({
     id: "backup",
     step: 5,
-    title: "Backup Firestore e Storage e prova di ripristino",
+    title: "Backup Firestore e archivio file e prova di ripristino",
     state: "warn",
     manual: true,
     detail: "Non controllabile dal server: da confermare a mano.",
-    hint: "Firebase: usa gcloud firestore export o scheduled backups. Verifica l'ultimo backup e prova un ripristino su un progetto di prova prima di caricare dati reali.",
+    hint: "Firestore: usa gcloud firestore export o scheduled backups. Archivio file: esporta e conserva separatamente gli oggetti del bucket. Verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
     external: "https://console.firebase.google.com",
   });
 
@@ -458,7 +533,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     hint:
       cronStatus === "active"
         ? undefined
-        : "In Impostazioni → Sistema premi «Configura Scheduler», poi verifica stato; nel frattempo puoi usare «Esegui ciclo ora».",
+        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora».",
     href: "/gestione/impostazioni#sistema",
   });
 

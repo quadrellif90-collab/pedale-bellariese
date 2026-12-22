@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDoc, listDocs, where, COLLECTIONS } from "@/lib/firebase/firestore";
-import { downloadPrivateFile } from "@/lib/firebase/storage";
+import { downloadPrivateFile } from "@/lib/storage";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 

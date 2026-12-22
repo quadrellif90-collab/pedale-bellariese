@@ -44,7 +44,7 @@ export default async function OrderCampaignPage({
 
   return (
     <div>
-      <Link href="/area/vestiario" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+      <Link href="/area/vestiario" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Vestiario
       </Link>
       <PageHeader
@@ -103,10 +103,10 @@ export default async function OrderCampaignPage({
                         <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                           <div>
                             <div className="font-semibold">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}</div>
-                            <div className="text-xs text-nero/50">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}</div>
+                            <div className="text-xs text-nero/65">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}</div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/50" htmlFor={`qty_${ci.id}_${v.id}`}>QuantitÃ </label>
+                            <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`qty_${ci.id}_${v.id}`}>Quantità </label>
                             <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={20} defaultValue={0} className="input w-20 text-center" />
                           </div>
                         </div>
@@ -123,7 +123,7 @@ export default async function OrderCampaignPage({
             <label className="label" htmlFor="order-notes">Note per la segreteria (facoltative)</label>
             <textarea id="order-notes" name="notes" className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-xl text-xs leading-relaxed text-nero/50">Inviando l'ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
+              <p className="max-w-xl text-xs leading-relaxed text-nero/65">Inviando l'ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
               <button type="submit" className="btn-primary">Invia ordine <Icon name="arrow" /></button>
             </div>
           </section>
@@ -142,7 +142,7 @@ export default async function OrderCampaignPage({
               <div key={o.id} className="card-flat">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="font-mono text-xs font-bold text-nero/50">{o.orderNumber}</div>
+                    <div className="font-mono text-xs font-bold text-nero/65">{o.orderNumber}</div>
                     <div className="mt-1 text-sm text-nero/55">Inviato il {formatDate(o.submittedAt)}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -154,12 +154,12 @@ export default async function OrderCampaignPage({
                 <ul className="mt-4 space-y-1.5 border-t border-nero/10 pt-3 text-sm text-nero/70">
                   {(orderItemsByOrder[o.id] || []).map((it) => (
                     <li key={it.id} className="flex justify-between gap-4">
-                      <span>{it.quantity}Ã— {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}</span>
+                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}</span>
                       <span className="font-semibold">{euro(it.lineTotalCents)}</span>
                     </li>
                   ))}
                 </ul>
-                {o.notes ? <p className="mt-3 text-xs text-nero/50">Note: {o.notes}</p> : null}
+                {o.notes ? <p className="mt-3 text-xs text-nero/65">Note: {o.notes}</p> : null}
               </div>
             ))}
           </div>

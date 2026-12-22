@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon } from "@/components/ui";
-import { mediaUrl } from "@/lib/firebase/storage";
+import { mediaUrl } from "@/lib/storage";
 import { eventRegistrationState } from "@/lib/domain";
 import { formatDateLong, formatDateTime, formatTime, truncate } from "@/lib/utils";
 
@@ -46,8 +46,8 @@ export function CoverFrame({
     >
       <div className="absolute inset-0 opacity-60 paper-noise" />
       <svg viewBox="0 0 420 180" className="absolute inset-x-0 bottom-0 w-full opacity-70" fill="none" aria-hidden="true">
-        <path d="M0 132 C 50 132, 60 84, 112 84 S 176 140, 230 140 S 300 74, 352 74 S 396 110, 420 106" stroke={dark ? "#f3eee4" : "#19364a"} strokeWidth="2" />
-        <path d="M0 150 C 60 150, 74 112, 130 112 S 196 158, 256 158 S 322 104, 372 104 S 404 124, 420 122" stroke="#e2402c" strokeWidth="1.4" strokeDasharray="5 6" />
+        <path d="M0 132 C 50 132, 60 84, 112 84 S 176 140, 230 140 S 300 74, 352 74 S 396 110, 420 106" stroke={dark ? "#f7f7f7" : "#001319"} strokeWidth="2" />
+        <path d="M0 150 C 60 150, 74 112, 130 112 S 196 158, 256 158 S 322 104, 372 104 S 404 124, 420 122" stroke="#1DBECF" strokeWidth="1.4" strokeDasharray="5 6" />
       </svg>
       <div className="relative p-5">
         <div className="font-display text-6xl font-extrabold leading-none opacity-25">PB</div>

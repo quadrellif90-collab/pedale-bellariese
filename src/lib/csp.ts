@@ -2,7 +2,7 @@
  * Costruzione della Content-Security-Policy con nonce per request.
  *
  * Logica pura (nessun import di `server-only`, nessun `node:crypto`, nessun `Buffer`):
- * il file viene usato da `src/proxy.ts`, che puÃ² girare sul runtime edge, e dai test.
+ * il file viene usato da `src/proxy.ts`, che può girare sul runtime edge, e dai test.
  */
 
 export type CspMode = "report-only" | "enforce";
@@ -42,7 +42,7 @@ export function buildCsp(opts: CspOptions): string {
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-src 'none'",

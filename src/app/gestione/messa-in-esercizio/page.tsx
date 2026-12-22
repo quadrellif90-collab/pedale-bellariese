@@ -22,7 +22,7 @@ function CheckItem({ item }: { item: SetupItem }) {
         <Badge tone={STATE_TONE[item.state]}>{STATE_LABEL[item.state]}</Badge>
       </div>
       <div className="mt-1 break-words text-xs text-nero/60">{item.detail}</div>
-      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-nero/50">{item.hint}</p> : null}
+      {item.hint ? <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.hint}</p> : null}
       {item.href || item.external ? (
         <div className="mt-3 flex flex-wrap gap-4">
           {item.href ? (
@@ -71,7 +71,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciÃ² che è pronto e di ciÃ² che manca. I controlli dal vivo leggono Firebase, la Function cron e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Firestore, il bucket dell'archivio file, Cloud Scheduler e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -96,7 +96,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Firebase, Function cron e Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
+          Lo stato di Firestore, dell'archivio file, di Cloud Scheduler e di Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
         </Notice>
       )}
 
@@ -107,7 +107,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </div>
 
       {summary.manual > 0 ? (
-        <p className="mb-8 text-xs text-nero/50">
+        <p className="mb-8 text-xs text-nero/65">
           Verifiche manuali da confermare a mano, non conteggiate sopra: {summary.manual}. Sono il backup (passo 5) e lo stato di operatori e MFA (passo 3).
         </p>
       ) : null}
@@ -152,16 +152,22 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, SendGrid e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, i bucket dei file, gli amministratori e i soci.
+            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
           </li>
           <li>
-            <strong className="text-nero">Function cron</strong>: viene letto lo stato reale del deployment (waiting, processing, building, ready, active, failed) e salvato in Impostazioni → Sistema.
+            <strong className="text-nero">Archivio file (API S3)</strong>: con le variabili <code>S3_*</code> configurate viene eseguito HeadBucket; il controllo verifica l&apos;accesso, non la visibilità pubblica del bucket. Conferma nel pannello del provider che il bucket sia privato.
+          </li>
+          <li>
+            <strong className="text-nero">Cloud Scheduler</strong>: viene letto lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore) e salvato in Impostazioni → Sistema.
+          </li>
+          <li>
+            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore sono attive e se coincidono con i file del repository.
           </li>
           <li>
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
           </li>
           <li>
-            <strong className="text-nero">Registro attivitÃ </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
+            <strong className="text-nero">Registro attività </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/45">

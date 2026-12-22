@@ -29,7 +29,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <Link href="/gestione" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/50 hover:text-nero">
+      <Link href="/gestione" className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
         <Icon name="arrow" className="rotate-180" /> Dashboard
       </Link>
       <PageHeader
@@ -69,21 +69,21 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Email verificata</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Email verificata</span>
             <Badge tone={emailVerified ? "ok" : "warn"}>{emailVerified ? "Sì" : "Da verificare"}</Badge>
           </div>
-          <div className="mt-2 text-xs text-nero/55">Serve come primo fattore insieme al TOTP.</div>
+          <div className="mt-2 text-xs text-nero/55">Obbligatoria per il reset password; non blocca più la MFA.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">Autenticatore TOTP</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Autenticatore TOTP</span>
             <Badge tone={totpReady ? "ok" : "warn"}>{totpReady ? "Configurato" : "Da configurare"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">App di autenticazione con codice a 6 cifre.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/50">MFA</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">MFA</span>
             <Badge tone={mfaActive ? "ok" : "neutral"}>{mfaActive ? "Attiva" : "Non attiva"}</Badge>
           </div>
           <div className="mt-2 text-xs text-nero/55">Richiesta a ogni nuovo login.</div>
@@ -92,18 +92,18 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
 
       {!emailVerified ? (
         <section className="card mt-8">
-          <h2 className="panel-title mb-3">Prima verifica l'email</h2>
+          <h2 className="panel-title mb-3">Email non ancora verificata</h2>
           <p className="text-sm leading-relaxed text-nero/60">
-            Per attivare la MFA servono due fattori: email verificata e autenticatore TOTP. Il tuo account non ha ancora l'email verificata: invia il link di verifica, aprilo dallo stesso browser e poi torna qui.
+            L'email non verificata non blocca più la gestione né la MFA: puoi configurare l'autenticatore e attivare la verifica in due passaggi da questa pagina. Se vuoi, invia il link di verifica e aprilo dallo stesso browser.
           </p>
           <form action={resendVerificationAction} className="mt-4">
             <input type="hidden" name="back" value="/gestione/sicurezza" />
-            <button type="submit" className="btn-primary btn-sm"><Icon name="mail" /> Invia email di verifica</button>
+            <button type="submit" className="btn-outline btn-sm"><Icon name="mail" /> Invia email di verifica</button>
           </form>
         </section>
       ) : null}
 
-      {emailVerified && setup ? (
+      {setup ? (
         <section className="card mt-8">
           <div className="kicker mb-1">Configurazione TOTP</div>
           <h2 className="panel-title mb-3">Collega l'app di autenticazione</h2>
@@ -138,7 +138,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
         </section>
       ) : null}
 
-      {emailVerified && !totpReady && !setup ? (
+      {!totpReady && !setup ? (
         <section className="card mt-8">
           <div className="kicker mb-1">Configurazione TOTP</div>
           <h2 className="panel-title mb-3">Attiva l'autenticatore</h2>
@@ -151,7 +151,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
         </section>
       ) : null}
 
-      {emailVerified && totpReady && !mfaActive ? (
+      {totpReady && !mfaActive ? (
         <section className="card mt-8">
           <div className="kicker mb-1">MFA pronta</div>
           <h2 className="panel-title mb-3">Attiva la richiesta a ogni login</h2>

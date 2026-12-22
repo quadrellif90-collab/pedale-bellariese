@@ -5,8 +5,10 @@ import {
   cronIntervalMinutes,
   deployTarget,
   describeCronSchedule,
+  firebaseProjectId,
   getCronSchedule,
 } from "../src/lib/deploy-config";
+import { DEFAULT_APP_URL } from "../src/lib/project-defaults";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -86,9 +88,10 @@ describe("appUrl", () => {
     expect(appUrl()).toBe("https://socio.example.it");
   });
 
-  it("restituisce stringa vuota se non configurato", () => {
+  it("senza APP_URL restituisce stringa vuota: l'host si ricava dalla richiesta", () => {
     delete process.env.APP_URL;
     expect(appUrl()).toBe("");
+    expect(DEFAULT_APP_URL).toBe("");
   });
 });
 
@@ -101,5 +104,31 @@ describe("deployTarget", () => {
   it("legge il valore esplicito", () => {
     process.env.DEPLOY_TARGET = " vps ";
     expect(deployTarget()).toBe("vps");
+  });
+});
+
+describe("firebaseProjectId", () => {
+  it("legge l'ID progetto esplicito", () => {
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "club-web";
+    process.env.FIREBASE_ADMIN_PROJECT_ID = "club-admin";
+    expect(firebaseProjectId()).toBe("club-web");
+  });
+
+  it("ricava il project_id dal JSON del service account incollato nella chiave", () => {
+    delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    delete process.env.FIREBASE_ADMIN_PROJECT_ID;
+    process.env.FIREBASE_ADMIN_PRIVATE_KEY = JSON.stringify({
+      project_id: "club-123",
+      client_email: "firebase-adminsdk@club-123.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
+    });
+    expect(firebaseProjectId()).toBe("club-123");
+  });
+
+  it("restituisce stringa vuota con un JSON malformato", () => {
+    delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    delete process.env.FIREBASE_ADMIN_PROJECT_ID;
+    process.env.FIREBASE_ADMIN_PRIVATE_KEY = "{non valido";
+    expect(firebaseProjectId()).toBe("");
   });
 });
