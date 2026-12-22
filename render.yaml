@@ -2,14 +2,14 @@
 # I valori pubblici (Firebase web, endpoint/bucket S3, Supabase publishable)
 # hanno gia i default in src/lib/project-defaults.ts: qui stanno solo i segreti
 # e APP_URL, da inserire nella dashboard Render (sync: false = mai nel repo).
-# Finche la PR #9 non e su main, il deploy segue il suo ramo.
+# PR #9 unita su main il 2026-12-22: il deploy segue main.
 services:
   - type: web
     name: pedale-bellariese
     runtime: docker
     plan: free
     region: frankfurt
-    branch: feat/regole-messa-in-esercizio
+    branch: main
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
