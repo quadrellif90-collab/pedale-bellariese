@@ -43,15 +43,15 @@ export default async function MembershipPage() {
                 </div>
                 <div className="mt-5 grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-3">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Validità</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Validità</div>
                     <div className="mt-1 text-sm font-semibold">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Quota</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Quota</div>
                     <div className="mt-1 text-sm font-semibold">{euro(ms.feeCents)}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Pagamento</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Pagamento</div>
                     <div className="mt-1 text-sm font-semibold">
                       {ms.paymentStatus === "pagato" || ms.paymentStatus === "esente"
                         ? `${paymentStatusLabel(ms.paymentStatus)}${ms.paidOn ? ` il ${formatDate(ms.paidOn)}` : ""}${ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}`

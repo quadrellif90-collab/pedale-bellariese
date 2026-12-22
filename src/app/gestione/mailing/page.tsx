@@ -68,15 +68,15 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
                       </td>
                       <td><Badge tone={s.status === "confermato" ? "ok" : s.status === "in_attesa" ? "warn" : "neutral"}>{s.status || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{s.source || "—"}</td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(s.createdAt)}</td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{s.confirmedAt ? formatDateTime(s.confirmedAt) : "—"}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/65">{formatDate(s.createdAt)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/65">{s.confirmedAt ? formatDateTime(s.confirmedAt) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/55">
+            <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
               Nessun iscritto alla mailing list. Il modulo di iscrizione è nel footer del sito e nella pagina Contatti.
             </div>
           )}
@@ -96,7 +96,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
               I soci attivi con consenso marketing vengono inclusi nelle campagne inviate a «Soci + mailing list». Chi non è socio entra solo tramite questo modulo pubblico con doppio opt-in. Per modificare le preferenze di un socio, apri la sua scheda dalla sezione <Link href="/gestione/soci" className="font-semibold text-nero underline underline-offset-2">Soci</Link>.
             </p>
           </div>
-          <div className="card-flat text-xs leading-relaxed text-nero/55">
+          <div className="card-flat text-xs leading-relaxed text-nero/65">
             <div className="eyebrow mb-2">Stato email</div>
             Le email partono tramite Brevo. Se la chiave API o il mittente non sono configurati, le consegne restano in coda e vengono segnalate in Comunicazioni → Consegne da controllare. Configura mittente e chiave in <Link href="/gestione/impostazioni" className="font-semibold text-nero underline underline-offset-2">Impostazioni</Link> e nelle variabili d'ambiente dell'hosting.
           </div>

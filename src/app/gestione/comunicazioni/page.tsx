@@ -273,7 +273,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             ))}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessun template salvato. Creane uno qui sotto per riusare testi ricorrenti.</p>
+          <p className="text-sm text-nero/65">Nessun template salvato. Creane uno qui sotto per riusare testi ricorrenti.</p>
         )}
         <details className="mt-5 border-t border-nero/10 pt-4">
           <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em] text-nero">Nuovo template</summary>
@@ -325,7 +325,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             {failed.slice(0, 12).map((d) => (
               <div key={d.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{d.recipientName || d.address || d.recipientId} <span className="font-normal text-nero/45">· {d.channel}</span></span>
+                  <span className="font-semibold">{d.recipientName || d.address || d.recipientId} <span className="font-normal text-nero/65">· {d.channel}</span></span>
                   <Badge tone={d.status === "fallita" ? "danger" : "warn"}>{d.status === "fallita" ? "Fallita" : `Tentativi ${d.attempts || 0}`}</Badge>
                 </div>
                 <div className="mt-1 text-xs text-nero/65">{messagesById[d.messageId]?.title || "Comunicazione"} — {truncate(d.lastError || "in attesa di invio", 180)}</div>
@@ -361,7 +361,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                     <tr key={m.id}>
                       <td>
                         <div className="font-semibold">{m.title}</div>
-                        <div className="text-xs text-nero/45">{m.subject || ""}</div>
+                        <div className="text-xs text-nero/65">{m.subject || ""}</div>
                       </td>
                       <td><Badge tone={m.category === "marketing" ? "info" : m.category === "servizio" ? "neutral" : "ok"}>{m.category || "—"}</Badge></td>
                       <td className="text-xs text-nero/60">{(m.channels || []).join(", ")}</td>
@@ -372,14 +372,14 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                         {stats.failed ? <div className="text-cyano">{stats.failed} fallite</div> : null}
                         {stats.queued ? <div className="text-amber-700">{stats.queued} in coda</div> : null}
                       </td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/65">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/55">Nessuna comunicazione inviata finora.</p>}
+        ) : <p className="text-sm text-nero/65">Nessuna comunicazione inviata finora.</p>}
       </section>
     </div>
   );

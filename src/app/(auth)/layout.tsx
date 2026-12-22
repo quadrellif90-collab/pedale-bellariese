@@ -36,7 +36,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="flex flex-col">
         <div className="flex items-center justify-between px-5 py-5 sm:px-8 lg:justify-end">
           <Link href="/" className="lg:hidden"><BrandMark /></Link>
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/55 hover:text-nero">
+          <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero">
             <Icon name="arrow" className="rotate-180" /> Torna al sito
           </Link>
         </div>

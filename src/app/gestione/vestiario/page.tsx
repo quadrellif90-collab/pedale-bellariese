@@ -84,10 +84,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : status === "draft" ? "warn" : "neutral"}>{campaignStatusLabel(status)}</Badge>
-                        {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">{c.season}</span> : null}
+                        {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">{c.season}</span> : null}
                       </div>
                       <h3 className="mt-2 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
-                      <div className="mt-2 text-xs text-nero/55">Apre {formatDateTime(c.opensAt)} · Chiude {formatDateTime(c.closesAt)}</div>
+                      <div className="mt-2 text-xs text-nero/65">Apre {formatDateTime(c.opensAt)} · Chiude {formatDateTime(c.closesAt)}</div>
                     </div>
                     <span className="text-xs font-semibold text-nero/65">{cItems.length} articoli</span>
                   </div>
@@ -99,7 +99,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         return (
                           <div key={ci.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
                             <span className="font-semibold">{g?.name || "Capo"}</span>
-                            <span className="text-xs text-nero/55">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.basePriceCents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
+                            <span className="text-xs text-nero/65">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.basePriceCents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
                           </div>
                         );
                       })}
@@ -177,13 +177,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   </details>
                 </article>
               );
-            }) : <p className="text-sm text-nero/55">Nessuna campagna creata.</p>}
+            }) : <p className="text-sm text-nero/65">Nessuna campagna creata.</p>}
           </div>
 
           <details id="nuova-campagna" className="card mt-6" open={campaigns.length === 0}>
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuova campagna ordini</span>
-              <span className="mt-1 block text-sm text-nero/55">Definisci la finestra: gli ordini dei soci sono accettati solo tra apertura e chiusura.</span>
+              <span className="mt-1 block text-sm text-nero/65">Definisci la finestra: gli ordini dei soci sono accettati solo tra apertura e chiusura.</span>
             </summary>
             <form action={saveCampaignAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -235,7 +235,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
                       <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none tracking-tight">{g.name}</h3>
-                      <div className="mt-1 text-sm text-nero/55">{euro(g.basePriceCents)} · {vs.length} varianti</div>
+                      <div className="mt-1 text-sm text-nero/65">{euro(g.basePriceCents)} · {vs.length} varianti</div>
                     </div>
                     <Badge tone={g.active !== false ? "ok" : "neutral"}>{g.active !== false ? "Attivo" : "Disattivo"}</Badge>
                   </div>
@@ -280,13 +280,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   </details>
                 </article>
               );
-            }) : <p className="text-sm text-nero/55">Nessun capo a catalogo.</p>}
+            }) : <p className="text-sm text-nero/65">Nessun capo a catalogo.</p>}
           </div>
 
           <details id="nuovo-capo" className="card mt-6" open={garments.length === 0}>
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuovo capo</span>
-              <span className="mt-1 block text-sm text-nero/55">Aggiungi un capo al catalogo; potrai inserirlo nelle campagne e aggiungere le varianti.</span>
+              <span className="mt-1 block text-sm text-nero/65">Aggiungi un capo al catalogo; potrai inserirlo nelle campagne e aggiungere le varianti.</span>
             </summary>
             <form action={saveGarmentAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -417,7 +417,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/55">Nessun ordine ricevuto.</p>}
+        ) : <p className="text-sm text-nero/65">Nessun ordine ricevuto.</p>}
       </section>
     </div>
   );

@@ -92,7 +92,7 @@ export default async function OrderCampaignPage({
                   </div>
                   <div className="text-right">
                     <div className="font-display text-3xl font-bold">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : garment.basePriceCents)}</div>
-                    {ci.maxPerMember ? <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">Massimo {ci.maxPerMember} pz per socio</div> : null}
+                    {ci.maxPerMember ? <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Massimo {ci.maxPerMember} pz per socio</div> : null}
                   </div>
                 </div>
                 {variants.length ? (
@@ -114,7 +114,7 @@ export default async function OrderCampaignPage({
                     })}
                   </div>
                 ) : (
-                  <p className="mt-4 text-sm text-nero/55">Varianti in definizione: questo capo non è ancora ordinabile.</p>
+                  <p className="mt-4 text-sm text-nero/65">Varianti in definizione: questo capo non è ancora ordinabile.</p>
                 )}
               </section>
             ) : null,
@@ -143,7 +143,7 @@ export default async function OrderCampaignPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-mono text-xs font-bold text-nero/65">{o.orderNumber}</div>
-                    <div className="mt-1 text-sm text-nero/55">Inviato il {formatDate(o.submittedAt)}</div>
+                    <div className="mt-1 text-sm text-nero/65">Inviato il {formatDate(o.submittedAt)}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={o.status === "annullata" ? "danger" : o.status === "consegnata" ? "ok" : "info"}>{orderStatusLabel(o.status)}</Badge>
@@ -164,7 +164,7 @@ export default async function OrderCampaignPage({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessun ordine inviato in questa campagna.</p>
+          <p className="text-sm text-nero/65">Nessun ordine inviato in questa campagna.</p>
         )}
       </section>
     </div>

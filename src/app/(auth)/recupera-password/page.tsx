@@ -29,7 +29,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         <button type="submit" className="btn-primary w-full">Invia link di recupero <Icon name="mail" /></button>
       </form>
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
-        <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Torna al login</Link>
+        <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Torna al login</Link>
       </div>
     </div>
   );

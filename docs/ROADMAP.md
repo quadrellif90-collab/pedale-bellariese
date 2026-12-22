@@ -13,12 +13,12 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W0-4 Lockfile + `npm ci` + Dependabot**: build riproducibili, audit eseguibile. DoD: CI/Docker con `npm ci` verdi. Rollback: revert.
 
 ### Wave 1 — P1 core UX e affidabilita
-- [ ] **W1-1 Area soci raggiungibile + seed ruoli + permessi a fonte unica** (revoca efficace).
+- [ ] **W1-1 Area soci raggiungibile + seed ruoli** (fatti 2026-12-22) **+ permessi a fonte unica** (revoca efficace, resta).
 - [ ] **W1-2 Identita**: aggancio scheda solo a email verificata; token con scopo/monouso; reset revoca sessioni + rate limit.
-- [ ] **W1-3 Export senza segreti MFA/token; MFA con re-autenticazione.**
-- [ ] **W1-4 Cache pagine pubbliche + `loading.tsx`/`error.tsx` in italiano.**
-- [ ] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
-- [ ] **W1-6 Sostituire `xlsx`, rimuovere `zod`/`@sendgrid/mail` inutilizzati, patch Next/AWS.**
+- [x] **W1-3 Export senza segreti MFA/token; MFA con re-autenticazione.**
+- [ ] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22).
+- [x] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
+- [ ] **W1-6 Sostituire `xlsx`** (resta)**, rimuovere `zod`/`@sendgrid/mail` inutilizzati** (fatto)**, patch Next/AWS** (resta).
 - [ ] **W1-7 Health reale + uptime/Sentry gratuiti.**
 
 ### Wave 2 — P2 semplificazione/upgrade

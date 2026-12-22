@@ -64,11 +64,11 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
                   <tr key={n.id}>
                     <td>
                       <div className="font-semibold">{n.title}</div>
-                      <div className="text-xs text-nero/45">/{n.slug}</div>
+                      <div className="text-xs text-nero/65">/{n.slug}</div>
                     </td>
                     <td className="text-sm">{n.category || "Club"}</td>
                     <td><Badge tone={n.status === "published" ? "ok" : "warn"}>{n.status === "published" ? "Pubblicata" : "Bozza"}</Badge></td>
-                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(n.publishedAt || n.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs text-nero/65">{formatDateTime(n.publishedAt || n.createdAt)}</td>
                     <td>
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/gestione/contenuti/news/${n.id}`} className="btn-outline btn-sm">Modifica</Link>
@@ -84,7 +84,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/55">Nessuna news pubblicata. Crea il primo articolo dal modulo qui sotto.</p>}
+        ) : <p className="text-sm text-nero/65">Nessuna news pubblicata. Crea il primo articolo dal modulo qui sotto.</p>}
       </section>
 
       <section className="card mt-6">
@@ -94,19 +94,19 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
             <div key={p.slug} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
               <div>
                 <div className="font-semibold">{p.title}</div>
-                <div className="text-xs text-nero/45">/{p.slug} · {p.status === "draft" ? "bozza" : "pubblicata"}</div>
+                <div className="text-xs text-nero/65">/{p.slug} · {p.status === "draft" ? "bozza" : "pubblicata"}</div>
               </div>
               <Link href={`/gestione/contenuti/pagina/${p.slug}`} className="btn-outline btn-sm">Modifica</Link>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-nero/45">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni → Sito.</p>
+        <p className="mt-4 text-xs text-nero/65">Le pagine disponibili sono Chi siamo (/club), Diventa socio (/diventa-socio) e Privacy (/privacy). I testi di contatti, home e footer si modificano da Impostazioni → Sito.</p>
       </section>
 
       <details id="nuova-news" className="card mt-8" open={news.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuova news</span>
-          <span className="mt-1 block text-sm text-nero/55">Racconta una uscita, una gara o un avviso per il club. Puoi salvarla come bozza e pubblicarla dopo.</span>
+          <span className="mt-1 block text-sm text-nero/65">Racconta una uscita, una gara o un avviso per il club. Puoi salvarla come bozza e pubblicarla dopo.</span>
         </summary>
         <form action={saveNewsAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>

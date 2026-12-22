@@ -72,21 +72,21 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
             <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Email verificata</span>
             <Badge tone={emailVerified ? "ok" : "warn"}>{emailVerified ? "Sì" : "Da verificare"}</Badge>
           </div>
-          <div className="mt-2 text-xs text-nero/55">Obbligatoria per il reset password; non blocca più la MFA.</div>
+          <div className="mt-2 text-xs text-nero/65">Obbligatoria per il reset password; non blocca più la MFA.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Autenticatore TOTP</span>
             <Badge tone={totpReady ? "ok" : "warn"}>{totpReady ? "Configurato" : "Da configurare"}</Badge>
           </div>
-          <div className="mt-2 text-xs text-nero/55">App di autenticazione con codice a 6 cifre.</div>
+          <div className="mt-2 text-xs text-nero/65">App di autenticazione con codice a 6 cifre.</div>
         </div>
         <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">MFA</span>
             <Badge tone={mfaActive ? "ok" : "neutral"}>{mfaActive ? "Attiva" : "Non attiva"}</Badge>
           </div>
-          <div className="mt-2 text-xs text-nero/55">Richiesta a ogni nuovo login.</div>
+          <div className="mt-2 text-xs text-nero/65">Richiesta a ogni nuovo login.</div>
         </div>
       </div>
 
@@ -117,7 +117,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
               <div className="mt-3">
                 <a href={setup.uri} className="btn-outline btn-sm"><Icon name="external" /> Apri nell'app di autenticazione</a>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-nero/45">Se il pulsante non apre nulla, copia il segreto nella tua app (tipo «inserisci chiave manualmente», basata su tempo).</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-nero/65">Se il pulsante non apre nulla, copia il segreto nella tua app (tipo «inserisci chiave manualmente», basata su tempo).</p>
             </div>
             <form action={mfaVerifySetupAction} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
               <label className="label" htmlFor="mfa-setup-otp">Codice a 6 cifre</label>
@@ -132,7 +132,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
                 placeholder="000000"
               />
               <button type="submit" className="btn-primary btn-sm mt-3 w-full">Verifica e attiva MFA <Icon name="check" /></button>
-              <p className="mt-2 text-[11px] leading-relaxed text-nero/45">Alla conferma genereremo i codici di recupero monouso.</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-nero/65">Alla conferma genereremo i codici di recupero monouso.</p>
             </form>
           </div>
         </section>
@@ -187,7 +187,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
         </section>
       ) : null}
 
-      <p className="mt-6 text-xs leading-relaxed text-nero/45">
+      <p className="mt-6 text-xs leading-relaxed text-nero/65">
         Gli operatori senza MFA possono continuare ad accedere; attivala almeno per gli amministratori. In caso di smarrimento del telefono usa un codice di recupero nella schermata di verifica.
       </p>
     </div>

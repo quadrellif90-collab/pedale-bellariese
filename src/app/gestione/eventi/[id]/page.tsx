@@ -43,8 +43,8 @@ export default async function AdminEventDetailPage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
-            <div className="text-xs text-nero/45">{member?.email || "—"} · iscritto {formatDateTime(r.registeredAt)}</div>
-            {r.notes ? <div className="mt-1 text-xs text-nero/55">Note: {r.notes}</div> : null}
+            <div className="text-xs text-nero/65">{member?.email || "—"} · iscritto {formatDateTime(r.registeredAt)}</div>
+            {r.notes ? <div className="mt-1 text-xs text-nero/65">Note: {r.notes}</div> : null}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
@@ -222,11 +222,11 @@ export default async function AdminEventDetailPage({
         <section className="space-y-6">
           <div className="card">
             <h2 className="panel-title mb-4">Iscritti confermati</h2>
-            {confirmed.length ? <div className="space-y-3">{confirmed.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessun iscritto confermato.</p>}
+            {confirmed.length ? <div className="space-y-3">{confirmed.map(renderReg)}</div> : <p className="text-sm text-nero/65">Nessun iscritto confermato.</p>}
           </div>
           <div className="card">
             <h2 className="panel-title mb-4">Lista d'attesa</h2>
-            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-nero/55">Nessuno in lista d'attesa.</p>}
+            {waitlist.length ? <div className="space-y-3">{waitlist.map(renderReg)}</div> : <p className="text-sm text-nero/65">Nessuno in lista d'attesa.</p>}
           </div>
           {cancelled.length ? (
             <details className="card">

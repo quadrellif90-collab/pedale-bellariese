@@ -114,7 +114,7 @@ body {
   .input,
   .select,
   .textarea {
-    @apply w-full rounded-xl border border-nero/20 bg-bianco px-3.5 py-2.5 text-sm text-nero placeholder:text-nero/45 transition-colors focus:border-cyano focus:outline-none focus:ring-2 focus:ring-cyano/15;
+    @apply w-full rounded-xl border border-nero/20 bg-bianco px-3.5 py-2.5 text-sm text-nero placeholder:text-nero/60 transition-colors focus:border-cyano focus:outline-none focus:ring-2 focus:ring-cyano/15;
   }
   .textarea {
     @apply min-h-[110px] leading-relaxed;
@@ -216,7 +216,7 @@ body {
     @apply font-bold text-nero;
   }
   .prose-pb a {
-    @apply font-semibold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano;
+    @apply font-semibold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark;
   }
   .prose-pb blockquote {
     @apply my-6 border-l-4 border-cyano pl-4 font-medium italic text-nero;

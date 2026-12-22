@@ -44,35 +44,35 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                 <input type="checkbox" name="email_service" defaultChecked={prefs.email_service} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Email di servizio</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Scadenze di certificati e tessere, conferme d'ordine, avvisi importanti del club.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/65">Scadenze di certificati e tessere, conferme d'ordine, avvisi importanti del club.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <input type="checkbox" name="email_marketing" defaultChecked={prefs.email_marketing} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Newsletter e comunicazioni promozionali</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Notizie, eventi e iniziative del club. Puoi revocare il consenso in ogni momento.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/65">Notizie, eventi e iniziative del club. Puoi revocare il consenso in ogni momento.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <input type="checkbox" name="inapp" defaultChecked={prefs.inapp} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Notifiche interne</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Le trovi sempre nel centro notifiche dell'area soci.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/65">Le trovi sempre nel centro notifiche dell'area soci.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <input type="checkbox" name="telegram" defaultChecked={prefs.telegram} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Telegram</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Avvisi e promemoria sul tuo account Telegram, dopo il collegamento.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/65">Avvisi e promemoria sul tuo account Telegram, dopo il collegamento.</span>
                 </span>
               </label>
               <label className="flex items-start gap-3 rounded-xl border border-nero/10 bg-paper/60 p-4">
                 <input type="checkbox" name="push" defaultChecked={prefs.push} className="checkbox mt-0.5" />
                 <span>
                   <span className="block text-sm font-bold">Notifiche push web</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/55">Sul dispositivo dove hai installato il sito o autorizzato le notifiche.</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-nero/65">Sul dispositivo dove hai installato il sito o autorizzato le notifiche.</span>
                 </span>
               </label>
             </div>
@@ -120,23 +120,23 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                   <div className="mt-4 rounded-2xl border border-nero/10 bg-paper p-4 text-center">
                     <div className="eyebrow">Il tuo codice</div>
                     <div className="mt-2 font-mono text-2xl font-bold tracking-[0.18em]">{pendingCode}</div>
-                    <div className="mt-1 text-[11px] text-nero/45">Valido fino alle                     {formatDateTime(telegram?.codeExpiresAt).split(", ").pop()}</div>
+                    <div className="mt-1 text-[11px] text-nero/65">Valido fino alle                     {formatDateTime(telegram?.codeExpiresAt).split(", ").pop()}</div>
                     {botLink ? (
                       <a href={botLink} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm mt-3 w-full">Apri il bot su Telegram <Icon name="external" /></a>
                     ) : (
-                      <p className="mt-3 text-xs text-nero/55">Apri il bot del club su Telegram e invia il comando con il codice qui sopra.</p>
+                      <p className="mt-3 text-xs text-nero/65">Apri il bot del club su Telegram e invia il comando con il codice qui sopra.</p>
                     )}
                   </div>
                 ) : null}
                 <form action={saveTelegramLinkCodeAction} className="mt-4">
                   <button type="submit" className="btn-dark btn-sm">{pendingCode ? "Genera un nuovo codice" : "Genera codice di collegamento"} <Icon name="arrow" /></button>
                 </form>
-                <p className="mt-3 text-xs leading-relaxed text-nero/45">Il bot del club deve essere attivo. Se non lo trovi, chiedi alla segreteria il nome del bot ufficiale.</p>
+                <p className="mt-3 text-xs leading-relaxed text-nero/65">Il bot del club deve essere attivo. Se non lo trovi, chiedi alla segreteria il nome del bot ufficiale.</p>
               </>
             )}
           </section>
 
-          <section className="card-flat text-xs leading-relaxed text-nero/55">
+          <section className="card-flat text-xs leading-relaxed text-nero/65">
             <div className="eyebrow mb-2">Privacy e consensi</div>
             I consensi possono essere modificati in qualsiasi momento. Le email promozionali includono sempre un link di disiscrizione; le comunicazioni di servizio sono necessarie alla gestione del rapporto associativo. Per chiarimenti consulta la <a href="/privacy" className="font-semibold text-nero underline underline-offset-2">privacy policy</a>.
           </section>

@@ -101,14 +101,14 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
             })}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessuno sponsor inserito. Aggiungi il primo dal modulo qui sotto.</p>
+          <p className="text-sm text-nero/65">Nessuno sponsor inserito. Aggiungi il primo dal modulo qui sotto.</p>
         )}
       </section>
 
       <details id="nuovo-sponsor" className="card mt-8" open={sponsors.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuovo sponsor</span>
-          <span className="mt-1 block text-sm text-nero/55">Nella home compare con il nome e, se caricato, il logo. I link si aprono in una nuova scheda.</span>
+          <span className="mt-1 block text-sm text-nero/65">Nella home compare con il nome e, se caricato, il logo. I link si aprono in una nuova scheda.</span>
         </summary>
         <form action={saveSponsorAction} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>

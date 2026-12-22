@@ -59,11 +59,11 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <div className="space-y-2.5">
             <label className="flex items-start gap-2.5 rounded-xl border border-nero/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="dry_run" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-nero/55">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Dopo l'analisi puoi confermare dalla pagina del lotto (i file restano temporaneamente nel bucket privato) oppure ricaricarli togliendo la spunta.</span></span>
+              <span><strong>Solo analisi di anteprima</strong><span className="mt-0.5 block text-xs text-nero/65">Controlla righe, errori, avvisi e file mancanti senza scrivere nulla. Dopo l'analisi puoi confermare dalla pagina del lotto (i file restano temporaneamente nel bucket privato) oppure ricaricarli togliendo la spunta.</span></span>
             </label>
             <label className="flex items-start gap-2.5 rounded-xl border border-nero/10 bg-paper/60 p-3.5 text-sm">
               <input type="checkbox" name="update_existing" defaultChecked className="checkbox mt-0.5" />
-              <span><strong>Aggiorna soci già esistenti</strong><span className="mt-0.5 block text-xs text-nero/55">Riconoscimento per codice fiscale o email. Se disattivato, i soci già presenti vengono saltati.</span></span>
+              <span><strong>Aggiorna soci già esistenti</strong><span className="mt-0.5 block text-xs text-nero/65">Riconoscimento per codice fiscale o email. Se disattivato, i soci già presenti vengono saltati.</span></span>
             </label>
           </div>
           <button type="submit" className="btn-primary w-full"><Icon name="upload" /> Elabora file</button>
@@ -89,7 +89,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 <div>
                   <div className="eyebrow">Esito lotto</div>
                   <h2 className="mt-1 font-display text-3xl font-bold uppercase tracking-tight">{batch.fileName}</h2>
-                  <div className="mt-1 text-xs text-nero/45">{formatDateTime(batch.createdAt)} · {batch.status}</div>
+                  <div className="mt-1 text-xs text-nero/65">{formatDateTime(batch.createdAt)} · {batch.status}</div>
                 </div>
                 <Badge tone={result.dryRun ? "info" : "ok"}>{result.dryRun ? "Analisi" : "Import completato"}</Badge>
               </div>
@@ -121,7 +121,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
                     <div className="font-display text-2xl font-bold leading-none">{value as any}</div>
-                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/45">{label}</div>
+                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/65">{label}</div>
                   </div>
                 ))}
               </div>
@@ -150,7 +150,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                     <tbody>
                       {result.preview.slice(0, 12).map((r: any, i: number) => (
                         <tr key={i}>
-                          <td className="text-xs text-nero/45">{r.row}</td>
+                          <td className="text-xs text-nero/65">{r.row}</td>
                           <td className="font-semibold">{r.name}</td>
                           <td className="text-xs">{r.email || "—"}</td>
                           <td className="text-xs">{r.certExpires ? formatDate(r.certExpires) : "—"}</td>
@@ -182,7 +182,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                       <td className="font-semibold">{b.fileName}</td>
                       <td className="text-xs">{b.kind}</td>
                       <td><Badge tone={b.status === "completato" ? "ok" : b.status === "analisi" ? "info" : "warn"}>{b.status}</Badge></td>
-                      <td className="whitespace-nowrap text-xs text-nero/55">{formatDate(b.createdAt)}</td>
+                      <td className="whitespace-nowrap text-xs text-nero/65">{formatDate(b.createdAt)}</td>
                       <td className="text-xs text-nero/60">{st.importedMembers != null ? `${st.importedMembers} creati · ${st.updatedMembers} agg. · ${st.certificates} cert.` : st.totalRows != null ? `${st.totalRows} righe · ${st.validRows} valide` : "—"}</td>
                       <td><a href={`/gestione/importa?batch=${b.id}`} className="btn-ghost btn-sm">Dettagli <Icon name="arrow" /></a></td>
                     </tr>
@@ -191,7 +191,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/55">Nessun lotto importato finora.</p>}
+        ) : <p className="text-sm text-nero/65">Nessun lotto importato finora.</p>}
       </section>
     </div>
   );

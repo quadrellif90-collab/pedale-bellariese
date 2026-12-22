@@ -42,7 +42,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                 {c.reviewStatus === "approvato" ? "Approvato" : c.reviewStatus === "rifiutato" ? "Rifiutato" : "In attesa"}
               </Badge>
               <Badge tone={st.tone}>{st.label}</Badge>
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/45">Caricato {formatDate(c.uploadedAt)}</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Caricato {formatDate(c.uploadedAt)}</span>
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold uppercase leading-none tracking-tight">
               {member ? <Link href={`/gestione/soci/${member.id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}
@@ -51,7 +51,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
               {member?.email || "—"} · <span className="capitalize">{c.certType || "certificato"}</span> · scadenza <strong>{formatDate(c.expiresOn)}</strong>
               {c.issuedOn ? ` · emesso ${formatDate(c.issuedOn)}` : ""}
             </div>
-            {c.doctorName ? <div className="mt-1 text-xs text-nero/45">Medico: {c.doctorName}</div> : null}
+            {c.doctorName ? <div className="mt-1 text-xs text-nero/65">Medico: {c.doctorName}</div> : null}
             {c.rejectionReason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejectionReason}</div> : null}
             {c.notes ? <div className="mt-2 text-xs text-nero/65">{c.notes}</div> : null}
           </div>
@@ -59,7 +59,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
             {c.fileId ? (
               <a href={`/api/documenti?tipo=certificato&id=${c.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm w-full"><Icon name="external" /> Apri certificato</a>
             ) : (
-              <span className="rounded-full bg-nero/[0.05] px-3 py-2 text-center text-xs text-nero/45">Nessun file allegato</span>
+              <span className="rounded-full bg-nero/[0.05] px-3 py-2 text-center text-xs text-nero/65">Nessun file allegato</span>
             )}
             {c.reviewStatus === "in_attesa" ? (
               <>
@@ -106,7 +106,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
 
       <section>
         <h2 className="panel-title mb-4">Storico verifiche</h2>
-        {reviewed.length ? <div className="space-y-4">{reviewed.slice(0, 100).map(renderCert)}</div> : <p className="text-sm text-nero/55">Nessun certificato verificato finora.</p>}
+        {reviewed.length ? <div className="space-y-4">{reviewed.slice(0, 100).map(renderCert)}</div> : <p className="text-sm text-nero/65">Nessun certificato verificato finora.</p>}
       </section>
     </div>
   );

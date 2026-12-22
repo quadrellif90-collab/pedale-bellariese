@@ -94,20 +94,20 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                         {member ? (
                           <Link href={`/gestione/soci/${member.id}`} className="font-semibold hover:text-nero">{fullName(member)}</Link>
                         ) : (
-                          <span className="text-nero/45">Socio non trovato</span>
+                          <span className="text-nero/65">Socio non trovato</span>
                         )}
-                        <div className="text-xs text-nero/45">{member?.email || "—"}</div>
+                        <div className="text-xs text-nero/65">{member?.email || "—"}</div>
                       </td>
                       <td>
                         <div className="font-semibold">{ms.seasonYear}</div>
-                        <div className="text-xs text-nero/45">{ms.membershipTypeName || "—"}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
+                        <div className="text-xs text-nero/65">{ms.membershipTypeName || "—"}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
                       </td>
                       <td className="whitespace-nowrap text-xs text-nero/60">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</td>
                       <td className="font-semibold">{euro(ms.feeCents)}</td>
                       <td><Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge></td>
                       <td>
                         <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
-                        {ms.paidOn ? <div className="mt-1 text-[11px] text-nero/45">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div> : null}
+                        {ms.paidOn ? <div className="mt-1 text-[11px] text-nero/65">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div> : null}
                       </td>
                       <td>
                         {canPay && unpaid ? (
@@ -160,10 +160,10 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                 })}
               </tbody>
             </table>
-            {memberships.length > 300 ? <p className="mt-3 text-xs text-nero/45">Mostrati i primi 300 tesseramenti.</p> : null}
+            {memberships.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati i primi 300 tesseramenti.</p> : null}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/55">
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
             Nessun tesseramento registrato. Apri la scheda di un socio per aggiungerne uno.
           </div>
         )}
@@ -187,7 +187,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
             {types.map((t) => (
               <div key={t.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <span className="font-semibold">{t.name}</span>
-                <span className="ml-2 text-xs text-nero/45">{euro(t.defaultFeeCents)}{t.active === false ? " · disattivo" : ""}</span>
+                <span className="ml-2 text-xs text-nero/65">{euro(t.defaultFeeCents)}{t.active === false ? " · disattivo" : ""}</span>
               </div>
             ))}
           </div>
@@ -195,7 +195,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
         <details id="nuovo-tipo" className="card">
           <summary className="cursor-pointer list-none">
             <span className="panel-title">Nuovo tipo di tesseramento</span>
-            <span className="mt-1 block text-sm text-nero/55">Aggiungi un tipo (es. Under 23, Sostenitore, Juniores).</span>
+            <span className="mt-1 block text-sm text-nero/65">Aggiungi un tipo (es. Under 23, Sostenitore, Juniores).</span>
           </summary>
           <form action={adminSaveMembershipTypeAction} className="mt-5 grid gap-3 sm:grid-cols-[1fr_160px_auto]">
             <div>

@@ -41,19 +41,19 @@ export default async function AuditPage() {
               <tbody>
                 {rows.slice(0, 300).map((r) => (
                   <tr key={r.id}>
-                    <td className="whitespace-nowrap text-xs text-nero/55">{formatDateTime(r.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs text-nero/65">{formatDateTime(r.createdAt)}</td>
                     <td className="text-sm font-semibold">{r.actorName || "Sistema"}</td>
                     <td className="text-xs font-mono text-nero/65">{r.action || "—"}</td>
-                    <td className="text-xs text-nero/55">{r.entityType || "—"}{r.entityId ? ` · ${truncate(r.entityId, 14)}` : ""}</td>
+                    <td className="text-xs text-nero/65">{r.entityType || "—"}{r.entityId ? ` · ${truncate(r.entityId, 14)}` : ""}</td>
                     <td className="max-w-[420px] text-sm text-nero/70">{r.summary || "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {rows.length > 300 ? <p className="mt-3 text-xs text-nero/45">Mostrati gli ultimi 300 eventi.</p> : null}
+            {rows.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati gli ultimi 300 eventi.</p> : null}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessuna attività registrata finora.</p>
+          <p className="text-sm text-nero/65">Nessuna attività registrata finora.</p>
         )}
       </div>
     </div>

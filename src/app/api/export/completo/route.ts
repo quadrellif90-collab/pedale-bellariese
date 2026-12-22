@@ -3,6 +3,7 @@ import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { listAllDocs, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getErrorMessage } from "@/lib/utils";
+import { redactSecrets } from "@/lib/export-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ function stripedRow(collectionId: string, row: Record<string, any>): Record<stri
   const out: Record<string, any> = {};
   for (const [key, value] of Object.entries(row || {})) {
     if (key.startsWith("_")) continue;
-    out[key] = value;
+    out[key] = redactSecrets(value);
   }
   if (collectionId === "settings" && out.id === "system") {
     let parsed: any = out.value;

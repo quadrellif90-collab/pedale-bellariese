@@ -75,13 +75,13 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
         {factor === "totp" ? (
           <form action={mfaRecoveryCodeAction} className="mb-4">
             <input type="hidden" name="next" value={next} />
-            <button type="submit" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+            <button type="submit" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
               Ho perso il telefono: usa un codice di recupero
             </button>
           </form>
         ) : null}
         Problemi con il codice?{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
           Ricomincia dal login
         </Link>
       </div>

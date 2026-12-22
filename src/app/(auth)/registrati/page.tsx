@@ -70,7 +70,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
         Hai già un account?{" "}
-        <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Accedi</Link>
+        <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Accedi</Link>
       </div>
     </div>
   );

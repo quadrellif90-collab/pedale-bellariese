@@ -45,7 +45,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
         Non hai ancora un account?{" "}
-        <Link href="/registrati" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">Registrati come socio</Link>
+        <Link href="/registrati" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Registrati come socio</Link>
       </div>
     </div>
   );
