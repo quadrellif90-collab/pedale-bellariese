@@ -178,8 +178,8 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
             <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l'accesso richiederà solo email e password e l'autenticatore TOTP verrà rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
             <form action={mfaDisableAction} className="mt-3 grid gap-2">
               <div>
-                <label className="label">Scrivi DISATTIVA per confermare</label>
-                <input name="confirm" required placeholder="DISATTIVA" autoComplete="off" className="input" />
+                <label htmlFor="f-confirm" className="label">Scrivi DISATTIVA per confermare</label>
+                <input id="f-confirm" name="confirm" required placeholder="DISATTIVA" autoComplete="off" className="input" />
               </div>
               <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Disattiva MFA</button>
             </form>

@@ -34,35 +34,35 @@ export default async function EditContentPage({
         <form action={saveNewsAction} className="card grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="news_id" value={news.id} />
           <div>
-            <label className="label">Titolo *</label>
-            <input name="title" required defaultValue={news.title || ""} className="input" />
+            <label htmlFor="f-title" className="label">Titolo *</label>
+            <input id="f-title" name="title" required defaultValue={news.title || ""} className="input" />
           </div>
           <div>
-            <label className="label">Slug (URL)</label>
-            <input name="slug" defaultValue={news.slug || ""} className="input" />
+            <label htmlFor="f-slug" className="label">Slug (URL)</label>
+            <input id="f-slug" name="slug" defaultValue={news.slug || ""} className="input" />
           </div>
           <div>
-            <label className="label">Categoria</label>
-            <input name="category" defaultValue={news.category || ""} className="input" />
+            <label htmlFor="f-category" className="label">Categoria</label>
+            <input id="f-category" name="category" defaultValue={news.category || ""} className="input" />
           </div>
           <div>
-            <label className="label">Stato</label>
-            <select name="status" defaultValue={news.status || "draft"} className="select">
+            <label htmlFor="f-status" className="label">Stato</label>
+            <select id="f-status" name="status" defaultValue={news.status || "draft"} className="select">
               <option value="published">Pubblicata</option>
               <option value="draft">Bozza</option>
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Sommario</label>
-            <textarea name="excerpt" defaultValue={news.excerpt || ""} className="textarea min-h-[70px]" />
+            <label htmlFor="f-excerpt" className="label">Sommario</label>
+            <textarea id="f-excerpt" name="excerpt" defaultValue={news.excerpt || ""} className="textarea min-h-[70px]" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Testo (Markdown semplice)</label>
-            <textarea name="body_md" rows={14} defaultValue={news.bodyMd || ""} className="textarea" />
+            <label htmlFor="f-body-md" className="label">Testo (Markdown semplice)</label>
+            <textarea id="f-body-md" name="body_md" rows={14} defaultValue={news.bodyMd || ""} className="textarea" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Sostituisci copertina</label>
-            <input name="cover" type="file" accept="image/*" className="input py-2" />
+            <label htmlFor="f-cover" className="label">Sostituisci copertina</label>
+            <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="sm:col-span-2 flex flex-wrap gap-3">
             <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>
@@ -91,24 +91,24 @@ export default async function EditContentPage({
           <input type="hidden" name="slug" value={slug} />
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
             <div>
-              <label className="label">Titolo *</label>
-              <input name="title" required defaultValue={page.title || ""} className="input" />
+              <label htmlFor="f-title-2" className="label">Titolo *</label>
+              <input id="f-title-2" name="title" required defaultValue={page.title || ""} className="input" />
             </div>
             <div>
-              <label className="label">Stato</label>
-              <select name="status" defaultValue={page.status || "published"} className="select">
+              <label htmlFor="f-status-2" className="label">Stato</label>
+              <select id="f-status-2" name="status" defaultValue={page.status || "published"} className="select">
                 <option value="published">Pubblicata</option>
                 <option value="draft">Bozza</option>
               </select>
             </div>
           </div>
           <div>
-            <label className="label">Sottotitolo</label>
-            <input name="subtitle" defaultValue={page.subtitle || ""} className="input" />
+            <label htmlFor="f-subtitle" className="label">Sottotitolo</label>
+            <input id="f-subtitle" name="subtitle" defaultValue={page.subtitle || ""} className="input" />
           </div>
           <div>
-            <label className="label">Testo (Markdown semplice)</label>
-            <textarea name="body_md" rows={18} defaultValue={page.bodyMd || ""} className="textarea" />
+            <label htmlFor="f-body-md-2" className="label">Testo (Markdown semplice)</label>
+            <textarea id="f-body-md-2" name="body_md" rows={18} defaultValue={page.bodyMd || ""} className="textarea" />
             <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrà sostituito con l'email del club.</p>
           </div>
           <div className="flex flex-wrap gap-3">

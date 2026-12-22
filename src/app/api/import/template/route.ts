@@ -10,7 +10,7 @@ export async function GET() {
   if (!session || !hasPermission(session, "import.manage")) {
     return new NextResponse("Non autorizzato", { status: 403 });
   }
-  const buffer = buildImportTemplate();
+  const buffer = await buildImportTemplate();
   return new NextResponse(buffer as any, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

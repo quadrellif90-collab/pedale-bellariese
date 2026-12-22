@@ -1,5 +1,5 @@
 ﻿import "server-only";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import {
   createDoc,
   updateDoc,
@@ -108,7 +108,7 @@ export const TEMPLATE_HEADERS = [
   "documento_file",
 ];
 
-export function buildImportTemplate(): Buffer {
+export async function buildImportTemplate(): Promise<Buffer> {
   const example = {
     nome: "Mario",
     cognome: "Rossi",
@@ -133,11 +133,11 @@ export function buildImportTemplate(): Buffer {
     documento_scadenza: "31/12/2030",
     documento_file: "RSSMRA85M01H294X_identita.pdf",
   };
-  const ws = XLSX.utils.json_to_sheet([example], { header: TEMPLATE_HEADERS });
-  ws["!cols"] = TEMPLATE_HEADERS.map((h) => ({ wch: Math.max(14, h.length + 4) }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Soci");
-  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Soci");
+  ws.columns = TEMPLATE_HEADERS.map((h) => ({ header: h, key: h, width: Math.max(14, h.length + 4) }));
+  ws.addRow(example);
+  return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
 function valueOf(row: Record<string, any>, map: Record<string, string>, field: string): any {
@@ -178,16 +178,63 @@ export async function importMembersAndDocuments(opts: {
     missingFiles: [],
   };
 
-  let workbook: XLSX.WorkBook;
+  const rawRows: Record<string, any>[] = [];
   try {
-    workbook = XLSX.read(opts.fileBuffer, { type: "buffer", cellDates: true });
+    if (/\.csv$/i.test(opts.fileName)) {
+      const textCsv = opts.fileBuffer.toString("utf8").replace(/^\uFEFF/, "");
+      const firstLine = textCsv.split(/\r?\n/)[0] || "";
+      const delimiter = firstLine.includes(";") && !firstLine.includes(",") ? ";" : ",";
+      const rows: string[][] = [];
+      let field = "";
+      let row: string[] = [];
+      let inQuotes = false;
+      for (let i = 0; i < textCsv.length; i++) {
+        const ch = textCsv[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (textCsv[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+          } else field += ch;
+        } else if (ch === '"') inQuotes = true;
+        else if (ch === delimiter) { row.push(field); field = ""; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && textCsv[i + 1] === "\n") i++;
+          row.push(field); field = "";
+          if (row.some((v) => v.trim() !== "")) rows.push(row);
+          row = [];
+        } else field += ch;
+      }
+      row.push(field);
+      if (row.some((v) => v.trim() !== "")) rows.push(row);
+      const headers = (rows[0] || []).map((h) => h.trim());
+      for (const values of rows.slice(1)) {
+        const obj: Record<string, any> = {};
+        headers.forEach((h, i) => { if (h) obj[h] = values[i] ?? ""; });
+        rawRows.push(obj);
+      }
+    } else {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(opts.fileBuffer as any);
+      const ws = wb.worksheets[0];
+      if (!ws) throw new Error("vuoto");
+      const headers: string[] = [];
+      ws.eachRow((row, rowNumber) => {
+        const values = (row.values as any[]).slice(1).map((v) => {
+          if (v && typeof v === "object" && "result" in v) return v.result;
+          if (v && typeof v === "object" && "text" in v) return v.text;
+          return v;
+        });
+        if (rowNumber === 1) {
+          values.forEach((v) => headers.push(String(v ?? "").trim()));
+          return;
+        }
+        const obj: Record<string, any> = {};
+        headers.forEach((h, i) => { if (h) obj[h] = values[i] ?? ""; });
+        if (Object.values(obj).some((v) => String(v ?? "").trim() !== "")) rawRows.push(obj);
+      });
+    }
   } catch {
     throw new Error("Il file non è un CSV o Excel valido.");
   }
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  if (!sheet) throw new Error("Il foglio di calcolo è vuoto.");
-  const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: "", raw: true });
   if (!rawRows.length) throw new Error("Nessuna riga trovata nel foglio.");
   if (rawRows.length > 500) throw new Error("Massimo 500 soci per importazione: dividi il file in più parti.");
   result.totalRows = rawRows.length;

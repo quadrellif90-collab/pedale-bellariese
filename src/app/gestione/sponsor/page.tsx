@@ -65,24 +65,24 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                     <form action={saveSponsorAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="sponsor_id" value={s.id} />
                       <div>
-                        <label className="label">Nome *</label>
-                        <input name="name" defaultValue={s.name || ""} required className="input" />
+                        <label htmlFor="f-name" className="label">Nome *</label>
+                        <input id="f-name" name="name" defaultValue={s.name || ""} required className="input" />
                       </div>
                       <div>
-                        <label className="label">Link</label>
-                        <input name="url" defaultValue={s.url || ""} className="input" placeholder="https://..." />
+                        <label htmlFor="f-url" className="label">Link</label>
+                        <input id="f-url" name="url" defaultValue={s.url || ""} className="input" placeholder="https://..." />
                       </div>
                       <div>
-                        <label className="label">Livello / categoria</label>
-                        <input name="tier" defaultValue={s.tier || ""} className="input" placeholder="Es. Main sponsor" />
+                        <label htmlFor="f-tier" className="label">Livello / categoria</label>
+                        <input id="f-tier" name="tier" defaultValue={s.tier || ""} className="input" placeholder="Es. Main sponsor" />
                       </div>
                       <div>
-                        <label className="label">Ordine</label>
-                        <input name="sort_order" type="number" defaultValue={Number(s.sort_order || 0)} className="input" />
+                        <label htmlFor="f-sort-order" className="label">Ordine</label>
+                        <input id="f-sort-order" name="sort_order" type="number" defaultValue={Number(s.sort_order || 0)} className="input" />
                       </div>
                       <div>
-                        <label className="label">Nuovo logo</label>
-                        <input name="logo" type="file" accept="image/*" className="input py-2" />
+                        <label htmlFor="f-logo" className="label">Nuovo logo</label>
+                        <input id="f-logo" name="logo" type="file" accept="image/*" className="input py-2" />
                       </div>
                       <div className="flex items-end">
                         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={s.active !== false} className="checkbox" /> Attivo nella home</label>
@@ -112,24 +112,24 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
         </summary>
         <form action={saveSponsorAction} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Nome *</label>
-            <input name="name" required className="input" placeholder="Es. Cicli Riviera" />
+            <label htmlFor="f-name-2" className="label">Nome *</label>
+            <input id="f-name-2" name="name" required className="input" placeholder="Es. Cicli Riviera" />
           </div>
           <div>
-            <label className="label">Link</label>
-            <input name="url" className="input" placeholder="https://..." />
+            <label htmlFor="f-url-2" className="label">Link</label>
+            <input id="f-url-2" name="url" className="input" placeholder="https://..." />
           </div>
           <div>
-            <label className="label">Livello / categoria</label>
-            <input name="tier" className="input" placeholder="Es. Gold, Fornitore" />
+            <label htmlFor="f-tier-2" className="label">Livello / categoria</label>
+            <input id="f-tier-2" name="tier" className="input" placeholder="Es. Gold, Fornitore" />
           </div>
           <div>
-            <label className="label">Ordine</label>
-            <input name="sort_order" type="number" defaultValue={0} className="input" />
+            <label htmlFor="f-sort-order-2" className="label">Ordine</label>
+            <input id="f-sort-order-2" name="sort_order" type="number" defaultValue={0} className="input" />
           </div>
           <div>
-            <label className="label">Logo</label>
-            <input name="logo" type="file" accept="image/*" className="input py-2" />
+            <label htmlFor="f-logo-2" className="label">Logo</label>
+            <input id="f-logo-2" name="logo" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="flex items-end">
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo nella home</label>

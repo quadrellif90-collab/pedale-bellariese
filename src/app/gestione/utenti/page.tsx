@@ -98,12 +98,12 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             </summary>
             <form action={createRoleAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label">Nome *</label>
-                <input name="name" required className="input" placeholder="Es. Revisore certificati" />
+                <label htmlFor="f-name" className="label">Nome *</label>
+                <input id="f-name" name="name" required className="input" placeholder="Es. Revisore certificati" />
               </div>
               <div>
-                <label className="label">Descrizione</label>
-                <input name="description" className="input" />
+                <label htmlFor="f-description" className="label">Descrizione</label>
+                <input id="f-description" name="description" className="input" />
               </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary btn-sm">Crea ruolo <Icon name="plus" /></button>
@@ -144,16 +144,16 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrà accedere subito dopo.</p>
             <form action={addOperatorAction} className="grid gap-4">
               <div>
-                <label className="label">Nome e cognome *</label>
-                <input name="name" required className="input" />
+                <label htmlFor="f-name-2" className="label">Nome e cognome *</label>
+                <input id="f-name-2" name="name" required className="input" />
               </div>
               <div>
-                <label className="label">Email *</label>
-                <input name="email" type="email" required className="input" />
+                <label htmlFor="f-email" className="label">Email *</label>
+                <input id="f-email" name="email" type="email" required className="input" />
               </div>
               <div>
-                <label className="label">Ruolo *</label>
-                <select name="role_id" required className="select" defaultValue="segreteria">
+                <label htmlFor="f-role-id" className="label">Ruolo *</label>
+                <select id="f-role-id" name="role_id" required className="select" defaultValue="segreteria">
                   {operatorRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>

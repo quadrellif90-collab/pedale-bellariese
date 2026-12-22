@@ -110,31 +110,31 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
         </summary>
         <form action={saveNewsAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Titolo *</label>
-            <input name="title" required className="input" placeholder="Es. La prima uscita in collina" />
+            <label htmlFor="f-title" className="label">Titolo *</label>
+            <input id="f-title" name="title" required className="input" placeholder="Es. La prima uscita in collina" />
           </div>
           <div>
-            <label className="label">Categoria</label>
-            <input name="category" className="input" placeholder="Es. Club, Gare, Diario" />
+            <label htmlFor="f-category" className="label">Categoria</label>
+            <input id="f-category" name="category" className="input" placeholder="Es. Club, Gare, Diario" />
           </div>
           <div>
-            <label className="label">Stato</label>
-            <select name="status" className="select">
+            <label htmlFor="f-status" className="label">Stato</label>
+            <select id="f-status" name="status" className="select">
               <option value="published">Pubblicata</option>
               <option value="draft">Bozza</option>
             </select>
           </div>
           <div>
-            <label className="label">Copertina (immagine)</label>
-            <input name="cover" type="file" accept="image/*" className="input py-2" />
+            <label htmlFor="f-cover" className="label">Copertina (immagine)</label>
+            <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Sommario</label>
-            <textarea name="excerpt" className="textarea min-h-[70px]" placeholder="Una o due righe di introduzione." />
+            <label htmlFor="f-excerpt" className="label">Sommario</label>
+            <textarea id="f-excerpt" name="excerpt" className="textarea min-h-[70px]" placeholder="Una o due righe di introduzione." />
           </div>
           <div className="sm:col-span-2">
-            <label className="label">Testo (Markdown semplice) *</label>
-            <textarea name="body_md" required rows={10} className="textarea" placeholder={"Scrivi qui il racconto...\n\n## Un titolo di sezione\n\n- punto uno\n- punto due"} />
+            <label htmlFor="f-body-md" className="label">Testo (Markdown semplice) *</label>
+            <textarea id="f-body-md" name="body_md" required rows={10} className="textarea" placeholder={"Scrivi qui il racconto...\n\n## Un titolo di sezione\n\n- punto uno\n- punto due"} />
             <p className="hint">Supporta paragrafi, **grassetto**, titoli con ##, elenchi con - e link [testo](url). Niente HTML.</p>
           </div>
           <div className="sm:col-span-2">

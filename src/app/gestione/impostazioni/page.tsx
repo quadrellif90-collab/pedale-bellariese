@@ -286,88 +286,88 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="section" value="site" />
             <div>
-              <label className="label">Nome del club</label>
-              <input name="club_name" defaultValue={site.club_name} className="input" />
+              <label htmlFor="f-club-name" className="label">Nome del club</label>
+              <input id="f-club-name" name="club_name" defaultValue={site.club_name} className="input" />
             </div>
             <div>
-              <label className="label">Città / sede</label>
-              <input name="city" defaultValue={site.city} className="input" />
+              <label htmlFor="f-city" className="label">Città / sede</label>
+              <input id="f-city" name="city" defaultValue={site.city} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Tagline</label>
-              <input name="tagline" defaultValue={site.tagline} className="input" />
+              <label htmlFor="f-tagline" className="label">Tagline</label>
+              <input id="f-tagline" name="tagline" defaultValue={site.tagline} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Kicker home</label>
-              <input name="hero_kicker" defaultValue={site.hero_kicker} className="input" />
+              <label htmlFor="f-hero-kicker" className="label">Kicker home</label>
+              <input id="f-hero-kicker" name="hero_kicker" defaultValue={site.hero_kicker} className="input" />
             </div>
             <div>
-              <label className="label">Titolo home</label>
-              <input name="hero_title" defaultValue={site.hero_title} className="input" />
+              <label htmlFor="f-hero-title" className="label">Titolo home</label>
+              <input id="f-hero-title" name="hero_title" defaultValue={site.hero_title} className="input" />
             </div>
             <div>
-              <label className="label">Anno fondazione</label>
-              <input name="founded_year" defaultValue={site.founded_year} className="input" />
+              <label htmlFor="f-founded-year" className="label">Anno fondazione</label>
+              <input id="f-founded-year" name="founded_year" defaultValue={site.founded_year} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Testo introduttivo home</label>
-              <textarea name="hero_text" defaultValue={site.hero_text} className="textarea" />
+              <label htmlFor="f-hero-text" className="label">Testo introduttivo home</label>
+              <textarea id="f-hero-text" name="hero_text" defaultValue={site.hero_text} className="textarea" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Presentazione breve (footer)</label>
-              <textarea name="about_short" defaultValue={site.about_short} className="textarea" />
+              <label htmlFor="f-about-short" className="label">Presentazione breve (footer)</label>
+              <textarea id="f-about-short" name="about_short" defaultValue={site.about_short} className="textarea" />
             </div>
             <div>
-              <label className="label">Email del club</label>
-              <input name="email" type="email" defaultValue={site.email} className="input" />
+              <label htmlFor="f-email" className="label">Email del club</label>
+              <input id="f-email" name="email" type="email" defaultValue={site.email} className="input" />
             </div>
             <div>
-              <label className="label">Telefono</label>
-              <input name="phone" defaultValue={site.phone} className="input" />
+              <label htmlFor="f-phone" className="label">Telefono</label>
+              <input id="f-phone" name="phone" defaultValue={site.phone} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Indirizzo / sede</label>
-              <input name="address" defaultValue={site.address} className="input" />
+              <label htmlFor="f-address" className="label">Indirizzo / sede</label>
+              <input id="f-address" name="address" defaultValue={site.address} className="input" />
             </div>
             <div>
-              <label className="label">Uscita fissa</label>
-              <input name="weekly_ride" defaultValue={site.weekly_ride} className="input" />
+              <label htmlFor="f-weekly-ride" className="label">Uscita fissa</label>
+              <input id="f-weekly-ride" name="weekly_ride" defaultValue={site.weekly_ride} className="input" />
             </div>
             <div>
-              <label className="label">Testo newsletter</label>
-              <input name="newsletter_text" defaultValue={site.newsletter_text} className="input" />
+              <label htmlFor="f-newsletter-text" className="label">Testo newsletter</label>
+              <input id="f-newsletter-text" name="newsletter_text" defaultValue={site.newsletter_text} className="input" />
             </div>
             <div>
-              <label className="label">Instagram URL</label>
-              <input name="instagram" defaultValue={site.instagram} className="input" />
+              <label htmlFor="f-instagram" className="label">Instagram URL</label>
+              <input id="f-instagram" name="instagram" defaultValue={site.instagram} className="input" />
             </div>
             <div>
-              <label className="label">Facebook URL</label>
-              <input name="facebook" defaultValue={site.facebook} className="input" />
+              <label htmlFor="f-facebook" className="label">Facebook URL</label>
+              <input id="f-facebook" name="facebook" defaultValue={site.facebook} className="input" />
             </div>
             <div>
-              <label className="label">Strava URL</label>
-              <input name="strava" defaultValue={site.strava} className="input" />
+              <label htmlFor="f-strava" className="label">Strava URL</label>
+              <input id="f-strava" name="strava" defaultValue={site.strava} className="input" />
             </div>
             <div>
-              <label className="label">YouTube URL</label>
-              <input name="youtube" defaultValue={site.youtube} className="input" />
+              <label htmlFor="f-youtube" className="label">YouTube URL</label>
+              <input id="f-youtube" name="youtube" defaultValue={site.youtube} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Nota tesseramento</label>
-              <input name="membership_note" defaultValue={site.membership_note} className="input" />
+              <label htmlFor="f-membership-note" className="label">Nota tesseramento</label>
+              <input id="f-membership-note" name="membership_note" defaultValue={site.membership_note} className="input" />
             </div>
             <div>
-              <label className="label">IBAN</label>
-              <input name="iban" defaultValue={site.iban} className="input" />
+              <label htmlFor="f-iban" className="label">IBAN</label>
+              <input id="f-iban" name="iban" defaultValue={site.iban} className="input" />
             </div>
             <div>
-              <label className="label">Intestatario IBAN</label>
-              <input name="iban_holder" defaultValue={site.iban_holder} className="input" />
+              <label htmlFor="f-iban-holder" className="label">Intestatario IBAN</label>
+              <input id="f-iban-holder" name="iban_holder" defaultValue={site.iban_holder} className="input" />
             </div>
             <div className="sm:col-span-2">
-              <label className="label">Istruzioni pagamenti</label>
-              <textarea name="payment_instructions" defaultValue={site.payment_instructions} className="textarea" />
+              <label htmlFor="f-payment-instructions" className="label">Istruzioni pagamenti</label>
+              <textarea id="f-payment-instructions" name="payment_instructions" defaultValue={site.payment_instructions} className="textarea" />
             </div>
             <div className="sm:col-span-2">
               <button type="submit" className="btn-primary">Salva impostazioni sito <Icon name="check" /></button>
@@ -384,17 +384,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="email" />
               <div>
-                <label className="label">Email mittente *</label>
-                <input name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
+                <label htmlFor="f-from-email" className="label">Email mittente *</label>
+                <input id="f-from-email" name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
                 <p className="hint">Deve essere verificata su Brevo (mittente o dominio).</p>
               </div>
               <div>
-                <label className="label">Nome mittente</label>
-                <input name="from_name" defaultValue={email.from_name} className="input" />
+                <label htmlFor="f-from-name" className="label">Nome mittente</label>
+                <input id="f-from-name" name="from_name" defaultValue={email.from_name} className="input" />
               </div>
               <div className="sm:col-span-2">
-                <label className="label">Reply-to (facoltativa)</label>
-                <input name="reply_to" type="email" defaultValue={email.reply_to} className="input" />
+                <label htmlFor="f-reply-to" className="label">Reply-to (facoltativa)</label>
+                <input id="f-reply-to" name="reply_to" type="email" defaultValue={email.reply_to} className="input" />
               </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary btn-sm">Salva email <Icon name="check" /></button>
@@ -410,12 +410,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="telegram" />
               <div>
-                <label className="label">ID canale (es. -100…)</label>
-                <input name="channel_id" defaultValue={telegram.channel_id} className="input" />
+                <label htmlFor="f-channel-id" className="label">ID canale (es. -100…)</label>
+                <input id="f-channel-id" name="channel_id" defaultValue={telegram.channel_id} className="input" />
               </div>
               <div>
-                <label className="label">Nome canale</label>
-                <input name="channel_name" defaultValue={telegram.channel_name} className="input" />
+                <label htmlFor="f-channel-name" className="label">Nome canale</label>
+                <input id="f-channel-name" name="channel_name" defaultValue={telegram.channel_name} className="input" />
               </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
@@ -432,26 +432,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="reminders" />
               <div>
-                <label className="label">Soglia «in scadenza» certificati (giorni)</label>
-                <input name="certificate_warning_days" type="number" min={1} max={365} defaultValue={reminders.certificate_warning_days} className="input" />
+                <label htmlFor="f-certificate-warning-days" className="label">Soglia «in scadenza» certificati (giorni)</label>
+                <input id="f-certificate-warning-days" name="certificate_warning_days" type="number" min={1} max={365} defaultValue={reminders.certificate_warning_days} className="input" />
               </div>
               <div>
-                <label className="label">Giorno digest compleanni</label>
-                <select name="birthday_digest_day" defaultValue={String(reminders.birthday_digest_day || 1)} className="select">
+                <label htmlFor="f-birthday-digest-day" className="label">Giorno digest compleanni</label>
+                <select id="f-birthday-digest-day" name="birthday_digest_day" defaultValue={String(reminders.birthday_digest_day || 1)} className="select">
                   {["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
                 </select>
               </div>
               <div>
-                <label className="label">Promemoria certificati (giorni prima)</label>
-                <input name="cert_days_before" defaultValue={reminders.cert_days_before} className="input" placeholder="60, 30, 15, 7, 1" />
+                <label htmlFor="f-cert-days-before" className="label">Promemoria certificati (giorni prima)</label>
+                <input id="f-cert-days-before" name="cert_days_before" defaultValue={reminders.cert_days_before} className="input" placeholder="60, 30, 15, 7, 1" />
               </div>
               <div>
-                <label className="label">Promemoria tessere (giorni prima)</label>
-                <input name="membership_days_before" defaultValue={reminders.membership_days_before} className="input" placeholder="30, 15, 7, 1" />
+                <label htmlFor="f-membership-days-before" className="label">Promemoria tessere (giorni prima)</label>
+                <input id="f-membership-days-before" name="membership_days_before" defaultValue={reminders.membership_days_before} className="input" placeholder="30, 15, 7, 1" />
               </div>
               <div>
-                <label className="label">Promemoria campagne vestiario (giorni prima)</label>
-                <input name="campaign_days_before" defaultValue={reminders.campaign_days_before} className="input" placeholder="3, 1" />
+                <label htmlFor="f-campaign-days-before" className="label">Promemoria campagne vestiario (giorni prima)</label>
+                <input id="f-campaign-days-before" name="campaign_days_before" defaultValue={reminders.campaign_days_before} className="input" placeholder="3, 1" />
               </div>
               <div className="flex items-end">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="birthday_digest" defaultChecked={reminders.birthday_digest !== false} className="checkbox" /> Digest compleanni per lo staff</label>

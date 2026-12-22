@@ -17,7 +17,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   let done = false;
   if (userId && token) {
     try {
-      if (await verifyAccountToken(userId, token)) {
+      if (await verifyAccountToken(userId, token, "verifica-email")) {
         await markEmailVerified(userId);
         done = true;
       } else {
