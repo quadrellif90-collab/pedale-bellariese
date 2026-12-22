@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Batch autonomo Wave 2/3 (2026-12-22)
+
+- Condivisione WhatsApp/Telegram su eventi e news (link gratuiti, nessuna API).
+- PWA installabile: icona 512 generata `/icon-512.png` (any+maskable) nel manifest.
+- Dead code `demo-seed.ts` rimosso (mai importato); `.env.example` allineato ai nomi usati.
+- Upload con verifica firma binaria (magic byte) oltre all'estensione.
+- Disattivazione MFA con re-autenticazione password.
+- Dependabot checkout 7 e postcss uniti (CI verde); TypeScript 7, Firebase 13, Tailwind 4 restano upgrade major uno alla volta con prova runtime.
+
 ## Health reale e label SendGrid (2026-12-22)
 
 - `/api/health` include `components.firestore` (probe reale con timeout 3s, health resta 200 per evitare restart loop) e `components.storage`.

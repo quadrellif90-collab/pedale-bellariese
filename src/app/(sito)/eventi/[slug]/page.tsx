@@ -5,6 +5,8 @@ import { CoverFrame, EventTypeBadge } from "@/components/site/Cards";
 import { Badge, Icon, Markdown } from "@/components/ui";
 import { getEventBySlug } from "@/lib/content";
 import { getSessionUser } from "@/lib/auth";
+import { ShareButtons } from "@/components/site/ShareButtons";
+import { siteUrl } from "@/lib/seo";
 import { eventRegistrationState } from "@/lib/domain";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
 
@@ -54,6 +56,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               {isPast ? <Badge tone="neutral">Concluso</Badge> : state.open ? <Badge tone="ok">Iscrizioni aperte</Badge> : <Badge tone="warn">{state.reason || "Iscrizioni chiuse"}</Badge>}
             </div>
             <h1 className="display mt-3 text-5xl sm:text-6xl">{event.title}</h1>
+            <ShareButtons title={event.title} url={`${siteUrl()}/eventi/${slug}`} />
             <div className="mt-5 space-y-2 text-[15px] text-nero/65">
               {event.startAt ? (
                 <div className="flex items-center gap-2">

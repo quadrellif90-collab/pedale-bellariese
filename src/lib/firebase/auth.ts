@@ -396,6 +396,17 @@ export async function verifyAccountToken(userId: string, token: string, purpose:
   return verifyHmacToken(`${purpose}|${userId}|${expiry}`, mac, secret);
 }
 
+/** Riverifica la password corrente (re-autenticazione per azioni sensibili). */
+export async function verifyCurrentPassword(email: string, password: string): Promise<boolean> {
+  if (!email || !password) return false;
+  try {
+    const res = await identitySignIn(normalizeEmail(email), password);
+    return Boolean(res.idToken);
+  } catch {
+    return false;
+  }
+}
+
 export async function markEmailVerified(userId: string): Promise<void> {
   await getAdminAuth().updateUser(userId, { emailVerified: true });
   const db = getAdminDb();

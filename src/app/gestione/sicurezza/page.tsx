@@ -181,6 +181,10 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
                 <label htmlFor="f-confirm" className="label">Scrivi DISATTIVA per confermare</label>
                 <input id="f-confirm" name="confirm" required placeholder="DISATTIVA" autoComplete="off" className="input" />
               </div>
+              <div>
+                <label htmlFor="f-mfa-password" className="label">Password attuale</label>
+                <input id="f-mfa-password" name="password" type="password" required autoComplete="current-password" className="input" />
+              </div>
               <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Disattiva MFA</button>
             </form>
           </details>
