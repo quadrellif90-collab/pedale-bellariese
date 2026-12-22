@@ -1,101 +1,195 @@
 # HANDOFF — Pedale Bellariese (ASD)
 
-**Data:** 2026-12-22  
-**Ramo:** `feat/regole-messa-in-esercizio` su `github` (`quadrellif90-collab/pedale-bellariese`)  
-**Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Cloud Scheduler) + archivio file su API S3 (Supabase Storage)  
+**Data:** 2026-12-23  
+**Ramo:** `feat/regole-messa-in-esercizio` su `github` (`quadrellif90-collab/pedale-bellariese`), PR #9 aperta verso `main`  
+**Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Cloud Scheduler) + archivio file su API S3 (Supabase Storage, progetto «pedale»); **Supabase collegato** per l'API dati (Postgres/Auth/Realtime/Edge Functions), non ancora usato per i dati del club  
 **Comunicazioni:** SendGrid (email + event webhook), Telegram Bot API, Web Push VAPID
 
-Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/OPERATIONS.md` (operazioni del club), `docs/ROADMAP.md` (prossimi passi).
+Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato e verifiche), `docs/DATA_MODEL.md` (schema), `docs/OPERATIONS.md` (operazioni del club), `docs/ROADMAP.md` (prossimi passi).
+
+Questo file è il punto di ripresa per l'agente che lavora dal PC del club: dice cosa è fatto, cosa resta, come farlo e perché è stato pensato così.
 
 ---
 
 ## Che progetto è
 
-Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker. Migrazione da Appwrite **completata nel codice**: tutti i moduli leggono/scrivono Firestore con campi **camelCase** solo tramite l'Admin SDK (`src/lib/firebase/firestore.ts`); le security rules sono deny-by-default.
-
-## Funzionalità e stato delle verifiche
-
-La migrazione da Firebase Storage a un archivio compatibile S3 (Supabase Storage) è in corso nel ramo `feat/regole-messa-in-esercizio` (commit `b0cc58c` e successivi). Il build Next.js via preview FreeMilk è riuscito e la CI è verde sul ramo (`typecheck`, `test`, `build`). La lockfile non sincronizzata è stata **rimossa** (2026-12-22): CI e `Dockerfile` installano con `npm install` da `package.json`. Il 2026-12-22 la preview era risultata non più pubblicata ed è stata ripubblicata; regole Firestore e 16 indici composti verificati **direttamente** in Console. Nel progetto Supabase collegato il bucket `pedale-bellariese-files` esiste ed è privato, la connessione S3 è attiva e una chiave S3 è stata creata (`pedale-bellariese-app`); le variabili `S3_*` sono registrate nelle chiavi protette ma **senza valori**. Non c'è migrazione automatica dei file legacy. I flussi upload/download restano da provare sul runtime.
-
-### Codice già presente prima della migrazione a Supabase Storage
-
-### Backend Firebase
-- Livello dati Firebase: `src/lib/firebase/` (admin, auth, firestore, bootstrap, indexes, scheduler), regole Firestore e indici (`firestore.rules`, `firestore.indexes.json`). Storage file ora è gestito da `src/lib/object-storage.ts` (API S3); deploy Firestore-only.
-- Bootstrap all'avvio: segreti interni (`cron_secret`, `unsubscribe_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID valide) in `settings/system`.
-
-### Autenticazione
-- Login via Identity Toolkit REST + session cookie Admin SDK, registrazione e account operatore via Admin SDK, verifica email e reset password con token HMAC senza stato, MFA TOTP con codici di recupero, primo amministratore da `BOOTSTRAP_ADMIN_EMAIL` già alla registrazione (una sola volta; l'email di verifica non è più richiesta) e accesso automatico dopo la registrazione.
-
-### Funzionalità ristabilite su Firestore
-- Tutte le ~30 Server Actions (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, contenuti, sponsor, messaggi, utenti/ruoli, impostazioni, import, segreti, cron).
-- Cron e promemoria su Cloud Scheduler: l'app crea/aggiorna da sola il job `pedale-cron`; promemoria (certificati, tessere, campagne, compleanni) su campi camelCase con deduplica in `reminder_dispatches`.
-- Certificati e documenti: upload/download privato via `/api/documenti` con controllo proprietario/permesso e log audit; file attivi nell'archivio S3, non su Firebase Storage.
-- Webhook email (SendGrid provider principale, rotta condivisa `/api/webhooks/brevo?token=…` che gestisce anche gli eventi Brevo), Telegram e push allineati ai campi camelCase.
-- Import soci CSV/XLSX + ZIP su Firestore camelCase: anteprima, conferma dal lotto, riconoscimento per codice fiscale/email, pulizia reale dei file temporanei.
-- Identità visiva ufficiale PB (palette, logo pixelato, sponsor) già applicata, mantenuta nella migrazione.
-
-### Documentazione allineata
-`AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` (questo file), `docs/STATUS.md`, `docs/DATA_MODEL.md`, `docs/OPERATIONS.md`, `docs/ROADMAP.md`.
+Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) come server app Docker. Migrazione da Appwrite **completata nel codice**: tutti i moduli leggono/scrivono Firestore con campi **camelCase** solo tramite l'Admin SDK (`src/lib/firebase/firestore.ts`); le security rules sono deny-by-default. I file stanno su un archivio compatibile S3 (Supabase Storage) gestito dal server (`src/lib/object-storage.ts`).
 
 ---
 
-## Cosa MANCA — lato agente (codice)
+## 1. Ripartire in 2 minuti (sul PC)
 
-- **Verifica a runtime** di tutto ciò che richiede le chiavi del club (non provabile finché non sono attive).
-- La passata di coerenza camelCase è chiusa (2026-12-19): `gdpr.ts`, `audit.ts`, `rate-limit.ts`, dashboard, elenco soci, tesseramenti, vestiario, eventi, sponsor, utenti, comunicazioni, news/eventi sito e `Cards.tsx` sono tutti su campi camelCase. Restano snake_case per scelta: i nomi degli input dei form e le chiavi dei documenti `settings` e del JSON `prefs`.
-- Test unitari da eseguire in locale con `npm run test` (in CI passano a ogni push; in questo ambiente senza shell non sono mai stati eseguiti direttamente).
-- La lockfile non sincronizzata è stata rimossa (2026-12-22): rigenerarla con `npm install` solo se in futuro si vuole passare a `npm ci` (e aggiornare allora il workflow CI).
+```bash
+git fetch github
+git switch feat/regole-messa-in-esercizio      # ramo della PR #9 aperta
+npm install                                     # scarica anche la CLI Supabase
+npm run typecheck && npm run test && npm run build
+```
 
-## Cosa MANCA — lato club (operazioni, bloccanti per tutto il resto)
-
-| # | Azione | Dove | Blocco |
-|---|--------|------|--------|
-| 1 | **Indici composti Firestore**: **fatti in Console il 2026-12-21** (16 indici di `firestore.indexes.json`, con gli stessi campi e ordini, ambito Raccolta, tutti **Abilitato**). **Regole Firestore già pubblicate** e identiche al repository. | — | — |
-| 2 | **Archivio file su Supabase Storage**: bucket `pedale-bellariese-files` creato e privato, connessione S3 attiva e chiave `pedale-bellariese-app` creata nel progetto collegato (regione `eu-west-2`, Londra). **Manca l'inserimento dei valori**: `S3_ENDPOINT` e `S3_BUCKET` sono noti, `S3_REGION=eu-west-2`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` si copiano dalla Console (il segreto è mostrato una volta sola). La chiave S3 di Supabase è di progetto (tutti i bucket) e bypassa le RLS. | Console Supabase → Storage → S3 / schede chiavi | Nessun file caricabile o scaricabile |
-| 3 | **Chiavi nell'hosting**: cinque `NEXT_PUBLIC_FIREBASE_*` lette dal codice (apiKey, authDomain, projectId, messagingSenderId, appId; valori pubblici in Console → Impostazioni progetto → Generali), `FIREBASE_ADMIN_PROJECT_ID` / `CLIENT_EMAIL` / `PRIVATE_KEY` (con l'intero JSON nella card `PRIVATE_KEY` basta quella), `APP_URL` (per ora l'URL di preview `https://pedale-bellariese-gest-tw36--preview.freemilk.app`), `BOOTSTRAP_ADMIN_EMAIL` (proposta: l'email Google del club); poi `SENDGRID_API_KEY` e `TELEGRAM_BOT_TOKEN` se usati. | schede chiavi / variabili d'ambiente dell'hosting | Senza le chiavi web non si può accedere al gestionale |
-| 4 | **Nuova pubblicazione** dopo aver inserito le chiavi (Run, o Publish in Project Details per il link pubblico) | hosting | Le chiavi arrivano all'app solo alla prossima pubblicazione |
-| 5 | **Primo admin**: registrazione con `BOOTSTRAP_ADMIN_EMAIL` (l'accesso è automatico, senza email di verifica) | `/registrati` | Nessun accesso a `/gestione` |
-| 6 | **Attivazione**: «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora» (Impostazioni → Sistema); «Distribuisci regole e indici» serve solo se si cambiano regole o indici; collegamento bot Telegram; import dati reali | Gestione | Promemoria e comunicazioni non attivi |
-| 7 | **Verifica**: «Esegui verifica» in Messa in esercizio tutto verde; provare login reale, MFA, upload/download certificato, arrivo dei promemoria | Gestione | Certificazione finale del passaggio |
-| 8 | **Backup**: piano Free senza backup automatico — salvare `/api/export/completo` e i file del bucket; provare il ripristino su un progetto di prova | operazione periodica | Sicurezza dei dati |
-
-La guida passo-passo per il club è in `attivazione-firebase.md` (ambiente di lavoro dell'agente) e in `docs/OPERATIONS.md`.
+- I check CI della PR #9 sono su GitHub: devono essere verdi prima di unire.
+- `npm ci` non si usa: `package-lock.json` è stato tolto (non era sincronizzato). CI e Dockerfile usano `npm install`.
+- Poi: `npx supabase login` (apre il browser), `npx supabase link --project-ref qmfvmntrvnheknutvias` (chiede la password del database, la reimposta da https://supabase.com/dashboard/project/qmfvmntrvnheknutvias/database/settings se serve), `npx supabase db pull --dry-run` (solo lettura: mostra cosa c'è nel database).
 
 ---
 
-## Come diventare amministratore (dopo i punti 1–4)
+## 2. Cosa è stato fatto (2026-12-22/23)
 
-1. Registrarsi su `/registrati` con l'email di `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato già alla registrazione (una sola volta, se non esistono altri admin) e la registrazione fa l'accesso automatico in `/gestione`, senza aspettare l'email di verifica.
-2. Se attivata l'MFA da Gestione → Sicurezza MFA (non serve l'email verificata), al login successivo compare la challenge su `/mfa`.
-
----
-
-## Pull request
-
-- **Unite**: #4, #5, #6, #7 e #8 (2026-12-19/20, vedi «Unioni fatte» sopra).
-- **Aperta**: la pull request «Regole e messa in esercizio» (deploy delle regole dall'app, verifica che legge Scheduler e regole attive, chiavi `settings/system` allineate a snake_case). Unione a cura del club; dopo l'unione aggiornare la copia locale (`git switch main && git pull github main`).
+- **Collegamento Supabase «pedale»**: dipendenze `@supabase/supabase-js` 2.121.0, `@supabase/ssr` 0.12.7 e CLI `supabase` 3.7.0 in `package.json`. Moduli in `src/lib/supabase/`: `config.ts` (legge le variabili; default pubblici in `src/lib/project-defaults.ts`), `client.ts` (browser), `server.ts` (cookie di sessione), `admin.ts` (chiave secret, solo server). Rotta di verifica in sola lettura `/api/supabase/check` e ritorno del login Supabase Auth in `src/app/auth/callback/route.ts`. CSP: `connect-src` consente `https://*.supabase.co` e `wss://*.supabase.co`. Configurazione CLI in `supabase/config.toml` (bucket privato `pedale-bellariese-files`, Auth locale) e `supabase/seed.sql`. `.env.example` con i nomi; `.env.local` (ignorato da git) con URL e chiave pubblicabile, chiave secret vuota.
+- **Preparazione per andare online**: `STORAGE_DEFAULTS` e i test puntano al progetto Supabase nuovo (`qmfvmntrvnheknutvias`, `eu-west-1`); `APP_URL` non è più cablato (si usa l'host della richiesta, `getBaseUrl`, anche per cron e webhook; `DEFAULT_APP_URL` è vuoto); regole Firestore e 16 indici composti verificati in Console.
+- **Scansione completa del codice**: testi corrotti (mojibake) ripristinati in ~34 file; `/api/export/socio` ora trova la scheda per `userId` (prima 404 per tutti); export completo NDJSON oscura i segreti per regola (`*_secret`, `vapid_private_key`, `unsubscribe_legacy_secret`); rate limiting su Firestore con `set` in merge (prima `update` su riga inesistente → sempre ripiego in memoria); `DELETE /api/push/subscribe` scrive `lastSeenAt`; etichette Appwrite → Cloud Scheduler/SendGrid; rimossi scaffolding in `src/app/actions.ts` e il setter di cookie duplicato in `src/lib/auth.ts` (30 giorni > massimo 14 di Firebase); chiave Admin letta con messaggi di errore più chiari (senza stampare il valore).
+- **Verificato in preview il 2026-12-22**: build e pubblicazione riuscite; pagine pubbliche, login, recupera-password, registrati si aprono; `/gestione` e `/area` rimandano a `/login`; `/api/health` → `backendConfigured: true`, `storageConfigured: true`; `/api/supabase/check` → `ok: true, reachable: true, tables: null, tablesNeedsSecretKey: true`; `/api/supabase/check?table=todos` → «Could not find the table 'public.todos' in the schema cache» (la chiave pubblicabile arriva a PostgREST, la tabella non esiste). Home 200 con i testi di riserva; al primo caricamento nel browser è comparso «This page couldn't load» (React #441) ed è tornato normale al ricaricamento.
+- **Non verificato**: `npm run test` (nessuna shell in questo ambiente: lo esegue la CI); comandi CLI Supabase; prove runtime di upload/download; elenco tabelle del database (serve la chiave secret o `db pull`).
 
 ---
 
-## Comandi utili
+## 3. Cosa resta da fare, in ordine
+
+### A. Sul PC: verificare e allineare
+
+1. `git fetch github`, `npm install`, `npm run typecheck && npm run test && npm run build`.
+2. Guardare i check della PR #9 su GitHub; se Actions non parte per fatturazione (repository privata), eseguire in locale gli stessi comandi e sistemare il piano in GitHub → Settings → Billing (vedi `AGENTS.md`).
+
+### B. Supabase: chiudere il collegamento dati (in attesa dell'ok del club per ogni scrittura)
+
+1. `npx supabase login` → `npx supabase link --project-ref qmfvmntrvnheknutvias`.
+2. `npx supabase db pull --dry-run`: dice se il database ha tabelle. **Riportare l'esito.**
+3. Se il database è vuoto: creare la migrazione `todos` con la CLI:
+   - `npx supabase migration new todos` (crea il file in `supabase/migrations/`)
+   - scrivere nel file:
+
+     ```sql
+     create table if not exists public.todos (
+       id bigint generated by default as identity primary key,
+       title text not null,
+       created_at timestamptz not null default now()
+     );
+     alter table public.todos enable row level security;
+     create policy "Lettura pubblica dei todos" on public.todos for select using (true);
+     insert into public.todos (title) values ('Prima prova del collegamento');
+     ```
+
+   - `npx supabase db push --dry-run` (mostra cosa cambia; **aspettare l'ok del club**) e poi `npx supabase db push --yes --remote`.
+   - Leggere la riga dall'app: `/api/supabase/check?table=todos&limit=3`; poi chiedere al club se tenere o togliere la tabella (per toglierla: nuova migrazione con `drop table public.todos`).
+4. Se il database ha già tabelle: leggere qualche riga da una tabella con `/api/supabase/check?table=<nome>&limit=3` senza cambiare nulla.
+5. Facoltativo: con la chiave secret (`SUPABASE_SECRET_KEY`) registrata nelle schede protette dell'hosting, `/api/supabase/check` elenca anche le tabelle (la radice `/rest/v1/` vuole la chiave secret: con la pubblicabile dà 401 «Secret API key required»). Con la CLI: `npx supabase projects api-keys --remote=qmfvmntrvnheknutvias`.
+6. Facoltativo: `npx supabase config push --yes` invia `supabase/config.toml` (Auth, bucket); **è una modifica al progetto ospitato: prima dirlo al club in parole semplici e aspettare l'ok**. Per le Edge Functions: `npx supabase functions new <nome>` e `npx supabase functions deploy <nome>` (la CLI crea la cartella `supabase/functions/<nome>`).
+7. Il login del sito resta Firebase. Se si decide di usare Supabase Auth, seguire la guida Next.js di `@supabase/ssr` e la rotta già pronta `src/app/auth/callback/route.ts`.
+
+### C. Archivio file S3 (bloccante per upload e documenti)
+
+1. Storage → S3 del progetto `pedale`: **New access key**; copiare Key ID e Secret **direttamente nelle schede protette** dell'hosting: `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. (Endpoint, regione `eu-west-1` e bucket `pedale-bellariese-files` sono già default in `src/lib/project-defaults.ts`; le vecchie schede credenziali contengono i valori del progetto precedente.)
+2. Pubblicare (Run) e verificare: Messa in esercizio → «Esegui verifica» (HeadBucket), upload immagine da gestione contenuti, upload/download di un certificato dall'area socio, rifiuto di un accesso non autorizzato, log audit.
+3. Non distribuire regole Firebase Storage e non migrare automaticamente i file legacy (non passano dal proxy).
+
+### D. Mettere il sito online
+
+1. Pubblicare con Publish (Project Details) per il link pubblico, oppure configurare un dominio: `pedalebellariese.it` al momento non risolve; DNS da configurare. Aggiungere il dominio vero in Firebase Authentication → Authorized domains (la preview con doppio trattino non è accettata).
+2. `APP_URL` (facoltativo, solo se serve forzare un dominio) — con `APP_URL` vuoto si usa l'host della richiesta.
+3. `SENDGRID_API_KEY` nella scheda chiave per inviti, ricevute e promemoria (senza, restano in coda).
+4. Provare login con `quadrellif90@gmail.com` (l'account esiste: **non ripetere la registrazione**); se la password non si ricorda, usare «Password dimenticata» (serve SendGrid).
+5. Messa in esercizio → «Esegui verifica», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora»; import dati reali; backup `/api/export/completo` + oggetti del bucket; `CSP_MODE=enforce` solo dopo zero violazioni.
+6. Non toccare il vecchio progetto Supabase `yfevncleekmwuxxfvjja`: resta intatto con i suoi dati/backup (`fuel-backups`).
+
+### E. Passata UI/UX (chiesta dal club, non ancora fatta)
+
+Nessun file toccato in questa passata: le modifiche qui sotto sono state trovate leggendo il codice e vanno applicate e provate nella preview.
+
+Elenco dei difetti trovati (file: punti da correggere):
+
+1. **Navigazione del sito illeggibile su desktop**: `src/components/site/SiteChrome.tsx` usa `nav-link` dentro un header `bg-nero/95`, ma `src/app/globals.css` dà `text-nero/80` e `hover:text-nero` (§ `.nav-link`): testo scuro su sfondo scuro. Correzione: in `globals.css`, `.nav-link` con `text-paper/70` e `hover:text-paper`.
+2. **Navigazione del gestionale illeggibile**: `src/app/gestione/layout.tsx` usa `aside-link` dentro `bg-nero`, ma `.aside-link` è `text-nero/70` con `hover:bg-nero/5`. Correzione: `text-paper/70`, `hover:bg-paper/10 hover:text-paper`; la voce attiva resta `bg-cyano text-nero`.
+3. **Logo capovolto in 4 punti** (`BrandMark` ha `light` = testo scuro per fondo chiaro, ma è usato al contrario): `src/app/gestione/layout.tsx` (aside scuro con `light`, header mobile chiaro senza), `src/app/area/layout.tsx` (header scuro con `light`), `src/app/(auth)/layout.tsx` (aside scuro con `light`, header mobile chiaro senza). Inoltre `src/app/(sito)/page.tsx`, `src/app/not-found.tsx`, `src/components/site/SiteChrome.tsx` (testata e footer) usano `light={false}` su fondo scuro. Correzione consigliata: rinominare la prop in `onDark` (`BrandMark({ onDark = false })`, `textColor = onDark ? "text-bianco" : "text-nero"`) e passarla a tutti i 9 punti (`<BrandMark onDark />` su fondi scuri, `<BrandMark />` su fondi chiari).
+4. **Errori e pericoli non distinguibili dai successi**: in `src/app/globals.css` `.notice-error` e `.tone-danger` usano lo stesso turchese di `.notice-ok`; `.btn-danger` e `.form-error` sono identici ai pulsanti normali. In un gestionale un errore sembra un successo e «Elimina» un pulsante normale. Correzione: aggiungere un colore rosso (es. `danger: "#c0392b"` in `tailwind.config.ts` e `--rosso` in `:root`), poi `.notice-error` = `border-danger/30 bg-danger/10 text-danger`, `.tone-danger` = `bg-danger/10 text-danger`, `.btn-danger` = `border-danger/30 bg-danger/5 text-danger hover:bg-danger hover:text-bianco`, `.form-error` = `text-danger`.
+5. **Nessuna voce attiva nella navigazione**: `globals.css` definisce `.aside-link-active`, `.tab-link-active` ma nessuno le applica; `SiteChrome.tsx`, `src/app/area/layout.tsx`, `src/app/gestione/layout.tsx` non dicono dove ci si trova. Correzione: creare un componente client `NavLink` (usa `usePathname`, aggiunge `aria-current="page"`; `exact` per `/area` e `/gestione`, prefisso per gli altri) e usarlo nelle tre navigazioni, con CSS `[aria-current="page"]` per `.nav-link`, `.aside-link`, `.tab-link` (e `::after` a piena larghezza per `.nav-link`). Il client non deve importare `@/lib/utils` (contiene `node:crypto`): usare una piccola funzione locale per unire le classi.
+6. **Menu mobile del sito non si chiude**: in `SiteChrome.tsx` il menu è un `<details>`: non si chiude dopo un tocco su una voce, non si chiude con Esc, non ha `aria-expanded`. Correzione: componente client con stato (chiude al cambio di percorso, con Esc e tocco fuori, `aria-expanded` e `aria-controls`).
+7. **Avvisi non letti dagli screen reader**: `Notice` in `src/components/ui.tsx` non ha `role` né icona di stato. Correzione: `role="alert"` per gli errori, `role="status"` per gli altri, icona `alert` per warn/error, `check` per ok, `bell` per info (attenzione al layout: l'unico `Notice` con `className` flex è in `src/app/area/layout.tsx`, da avvolgere in un `div` interno).
+8. **Spazi doppi dopo gli accenti** (residuo della correzione mojibake, 32 punti in 18 file): `già  `, `verrà  `, `attività  `… (es. `src/app/area/layout.tsx`, `src/lib/defaults.ts`, `src/app/(auth)/registrati/page.tsx`, `src/app/(sito)/contatti/page.tsx`, `src/app/gestione/importa/page.tsx`, `src/app/gestione/utenti/page.tsx`, `src/app/gestione/audit/page.tsx`, `src/app/area/vestiario/page.tsx`, `src/app/area/comunicazioni/page.tsx`, `src/app/gestione/comunicazioni/page.tsx`, `src/app/gestione/contenuti/[tipo]/[id]/page.tsx`, `src/app/gestione/impostazioni/page.tsx`, `src/app/area/page.tsx`, `src/app/area/certificati/page.tsx`, `src/app/(sito)/diventa-socio/page.tsx`, `src/proxy.ts`, `src/lib/brevo.ts`, `src/lib/webhook-sync.ts`). Nota: in alcuni punti lo spazio può essere unificatore (U+00A0), non normale: verificare con un editor che mostri i caratteri invisibili.
+9. **Etichetta con spazio finale**: `src/app/gestione/layout.tsx` ha «Registro attività » con lo spazio in fondo.
+10. **Colore del tema sbagliato**: `src/app/layout.tsx` ha `themeColor: "#111a22"` mentre la marca è `#001319`.
+11. **Disegni di riserva con vecchia palette**: `src/components/site/Cards.tsx` usa `#f3eee4`, `#19364a` ed `#e2402c` (rosso) nel tracciato SVG; la palette attuale è nero `#001319`, cyano `#1DBECF`, paper `#f7f7f7`.
+12. **Contrasti bassi nel sito**: rivedere i testi `text-nero/50-60` su `bg-nero` (footer, header) e i testi `text-paper/40` su sfondo scuro (sotto la soglia WCAG AA per testi piccoli).
+13. **Mancano i salti al contenuto**: aggiungere un link «Salta al contenuto» (`sr-only` + `focus:not-sr-only`) e `id="contenuto"` su `<main>` in `src/app/(sito)/layout.tsx`, `src/app/area/layout.tsx`, `src/app/gestione/layout.tsx`.
+14. **Misure di tocco piccole**: `.btn-sm` (`py-2`) e `.tab-link` (`py-2`) sono sotto i 44 px consigliati; portare a `py-2.5` / `min-h-[36px]` (o 44 px).
+15. **Aggiungere collegamenti ai tipi di evento**: in `src/app/area/page.tsx` il badge usa `{e.type || "evento"}` invece di `EventTypeBadge` (etichette leggibili come in `Cards.tsx`).
+16. **Stato del pulsante push non annunciato**: in `src/components/client/PushSetup.tsx` il messaggio sotto i pulsanti non ha `role="status"`/`aria-live="polite"`.
+
+Come procedere: un ramo `feat/...` per la passata UI (o più rami: leggibilità/contrasto, navigazione attiva, accessibilità), modifiche piccole, pubblicare la preview e riportarne l'esito nella PR; aggiornare `docs/STATUS.md`. Non mescolare questa passata con la milestone Firestore/S3 se non serve.
+
+### F. Roadmap: voci ancora aperte (dettagli in `docs/ROADMAP.md`)
+
+- Esportare soci, quote e ordini in CSV/XLSX (pulsanti nelle liste del gestionale).
+- Check-in agli eventi con QR (QR personale del socio e pagina operatore).
+- Pubblicare calendario ICS e feed RSS (`/eventi.ics`, `/news/rss.xml`, `sitemap.xml`, `robots.txt`).
+- Gestire consegne e ritiri del vestiario (stati, ritiro, scarico giacenze).
+- Inserire immagini nelle comunicazioni (allegati nel composer, anteprima email, ridimensionamento).
+- Milestone in corso «Regole Firestore e messa in esercizio»: resta in corso finché S3, prove runtime e pubblicazione live non sono completi.
+
+---
+
+## 4. Come è stato pensato (scelte e perché)
+
+- **Perché i default pubblici in codice**: in questo hosting le schede chiavi non sono state compilate; i valori pubblici (config web Firebase, endpoint/regione/bucket S3, URL e chiave pubblicabile Supabase, email del primo admin) stanno in `src/lib/project-defaults.ts` e restano sovrascrivibili da variabile d'ambiente. Serve a far funzionare il sito anche senza configurazione, senza mettere segreti nel repository. I segreti (chiave Admin, chiavi S3, chiave secret Supabase, SendGrid) arrivano solo dalle schede protette.
+- **Perché Supabase Storage per i file**: Cloudflare R2 richiede carta di pagamento; Supabase Storage ha piano gratuito senza carta, progetto in UE (`eu-west-1`) e API compatibile S3. Lo stesso progetto `pedale` è stato poi scelto per l'API dati, così bucket, Postgres, Auth e Realtime stanno nello stesso posto. La chiave S3 di Supabase è di progetto e bypassa le RLS: vive solo sul server.
+- **Perché due client Supabase (pubblicabile e secret)**: la chiave pubblicabile è fatta per il browser e le RLS decidono cosa si vede; la chiave secret bypassa le RLS e va solo nel server (`admin.ts`). `server.ts` usa la chiave pubblicabile con i cookie di sessione, così le query fatte per l'utente rispettano le stesse regole del browser.
+- **Perché il login resta Firebase**: il sito e il gestionale usano da tempo Firebase Auth (cookie `fb_session`, permessi, MFA, primo admin da `BOOTSTRAP_ADMIN_EMAIL`). Passare a Supabase Auth è un cambiamento grosso: prima si collega l'API dati e si prova; il ritorno del login Supabase (`/auth/callback`) e i client sono pronti.
+- **Perché `/api/supabase/check` è in sola lettura**: per verificare il collegamento senza rischi; la radice `/rest/v1/` accetta solo la chiave secret (401 con la pubblicabile), quindi l'elenco tabelle compare solo con `SUPABASE_SECRET_KEY`; con la pubblicabile si leggono le rotte delle tabelle (es. `?table=todos`).
+- **Perché CSP**: `connect-src` deve lasciare il browser parlare con `*.supabase.co` (REST) e `wss://*.supabase.co` (Realtime); oggi è in `report-only`, si passa a `enforce` solo dopo zero violazioni reali.
+- **Perché la passata UI/UX parte dai colori di navigazione**: i due difetti più visibili (testo scuro su fondo scuro in testata sito e barra gestionale) nascono da classi CSS scritte per un fondo chiaro e usate su fondo scuro; correggerli richiede poche righe e cambia subito la leggibilità. Lo stato attivo della voce (con `aria-current`) e la chiusura del menu mobile sono i passi successivi; gli errori in rosso servono per non confondere errore e successo nel gestionale.
+
+---
+
+## 5. Trappole e attenzioni
+
+- Remote Git: si chiama `github` (non `origin`). Comandi: `git fetch github`, `git push github`. Le PR si aprono verso `main`, non si pubblica direttamente su `main`.
+- Ci sono due branch omonimi: `feat/regole-messa-in-esercizio` locale e `github/feat/regole-messa-in-esercizio` remoto. Non usare `git push origin`.
+- GitHub Actions su repository privata consuma minuti a pagamento: se il job non parte per fatturazione, eseguire i controlli in locale.
+- `.env.local` è ignorato da git **e** dall'immagine Docker (`.dockerignore` esclude `.env.*` tranne `.env.example`): sulla preview le variabili arrivano solo dalle schede protette dell'hosting; i default pubblici in codice coprono URL e chiave pubblicabile Supabase.
+- Non scrivere segreti in chat, in file o nei commit; il file `.env.local` resta locale.
+- Non modificare il vecchio progetto Supabase `yfevncleekmwuxxfvjja` prima di aver verificato i suoi dati e backup.
+- Non distribuire regole Firebase Storage; i file Firebase Storage legacy non sono migrati.
+- Lo spazio unificatore (U+00A0) in alcuni testi non si vede: se si fa pulizia, controllare con un editor che mostri i caratteri invisibili e non introdurre `già  ` con doppio spazio.
+- Il nome host della preview contiene un doppio trattino (`...-gest-tw36--preview...`): Firebase non lo accetta come Authorized domain; serve un dominio valido.
+- `npm run test` qui non è mai stato eseguito: lo esegue la CI; non dichiarare verifiche non eseguite.
+
+---
+
+## 6. Accesso amministratore
+
+L'account `quadrellif90@gmail.com` esiste già in Firebase Auth. Quando le credenziali Admin sono valide e il sito è pubblicato, provare il login con questo account; **non ripetere la registrazione**. Se il login riesce e l'MFA è attiva, la challenge compare su `/mfa`.
+
+---
+
+## 7. Stato Git e pull request
+
+- Ramo `feat/regole-messa-in-esercizio`, remote `github`; tutti i commit di oggi sono sul remoto e la PR #9 verso `main` è aperta. La CI gira sul push: controllare i check nella pagina della PR (o `github_checks`).
+- I check di GitHub sul commit precedente erano verdi; non verificano le modifiche locali finché non vengono pubblicate.
+
+---
+
+## 8. Comandi utili
 
 ```bash
 npm run typecheck
 npm run test
 npm run build
 
-# Deploy manuale delle regole (di norma non serve: si fa dall'app)
-npx firebase-tools deploy --only firestore:rules,firestore:indexes
+npx supabase login
+npx supabase link --project-ref qmfvmntrvnheknutvias
+npx supabase db pull --dry-run
+npx supabase migration new <nome>
+npx supabase db push --dry-run
+npx supabase db push --yes --remote
 
-# Salute dell'app
+npx firebase-tools deploy --only firestore:rules,firestore:indexes   # di norma non serve: si fa dall'app
 curl "$APP_URL/api/health"
+curl "$APP_URL/api/supabase/check"
 ```
 
 Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non è stato verificato.
 
 ---
 
-## File chiave per orientarsi
+## 9. File chiave per orientarsi
 
 | Area | File |
 |------|------|
@@ -104,6 +198,7 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 | Auth e permessi | `src/lib/firebase/auth.ts`, `src/lib/mfa.ts`, `src/lib/permissions.ts` |
 | Cron e promemoria | `src/lib/firebase/scheduler.ts`, `src/lib/reminders.ts`, `src/app/api/cron/run/route.ts` |
 | File (archivio S3) | `src/lib/object-storage.ts`, `src/lib/storage-config.ts`, `src/lib/storage.ts`, `src/app/api/media/route.ts`, `src/app/api/documenti/route.ts` |
+| Supabase (API dati) | `src/lib/supabase/config.ts`, `client.ts`, `server.ts`, `admin.ts`, `src/app/api/supabase/check/route.ts`, `src/app/auth/callback/route.ts`, `supabase/config.toml` |
 | Notifiche | `src/lib/notifications.ts`, `src/lib/sendgrid.ts`, `src/app/api/webhooks/brevo/route.ts` |
 | Import | `src/lib/import.ts`, `src/lib/import-parse.ts` |
 | Messa in esercizio | `src/lib/setup-check.ts`, `src/app/gestione/messa-in-esercizio/page.tsx` |
@@ -112,14 +207,7 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 
 ---
 
-## Unioni fatte
+## 10. Unioni fatte
 
-- PR #4 «Regole e bootstrap» (`0dcdbf8`), PR #5 «Cron e promemoria» (`64be3dc`), PR #6 «Certificati e documenti» (`34571fd`), PR #7 «Webhook, Telegram, push e import soci» (`412363a`) sono tutte su `main` (2026-12-19), CI verde, rami rimossi.
-
----
-
-## Prossimi passi per l'agente successivo
-
-1. Far unire la PR #8 «Coerenza camelCase» (GDPR, audit, rate limit, pagine residue) al club.
-2. Quando il club ha fatto i punti 1–4: guidare l'attivazione (punti 5–6) e verificare sul vivo ogni funzione, poi chiudere la milestone «Regole e messa in esercizio» e la Fase 0.
-3. Solo dopo: nuove funzionalità (check-in eventi QR, campi personalizzati evento, feed ICS/RSS, consegne vestiario — vedi `docs/ROADMAP.md` Fasi successive).
+- PR #4 «Regole e bootstrap» (`0dcdbf8`), PR #5 «Cron e promemoria» (`64be3dc`), PR #6 «Certificati e documenti» (`34571fd`), PR #7 «Webhook, Telegram, push e import soci» (`412363a`) sono tutte su `main` (2026-12-19), CI verde, rami rimossi. PR #8 «Coerenza camelCase» è su `main` (2026-12-20).
+- Aperta: PR #9 «Regole Firestore distribuite dall'app e messa in esercizio verificabile» (contiene anche i commit di oggi).
