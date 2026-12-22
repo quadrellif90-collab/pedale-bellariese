@@ -116,15 +116,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
             <div className="text-sm font-semibold">Cloud Scheduler «pedale-cron»</div>
-            <div className="mt-1 text-xs text-nero/55">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
-            <div className="mt-1 text-xs text-nero/45">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
+            <div className="mt-1 text-xs text-nero/65">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
+            <div className="mt-1 text-xs text-nero/65">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
             {system.cron_deploy_error || system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{String(system.cron_deploy_error || system.tick_function_error)}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza job attivo, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza job attivo, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -133,13 +133,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <form action={setupTelegramAction} className="mt-4">
               <button type="submit" className="btn-outline btn-sm" disabled={!tgToken}><Icon name="send" /> Attiva / verifica webhook Telegram</button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Dopo aver collegato il bot, imposta qui sotto il canale (se vuoi i broadcast) e aggiungi il bot come amministratore del canale. I soci collegano il proprio Telegram da Area soci → Preferenze.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook email</div>
             <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${emailWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-nero/65">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Con <code>SENDGRID_API_KEY</code> impostata il webhook eventi viene creato o aggiornato da solo in SendGrid (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>SENDGRID_API_KEY</code> impostata il webhook eventi viene creato o aggiornato da solo in SendGrid (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
           </div>
         </div>
 
@@ -153,7 +153,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {rulesStatus === "active" ? "Distribuite" : rulesStatus === "error" ? "Errore" : "Mai distribuite da qui"}
             </Badge>
           </div>
-          <p className="mb-3 text-xs leading-relaxed text-nero/55">
+          <p className="mb-3 text-xs leading-relaxed text-nero/65">
             «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code> e gli indici mancanti di
             <code className="mx-1">firestore.indexes.json</code> usando le credenziali Admin: è lo stesso deploy di
             <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes</code>, senza passare da GitHub.
@@ -182,7 +182,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Badge tone="neutral">Verifica non eseguita</Badge>
             )}
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-nero/55">
+          <p className="mb-4 text-xs leading-relaxed text-nero/65">
             «Allinea tutti i servizi» rigenera i segreti mancanti, ridistribuisce il job cron, reimposta il webhook Telegram e crea o aggiorna il webhook email via API. Serve confermare scrivendo <strong>RIGENERA</strong>. La verifica interroga i servizi reali e non modifica nulla.
           </p>
           {services ? (
@@ -194,7 +194,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     <Badge tone={stateTone(item.state)}>{SERVICE_STATE_LABEL[item.state]}</Badge>
                   </div>
                   <div className="mt-2 text-xs leading-relaxed text-nero/60">{item.detail}</div>
-                  {item.hint ? <div className="mt-1 text-xs leading-relaxed text-nero/45">{item.hint}</div> : null}
+                  {item.hint ? <div className="mt-1 text-xs leading-relaxed text-nero/65">{item.hint}</div> : null}
                 </div>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {verify ? <a href="/gestione/impostazioni#allineamento" className="btn-outline btn-sm">Nascondi verifica</a> : null}
           </div>
           {services ? (
-            <div className="mt-3 text-xs text-nero/45">
+            <div className="mt-3 text-xs text-nero/65">
               Ultima verifica: {formatDateTime(services.checkedAt)} · APP_URL: {services.appUrl || "non impostato"}
             </div>
           ) : null}
@@ -222,7 +222,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
             <Badge tone="warn">Operazione irreversibile</Badge>
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-nero/55">
+          <p className="mb-4 text-xs leading-relaxed text-nero/65">
             Ogni rigenerazione sostituisce il segreto in <code>settings/system</code>. Per confermare scrivi <strong>RIGENERA</strong> nel campo di testo.
           </p>
           <div className="grid gap-4 lg:grid-cols-3">
@@ -254,7 +254,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">{item.label}</span>
                   <Badge tone={item.value ? "ok" : "warn"}>{item.value ? "generato" : "mancante"}</Badge>
                 </div>
-                <div className="mt-2 text-xs text-nero/55">
+                <div className="mt-2 text-xs text-nero/65">
                   Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.warning}</p>
@@ -421,7 +421,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l'ID (puoi ottenere l'ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell'app.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l'ID (puoi ottenere l'ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell'app.</p>
           </section>
 
           <section id="promemoria" className="card">
@@ -460,7 +460,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
           </section>
         </div>
       </div>

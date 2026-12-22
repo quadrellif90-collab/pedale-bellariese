@@ -119,12 +119,12 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
                     {eventRegistrationState(e).open ? <Badge tone="ok">Iscrizioni aperte</Badge> : null}
                   </div>
                   <div className="mt-2 font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
-                  <div className="mt-1.5 text-xs text-nero/55">{formatDateTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}{Number(e.feeCents || 0) > 0 ? ` · ${euro(e.feeCents)}` : ""}</div>
+                  <div className="mt-1.5 text-xs text-nero/65">{formatDateTime(e.startAt)}{e.locationName ? ` · ${e.locationName}` : ""}{Number(e.feeCents || 0) > 0 ? ` · ${euro(e.feeCents)}` : ""}</div>
                 </Link>
               ))}
             </div>
           ) : (
-            <p className="text-sm leading-relaxed text-nero/55">Nessun evento in calendario al momento. Tieni d'occhio le comunicazioni del club.</p>
+            <p className="text-sm leading-relaxed text-nero/65">Nessun evento in calendario al momento. Tieni d'occhio le comunicazioni del club.</p>
           )}
         </section>
       </div>
@@ -143,12 +143,12 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
                   {!n.readAt ? <Badge tone="danger">Nuova</Badge> : null}
                 </div>
                 <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-nero/65">{n.body}</p>
-                <div className="mt-3 text-xs text-nero/45">{formatDateTime(n.createdAt)}</div>
+                <div className="mt-3 text-xs text-nero/65">{formatDateTime(n.createdAt)}</div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-8 text-center text-sm text-nero/55">
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-8 text-center text-sm text-nero/65">
             Nessuna comunicazione recente. Gli avvisi del club arriveranno qui e, se attivi i canali, via email, Telegram o push.
           </div>
         )}

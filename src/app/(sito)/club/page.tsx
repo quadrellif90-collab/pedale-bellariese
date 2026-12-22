@@ -25,7 +25,7 @@ export default async function ClubPage() {
                 ["Contatti", settings.email],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-4 border-b border-nero/10 pb-3 last:border-0 last:pb-0">
-                  <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">{k}</dt>
+                  <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">{k}</dt>
                   <dd className="text-right font-semibold text-nero">{v || "—"}</dd>
                 </div>
               ))}

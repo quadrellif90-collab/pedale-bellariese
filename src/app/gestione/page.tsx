@@ -105,7 +105,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <tr key={member.id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
-                        <div className="text-xs text-nero/45">{member.email || "—"}</div>
+                        <div className="text-xs text-nero/65">{member.email || "—"}</div>
                       </td>
                       <td className="whitespace-nowrap">{cert?.expiresOn ? formatDate(cert.expiresOn) : "—"}</td>
                       <td><Badge tone={status.tone}>{status.label}</Badge></td>
@@ -133,7 +133,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.firstName || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
-                      <div className="text-xs text-nero/45">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
+                      <div className="text-xs text-nero/65">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
                     </div>
                   </div>
                   <Icon name="calendar" className="text-cyano" />
@@ -141,7 +141,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))}
             </div>
           ) : (
-            <p className="text-sm text-nero/55">Nessun compleanno nei prossimi 30 giorni.</p>
+            <p className="text-sm text-nero/65">Nessun compleanno nei prossimi 30 giorni.</p>
           )}
         </section>
       </div>
@@ -165,7 +165,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))}
             </div>
           ) : (
-            <p className="text-sm text-nero/55">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
+            <p className="text-sm text-nero/65">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
           )}
         </section>
 
@@ -180,7 +180,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <div key={ms.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div>
                     <div className="text-sm font-semibold">{membersById[ms.memberId] ? fullName(membersById[ms.memberId]) : "Socio"}</div>
-                    <div className="text-xs text-nero/45">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"} · {(Number(ms.feeCents || 0) / 100).toFixed(2)} €</div>
+                    <div className="text-xs text-nero/65">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"} · {(Number(ms.feeCents || 0) / 100).toFixed(2)} €</div>
                   </div>
                   <Badge tone={ms.paymentStatus === "parziale" ? "warn" : "danger"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
                 </div>

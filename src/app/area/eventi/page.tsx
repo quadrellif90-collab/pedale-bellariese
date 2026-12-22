@@ -84,7 +84,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                       ) : (
                         <span className="block rounded-full bg-nero/[0.06] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-nero/65">{state.reason || "Non iscrivibile"}</span>
                       )}
-                      <Link href={`/eventi/${event.slug || event.id}`} className="block text-center text-xs font-bold uppercase tracking-[0.1em] text-nero/55 underline decoration-cyano underline-offset-4 hover:text-nero">Dettagli evento</Link>
+                      <Link href={`/eventi/${event.slug || event.id}`} className="block text-center text-xs font-bold uppercase tracking-[0.1em] text-nero/65 underline decoration-cyano underline-offset-4 hover:text-nero">Dettagli evento</Link>
                     </div>
                   </div>
                 </div>
@@ -93,7 +93,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center text-sm text-nero/55">
+        <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center text-sm text-nero/65">
           Nessun evento in programma al momento. Torna presto o attiva le notifiche per non perdere le prossime aperture.
         </div>
       )}

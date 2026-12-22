@@ -41,7 +41,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   <div className="flex flex-wrap items-center gap-2">
                     {!n.readAt ? <Badge tone="danger">Nuova</Badge> : null}
                     <Badge tone={n.category === "marketing" ? "info" : "neutral"}>{n.category === "marketing" ? "Newsletter" : n.category === "informativa" ? "Informativa" : "Servizio"}</Badge>
-                    <span className="text-xs text-nero/45">{formatDateTime(n.createdAt)}</span>
+                    <span className="text-xs text-nero/65">{formatDateTime(n.createdAt)}</span>
                   </div>
                   <h2 className="mt-2 font-display text-2xl font-bold uppercase leading-none tracking-tight">{n.title}</h2>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nero/70">{n.body}</p>
@@ -56,7 +56,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       ) : (
         <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center">
           <div className="font-display text-3xl font-bold uppercase tracking-tight">Ancora nessuna comunicazione.</div>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/55">
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/65">
             Quando il club invierà un avviso lo troverai qui. Per ricevere anche email, Telegram o push controlla le tue <Link href="/area/preferenze" className="font-semibold text-nero underline underline-offset-2">preferenze</Link>.
           </p>
         </div>

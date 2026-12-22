@@ -68,12 +68,12 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                     <tr key={e.id}>
                       <td>
                         <div className="font-semibold">{e.title}</div>
-                        <div className="text-xs text-nero/45 capitalize">{e.type || "evento"}{e.locationName ? ` · ${e.locationName}` : ""}</div>
+                        <div className="text-xs text-nero/65 capitalize">{e.type || "evento"}{e.locationName ? ` · ${e.locationName}` : ""}</div>
                       </td>
                       <td className="whitespace-nowrap text-sm">{formatDate(e.startAt)}{e.startAt ? ` · ${formatTime(e.startAt)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
                       <td className="text-sm">
                         <span className="font-semibold">{counts.confirmed}</span> confermati
-                        {counts.waitlist ? <div className="text-xs text-nero/45">{counts.waitlist} in lista d'attesa</div> : null}
+                        {counts.waitlist ? <div className="text-xs text-nero/65">{counts.waitlist} in lista d'attesa</div> : null}
                       </td>
                       <td className="text-sm">{Number(e.maxParticipants || 0) > 0 ? e.maxParticipants : "∞"}</td>
                       <td><Badge tone={e.status === "published" ? "ok" : e.status === "cancelled" ? "danger" : "warn"}>{e.status || "draft"}</Badge></td>
@@ -85,14 +85,14 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             </table>
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/55">Nessun evento creato. Usa il modulo qui sotto per il primo appuntamento.</div>
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">Nessun evento creato. Usa il modulo qui sotto per il primo appuntamento.</div>
         )}
       </div>
 
       <details id="nuovo-evento" className="card mt-8" open={events.length === 0}>
         <summary className="cursor-pointer list-none">
           <span className="panel-title">Nuovo evento</span>
-          <span className="mt-1 block text-sm text-nero/55">Puoi salvare come bozza e pubblicare quando è pronto. Le iscrizioni si aprono e chiudono nelle date indicate.</span>
+          <span className="mt-1 block text-sm text-nero/65">Puoi salvare come bozza e pubblicare quando è pronto. Le iscrizioni si aprono e chiudono nelle date indicate.</span>
         </summary>
         <form action={saveEventAction} className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>

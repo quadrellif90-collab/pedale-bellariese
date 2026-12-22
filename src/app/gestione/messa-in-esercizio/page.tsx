@@ -26,7 +26,7 @@ function CheckItem({ item }: { item: SetupItem }) {
       {item.href || item.external ? (
         <div className="mt-3 flex flex-wrap gap-4">
           {item.href ? (
-            <Link href={item.href} className="text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+            <Link href={item.href} className="text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
               Apri
             </Link>
           ) : null}
@@ -35,7 +35,7 @@ function CheckItem({ item }: { item: SetupItem }) {
               href={item.external}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano"
+              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.1em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark"
             >
               Apri sito <Icon name="external" className="h-3.5 w-3.5" />
             </a>
@@ -129,7 +129,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
                 <div>
                   <div className="kicker mb-1">Passo {step.id}</div>
                   <h2 className="panel-title">{step.title}</h2>
-                  <p className="mt-1 text-sm text-nero/55">{step.intro}</p>
+                  <p className="mt-1 text-sm text-nero/65">{step.intro}</p>
                 </div>
                 <Badge tone={stepTodo ? "danger" : stepWarn ? "warn" : "ok"}>
                   {stepTodo ? "Da completare" : stepWarn ? "Da controllare" : "Pronto"}
@@ -170,7 +170,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Registro attività </strong>: ogni verifica lascia una voce con il numero di controlli pronti, da controllare e da fare.
           </li>
         </ul>
-        <p className="mt-4 text-xs text-nero/45">
+        <p className="mt-4 text-xs text-nero/65">
           Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Progetto Firebase: <code className="break-all">{env.projectId}</code>
         </p>
       </section>

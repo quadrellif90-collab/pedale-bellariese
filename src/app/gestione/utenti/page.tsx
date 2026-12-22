@@ -94,7 +94,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
           <details className="card">
             <summary className="cursor-pointer list-none">
               <span className="panel-title">Nuovo ruolo personalizzato</span>
-              <span className="mt-1 block text-sm text-nero/55">Crea un ruolo su misura (es. «Allenatore» o «Revisore certificati») e assegna i permessi dopo averlo creato.</span>
+              <span className="mt-1 block text-sm text-nero/65">Crea un ruolo su misura (es. «Allenatore» o «Revisore certificati») e assegna i permessi dopo averlo creato.</span>
             </summary>
             <form action={createRoleAction} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -121,7 +121,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{r.userName || r.userEmail || r.userId}{r.userId === session.uid ? " (tu)" : ""}</div>
-                      <div className="text-xs text-nero/45">{r.userEmail || "—"} · dal {formatDate(r.createdAt)}</div>
+                      <div className="text-xs text-nero/65">{r.userEmail || "—"} · dal {formatDate(r.createdAt)}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone={r.roleId === "admin" ? "dark" : "info"}>{rolesById[r.roleId]?.name || r.roleId}</Badge>
@@ -134,9 +134,9 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun operatore aggiunto. Il primo amministratore è quello configurato con l'email di bootstrap.</p>
+              <p className="text-sm text-nero/65">Nessun operatore aggiunto. Il primo amministratore è quello configurato con l'email di bootstrap.</p>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non può essere rimosso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non può essere rimosso.</p>
           </div>
 
           <div className="card">
@@ -159,7 +159,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/45">L'email di invito parte con SendGrid (SENDGRID_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">L'email di invito parte con SendGrid (SENDGRID_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
           </div>
         </section>
       </div>

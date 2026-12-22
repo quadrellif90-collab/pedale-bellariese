@@ -90,7 +90,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
             })}
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Nessun messaggio ricevuto dal modulo contatti.</p>
+          <p className="text-sm text-nero/65">Nessun messaggio ricevuto dal modulo contatti.</p>
         )}
       </section>
     </div>

@@ -62,7 +62,7 @@ export default async function ClothingPublicPage() {
                     {campaign.description ? <p className="mt-3 max-w-2xl text-sm leading-relaxed text-nero/60">{campaign.description}</p> : null}
                   </div>
                   <div className="rounded-2xl border border-nero/10 bg-paper px-5 py-4 text-sm">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">Ordini fino al</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Ordini fino al</div>
                     <div className="mt-1 font-display text-2xl font-bold uppercase">{formatDate(campaign.closesAt)}</div>
                     {campaign.opensAt ? <div className="mt-1 text-xs text-nero/65">Aperti dal {formatDate(campaign.opensAt)}</div> : null}
                   </div>
@@ -85,12 +85,12 @@ export default async function ClothingPublicPage() {
                                   </span>
                                 ))
                               ) : (
-                                <span className="text-xs text-nero/45">Varianti in definizione</span>
+                                <span className="text-xs text-nero/65">Varianti in definizione</span>
                               )}
                             </div>
                             <div className="mt-5 flex items-center justify-between border-t border-nero/10 pt-4">
                               <span className="font-display text-2xl font-bold">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : garment.basePriceCents)}</span>
-                              {ci.maxPerMember ? <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-nero/45">Max {ci.maxPerMember} pz</span> : null}
+                              {ci.maxPerMember ? <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-nero/65">Max {ci.maxPerMember} pz</span> : null}
                             </div>
                           </div>
                         </div>
@@ -98,7 +98,7 @@ export default async function ClothingPublicPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="p-8 text-sm text-nero/55">I capi di questa campagna saranno pubblicati a breve.</div>
+                  <div className="p-8 text-sm text-nero/65">I capi di questa campagna saranno pubblicati a breve.</div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-nero/10 bg-paper/60 px-6 py-5 sm:px-8">
                   <div className="text-sm text-nero/60">
@@ -115,7 +115,7 @@ export default async function ClothingPublicPage() {
               <Icon name="shirt" className="h-5 w-5" />
             </div>
             <div className="font-display text-3xl font-bold uppercase tracking-tight">Nessuna campagna aperta in questo momento.</div>
-            <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-nero/55">
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-nero/65">
               Le finestre di ordine vengono aperte più volte l'anno. I soci attivi ricevono un avviso via email, Telegram e notifica push all'apertura.
             </p>
             <div className="mt-5">

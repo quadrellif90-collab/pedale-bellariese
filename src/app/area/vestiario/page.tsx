@@ -43,11 +43,11 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                 <div key={c.id} className="card flex flex-col">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : "neutral"}>{campaignStatusLabel(status)}</Badge>
-                    {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">{c.season}</span> : null}
+                    {c.season ? <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">{c.season}</span> : null}
                   </div>
                   <h3 className="mt-3 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
                   {c.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-nero/60">{c.description}</p> : null}
-                  <div className="mt-4 space-y-1.5 text-xs text-nero/55">
+                  <div className="mt-4 space-y-1.5 text-xs text-nero/65">
                     <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> Apre {formatDateTime(c.opensAt)}</div>
                     <div className="flex items-center gap-2"><Icon name="clock" className="text-cyano" /> Chiude {formatDateTime(c.closesAt)}</div>
                   </div>
@@ -55,7 +55,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                     {status === "open" ? (
                       <Link href={`/area/vestiario/${c.id}`} className="btn-primary btn-sm w-full">Ordina ora <Icon name="arrow" /></Link>
                     ) : status === "scheduled" ? (
-                      <span className="block rounded-full bg-nero/[0.06] px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.08em] text-nero/55">Apre presto</span>
+                      <span className="block rounded-full bg-nero/[0.06] px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.08em] text-nero/65">Apre presto</span>
                     ) : (
                       <Link href={`/area/vestiario/${c.id}`} className="btn-outline btn-sm w-full">Vedi dettagli</Link>
                     )}
@@ -65,7 +65,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-8 text-center text-sm text-nero/55">
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-8 text-center text-sm text-nero/65">
             Nessuna campagna ordini disponibile al momento. Ti avviseremo all'apertura del prossimo ordine.
           </div>
         )}
@@ -101,7 +101,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
             </table>
           </div>
         ) : (
-          <p className="text-sm text-nero/55">Non hai ancora effettuato ordini.</p>
+          <p className="text-sm text-nero/65">Non hai ancora effettuato ordini.</p>
         )}
       </section>
     </div>

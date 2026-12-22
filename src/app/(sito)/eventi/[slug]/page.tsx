@@ -82,11 +82,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               <div className="eyebrow mb-3">Finestra iscrizioni</div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Apertura</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65">Apertura</div>
                   <div className="mt-1 font-semibold">{event.regOpensAt ? formatDateLong(event.regOpensAt) : "—"}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/45">Chiusura</div>
+                  <div className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65">Chiusura</div>
                   <div className="mt-1 font-semibold">{event.regClosesAt ? formatDateLong(event.regClosesAt) : "—"}</div>
                 </div>
               </div>
@@ -124,7 +124,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               )}
             </div>
           </div>
-          <div className="card-flat text-xs leading-relaxed text-nero/55">
+          <div className="card-flat text-xs leading-relaxed text-nero/65">
             Le iscrizioni sono riservate ai soci attivi. In caso di rinuncia, chi è in lista d'attesa viene promosso automaticamente e avvisato dall'area soci.
           </div>
         </aside>

@@ -74,7 +74,7 @@ export function EmptyState({ title, text, children }: { title: string; text?: st
         <Icon name="bike" className="h-5 w-5" />
       </div>
       <div className="font-display text-2xl font-bold uppercase tracking-tight text-nero">{title}</div>
-      {text ? <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/55">{text}</p> : null}
+      {text ? <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-nero/65">{text}</p> : null}
       {children ? <div className="mt-4">{children}</div> : null}
     </div>
   );

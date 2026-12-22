@@ -222,7 +222,7 @@ export default async function MemberDetailPage({
                     <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div>
                         <div className="text-sm font-semibold capitalize">{c.certType || "certificato"} · scadenza {formatDate(c.expiresOn)}</div>
-                        <div className="text-xs text-nero/45">Caricato {formatDate(c.uploadedAt)}{c.fileName ? ` · ${c.fileName}` : ""}</div>
+                        <div className="text-xs text-nero/65">Caricato {formatDate(c.uploadedAt)}{c.fileName ? ` · ${c.fileName}` : ""}</div>
                         {c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
                       </div>
                       <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export default async function MemberDetailPage({
                 })}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun certificato caricato.</p>
+              <p className="text-sm text-nero/65">Nessun certificato caricato.</p>
             )}
             {canVerify ? (
               <form action={adminUploadCertificateAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
@@ -280,14 +280,14 @@ export default async function MemberDetailPage({
                   <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{d.title || d.fileName}</div>
-                      <div className="text-xs text-nero/45">{d.docType || "documento"}{d.expiresOn ? ` · ${formatDate(d.expiresOn)}` : ""} · caricato {formatDate(d.uploadedAt)}</div>
+                      <div className="text-xs text-nero/65">{d.docType || "documento"}{d.expiresOn ? ` · ${formatDate(d.expiresOn)}` : ""} · caricato {formatDate(d.uploadedAt)}</div>
                     </div>
                     {d.fileId ? <a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a> : null}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="mb-3 text-sm text-nero/55">Nessun documento aggiuntivo.</p>
+              <p className="mb-3 text-sm text-nero/65">Nessun documento aggiuntivo.</p>
             )}
             {canWrite ? (
               <form action={adminUploadDocumentAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
@@ -335,7 +335,7 @@ export default async function MemberDetailPage({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="text-sm font-semibold">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"}</div>
-                        <div className="text-xs text-nero/45">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
+                        <div className="text-xs text-nero/65">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
@@ -383,7 +383,7 @@ export default async function MemberDetailPage({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun tesseramento registrato.</p>
+              <p className="text-sm text-nero/65">Nessun tesseramento registrato.</p>
             )}
             {canMembership ? (
               <details className="mt-5 border-t border-nero/10 pt-4">
@@ -482,14 +482,14 @@ export default async function MemberDetailPage({
                   <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                     <div>
                       <div className="font-semibold">{euro(p.amountCents)} · {p.method || "—"}</div>
-                      <div className="text-xs text-nero/45">{formatDate(p.paidOn)} · {p.targetType || "pagamento"}{p.receiptNo ? ` · ricevuta ${p.receiptNo}` : ""}</div>
+                      <div className="text-xs text-nero/65">{formatDate(p.paidOn)} · {p.targetType || "pagamento"}{p.receiptNo ? ` · ricevuta ${p.receiptNo}` : ""}</div>
                     </div>
                     {p.targetType === "membership" ? <Badge tone="ok">Quota</Badge> : p.targetType === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun pagamento registrato.</p>
+              <p className="text-sm text-nero/65">Nessun pagamento registrato.</p>
             )}
           </section>
 
@@ -504,7 +504,7 @@ export default async function MemberDetailPage({
                   <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                     <div>
                       <div className="font-mono text-xs font-bold">{o.orderNumber}</div>
-                      <div className="text-xs text-nero/45">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
+                      <div className="text-xs text-nero/65">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       <Badge tone="info">{orderStatusLabel(o.status)}</Badge>
@@ -514,12 +514,12 @@ export default async function MemberDetailPage({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun ordine.</p>
+              <p className="text-sm text-nero/65">Nessun ordine.</p>
             )}
           </section>
 
           {pendingMembership ? (
-            <p className="text-xs leading-relaxed text-nero/45">Ultimo aggiornamento scheda: {formatDateTime(member.updatedAt || member.createdAt)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
+            <p className="text-xs leading-relaxed text-nero/65">Ultimo aggiornamento scheda: {formatDateTime(member.updatedAt || member.createdAt)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>
           ) : null}
         </div>
       </div>

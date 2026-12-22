@@ -101,7 +101,19 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const decoded = await getCurrentUser();
   if (!decoded) return null;
 
-  const roles = await loadUserRoles(decoded.uid);
+  const [roles, member] = await Promise.all([
+    loadUserRoles(decoded.uid),
+    (async () => {
+      try {
+        const snap = await getAdminDb().collection(COLLECTIONS.members).where("userId", "==", decoded.uid).limit(1).get();
+        if (snap.empty) return undefined;
+        const doc = snap.docs[0];
+        return { id: doc.id, ...doc.data() };
+      } catch {
+        return undefined;
+      }
+    })(),
+  ]);
   const permissions = new Set<string>();
   for (const role of roles) {
     const perms = ROLE_PERMISSIONS[role] || [];
@@ -128,6 +140,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     displayName: decoded.name || null,
     emailVerified: decoded.email_verified || false,
     roles,
+    member,
+    memberId: member?.id,
     permissions: Array.from(permissions),
     isAdmin,
     photoURL: decoded.picture || null,

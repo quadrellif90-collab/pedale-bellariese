@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Wave 1 UX e affidabilita, prima parte (2026-12-22)
+
+- **Fatto**: `loading.tsx`/`error.tsx` in italiano; contrasto testi piccoli (nero/45 e /55 -> /65, hover cyano -> cyano-dark, placeholder /60); rimosse `zod` e `@sendgrid/mail` mai importate; area soci raggiungibile (`getSessionUser` popola `member`); seed idempotente ruoli predefiniti e permessi al bootstrap; export completo con redazione ricorsiva MFA/token/password (`src/lib/export-redact.ts`, test dedicato). Test 120/120, typecheck e build ok.
+- **Resta Wave 1**: permessi a fonte unica con revoca efficace, token con scopo/monouso, MFA re-autenticazione, cache pagine pubbliche, label associate, sostituzione `xlsx`, patch Next/AWS, health reale/uptime/Sentry.
+
 ## Audit master prompt e Wave 0 sicurezza (2026-12-22)
 
 - **Audit Fase 0/1** (4 lane, sola lettura): baseline Next 16.5.1/Firebase/Supabase S3/Render Free, 119 test, nessun lockfile. Findings principali: bootstrap admin con email di default pubblica (P0), `/api/supabase/check` pubblico, link token da header host senza APP_URL, area soci irraggiungibile per non-staff, ruoli mai seminati, export con segreti MFA, token account senza scopo, `xlsx` vulnerabile, 71 advisory su versioni installate, pagine pubbliche senza cache, niente loading/error, contrasto cyano 2,25:1, ~200 label non associate. Roadmap a wave in `docs/ROADMAP.md`.

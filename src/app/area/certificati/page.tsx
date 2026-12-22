@@ -56,7 +56,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                         <tr key={c.id}>
                           <td>
                             <div className="font-semibold capitalize">{c.certType || "—"}</div>
-                            <div className="text-xs text-nero/45">Caricato il {formatDate(c.uploadedAt)}</div>
+                            <div className="text-xs text-nero/65">Caricato il {formatDate(c.uploadedAt)}</div>
                             {c.reviewStatus === "rifiutato" && c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
                           </td>
                           <td className="whitespace-nowrap font-semibold">{formatDate(c.expiresOn)}</td>
@@ -77,7 +77,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                 </table>
               </div>
             ) : (
-              <p className="rounded-xl border border-dashed border-nero/20 bg-paper/60 px-4 py-6 text-center text-sm text-nero/55">
+              <p className="rounded-xl border border-dashed border-nero/20 bg-paper/60 px-4 py-6 text-center text-sm text-nero/65">
                 Non hai ancora caricato nessun certificato medico. Puoi farlo con il modulo qui a fianco.
               </p>
             )}
@@ -94,7 +94,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                   <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{d.title || d.fileName || "Documento"}</div>
-                      <div className="text-xs text-nero/45">{d.docType || "documento"}{d.expiresOn ? ` · scade il ${formatDate(d.expiresOn)}` : ""}</div>
+                      <div className="text-xs text-nero/65">{d.docType || "documento"}{d.expiresOn ? ` · scade il ${formatDate(d.expiresOn)}` : ""}</div>
                     </div>
                     {d.fileId ? (
                       <a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri <Icon name="external" /></a>
@@ -103,7 +103,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-nero/55">Nessun documento aggiuntivo caricato.</p>
+              <p className="text-sm text-nero/65">Nessun documento aggiuntivo caricato.</p>
             )}
             <form action={uploadMemberDocumentAction} className="mt-5 grid gap-3 border-t border-nero/10 pt-5 sm:grid-cols-2">
               <div>

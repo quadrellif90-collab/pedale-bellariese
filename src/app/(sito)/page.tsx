@@ -227,7 +227,7 @@ export default async function HomePage() {
               ))}
             </div>
             <div className="mt-10">
-              <Link href="/club" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+              <Link href="/club" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
                 Conosci il Pedale <Icon name="arrow" />
               </Link>
             </div>
@@ -261,7 +261,7 @@ export default async function HomePage() {
         ) : (
           <div className="rounded-3xl border border-dashed border-nero/10 bg-cream px-8 py-16 text-center">
             <div className="font-display text-4xl font-bold uppercase tracking-tight text-nero">Il diario di bordo parte da qui.</div>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-nero/55">
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-nero/65">
               Le news del club — uscite, trasferte, storie di soci — arriveranno presto in questa sezione.
             </p>
           </div>
@@ -378,7 +378,7 @@ export default async function HomePage() {
                     {logo ? (
                       <img src={logo} alt={s.name} className="h-10 w-auto drop-shadow-sm" />
                     ) : (
-                      <span className="font-display text-3xl font-bold uppercase tracking-tight text-nero/45 hover:text-cyano">
+                      <span className="font-display text-3xl font-bold uppercase tracking-tight text-nero/65 hover:text-cyano-dark">
                         {s.name}
                       </span>
                     )}

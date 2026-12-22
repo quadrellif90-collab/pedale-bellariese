@@ -93,8 +93,8 @@ export function EventCard({ event }: { event: any }) {
         </div>
         {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{truncate(event.description.replace(/[#*_`]/g, ""), 130)}</p> : null}
         <div className="mt-5 flex items-center justify-between border-t border-nero/10 pt-4">
-          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-nero/45">Dettagli e iscrizione</span>
-          <Link href={`/eventi/${event.slug || event.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-nero/65">Dettagli e iscrizione</span>
+          <Link href={`/eventi/${event.slug || event.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
             Apri <Icon name="arrow" />
           </Link>
         </div>
@@ -110,7 +110,7 @@ export function NewsCard({ post, featured = false }: { post: any; featured?: boo
         <CoverFrame fileId={post.coverFileId} label={post.category || "News"} className={featured ? "h-64 w-full sm:h-80" : "h-44 w-full"} />
       </Link>
       <div className={featured ? "py-2" : "flex flex-1 flex-col pt-4"}>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/45">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">
           <span className="text-cyano">{post.category || "Club"}</span>
           <span>·</span>
           <span>{formatDateTime(post.publishedAt || post.createdAt)}</span>
@@ -122,7 +122,7 @@ export function NewsCard({ post, featured = false }: { post: any; featured?: boo
         </h3>
         {post.excerpt ? <p className="mt-3 text-sm leading-relaxed text-nero/60">{post.excerpt}</p> : null}
         <div className={featured ? "mt-5" : "mt-auto pt-4"}>
-          <Link href={`/news/${post.slug || post.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano">
+          <Link href={`/news/${post.slug || post.id}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
             Leggi <Icon name="arrow" />
           </Link>
         </div>
