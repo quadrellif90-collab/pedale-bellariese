@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Upgrade major uno alla volta (2026-12-22)
+
+- TypeScript 7 e Firebase client 13 uniti da Dependabot, deploy verificati live (health componenti ok, login 200).
+- Tailwind 4: migrazione con `@tailwindcss/postcss`, `@import "tailwindcss"` + `@config` legacy, safelist rimossa (classi tone/notice definite in CSS). Build locale ok, CSS generato con classi custom.
+
 ## Batch autonomo Wave 2/3 (2026-12-22)
 
 - Condivisione WhatsApp/Telegram su eventi e news (link gratuiti, nessuna API).

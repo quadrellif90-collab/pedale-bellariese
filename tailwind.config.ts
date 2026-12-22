@@ -2,20 +2,6 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
-  safelist: [
-    "tone-neutral",
-    "tone-ok",
-    "tone-warn",
-    "tone-danger",
-    "tone-info",
-    "tone-dark",
-    "notice-ok",
-    "notice-warn",
-    "notice-error",
-    "notice-info",
-    "aside-link-active",
-    "tab-link-active",
-  ],
   theme: {
     extend: {
       colors: {
