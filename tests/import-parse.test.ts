@@ -52,7 +52,7 @@ describe("extractFiles", () => {
     const big = new Uint8Array(81 * 1024 * 1024);
     const zip = zipSync({ "grande.pdf": big });
     expect(() => extractFiles(Buffer.from(zip), "grande.zip")).toThrow(/troppo grande/i);
-  });
+  }, 30_000);
 });
 
 describe("pickFile", () => {

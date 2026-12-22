@@ -1,5 +1,46 @@
 # Roadmap — Pedale Bellariese
 
+## Wave di evoluzione continua (audit 2026-12-22)
+
+Regole: zero drift/downtime, semplificazione prima dell'aggiunta, gate obbligatori
+(typecheck/test/build/CI), pubblica solo il verde, verifica live dopo ogni rilascio.
+Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] fatto.
+
+### Wave 0 — P0 sicurezza/uptime
+- [x] **W0-1 Bootstrap admin**: niente email admin di default nel codice pubblico; bootstrap solo da `BOOTSTRAP_ADMIN_EMAIL` impostata sull'host. DoD: registrazione senza env non crea admin. Rollback: revert.
+- [x] **W0-2 `/api/supabase/check` protetta**: solo staff con `settings.manage`. DoD: anonimo 401/403 sul vivo. Rollback: revert.
+- [x] **W0-3 APP_URL fail-closed**: in produzione i link token non derivano mai dall'header host. DoD: host falso non cambia i link. Rollback: revert.
+- [ ] **W0-4 Lockfile + `npm ci` + Dependabot**: build riproducibili, audit eseguibile. DoD: CI/Docker con `npm ci` verdi. Rollback: revert.
+
+### Wave 1 — P1 core UX e affidabilita
+- [ ] **W1-1 Area soci raggiungibile + seed ruoli + permessi a fonte unica** (revoca efficace).
+- [ ] **W1-2 Identita**: aggancio scheda solo a email verificata; token con scopo/monouso; reset revoca sessioni + rate limit.
+- [ ] **W1-3 Export senza segreti MFA/token; MFA con re-autenticazione.**
+- [ ] **W1-4 Cache pagine pubbliche + `loading.tsx`/`error.tsx` in italiano.**
+- [ ] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
+- [ ] **W1-6 Sostituire `xlsx`, rimuovere `zod`/`@sendgrid/mail` inutilizzati, patch Next/AWS.**
+- [ ] **W1-7 Health reale + uptime/Sentry gratuiti.**
+
+### Wave 2 — P2 semplificazione/upgrade
+- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo.
+- [ ] **W2-2 Validazione condivisa input, body limit, upload magic-byte.**
+- [ ] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.**
+- [ ] **W2-4 Query mirate/paginazione gestione, niente troncamenti silenziosi.**
+- [ ] **W2-5 Pulizia dead code/asset/docs, etichette Brevo->SendGrid, .env.example allineato.**
+- [ ] **W2-6 CI gate lint/audit/docker + E2E smoke.**
+- [ ] **W2-7 Backup schedulato + restore provato; form pending/conferme/touch target.**
+
+### Wave 3 — P3 innovazione
+- [ ] **W3-1 Condividi WhatsApp/Telegram, posti rimanenti, badge notifiche area.**
+- [ ] **W3-2 Foglio emergenza stampabile, avviso duplicati, news programmate.**
+- [ ] **W3-3 PWA installabile, loghi sponsor ottimizzati.**
+- [ ] **W3-4 ICS + uscite RSVP, tessera QR + check-in, QR bonifico SEPA** (dopo go-live reale).
+
+Gate trasversale non in wave: **go-live reale** (login Filippo, upload S3, SendGrid,
+cron, dati veri, dominio) resta prerequisito per W3-4 e per chiudere la Fase 0 storica sotto.
+
+---
+
 Roadmap operativa per il prossimo agente (o per il club). Fonti di verità: `AGENTS.md` (regole), `docs/STATUS.md` (stato), `docs/DATA_MODEL.md` (schema), `docs/DECISIONS.md` (scelte tecniche). Ogni fase parte solo se la precedente è chiusa; le voci senza codice nuovo sono segnalate.
 
 ## Fase M — Chiudere la migrazione a Firebase (priorità attuale)
