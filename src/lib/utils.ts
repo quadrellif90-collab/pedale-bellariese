@@ -363,9 +363,12 @@ export function truncate(input: any, max = 120): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-/** Base URL del sito: APP_URL oppure, in mancanza, l'host della richiesta corrente. */
+/** Base URL del sito: APP_URL; in produzione senza APP_URL si usa l'indirizzo
+ *  pubblico noto, mai l'header host (link token non avvelenabili). In sviluppo
+ *  resta l'host della richiesta, per lavorare su qualunque porta. */
 export async function getBaseUrl(): Promise<string> {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
+  if (process.env.NODE_ENV === "production") return "https://pedale-bellariese.onrender.com";
   try {
     const { headers } = await import("next/headers");
     const h = await headers();

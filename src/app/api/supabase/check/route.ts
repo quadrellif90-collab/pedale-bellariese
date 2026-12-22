@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSessionUser, hasPermission } from "@/lib/auth";
 import { createClient } from "@supabase/supabase-js";
 import {
   isSupabaseConfigured,
@@ -10,7 +11,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Verifica della connessione a Supabase (solo lettura, non scrive nulla).
+ * Verifica della connessione a Supabase (solo lettura, solo staff settings.manage).
  *
  * - Senza parametri: controlla che il progetto risponda (`/auth/v1/health`) e,
  *   se c'è la chiave secret, elenca le tabelle esposte dall'API REST.
@@ -22,6 +23,13 @@ export const dynamic = "force-dynamic";
  * pubblicabili e secret viaggiano sull'header `apikey`, non su `Authorization`.
  */
 export async function GET(request: Request) {
+  const session = await getSessionUser();
+  if (!session) {
+    return NextResponse.json({ ok: false, error: "Non autenticato." }, { status: 401 });
+  }
+  if (!hasPermission(session, "settings.manage")) {
+    return NextResponse.json({ ok: false, error: "Non autorizzato." }, { status: 403 });
+  }
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { ok: false, configured: false, error: "Configurazione Supabase mancante." },

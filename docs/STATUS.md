@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Audit master prompt e Wave 0 sicurezza (2026-12-22)
+
+- **Audit Fase 0/1** (4 lane, sola lettura): baseline Next 16.5.1/Firebase/Supabase S3/Render Free, 119 test, nessun lockfile. Findings principali: bootstrap admin con email di default pubblica (P0), `/api/supabase/check` pubblico, link token da header host senza APP_URL, area soci irraggiungibile per non-staff, ruoli mai seminati, export con segreti MFA, token account senza scopo, `xlsx` vulnerabile, 71 advisory su versioni installate, pagine pubbliche senza cache, niente loading/error, contrasto cyano 2,25:1, ~200 label non associate. Roadmap a wave in `docs/ROADMAP.md`.
+- **Wave 0 sicurezza fatta**: default bootstrap rimosso dal codice (env `BOOTSTRAP_ADMIN_EMAIL` impostata su Render con l'email del club, deploy verificato), `/api/supabase/check` solo staff `settings.manage`, `getBaseUrl` in produzione mai da header host. Test ZIP grande con timeout dedicato 30s (flaky da carico macchina).
+- **Non verificato**: esistenza admin gia assegnato (serve login Filippo), tutti i P1 runtime con dati reali.
+
 ## Pacchetto SEO e condivisione (2026-12-22, ramo `feat/seo-condivisione`)
 
 - **Prove dirette prima**: pagine pubbliche 200 e protette, ma Open Graph/canonical/JSON-LD assenti, `/robots.txt` e `/sitemap.xml` 404, favicon.ico 404, manifest con colori vecchi.

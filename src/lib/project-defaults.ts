@@ -55,5 +55,6 @@ export const DEFAULT_ADMIN_PROJECT_ID = "pedale-bellariese";
 export const DEFAULT_ADMIN_CLIENT_EMAIL =
   "firebase-adminsdk-fbsvc@pedale-bellariese.iam.gserviceaccount.com";
 
-/** Email del primo amministratore, confermata dal club: il ruolo si assegna una sola volta alla registrazione. */
-export const DEFAULT_BOOTSTRAP_ADMIN_EMAIL = "quadrellif90@gmail.com";
+/** Email del primo amministratore: nessun default nel codice (repo pubblico).
+ *  Il bootstrap avviene solo se BOOTSTRAP_ADMIN_EMAIL e impostata sull'host. */
+export const DEFAULT_BOOTSTRAP_ADMIN_EMAIL = "";
