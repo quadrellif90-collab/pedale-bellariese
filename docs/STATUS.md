@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Hosting Render Free, via da FreeMilk (2026-12-22)
+
+- **Sito online**: https://pedale-bellariese.onrender.com — Blueprint Render (`render.yaml`, Docker, piano Free, Francoforte, healthcheck `/api/health`), deploy dal ramo `feat/regole-messa-in-esercizio` finche la PR #9 non arriva su `main` (poi cambiare `branch` in `render.yaml`). Il piano Free si spegne con l'inattivita: prima visita lenta (~50s).
+- **Segreti in Render** (inseriti dal club, mai nel repo): `APP_URL`, `FIREBASE_ADMIN_PRIVATE_KEY` (JSON completo rigenerato in Console Firebase il 2026-12-22, FreeMilk non piu accessibile), `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` (coppia nuova del progetto Supabase `pedale`). Vuote per ora: `SUPABASE_SECRET_KEY`, `SENDGRID_API_KEY`.
+- **Verificato dal vivo (2026-12-22)**: `/api/health` 200 con `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`; home, eventi, login, news e club 200. Dominio `pedale-bellariese.onrender.com` aggiunto ai Domini autorizzati Firebase Authentication.
+- **Non ancora verificato**: accesso con account reale, upload/download S3 veri, cron, email SendGrid. FreeMilk non e piu l'hosting: le sue schede protette non servono piu.
+
 ## Passata UI/UX HANDOFF §3E (2026-12-22, ramo `feat/ui-ux-leggibilita`)
 
 - **Leggibilità**: navigazione sito (`nav-link`) e gestionale (`aside-link`) ora chiare su fondo scuro; `BrandMark` rinominato da `light` a `onDark` e corretto in tutti i 9 punti (aside/header scuri con testo bianco, fondi chiari con testo scuro); kicker su fondo chiaro in `cyano-dark`.
