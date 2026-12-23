@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
+import { setSetting } from "@/lib/firebase/firestore";
 import { getSystemConfig, processQueue, releaseScheduledMessages } from "@/lib/notifications";
 import { runReminders } from "@/lib/reminders";
 import { cleanupStaleImportFiles } from "@/lib/import";
@@ -25,7 +26,15 @@ async function run(req: NextRequest) {
       return { batches: 0, files: 0 };
     });
     const rateLimitPurge = await purgeExpiredRateLimits().catch(() => 0);
-    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, rateLimitPurge, at: new Date().toISOString() });
+    const at = new Date().toISOString();
+    // L'ultimo ciclo chiesto da GitHub Actions (header x-cron-source): la Messa
+    // in esercizio lo usa se l'API pubblica di GitHub non risponde all'hosting.
+    if ((req.headers.get("x-cron-source") || "").trim().toLowerCase() === "github-actions") {
+      await setSetting("system", { ...system, github_cron_at: at }).catch((error) => {
+        console.warn("[cron] ultimo ciclo GitHub:", getErrorMessage(error));
+      });
+    }
+    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, rateLimitPurge, at });
   } catch (error) {
     console.error("[cron]", error);
     return NextResponse.json({ ok: false, error: getErrorMessage(error) }, { status: 500 });

@@ -258,6 +258,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.warning}</p>
+                {item.key === "cron" && item.value ? (
+                  <div className="mt-2">
+                    <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/55">
+                      Valore per CRON_SECRET (GitHub) o x-cron-secret
+                    </div>
+                    <code className="block break-all rounded-md bg-nero/5 px-2.5 py-2 text-[11px] text-nero">{item.value}</code>
+                  </div>
+                ) : null}
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
                   <button type="submit" className="btn-outline btn-sm"><Icon name="shield" /> Rigenera</button>

@@ -41,7 +41,7 @@ Stato effettivo campagna: `open` solo se `status=open` e `opens_at ≤ adesso �
 | Tabella | Contenuto |
 | --- | --- |
 | `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato. |
-| `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; risposte JSON, pettorale, note, pagamento. |
+| `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; risposte JSON, pettorale, note, pagamento; `checkedInAt` (ora della presenza al check-in) e `addedManually` (aggiunta a mano dal check-in per chi si presenta senza iscrizione). |
 
 Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene promosso e riceve una notifica in-app.
 

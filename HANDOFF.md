@@ -1,7 +1,8 @@
 # HANDOFF — Pedale Bellariese (ASD)
 
-**Data:** 2026-12-23  
-**Ramo:** `feat/regole-messa-in-esercizio` su `github` (`quadrellif90-collab/pedale-bellariese`), PR #9 aperta verso `main`  
+**Data:** 2026-12-23 (aggiornato all'unione su `main`)  
+**Ramo di lavoro:** `main` su `github` (`quadrellif90-collab/pedale-bellariese`); la PR #9 è **unita** (merge `836f373`)  
+**Sito online:** https://pedale-bellariese.onrender.com (Render Free, `render.yaml`, `branch: main`)  
 **Backend:** Firebase (Auth con session cookie `fb_session`, Firestore, Cloud Scheduler) + archivio file su API S3 (Supabase Storage, progetto «pedale»); **Supabase collegato** per l'API dati (Postgres/Auth/Realtime/Edge Functions), non ancora usato per i dati del club  
 **Comunicazioni:** SendGrid (email + event webhook), Telegram Bot API, Web Push VAPID
 
@@ -21,14 +22,14 @@ Sito pubblico + gestionale per ASD Pedale Bellariese. Next.js 16 (App Router) co
 
 ```bash
 git fetch github
-git switch feat/regole-messa-in-esercizio      # ramo della PR #9 aperta
-npm install                                     # scarica anche la CLI Supabase
+git switch main                                  # la PR #9 è unita: si lavora su main
+npm ci                                            # lockfile committata: npm ci, non npm install
 npm run typecheck && npm run test && npm run build
 ```
 
-- I check CI della PR #9 sono su GitHub: devono essere verdi prima di unire.
-- `npm ci` non si usa: `package-lock.json` è stato tolto (non era sincronizzato). CI e Dockerfile usano `npm install`.
-- Poi: `npx supabase login` (apre il browser), `npx supabase link --project-ref qmfvmntrvnheknutvias` (chiede la password del database, la reimposta da https://supabase.com/dashboard/project/qmfvmntrvnheknutvias/database/settings se serve), `npx supabase db pull --dry-run` (solo lettura: mostra cosa c'è nel database).
+- I check CI dell'ultimo commit di `main` (`52726fb`) sono verdi (3 check). Prima di una PR devono restare verdi.
+- Il ramo storico `feat/regole-messa-in-esercizio` è unito e si può cancellare (`git branch -d feat/regole-messa-in-esercizio`); il suo remoto è fermo a `3f6ca16`.
+- Poi, per il database Supabase: `npx supabase login` (apre il browser), `npx supabase link --project-ref qmfvmntrvnheknutvias` (chiede la password del database, la reimposta da https://supabase.com/dashboard/project/qmfvmntrvnheknutvias/database/settings se serve), `npx supabase db pull --dry-run` (solo lettura: mostra cosa c'è nel database).
 
 ---
 
@@ -46,8 +47,8 @@ npm run typecheck && npm run test && npm run build
 
 ### A. Sul PC: verificare e allineare
 
-1. `git fetch github`, `npm install`, `npm run typecheck && npm run test && npm run build`.
-2. Guardare i check della PR #9 su GitHub; se Actions non parte per fatturazione (repository privata), eseguire in locale gli stessi comandi e sistemare il piano in GitHub → Settings → Billing (vedi `AGENTS.md`).
+1. `git fetch github`, `git switch main`, `npm ci`, `npm run typecheck && npm run test && npm run build`.
+2. Guardare i check CI dell'ultimo commit di `main` su GitHub; se Actions non parte per fatturazione (repository privata), eseguire in locale gli stessi comandi e sistemare il piano in GitHub → Settings → Billing (vedi `AGENTS.md`).
 
 ### B. Supabase: chiudere il collegamento dati (in attesa dell'ok del club per ogni scrittura)
 
@@ -83,18 +84,23 @@ npm run typecheck && npm run test && npm run build
 
 ### D. Mettere il sito online
 
-1. Pubblicare con Publish (Project Details) per il link pubblico, oppure configurare un dominio: `pedalebellariese.it` al momento non risolve; DNS da configurare. Aggiungere il dominio vero in Firebase Authentication → Authorized domains (la preview con doppio trattino non è accettata).
-2. `APP_URL` (facoltativo, solo se serve forzare un dominio) — con `APP_URL` vuoto si usa l'host della richiesta.
-3. `SENDGRID_API_KEY` nella scheda chiave per inviti, ricevute e promemoria (senza, restano in coda).
-4. Provare login con `quadrellif90@gmail.com` (l'account esiste: **non ripetere la registrazione**); se la password non si ricorda, usare «Password dimenticata» (serve SendGrid).
-5. Messa in esercizio → «Esegui verifica», «Distribuisci / aggiorna cron», «Allinea tutti i servizi», «Esegui ciclo ora»; import dati reali; backup `/api/export/completo` + oggetti del bucket; `CSP_MODE=enforce` solo dopo zero violazioni.
-6. Non toccare il vecchio progetto Supabase `yfevncleekmwuxxfvjja`: resta intatto con i suoi dati/backup (`fuel-backups`).
+**Fatto il 2026-12-22**: il sito è online su https://pedale-bellariese.onrender.com (Render Free, Docker, Francoforte, `branch: main`, healthcheck `/api/health`). `APP_URL` è impostata in Render e il dominio è tra i Domini autorizzati Firebase. Verificato dal vivo: `/api/health` con `backendConfigured: true`, `storageConfigured: true`, `components.firestore: "ok"`, `components.storage: "ok"`; home 200 con «1 Soci attivi».
 
-### E. Passata UI/UX (fatta il 2026-12-22 sul ramo `feat/ui-ux-leggibilita`, da verificare in preview)
+Resta da fare:
 
-Elenco originale dei difetti, applicato per intero il 2026-12-22 (vedi `docs/STATUS.md`); resta da provare la resa nella preview.
+1. **Login con l'account vero**: `quadrellif90@gmail.com` esiste già in Firebase Auth (**non ripetere la registrazione**). Se la password non si ricorda, «Password dimenticata» richiede SendGrid (punto 2); altrimenti si reimposta dalla Console Firebase.
+2. `SENDGRID_API_KEY` nelle variabili di Render: senza, inviti, ricevute, promemoria e link di verifica restano in coda. Poi mittente in Impostazioni → Email e test da Comunicazioni.
+3. Prove runtime: upload immagine da Contenuti, upload/download di un certificato dall'area socio, rifiuto di un accesso non autorizzato, riga nel registro attività, `DELETE /api/push/subscribe`.
+4. Cron: Impostazioni → Sistema → «Distribuisci / aggiorna cron», poi «Esegui ciclo ora» e controllo delle consegne.
+5. Messa in esercizio → «Esegui verifica»; import dati reali; backup `/api/export/completo` + oggetti del bucket; `CSP_MODE=enforce` solo dopo zero violazioni.
+6. **Dominio proprietario** (facoltativo): `pedalebellariese.it` non risolve; servono acquisto, DNS verso Render e aggiunta del dominio ai Domini autorizzati Firebase.
+7. Non toccare il vecchio progetto Supabase `yfevncleekmwuxxfvjja`: resta intatto con i suoi dati/backup (`fuel-backups`).
 
-Elenco dei difetti trovati (file: punti da correggere):
+### E. Passata UI/UX (fatta il 2026-12-22, unita su `main` con la PR #10)
+
+Elenco originale dei difetti, applicato per intero il 2026-12-22 (vedi `docs/STATUS.md`). Resa visiva da ricontrollare sul sito live: https://pedale-bellariese.onrender.com.
+
+Elenco dei difetti trovati (file: punti da correggere), conservato per storia:
 
 1. **Navigazione del sito illeggibile su desktop**: `src/components/site/SiteChrome.tsx` usa `nav-link` dentro un header `bg-nero/95`, ma `src/app/globals.css` dà `text-nero/80` e `hover:text-nero` (§ `.nav-link`): testo scuro su sfondo scuro. Correzione: in `globals.css`, `.nav-link` con `text-paper/70` e `hover:text-paper`.
 2. **Navigazione del gestionale illeggibile**: `src/app/gestione/layout.tsx` usa `aside-link` dentro `bg-nero`, ma `.aside-link` è `text-nero/70` con `hover:bg-nero/5`. Correzione: `text-paper/70`, `hover:bg-paper/10 hover:text-paper`; la voce attiva resta `bg-cyano text-nero`.
@@ -143,32 +149,35 @@ Come procedere: un ramo `feat/...` per la passata UI (o più rami: leggibilità/
 - Remote Git: si chiama `github` (non `origin`). Comandi: `git fetch github`, `git push github`. Le PR si aprono verso `main`, non si pubblica direttamente su `main`.
 - Ci sono due branch omonimi: `feat/regole-messa-in-esercizio` locale e `github/feat/regole-messa-in-esercizio` remoto. Non usare `git push origin`.
 - GitHub Actions su repository privata consuma minuti a pagamento: se il job non parte per fatturazione, eseguire i controlli in locale.
-- `.env.local` è ignorato da git **e** dall'immagine Docker (`.dockerignore` esclude `.env.*` tranne `.env.example`): sulla preview le variabili arrivano solo dalle schede protette dell'hosting; i default pubblici in codice coprono URL e chiave pubblicabile Supabase.
+- `.env.local` è ignorato da git **e** dall'immagine Docker (`.dockerignore` esclude `.env.*` tranne `.env.example`): su Render le variabili arrivano solo dalla dashboard del servizio; i default pubblici in codice coprono URL e chiave pubblicabile Supabase.
 - Non scrivere segreti in chat, in file o nei commit; il file `.env.local` resta locale.
 - Non modificare il vecchio progetto Supabase `yfevncleekmwuxxfvjja` prima di aver verificato i suoi dati e backup.
 - Non distribuire regole Firebase Storage; i file Firebase Storage legacy non sono migrati.
 - Lo spazio unificatore (U+00A0) in alcuni testi non si vede: se si fa pulizia, controllare con un editor che mostri i caratteri invisibili e non introdurre `già  ` con doppio spazio.
-- Il nome host della preview contiene un doppio trattino (`...-gest-tw36--preview...`): Firebase non lo accetta come Authorized domain; serve un dominio valido.
+- Il nome host della vecchia preview contiene un doppio trattino (`...-gest-tw36--preview...`) e Firebase non lo accetta come Authorized domain: **l'hosting è Render** (https://pedale-bellariese.onrender.com), la preview FreeMilk non si usa più. Il piano Free di Render spegne il servizio con l'inattività: la prima richiesta dopo una pausa può richiedere ~50 s e va distinta da un errore.
 - `npm run test` qui non è mai stato eseguito: lo esegue la CI; non dichiarare verifiche non eseguite.
 
 ---
 
 ## 6. Accesso amministratore
 
-L'account `quadrellif90@gmail.com` esiste già in Firebase Auth. Quando le credenziali Admin sono valide e il sito è pubblicato, provare il login con questo account; **non ripetere la registrazione**. Se il login riesce e l'MFA è attiva, la challenge compare su `/mfa`.
+L'account `quadrellif90@gmail.com` esiste già in Firebase Auth e risulta un socio attivo sul sito. Prova il login su https://pedale-bellariese.onrender.com/login con questo account; **non ripetere la registrazione**. Se il login riesce e l'MFA è attiva, la challenge compare su `/mfa`.
 
 ---
 
 ## 7. Stato Git e pull request
 
-- Ramo `feat/regole-messa-in-esercizio`, remote `github`; tutti i commit di oggi sono sul remoto e la PR #9 verso `main` è aperta. La CI gira sul push: controllare i check nella pagina della PR (o `github_checks`).
-- I check di GitHub sul commit precedente erano verdi; non verificano le modifiche locali finché non vengono pubblicate.
+- **`main` è la linea di lavoro**; la PR #9 è unita (merge `836f373`, 2026-12-22) insieme alla passata UI/UX e all'hosting Render. Il remoto `github` è allineato e la CI è verde sull'ultimo commit (`52726fb`).
+- Da allora sono entrate le wave 0/1/2 (sicurezza, UX, lockfile/npm ci, SEO, condivisione, PWA, magic byte, MFA con re-autenticazione) e gli upgrade TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7.
+- **Aperta**: PR #29 «Tailwind 4 con config legacy» (con Dependabot #21). È l'unico lavoro in sospeso lato dipendenze.
+- Il vecchio ramo `feat/regole-messa-in-esercizio` è unito: si può cancellare.
 
 ---
 
 ## 8. Comandi utili
 
 ```bash
+npm ci
 npm run typecheck
 npm run test
 npm run build
@@ -181,8 +190,7 @@ npx supabase db push --dry-run
 npx supabase db push --yes --remote
 
 npx firebase-tools deploy --only firestore:rules,firestore:indexes   # di norma non serve: si fa dall'app
-curl "$APP_URL/api/health"
-curl "$APP_URL/api/supabase/check"
+curl "https://pedale-bellariese.onrender.com/api/health"
 ```
 
 Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non è stato verificato.
@@ -210,4 +218,6 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 ## 10. Unioni fatte
 
 - PR #4 «Regole e bootstrap» (`0dcdbf8`), PR #5 «Cron e promemoria» (`64be3dc`), PR #6 «Certificati e documenti» (`34571fd`), PR #7 «Webhook, Telegram, push e import soci» (`412363a`) sono tutte su `main` (2026-12-19), CI verde, rami rimossi. PR #8 «Coerenza camelCase» è su `main` (2026-12-20).
-- Aperta: PR #9 «Regole Firestore distribuite dall'app e messa in esercizio verificabile» (contiene anche i commit di oggi).
+- **PR #9** «Regole Firestore distribuite dall'app e messa in esercizio verificabile» — **unita su `main` il 2026-12-22** (merge `836f373`), insieme a PR #10 (UI/UX) e PR #11 (hosting Render).
+- Poi, tutte su `main` con CI verde: #13 SEO e condivisione, #14 favicon dietro proxy, #15 Wave 0 sicurezza, #16 Wave 0 ops (lockfile, `npm ci`, Dependabot), #17/#19/#20/#22/#23 upgrade Dependabot, #24 Wave 1 UX, #25 Wave 1 resto, #26 health reale, #27 Wave 2/3, #28 Dockerfile con `npm ci`, #12 deploy Render allineato a `main`.
+- **Aperta**: #29 Tailwind 4 (con #21).

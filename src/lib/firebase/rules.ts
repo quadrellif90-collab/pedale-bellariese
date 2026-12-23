@@ -5,6 +5,7 @@ import { firebaseProjectId } from "@/lib/deploy-config";
 import { getSetting, setSetting } from "./firestore";
 import { googleRequest } from "./google-auth";
 import { getErrorMessage, truncate } from "@/lib/utils";
+import { compareIndexes, indexSignature, parseWantedIndexes, type ActiveIndex } from "@/lib/indexes-check";
 
 /**
  * Deploy delle regole di sicurezza e degli indici direttamente dall'app, con le
@@ -41,8 +42,21 @@ export type RulesReleaseState = {
   updatedAt: string;
 };
 
+export type IndexesStatus = {
+  /** Indici composti elencati in firestore.indexes.json. */
+  expected: number;
+  /** Indici composti presenti e pronti (READY). */
+  ready: number;
+  /** Indici composti non pronti (mancanti o in costruzione). */
+  pending: string[];
+  /** Errore di lettura (credenziali, permessi) o stringa vuota. */
+  error: string;
+};
+
 export type RulesStatus = {
   firestore: RulesReleaseState;
+  /** Stato degli indici composti sul progetto. */
+  indexes: IndexesStatus;
   /** Errore di lettura (credenziali, permessi) o stringa vuota. */
   error: string;
 };
@@ -231,11 +245,50 @@ async function persistDeploy(result: { ok: boolean; message: string; hash: strin
   await setSetting("system", system);
 }
 
+/** Stato degli indici composti: pronti sul progetto rispetto a firestore.indexes.json. */
+export async function getDeployedIndexesStatus(): Promise<IndexesStatus> {
+  const empty: IndexesStatus = { expected: 0, ready: 0, pending: [], error: "" };
+  const projectId = firebaseProjectId();
+  if (!projectId) return { ...empty, error: "Firebase non configurato." };
+  const files = await readLocalFiles();
+  const { wanted, error } = parseWantedIndexes(files?.indexes);
+  if (error) return { ...empty, error };
+  if (!wanted.length) return empty;
+  const pendingAll = wanted.map((index) => index.label);
+  const groups = Array.from(new Set(wanted.map((index) => index.collectionGroup)));
+  const active: ActiveIndex[] = [];
+  try {
+    for (const group of groups) {
+      const res = await googleRequest(
+        FIRESTORE_API,
+        `/projects/${projectId}/databases/(default)/collectionGroups/${encodeURIComponent(group)}/indexes`,
+        { method: "GET" },
+      );
+      // Un gruppo senza indici può rispondere 404: non è un errore di lettura.
+      if (res.status === 404) continue;
+      if (res.status !== 200) {
+        return { expected: wanted.length, ready: 0, pending: pendingAll, error: describeHttp(res.status, res.data) };
+      }
+      for (const row of Array.isArray(res.data?.indexes) ? res.data.indexes : []) {
+        active.push({
+          collectionGroup: group,
+          signature: indexSignature(row),
+          ready: String(row?.state || "").toUpperCase() === "READY",
+        });
+      }
+    }
+  } catch (error) {
+    return { expected: wanted.length, ready: 0, pending: pendingAll, error: getErrorMessage(error) };
+  }
+  return { ...compareIndexes(wanted, active), error: "" };
+}
+
 /** Legge le regole attive su Firebase e le confronta con i file del repository. */
 export async function getDeployedRulesStatus(): Promise<RulesStatus> {
   const empty: RulesReleaseState = { deployed: false, aligned: null, updatedAt: "" };
+  const noIndexes: IndexesStatus = { expected: 0, ready: 0, pending: [], error: "" };
   const projectId = firebaseProjectId();
-  const status: RulesStatus = { firestore: { ...empty }, error: "" };
+  const status: RulesStatus = { firestore: { ...empty }, indexes: { ...noIndexes }, error: "" };
   if (!projectId) {
     status.error = "Firebase non configurato.";
     return status;
@@ -264,6 +317,8 @@ export async function getDeployedRulesStatus(): Promise<RulesStatus> {
 
   const firestore = await inspect(FIRESTORE_RELEASE, files?.firestore);
   if (firestore) status.firestore = firestore;
+
+  status.indexes = await getDeployedIndexesStatus();
 
   return status;
 }

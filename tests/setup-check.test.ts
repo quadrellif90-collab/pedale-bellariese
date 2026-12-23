@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_LIVE,
   buildSetupChecklist,
+  cronRunFresh,
   hostOf,
   maskValue,
   setupSummary,
@@ -61,7 +62,15 @@ const OK_LIVE: SetupLiveData = {
   members: 40,
   telegramBot: "@PedaleBot",
   storageBucketOk: true,
-  rules: { firestore: true, aligned: true, error: "" },
+  rules: {
+    firestore: true,
+    aligned: true,
+    error: "",
+    indexesExpected: 16,
+    indexesReady: 16,
+    indexesPending: [],
+    indexesError: "",
+  },
 };
 
 function byId(items: SetupItem[], id: string): SetupItem {
@@ -165,6 +174,23 @@ describe("buildSetupChecklist", () => {
     expect(byId(missing, "cron").state).toBe("todo");
   });
 
+  it("considera attiva la cron di GitHub Actions con l'ultimo ciclo riuscito", () => {
+    const items = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "errore" }, { ...OK_LIVE, githubCron: "active" });
+    const cron = byId(items, "cron");
+    expect(cron.state).toBe("ok");
+    expect(cron.detail).toContain("GitHub Actions");
+    expect(setupSummary(items).done).toBe(true);
+  });
+
+  it("segnala la cron di GitHub Actions non riuscita", () => {
+    const cron = byId(
+      buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "errore" }, { ...OK_LIVE, githubCron: "failure" }),
+      "cron",
+    );
+    expect(cron.state).toBe("warn");
+    expect(cron.detail).toContain("GitHub Actions: failure");
+  });
+
   it("conta certificati in attesa e quote da incassare", () => {
     const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, pendingCertificates: 3, unpaidMemberships: 2 });
     expect(byId(items, "certificates").state).toBe("warn");
@@ -184,7 +210,7 @@ describe("buildSetupChecklist", () => {
   it("chiede il deploy delle regole finché non risultano attive", () => {
     const missing = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, aligned: null, error: "" },
+      rules: { ...OK_LIVE.rules, firestore: false, aligned: null },
     });
     const rules = byId(missing, "rules");
     expect(rules.state).toBe("todo");
@@ -193,7 +219,7 @@ describe("buildSetupChecklist", () => {
 
     const partial = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, aligned: null, error: "" },
+      rules: { ...OK_LIVE.rules, aligned: null },
     });
     expect(byId(partial, "rules").state).toBe("warn");
     expect(byId(partial, "rules").detail).toContain("allineamento");
@@ -202,7 +228,7 @@ describe("buildSetupChecklist", () => {
   it("avvisa se le regole distribuite non corrispondono al repository", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, aligned: false, error: "" },
+      rules: { ...OK_LIVE.rules, aligned: false },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
@@ -213,11 +239,43 @@ describe("buildSetupChecklist", () => {
   it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+      rules: { ...OK_LIVE.rules, firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
     expect(rules.detail).toContain("403");
+  });
+
+  it("chiede di completare gli indici composti non pronti", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: {
+        ...OK_LIVE.rules,
+        indexesReady: 14,
+        indexesPending: ["members (status+createdAt)", "events (status+startAt)"],
+      },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("2 su 16");
+    expect(rules.detail).toContain("members (status+createdAt)");
+    expect(rules.hint).toContain("indici mancanti");
+    expect(setupSummary(items).done).toBe(false);
+  });
+
+  it("segnala quando gli indici composti non sono leggibili", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: {
+        ...OK_LIVE.rules,
+        indexesReady: 0,
+        indexesPending: ["members (status+createdAt)"],
+        indexesError: "il service account non ha il permesso sugli indici (403)",
+      },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("indici composti: il service account non ha il permesso sugli indici (403)");
   });
 
   it("segnala la configurazione dell'archivio incompleta senza esporre valori segreti", () => {
@@ -232,6 +290,15 @@ describe("buildSetupChecklist", () => {
     const storage = byId(buildSetupChecklist(FULL_ENV, { ...OK_LIVE, storageBucketOk: false }), "storage");
     expect(storage.state).toBe("warn");
     expect(storage.detail).toContain("non raggiungibile");
+  });
+
+  it("mostra il messaggio dell'errore S3 quando il bucket non è raggiungibile", () => {
+    const storage = byId(
+      buildSetupChecklist(FULL_ENV, { ...OK_LIVE, storageBucketOk: false, storageError: "InvalidAccessKeyId" }),
+      "storage",
+    );
+    expect(storage.state).toBe("warn");
+    expect(storage.detail).toContain("InvalidAccessKeyId");
   });
 
   it("segnala il bot Telegram non raggiungibile", () => {
@@ -253,5 +320,15 @@ describe("utility", () => {
     expect(maskValue("abcdefgh", 4)).toBe("abcd\u2026");
     expect(maskValue("abc", 4)).toBe("abc");
     expect(maskValue("")).toBe("");
+  });
+
+  it("cronRunFresh vale solo per l'ultimo ciclo esterno da meno di due ore", () => {
+    const now = Date.parse("2026-12-23T12:00:00Z");
+    expect(cronRunFresh("2026-12-23T11:55:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T10:01:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T09:59:00Z", now)).toBe(false);
+    expect(cronRunFresh("2026-12-23T09:00:00Z", now)).toBe(false);
+    expect(cronRunFresh("", now)).toBe(false);
+    expect(cronRunFresh("non una data", now)).toBe(false);
   });
 });

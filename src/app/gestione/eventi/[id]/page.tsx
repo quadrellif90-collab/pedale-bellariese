@@ -7,6 +7,7 @@ import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,7 @@ export default async function AdminEventDetailPage({
   ]);
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
-  registrations.sort((a, b) => String(a.registeredAt || "").localeCompare(String(b.registeredAt || "")));
-  const confirmed = registrations.filter((r) => r.status === "confermata");
-  const waitlist = registrations.filter((r) => r.status === "lista_attesa");
-  const cancelled = registrations.filter((r) => r.status === "annullata");
+  const { confirmed, waitlist, cancelled } = groupEventRegistrations(registrations);
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
 
@@ -131,7 +129,14 @@ export default async function AdminEventDetailPage({
         kicker="Gestione evento"
         title={event.title}
         intro={`${formatDateTime(event.startAt)}${event.locationName ? ` · ${event.locationName}` : ""}${Number(event.feeCents || 0) > 0 ? ` · ${euro(event.feeCents)}` : ""}`}
-        actions={<Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>}
+        actions={
+          <>
+            <Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>
+            <Link href={`/gestione/check-in?evento=${event.id}`} className="btn-primary btn-sm"><Icon name="check" /> Check-in presenze</Link>
+            <a href={exportUrl("iscrizioni", "csv", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("iscrizioni", "xlsx", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+          </>
+        }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok ? <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice> : null}

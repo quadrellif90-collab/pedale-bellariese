@@ -11,6 +11,7 @@ import {
   updateOrderStatusAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { exportUrl, sortOrdersForList } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   const campaignsById: Record<string, any> = {};
   for (const c of campaigns) campaignsById[c.id] = c;
   campaigns.sort((a, b) => String(b.opensAt || "").localeCompare(String(a.opensAt || "")));
-  orders.sort((a, b) => String(b.submitted_at || "").localeCompare(String(a.submitted_at || "")));
+  orders = sortOrdersForList(orders);
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
   const workingOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
 
@@ -321,7 +322,11 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Ordini dei soci</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{orders.length} ordini</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{orders.length} ordini</span>
+            <a href={exportUrl("ordini", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("ordini", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+          </div>
         </div>
         {orders.length ? (
           <div className="table-wrap">
