@@ -63,12 +63,12 @@ export function EventCard({ event }: { event: any }) {
   const month = start ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", month: "short" }).format(start).replace(".", "") : "";
   const state = eventRegistrationState(event);
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-nero/10 bg-cream shadow-card transition-transform duration-200 hover:-translate-y-0.5">
+    <article className="group glass flex h-full flex-col overflow-hidden rounded-2xl transition-transform duration-200 hover:-translate-y-0.5">
       <div className="relative h-44">
         <CoverFrame fileId={event.coverFileId} label={EVENT_TYPE_LABEL[event.type] || "Evento"} className="h-full w-full" />
-        <div className="absolute left-4 top-4 rounded-xl bg-paper px-3 py-2 text-center leading-none shadow-sm">
+        <div className="absolute left-4 top-4 rounded-xl bg-white/85 px-3 py-2 text-center leading-none shadow-sm backdrop-blur">
           <div className="font-display text-3xl font-extrabold text-nero">{day}</div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyano">{month}</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyano-dark">{month}</div>
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -80,13 +80,13 @@ export function EventCard({ event }: { event: any }) {
         <div className="mt-3 space-y-1.5 text-sm text-nero/60">
           {start ? (
             <div className="flex items-center gap-2">
-              <Icon name="calendar" className="text-cyano" />
+              <Icon name="calendar" className="text-cyano-dark" />
               <span>{formatDateLong(event.startAt)} · {formatTime(event.startAt)}</span>
             </div>
           ) : null}
           {event.locationName ? (
             <div className="flex items-center gap-2">
-              <Icon name="flag" className="text-cyano" />
+              <Icon name="flag" className="text-cyano-dark" />
               <span>{event.locationName}</span>
             </div>
           ) : null}
@@ -111,7 +111,7 @@ export function NewsCard({ post, featured = false }: { post: any; featured?: boo
       </Link>
       <div className={featured ? "py-2" : "flex flex-1 flex-col pt-4"}>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">
-          <span className="text-cyano">{post.category || "Club"}</span>
+          <span className="text-cyano-dark">{post.category || "Club"}</span>
           <span>·</span>
           <span>{formatDateTime(post.publishedAt || post.createdAt)}</span>
         </div>

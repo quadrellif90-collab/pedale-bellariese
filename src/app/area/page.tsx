@@ -80,14 +80,14 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Da fare ora</h2>
-            <Icon name="check" className="text-cyano" />
+            <Icon name="check" className="text-cyano-dark" />
           </div>
           {todos.length ? (
             <div className="space-y-3">
               {todos.map((t) => (
                 <div key={t.href + t.text} className="flex flex-col gap-3 rounded-xl border border-nero/10 bg-paper/70 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3 text-sm text-nero/75">
-                    <Icon name="alert" className="mt-0.5 text-cyano" />
+                    <Icon name="alert" className="mt-0.5 text-cyano-dark" />
                     <span>{t.text}</span>
                   </div>
                   <Link href={t.href} className="btn-outline btn-sm shrink-0">{t.cta}</Link>
@@ -95,7 +95,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
               ))}
             </div>
           ) : (
-            <div className="flex items-start gap-3 rounded-xl border border-cyano/20 bg-cyano/[0.06] p-4 text-sm text-cyano">
+            <div className="flex items-start gap-3 rounded-xl border border-cyano/20 bg-cyano/[0.06] p-4 text-sm text-cyano-dark">
               <Icon name="check" className="mt-0.5" />
               <span>Sei in regola: certificato valido e tesseramento in ordine. Ci vediamo in strada!</span>
             </div>

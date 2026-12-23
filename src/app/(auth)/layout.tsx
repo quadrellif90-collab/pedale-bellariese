@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen bg-paper lg:grid-cols-[0.95fr_1.05fr]">
+    <div className="surface-light grid min-h-screen lg:grid-cols-[0.95fr_1.05fr]">
       <aside className="hero hidden flex-col justify-between p-10 lg:flex">
         <div className="hero-grid" />
         <div className="relative">

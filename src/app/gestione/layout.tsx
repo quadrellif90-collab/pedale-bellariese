@@ -34,9 +34,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = NAV.filter((n) => !n.perm || hasPermission(session, n.perm));
 
   return (
-    <div className="min-h-screen bg-paper lg:grid lg:grid-cols-[252px_1fr]">
+    <div className="surface-light min-h-screen lg:grid lg:grid-cols-[252px_1fr]">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
-      <aside className="hidden flex-col bg-nero text-paper lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="surface-dark hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:border-r lg:border-white/10">
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
           <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
@@ -50,7 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <div className="border-t border-paper/10 p-4">
-          <div className="rounded-xl bg-white/[0.05] px-3.5 py-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.07] px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
             <div className="truncate text-sm font-semibold text-paper">{session.displayName || session.email}</div>
             <div className="truncate text-[11px] text-paper/65">{session.email}</div>
           </div>
@@ -66,7 +66,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
           <div className="flex items-center justify-between px-5 py-3">
             <Link href="/gestione"><BrandMark /></Link>
             <div className="flex items-center gap-2">

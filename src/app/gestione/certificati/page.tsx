@@ -52,7 +52,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
               {c.issuedOn ? ` · emesso ${formatDate(c.issuedOn)}` : ""}
             </div>
             {c.doctorName ? <div className="mt-1 text-xs text-nero/65">Medico: {c.doctorName}</div> : null}
-            {c.rejectionReason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano">Motivo rifiuto: {c.rejectionReason}</div> : null}
+            {c.rejectionReason ? <div className="mt-2 rounded-lg bg-cyano/5 px-3 py-2 text-xs font-semibold text-cyano-dark">Motivo rifiuto: {c.rejectionReason}</div> : null}
             {c.notes ? <div className="mt-2 text-xs text-nero/65">{c.notes}</div> : null}
           </div>
           <div className="flex flex-col gap-2 lg:min-w-[270px]">
@@ -101,7 +101,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
 
       <section className="mb-10">
         <h2 className="panel-title mb-4">In attesa di verifica</h2>
-        {pending.length ? <div className="space-y-4">{pending.map(renderCert)}</div> : <div className="rounded-2xl border border-dashed border-cyano/30 bg-cyano/[0.05] px-6 py-8 text-center text-sm text-cyano">Nessun certificato in attesa. Ottimo lavoro!</div>}
+        {pending.length ? <div className="space-y-4">{pending.map(renderCert)}</div> : <div className="rounded-2xl border border-dashed border-cyano/30 bg-cyano/[0.05] px-6 py-8 text-center text-sm text-cyano-dark">Nessun certificato in attesa. Ottimo lavoro!</div>}
       </section>
 
       <section>

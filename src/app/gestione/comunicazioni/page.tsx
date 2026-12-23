@@ -73,7 +73,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         <form id="composer" action={sendCampaignAction} className="card space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="panel-title">Nuova comunicazione</h2>
-            <Icon name="send" className="text-cyano" />
+            <Icon name="send" className="text-cyano-dark" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -193,8 +193,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <section className="card">
             <h2 className="panel-title mb-3">Come funziona</h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-nero/65">
-              <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Cloud Scheduler): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano-dark" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano-dark" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Cloud Scheduler): elabora code, promemoria e campagne programmate.</span></li>
               <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-cyano-dark" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>
@@ -266,7 +266,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   </form>
                   <form action={deleteCommunicationTemplateAction} className="mt-2">
                     <input type="hidden" name="template_id" value={t.id} />
-                    <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina template</button>
+                    <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina template</button>
                   </form>
                 </details>
               </article>
@@ -369,7 +369,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                       <td><Badge tone={m.status === "inviata" ? "ok" : m.status === "programmata" ? "info" : m.status === "annullata" ? "danger" : "warn"}>{m.status || "—"}</Badge></td>
                       <td className="text-xs">
                         <span className="font-semibold">{stats.sent ?? 0}</span>/{stats.total ?? 0} inviate
-                        {stats.failed ? <div className="text-cyano">{stats.failed} fallite</div> : null}
+                        {stats.failed ? <div className="text-cyano-dark">{stats.failed} fallite</div> : null}
                         {stats.queued ? <div className="text-amber-700">{stats.queued} in coda</div> : null}
                       </td>
                       <td className="whitespace-nowrap text-xs text-nero/65">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>

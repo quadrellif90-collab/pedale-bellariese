@@ -75,7 +75,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
                         {n.status === "published" ? <Link href={`/news/${n.slug}`} className="btn-ghost btn-sm">Apri <Icon name="external" /></Link> : null}
                         <form action={deleteNewsAction}>
                           <input type="hidden" name="news_id" value={n.id} />
-                          <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /></button>
+                          <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /></button>
                         </form>
                       </div>
                     </td>

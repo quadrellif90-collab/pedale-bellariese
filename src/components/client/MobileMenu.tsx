@@ -73,14 +73,14 @@ export function MobileMenu({
         aria-expanded={open}
         aria-controls="menu-mobile"
         aria-label={open ? "Chiudi menu" : "Apri menu"}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-paper/25 text-paper"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-paper/25 bg-white/10 text-paper backdrop-blur"
       >
         <MenuIcon />
       </button>
       {open ? (
         <div
           id="menu-mobile"
-          className="absolute right-0 top-[52px] w-[280px] rounded-2xl border border-nero/10 bg-cream p-3 text-nero shadow-2xl"
+          className="glass absolute right-0 top-[52px] w-[280px] rounded-2xl p-3 text-nero"
         >
           <nav className="flex flex-col" aria-label="Navigazione mobile">
             {nav.map((item) => (

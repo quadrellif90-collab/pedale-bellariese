@@ -56,8 +56,8 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                       <Link href={`/eventi/${event.slug || event.id}`} className="hover:text-nero">{event.title}</Link>
                     </h2>
                     <div className="mt-3 space-y-1.5 text-sm text-nero/60">
-                      {event.startAt ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> {formatDateLong(event.startAt)}{event.endAt ? ` · fino alle ${formatTime(event.endAt)}` : ""}</div> : null}
-                      {event.locationName ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano" /> {event.locationName}{event.address ? ` — ${event.address}` : ""}</div> : null}
+                      {event.startAt ? <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano-dark" /> {formatDateLong(event.startAt)}{event.endAt ? ` · fino alle ${formatTime(event.endAt)}` : ""}</div> : null}
+                      {event.locationName ? <div className="flex items-center gap-2"><Icon name="flag" className="text-cyano-dark" /> {event.locationName}{event.address ? ` — ${event.address}` : ""}</div> : null}
                     </div>
                     {event.description ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-nero/60">{event.description.replace(/[#*_`]/g, "").slice(0, 220)}</p> : null}
                     {mine?.status === "lista_attesa" ? <p className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-xs leading-relaxed text-amber-900">Sei in lista d'attesa. Se un partecipante annulla, il sistema ti promuove automaticamente e ti invia una notifica.</p> : null}

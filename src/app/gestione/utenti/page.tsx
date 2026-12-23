@@ -127,7 +127,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                       <Badge tone={r.roleId === "admin" ? "dark" : "info"}>{rolesById[r.roleId]?.name || r.roleId}</Badge>
                       <form action={removeUserRoleAction}>
                         <input type="hidden" name="role_row_id" value={r.id} />
-                        <button type="submit" className="btn-ghost btn-sm text-cyano" title="Rimuovi ruolo"><Icon name="trash" /></button>
+                        <button type="submit" className="btn-ghost btn-sm text-cyano-dark" title="Rimuovi ruolo"><Icon name="trash" /></button>
                       </form>
                     </div>
                   </div>

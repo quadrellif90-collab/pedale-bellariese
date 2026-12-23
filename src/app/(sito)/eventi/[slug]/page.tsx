@@ -60,13 +60,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             <div className="mt-5 space-y-2 text-[15px] text-nero/65">
               {event.startAt ? (
                 <div className="flex items-center gap-2">
-                  <Icon name="calendar" className="text-cyano" />
+                  <Icon name="calendar" className="text-cyano-dark" />
                   <span>{formatDateLong(event.startAt)}{event.endAt ? `· fino alle ${formatTime(event.endAt)}` : ""}</span>
                 </div>
               ) : null}
               {event.locationName ? (
                 <div className="flex items-center gap-2">
-                  <Icon name="flag" className="text-cyano" />
+                  <Icon name="flag" className="text-cyano-dark" />
                   <span>{event.locationName}{event.address ? `— ${event.address}` : ""}</span>
                 </div>
               ) : null}
