@@ -17,6 +17,39 @@
 - «**PR #9 aperta**» è superata: unita su `main` il 2026-12-22.
 - Il blocco «**Runtime ancora bloccato dalla configurazione**» riguarda il key store di FreeMilk, che non è più l'hosting: le variabili ora stanno in Render.
 
+## Test in ambiente reale (2026-12-23)
+
+Sito provato dal vivo: https://pedale-bellariese.onrender.com (hosting Render). Metodo: richieste reali dal browser sul sito (codici di stato, header, contenuto HTML), più il job CI su `main` (`52726fb`) che esegue `npm ci`, `typecheck`, `test` e `build`.
+
+### Esiti positivi
+
+| Verifica | Esito |
+| --- | --- |
+| CI su `main` | 3 check verdi (`verify` 49s e 48s, `Dependabot` 39s) |
+| `/api/health` | 200, `backendConfigured: true`, `storageConfigured: true`, `components.firestore: "ok"`, `components.storage: "ok"` |
+| Pagine pubbliche (`/`, `/club`, `/eventi`, `/news`, `/vestiario`, `/diventa-socio`, `/contatti`, `/privacy`) | 200, contenuto completo, nessun errore in pagina |
+| Pagine di accesso (`/login`, `/registrati`, `/recupera-password`, `/mfa`, `/verifica-email`, `/reimposta-password`) | 200 |
+| `/gestione` e `/area` senza sessione | skeleton di caricamento, poi redirect a `/login?next=…` nel browser (comportamento corretto) |
+| `/robots.txt`, `/sitemap.xml` | 200; sitemap con URL assoluti su `onrender.com` |
+| `/manifest.webmanifest`, `/icon-512.png`, `/opengraph-image`, `/twitter-image` | 200 |
+| Metadati social e SEO su `/` | canonical, `og:title`, `og:image`, `twitter:card` `summary_large_image`, JSON-LD `SportsClub`, `robots: index, follow` |
+| Header di sicurezza su `/` | CSP con nonce in `report-only`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS |
+| API protette senza sessione | `/api/documenti` 401, `/api/export/socio` 401, `/api/export/completo` 401, `/api/supabase/check` 401 |
+| `/api/media` con chiave inesistente | 404 (nessuna fuga di file) |
+| URL inesistente globale (`/pagina-che-non-esiste`) | 404 |
+| Tempi di risposta (servizio caldo) | home 113 ms, pagine pubbliche 260–360 ms, API 60–150 ms |
+
+### Anomalie rilevate
+
+1. **Pagine «non trovate» con stato 200** (media): `/news/slug-inventato-xyz` e `/eventi/slug-inventato-xyz` restituiscono **HTTP 200** mostrando l'interfaccia «pagina non trovata». Causa: il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva, quindi lo stato non è più modificabile. Effetto: crawler e monitoraggi vedono una pagina valida, e i futuri feed (`/news/rss.xml`) cadono nel segmento `[slug]` rispondendo 200 invece di 404. Rimedio proposto: `notFound()` prima dello streaming (niente `loading.tsx` sulla radice per le rotte dinamiche, oppure `generateStaticParams`/`dynamicParams = false` sulle due rotte di dettaglio).
+2. **`/news/rss.xml` e `/eventi.ics` assenti** (bassa per ora, media quando si pubblicano i feed): il primo risponde 200 mostrando il 404 della news (per effetto del punto 1), il secondo 404. Sono due voci di roadmap non ancora implementate; vanno create come rotte statiche, che hanno precedenza su `[slug]`.
+3. **Asset generati senza cache** (bassa): `/icon-512.png` risponde `cache-control: public, max-age=0, must-revalidate` e costa 4,6 s alla prima richiesta; `/sitemap.xml` idem. Suggerito `immutable`/`max-age` lungo per l'icona e 1 ora per la sitemap.
+4. **Nessuna cache sulle pagine pubbliche** (nota già in roadmap W1-4): tutte `private, no-store` perché il layout del sito legge la sessione a ogni richiesta. Resta il lavoro di design (header client o ISR con stato login separato).
+
+### Cosa non è stato possibile provare
+
+Login reale, registrazione, MFA, upload/download di certificati e documenti, invio email (SendGrid vuota), cron e promemoria, push e Telegram, import di un file reale: richiedono una sessione con le credenziali del club e servizi esterni attivi. Sono quindi **non verificati**, non «funzionanti».
+
 ## Batch autonomo Wave 2/3 (2026-12-22)
 
 - Condivisione WhatsApp/Telegram su eventi e news (link gratuiti, nessuna API).
