@@ -61,7 +61,15 @@ const OK_LIVE: SetupLiveData = {
   members: 40,
   telegramBot: "@PedaleBot",
   storageBucketOk: true,
-  rules: { firestore: true, aligned: true, error: "" },
+  rules: {
+    firestore: true,
+    aligned: true,
+    error: "",
+    indexesExpected: 16,
+    indexesReady: 16,
+    indexesPending: [],
+    indexesError: "",
+  },
 };
 
 function byId(items: SetupItem[], id: string): SetupItem {
@@ -184,7 +192,7 @@ describe("buildSetupChecklist", () => {
   it("chiede il deploy delle regole finché non risultano attive", () => {
     const missing = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, aligned: null, error: "" },
+      rules: { ...OK_LIVE.rules, firestore: false, aligned: null },
     });
     const rules = byId(missing, "rules");
     expect(rules.state).toBe("todo");
@@ -193,7 +201,7 @@ describe("buildSetupChecklist", () => {
 
     const partial = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, aligned: null, error: "" },
+      rules: { ...OK_LIVE.rules, aligned: null },
     });
     expect(byId(partial, "rules").state).toBe("warn");
     expect(byId(partial, "rules").detail).toContain("allineamento");
@@ -202,7 +210,7 @@ describe("buildSetupChecklist", () => {
   it("avvisa se le regole distribuite non corrispondono al repository", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: true, aligned: false, error: "" },
+      rules: { ...OK_LIVE.rules, aligned: false },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
@@ -213,11 +221,43 @@ describe("buildSetupChecklist", () => {
   it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+      rules: { ...OK_LIVE.rules, firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");
     expect(rules.detail).toContain("403");
+  });
+
+  it("chiede di completare gli indici composti non pronti", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: {
+        ...OK_LIVE.rules,
+        indexesReady: 14,
+        indexesPending: ["members (status+createdAt)", "events (status+startAt)"],
+      },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("2 su 16");
+    expect(rules.detail).toContain("members (status+createdAt)");
+    expect(rules.hint).toContain("indici mancanti");
+    expect(setupSummary(items).done).toBe(false);
+  });
+
+  it("segnala quando gli indici composti non sono leggibili", () => {
+    const items = buildSetupChecklist(FULL_ENV, {
+      ...OK_LIVE,
+      rules: {
+        ...OK_LIVE.rules,
+        indexesReady: 0,
+        indexesPending: ["members (status+createdAt)"],
+        indexesError: "il service account non ha il permesso sugli indici (403)",
+      },
+    });
+    const rules = byId(items, "rules");
+    expect(rules.state).toBe("warn");
+    expect(rules.detail).toContain("indici composti: il service account non ha il permesso sugli indici (403)");
   });
 
   it("segnala la configurazione dell'archivio incompleta senza esporre valori segreti", () => {

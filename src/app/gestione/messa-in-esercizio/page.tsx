@@ -1,8 +1,10 @@
 ﻿import Link from "next/link";
 import { headers } from "next/headers";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { storageRuntimeTestAction } from "@/app/actions";
 import { logAudit } from "@/lib/audit";
 import { requireStaffPage } from "@/lib/auth";
+import { getSystemConfig } from "@/lib/notifications";
 import { collectSetup } from "@/lib/setup";
 import { SETUP_STEPS, setupSummary, type SetupItem, type SetupState } from "@/lib/setup-check";
 import { formatDateTime } from "@/lib/utils";
@@ -54,6 +56,17 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim().toLowerCase();
   const { env, live, items } = await collectSetup({ verify, currentHost: host });
   const summary = setupSummary(items);
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const msg = typeof sp.msg === "string" ? sp.msg : "";
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const system = await getSystemConfig().catch(() => ({}) as Record<string, any>);
+  const storageTestAt = String(system?.storage_test_at || "");
+  const storageTestOk = Boolean(system?.storage_test_ok);
+  const storageTestSteps: Array<{ id: string; title: string; ok: boolean; detail: string }> = Array.isArray(
+    system?.storage_test_steps,
+  )
+    ? system.storage_test_steps
+    : [];
 
   if (verify) {
     await logAudit({
@@ -83,6 +96,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           </>
         }
       />
+
+      {ok === "prova" ? <Notice tone="ok" className="mb-6">{msg || "Prova archivio riuscita."}</Notice> : null}
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
       {verify ? (
         live.error && live.collectionsTotal === 0 ? (
@@ -146,6 +162,49 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       </div>
 
       <section className="card mt-8">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Prova runtime</div>
+            <h2 className="panel-title">Archivio file: upload, documenti, autorizzazioni, audit</h2>
+            <p className="mt-1 text-sm text-nero/65">
+              Carica un&apos;immagine e un documento privato di prova, rilegge l&apos;immagine dal bucket e da /api/media, scarica il
+              documento con la sessione, verifica il rifiuto senza sessione (401) e la voce nel registro attività, poi elimina i
+              file di prova. Non modifica i dati del club.
+            </p>
+          </div>
+          {storageTestAt ? (
+            <Badge tone={storageTestOk ? "ok" : "danger"}>{storageTestOk ? "Riuscita" : "Incompleta"}</Badge>
+          ) : (
+            <Badge tone="neutral">Mai eseguita</Badge>
+          )}
+        </div>
+        <form action={storageRuntimeTestAction} className="mb-4">
+          <button type="submit" className="btn-outline btn-sm" disabled={!env.storageConfigured}>
+            <Icon name="upload" /> Esegui prova archivio
+          </button>
+        </form>
+        {storageTestAt ? (
+          <div className="space-y-2">
+            <div className="text-xs text-nero/65">Ultima prova: {formatDateTime(storageTestAt)}</div>
+            {storageTestSteps.map((step) => (
+              <div key={step.id} className="rounded-lg border border-nero/10 bg-paper/60 p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="text-sm font-semibold">{step.title}</span>
+                  <Badge tone={step.ok ? "ok" : "danger"}>{step.ok ? "Riuscito" : "Fallito"}</Badge>
+                </div>
+                <div className="mt-1 break-words text-xs text-nero/70">{step.detail}</div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-nero/65">
+            La prova non è mai stata eseguita: serve una sessione con il permesso delle impostazioni. Crea e rimuove solo due file di
+            prova, senza toccare i dati del club.
+          </p>
+        )}
+      </section>
+
+      <section className="card mt-8">
         <h2 className="panel-title mb-3">Come funziona la verifica</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-nero/60">
           <li>
@@ -161,7 +220,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Cloud Scheduler</strong>: viene letto lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore) e salvato in Impostazioni → Sistema.
           </li>
           <li>
-            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore sono attive e se coincidono con i file del repository.
+            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore sono attive e se coincidono con i file del repository; l&apos;API Firestore controlla che gli indici composti di <code>firestore.indexes.json</code> siano pronti (READY).
           </li>
           <li>
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.

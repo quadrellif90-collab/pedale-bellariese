@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Regole Firestore e indici: verifica degli indici e prova archivio (2026-12-23)
+
+- **Verifica degli indici composti**: `getDeployedRulesStatus` ora legge anche gli indici composti di `firestore.indexes.json` dall'API Firestore (`src/lib/indexes-check.ts`, funzioni pure) e confronta firma e stato `READY`. Il controllo «Regole Firestore e indici distribuiti» in Messa in esercizio dice «Regole Firestore attive e allineate al repository; 16 indici composti pronti.» quando tutte le voci sono pronte, e segnala quanti ne mancano (in costruzione o assenti) con i nomi. Test in `tests/indexes-check.test.ts` e `tests/setup-check.test.ts`.
+- **Prova dell'archivio sul runtime** (Messa in esercizio): nuovo pulsante «Esegui prova archivio» (azione `storageRuntimeTestAction`, modulo `src/lib/storage-selftest.ts`). Esegue HeadBucket, upload e rilettura dal bucket e da `/api/media` di una GIF 1×1, upload di un PDF privato, download da `/api/documenti` con la sessione (200, byte identici), rifiuto senza sessione (401), voce `documento.download` nel registro attività e pulizia dei file di prova. Il rapporto viene salvato in `settings/system` (`storage_test_at`, `storage_test_ok`, `storage_test_steps`) e mostrato con i passi.
+- **Non eseguita qui**: la prova dell'archivio e la verifica degli indici dal vivo richiedono una sessione con il permesso `settings.manage`. Il build è stato verificato con la pubblicazione della preview; `npm run test` non è stato eseguito qui (lo esegue la CI al push).
+
 ## Stato corrente al 2026-12-23 (leggi prima questo)
 
 - **Il sito è online e fuori da FreeMilk**: https://pedale-bellariese.onrender.com — Blueprint `render.yaml` (Docker, piano Free, Francoforte, healthcheck `/api/health`, `branch: main`, auto-deploy). Il piano Free si spegne con l'inattività: la prima visita dopo una pausa è lenta (~50 s).
