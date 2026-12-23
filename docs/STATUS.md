@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Upgrade major uno alla volta (2026-12-22)
+
+- TypeScript 7 e Firebase client 13 uniti da Dependabot, deploy verificati live (health componenti ok, login 200).
+- Tailwind 4: migrazione con `@tailwindcss/postcss`, `@import "tailwindcss"` + `@config` legacy, safelist rimossa (classi tone/notice definite in CSS). Build locale ok, CSS generato con classi custom.
+
 ## Check-in agli eventi con QR (2026-12-23)
 
 - **QR personale del socio**: nell'area soci (Panoramica, `/area`) c'è la scheda «Il tuo QR personale» con il codice QR del link firmato `${APP_URL}/gestione/check-in?socio=<token>`: apre la pagina di check-in con la scheda del socio già selezionata. Il token è `<id socio>.<firma>` (HMAC-SHA256 con `checkin_secret`, 80 bit di firma; `checkinToken`/`verifyCheckinToken`/`checkinLink` in `src/lib/checkin.ts`); `checkin_secret` è generato dal bootstrap (`seedSystemSecrets` in `src/lib/firebase/bootstrap.ts`). Il QR si disegna in SVG nel server con `qrcode-generator` 2.0.4 (zero dipendenze, MIT; `src/lib/qr.ts`, `qrDataUrl` in `<img src>`, consentito da `img-src data:`).
