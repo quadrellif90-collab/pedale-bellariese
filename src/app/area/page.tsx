@@ -9,7 +9,8 @@ import {
   getPublishedEvents,
   getSiteSettings,
 } from "@/lib/content";
-import { certificateStatus, eventRegistrationState, membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
+import { certificateStatus, eventRegistrationState, membershipStatusLabel, orderStage, paymentStatusLabel } from "@/lib/domain";
+import { isOpenOrder } from "@/lib/clothing";
 import { COLLECTIONS, getSetting, listDocs, where } from "@/lib/firebase";
 import { euro, formatDate, formatDateTime, fullName } from "@/lib/utils";
 import { siteUrl } from "@/lib/seo";
@@ -40,9 +41,17 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
   const membership = memberships.find((m) => Number(m.seasonYear) === currentYear) || memberships[0] || null;
   const now = new Date().toISOString();
   const nextEvents = events.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);
-  const openOrders = orders.filter((o) => !["annullata", "consegnata"].includes(o.status));
+  const openOrders = orders.filter((o) => isOpenOrder(o));
+  const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
   const unread = notifications.filter((n) => !n.readAt).length;
   const todos: Array<{ text: string; href: string; cta: string }> = [];
+  if (readyOrders.length) {
+    todos.push({
+      text: readyOrders.length === 1 ? "Un ordine di vestiario è pronto per il ritiro." : `${readyOrders.length} ordini di vestiario sono pronti per il ritiro.`,
+      href: "/area/vestiario",
+      cta: "Vedi ordini",
+    });
+  }
   if (!latestCert || ["assente", "scaduto", "rifiutato", "in_scadenza", "in_attesa"].includes(certState.code)) {
     todos.push({
       text: !latestCert ? "Non hai ancora caricato un certificato medico." : `Certificato medico: ${certState.label.toLowerCase()}.`,
@@ -72,7 +81,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "—"} hint={latestCert?.expiresOn ? `Scadenza ${formatDate(latestCert.expiresOn)}` : "Nessun certificato caricato"} href="/area/certificati" />
         <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "—"} hint={membership ? `${membership.seasonYear} · ${paymentStatusLabel(membership.paymentStatus)}` : "Nessun tesseramento"} href="/area/tesseramento" />
-        <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={openOrders[0] ? `Ultimo: ${openOrders[0].orderNumber || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
+        <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={readyOrders.length ? `${readyOrders.length} pronti per il ritiro` : openOrders[0] ? `Ultimo: ${openOrders[0].orderNumber || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
         <StatCard label="Notifiche non lette" value={String(unread)} hint="Comunicazioni e avvisi del club" href="/area/comunicazioni" />
       </div>
 

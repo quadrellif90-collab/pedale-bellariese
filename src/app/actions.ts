@@ -43,7 +43,15 @@ import {
   campaignEffectiveStatus,
   eventRegistrationState,
   makeOrderNumber,
+  orderStage,
+  orderStatusLabel,
 } from "@/lib/domain";
+import {
+  applyDeliveryToItems,
+  applyDeliveryToStock,
+  planDelivery,
+  variantStock,
+} from "@/lib/clothing";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -862,7 +870,7 @@ export async function submitOrderAction(fd: FormData) {
     if (campaignEffectiveStatus(campaign) !== "open") throw new Error("La campagna ordini non è aperta in questo momento.")
     const items = (await listAllDocs(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 200)).filter((i) => i.active !== false)
     const existingOrders = (await listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId), where("memberId", "==", member.id)], null, 500)).filter(
-      (o) => o.status !== "annullata",
+      (o) => orderStage(o.status) !== "annullato",
     )
     const existingQty: Record<string, number> = {}
     for (const order of existingOrders) {
@@ -909,7 +917,7 @@ export async function submitOrderAction(fd: FormData) {
       memberId: member.id,
       orderNumber: makeOrderNumber(),
       submittedAt: new Date().toISOString(),
-      status: "inviata",
+      status: "ordinato",
       paymentStatus: total > 0 ? "da_pagare" : "esente",
       totalCents: total,
       notes: str(fd, "notes"),
@@ -925,7 +933,7 @@ export async function submitOrderAction(fd: FormData) {
       const orderKey = (o: any) => `${o.submittedAt || o.createdAt || ""}|${o.id}`
       const currentKey = orderKey({ id: orderId, submittedAt: "9999" })
       const peers = (await listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId), where("memberId", "==", member.id)], null, 500)).filter(
-        (o) => o.status !== "annullata" && orderKey(o) <= currentKey,
+        (o) => orderStage(o.status) !== "annullato" && orderKey(o) <= currentKey,
       )
       const qtyByKey: Record<string, number> = {}
       for (const peer of peers) {
@@ -937,7 +945,7 @@ export async function submitOrderAction(fd: FormData) {
       }
       const exceeded = lines.find((l) => limits[l.campaignItemId] && (qtyByKey[`${l.campaignItemId}|${l.variantId}`] || 0) > limits[l.campaignItemId])
       if (exceeded) {
-        await updateDoc(COLLECTIONS.clothingOrders, orderId, { status: "annullata" })
+        await updateDoc(COLLECTIONS.clothingOrders, orderId, { status: "annullato" })
         throw new Error(`Massimo ${limits[exceeded.campaignItemId]} pezzi per ${exceeded.nameSnapshot} (${exceeded.variantLabel}): ordine non registrato.`)
       }
     }
@@ -1776,6 +1784,7 @@ export async function saveVariantAction(fd: FormData) {
       color: str(fd, "color"),
       sku: str(fd, "sku"),
       priceCents: cents(fd, "price"),
+      stockQty: Math.max(0, Math.floor(Number(str(fd, "stock_qty")) || 0)),
       active: bool(fd, "active"),
       sortOrder: Number(str(fd, "sort_order")) || 0,
     });
@@ -1792,6 +1801,31 @@ export async function saveVariantAction(fd: FormData) {
   }
   revalidatePath("/gestione/vestiario");
   redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "variante" }));
+}
+
+export async function updateVariantStockAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const variantId = str(fd, "variant_id");
+    if (!variantId) throw new Error("Variante mancante.");
+    const variant = await getDoc(COLLECTIONS.garmentVariants, variantId);
+    if (!variant) throw new Error("Variante non trovata.");
+    const stockQty = Math.max(0, Math.floor(Number(str(fd, "stock_qty")) || 0));
+    await updateDoc(COLLECTIONS.garmentVariants, variantId, { stockQty });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.giacenza",
+      entityType: "garment",
+      entityId: variant.garmentId || variantId,
+      summary: `Giacenza variante ${variant.label || variant.sku || variantId}: ${stockQty} pezzi`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "giacenza" }));
 }
 
 export async function saveCampaignAction(fd: FormData) {
@@ -1865,29 +1899,101 @@ export async function addCampaignItemAction(fd: FormData) {
 
 export async function updateOrderStatusAction(fd: FormData) {
   const orderId = str(fd, "order_id");
+  const back = safeBack(fd.get("back"), "/gestione/vestiario");
   let error = "";
   try {
     const session = await requirePermission("clothing.manage");
     if (!orderId) throw new Error("Ordine mancante.");
-    await updateDoc(COLLECTIONS.clothingOrders, orderId, {
-      status: str(fd, "status") || "confermata",
-      paymentStatus: str(fd, "payment_status") || "da_pagare",
-      notes: str(fd, "notes"),
-      processedBy: session.uid,
-    });
+    const existing = await getDoc(COLLECTIONS.clothingOrders, orderId);
+    if (!existing) throw new Error("Ordine non trovato.");
+    const current = orderStage(existing.status);
+    const data: Record<string, any> = { processedBy: session.uid };
+    const requested = str(fd, "status");
+    if (requested) {
+      const target = orderStage(requested);
+      if (target === "consegnato" && current !== "consegnato") {
+        throw new Error("Per consegnare un ordine indica chi ritira nel riepilogo ritiri.");
+      }
+      data.status = target;
+    }
+    if (fd.has("payment_status")) data.paymentStatus = str(fd, "payment_status") || "da_pagare";
+    if (fd.has("notes")) data.notes = str(fd, "notes");
+    await updateDoc(COLLECTIONS.clothingOrders, orderId, data);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
       action: "vestiario.ordine",
       entityType: "clothing_order",
       entityId: orderId,
-      summary: "Aggiornato stato ordine",
+      summary: data.status ? `Stato ordine: ${orderStatusLabel(data.status)}` : "Aggiornato ordine",
     });
   } catch (e) {
     error = getErrorMessage(e);
   }
   revalidatePath("/gestione/vestiario");
-  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "ordine" }));
+  revalidatePath("/area/vestiario");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "ordine" }));
+}
+
+export async function deliverOrderAction(fd: FormData) {
+  const orderId = str(fd, "order_id");
+  const existing = orderId ? await getDoc(COLLECTIONS.clothingOrders, orderId).catch(() => null) : null;
+  const back = existing?.memberId ? `/gestione/vestiario/ritiri/${existing.memberId}` : safeBack(fd.get("back"), "/gestione/vestiario");
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    if (!orderId) throw new Error("Ordine mancante.");
+    if (!existing) throw new Error("Ordine non trovato.");
+    const stage = orderStage(existing.status);
+    if (stage === "annullato") throw new Error("L'ordine è annullato.");
+    if (stage === "consegnato") throw new Error("L'ordine è già consegnato.");
+    if (stage === "ordinato") throw new Error("Segna prima l'ordine come «Pronto per il ritiro».");
+    const pickedUpBy = str(fd, "picked_up_by");
+    if (!pickedUpBy) throw new Error("Indica chi ritira i capi.");
+    const items = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", orderId)], null, 500);
+    const requested: Record<string, any> = {};
+    for (const [key, value] of fd.entries()) {
+      if (key.startsWith("qty_")) requested[key.slice(4)] = value;
+    }
+    const plan = planDelivery(items, requested);
+    if (!plan.ok) throw new Error(plan.error);
+    const updatedItems = applyDeliveryToItems(items, plan.lines);
+    const nextDelivered: Record<string, number> = {};
+    for (const item of updatedItems) nextDelivered[item.id] = Number(item.deliveredQty || 0);
+    const variantIds = Array.from(new Set(plan.lines.map((line) => line.variantId).filter(Boolean)));
+    const stockByVariant: Record<string, number> = {};
+    for (const variantId of variantIds) {
+      const variant = await getDoc(COLLECTIONS.garmentVariants, variantId).catch(() => null);
+      if (variant) stockByVariant[variantId] = variantStock(variant);
+    }
+    const nextStock = applyDeliveryToStock(stockByVariant, plan.lines);
+    for (const variantId of Object.keys(stockByVariant)) {
+      await updateDoc(COLLECTIONS.garmentVariants, variantId, { stockQty: nextStock[variantId] });
+    }
+    for (const line of plan.lines) {
+      await updateDoc(COLLECTIONS.orderItems, line.itemId, { deliveredQty: nextDelivered[line.itemId] || 0 });
+    }
+    const complete = plan.complete;
+    await updateDoc(COLLECTIONS.clothingOrders, orderId, {
+      deliveredAt: new Date().toISOString(),
+      pickedUpBy,
+      ...(complete ? { status: "consegnato" } : {}),
+      processedBy: session.uid,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "vestiario.consegna",
+      entityType: "clothing_order",
+      entityId: orderId,
+      summary: `Consegna ${existing.orderNumber || orderId}: ${plan.lines.reduce((n, line) => n + line.quantity, 0)} capi a ${pickedUpBy}${complete ? "" : " (parziale)"}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/vestiario");
+  revalidatePath("/area/vestiario");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "consegnato" }));
 }
 
 export async function saveEventAction(fd: FormData) {

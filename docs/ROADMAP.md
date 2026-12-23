@@ -90,7 +90,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - [ ] **Campi personalizzati evento**: usare la colonna predisposta `events.custom_fields` (JSON schema) con rendering automatico nel form iscrizione e nelle risposte.
 - [ ] **Calendario**: feed ICS pubblico per eventi (`/eventi.ics`), import ICS per eventi ricorrenti. *Fatto il 2026-12-23: feed ICS pubblico `/eventi.ics` (eventi pubblicati, fuso Europe/Rome, eventi di più giorni a giornata intera, luogo, descrizione con link alla scheda; `src/lib/feeds.ts`, `src/app/(sito)/eventi.ics/route.ts`). Resta l'import ICS per eventi ricorrenti.*
 - [x] **RSS/news**: feed RSS delle news (`/news/rss.xml`), sitemap.xml e robots.txt, meta OG per eventi/news. *Fatto il 2026-12-23: `/news/rss.xml` (RSS 2.0 pubblico, cache breve) in `src/app/(sito)/news/rss.xml/route.ts`; sitemap e robots con URL assoluti da `APP_URL` e meta OG già presenti.*
-- [ ] **Vestiario: consegne**: stato «pronto per ritiro»/«consegnato» con data e firma, riepilogo ritiri per socio; magazzino (giacenze per variante, decremento alla consegna).
+- [x] **Vestiario: consegne**: stato «pronto per ritiro»/«consegnato» con data e firma, riepilogo ritiri per socio; magazzino (giacenze per variante, decremento alla consegna). *Fatto il 2026-12-23: fasi ordinato → pronto per il ritiro → consegnato (con `deliveredAt`/`pickedUpBy` sull'ordine e `deliveredQty` sulle righe), pagina `/gestione/vestiario/ritiri/[memberId]`, giacenze `stockQty` per variante scalate alla consegna entro i capi ordinati; `src/lib/clothing.ts`, `src/app/gestione/vestiario/ritiri/[memberId]/page.tsx`, `deliverOrderAction`. Da provare dal vivo con la sessione staff.*
 
 ## Fase 3 — Comunicazioni avanzate
 

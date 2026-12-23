@@ -2,7 +2,8 @@
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
-import { certificateStatus, latestCertificateByMember, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
+import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
+import { isOpenOrder } from "@/lib/clothing";
 import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     .filter((e) => e.status === "published" && e.startAt && e.startAt >= now)
     .sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))
     .slice(0, 5);
-  const openOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
+  const openOrders = orders.filter((o) => isOpenOrder(o));
+  const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
   const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
   const pendingCerts = certs.filter((c) => c.reviewStatus === "in_attesa");
   const membersById: Record<string, any> = {};
@@ -80,7 +82,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
         <StatCard label="Certificati da verificare" value={String(pendingCerts.length)} hint={`${expiring.length} soci da controllare`} href="/gestione/certificati" />
         <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
-        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
+        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">

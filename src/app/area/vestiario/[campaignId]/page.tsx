@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
-import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
+import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { submitOrderAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -146,15 +146,25 @@ export default async function OrderCampaignPage({
                     <div className="mt-1 text-sm text-nero/65">Inviato il {formatDate(o.submittedAt)}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={o.status === "annullata" ? "danger" : o.status === "consegnata" ? "ok" : "info"}>{orderStatusLabel(o.status)}</Badge>
+                    <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
                     <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
                     <span className="font-display text-2xl font-bold">{euro(o.totalCents)}</span>
                   </div>
                 </div>
+                {orderStage(o.status) === "pronto_ritiro" ? (
+                  <div className="mt-3 rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-3 text-sm text-nero/75">
+                    Pronto per il ritiro{campaign.pickupInfo ? `: ${campaign.pickupInfo}` : ""}. Mostra il numero d&apos;ordine alla segreteria quando ritiri.
+                  </div>
+                ) : null}
+                {orderStage(o.status) === "consegnato" ? (
+                  <div className="mt-3 text-xs text-nero/65">
+                    Consegnato{o.deliveredAt ? ` il ${formatDate(o.deliveredAt)}` : ""}{o.pickedUpBy ? ` · ritirato da ${o.pickedUpBy}` : ""}.
+                  </div>
+                ) : null}
                 <ul className="mt-4 space-y-1.5 border-t border-nero/10 pt-3 text-sm text-nero/70">
                   {(orderItemsByOrder[o.id] || []).map((it) => (
                     <li key={it.id} className="flex justify-between gap-4">
-                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}</span>
+                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}{Number(it.deliveredQty || 0) > 0 ? ` · ${it.deliveredQty} ritirati` : ""}</span>
                       <span className="font-semibold">{euro(it.lineTotalCents)}</span>
                     </li>
                   ))}

@@ -1,8 +1,9 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
-import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
-import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
+import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
+import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
+import { deliveredQtyFor, pickupSummary, remainingToDeliver } from "@/lib/clothing";
 import { formatDate, formatDateTime, euro } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,16 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
   const campaignNames: Record<string, string> = {};
   for (const c of campaigns) campaignNames[c.id] = c.name || "Campagna";
   const sortedOrders = orders.sort((a, b) => String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
+  const pickupByCampaign: Record<string, string> = {};
+  for (const c of campaigns) pickupByCampaign[c.id] = String(c.pickupInfo || "");
+  const readyOrders = sortedOrders.filter((o) => orderStage(o.status) === "pronto_ritiro");
+  const pickupNotes = Array.from(new Set(readyOrders.map((o) => pickupByCampaign[o.campaignId] || "").filter(Boolean))).join(" · ");
+  const orderItems: any[] = [];
+  for (const o of sortedOrders) {
+    const rows = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", o.id)], null, 200).catch(() => []);
+    orderItems.push(...rows);
+  }
+  const pickup = pickupSummary(sortedOrders, orderItems);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -32,6 +43,12 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {sp.ok === "ordine-inviato" ? <Notice tone="ok" className="mb-6">Ordine inviato! Trovi il riepilogo qui sotto. La segreteria ti contatterà per pagamento e ritiro.</Notice> : null}
+      {readyOrders.length ? (
+        <Notice tone="ok" className="mb-6">
+          {readyOrders.length === 1 ? "Un ordine è pronto per il ritiro." : `${readyOrders.length} ordini sono pronti per il ritiro.`}
+          {pickupNotes ? ` ${pickupNotes}` : ""}
+        </Notice>
+      ) : null}
 
       <section className="mb-10">
         <h2 className="panel-title mb-4">Campagne</h2>
@@ -93,7 +110,12 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                     <td className="font-semibold">{campaignNames[o.campaignId] || "—"}</td>
                     <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
                     <td className="font-semibold">{euro(o.totalCents)}</td>
-                    <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>
+                    <td>
+                      <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
+                      {orderStage(o.status) === "consegnato" && o.deliveredAt ? (
+                        <div className="mt-1 text-[11px] text-nero/65">Consegnato il {formatDate(o.deliveredAt)}{o.pickedUpBy ? ` · ${o.pickedUpBy}` : ""}</div>
+                      ) : null}
+                    </td>
                     <td><Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge></td>
                   </tr>
                 ))}
@@ -103,6 +125,71 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
         ) : (
           <p className="text-sm text-nero/65">Non hai ancora effettuato ordini.</p>
         )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="panel-title mb-4">Riepilogo ritiri</h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="card">
+            <div className="eyebrow mb-3">Da ritirare</div>
+            {pickup.toPick.length ? (
+              <div className="space-y-4">
+                {pickup.toPick.map(({ order, items: rows }) => (
+                  <div key={order.id}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-nero/65">{order.orderNumber}</span>
+                      <Badge tone={orderStatusTone(order.status)}>{orderStatusLabel(order.status)}</Badge>
+                    </div>
+                    <div className="mt-1 text-xs text-nero/65">{campaignNames[order.campaignId] || "—"}</div>
+                    {orderStage(order.status) === "pronto_ritiro" && pickupByCampaign[order.campaignId] ? (
+                      <div className="mt-1 text-xs text-nero/75">{pickupByCampaign[order.campaignId]}</div>
+                    ) : null}
+                    <ul className="mt-2 space-y-1 text-sm text-nero/70">
+                      {rows.map((item) => (
+                        <li key={item.id} className="flex justify-between gap-4">
+                          <span>{item.nameSnapshot}{item.variantLabel ? ` · ${item.variantLabel}` : ""}</span>
+                          <span className="font-semibold">{remainingToDeliver(item)} pz</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-nero/65">Nessun capo da ritirare.</p>
+            )}
+          </div>
+          <div className="card">
+            <div className="eyebrow mb-3">Già consegnati</div>
+            {pickup.delivered.length ? (
+              <div className="space-y-4">
+                {pickup.delivered.map(({ order, items: rows }, index) => (
+                  <div key={`${order.id}-${index}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-nero/65">{order.orderNumber}</span>
+                      <Badge tone={orderStatusTone(order.status)}>{orderStatusLabel(order.status)}</Badge>
+                    </div>
+                    <div className="mt-1 text-xs text-nero/65">
+                      {campaignNames[order.campaignId] || "—"}
+                      {order.deliveredAt ? ` · consegnato il ${formatDate(order.deliveredAt)}` : ""}
+                      {order.pickedUpBy ? ` · ${order.pickedUpBy}` : ""}
+                    </div>
+                    <ul className="mt-2 space-y-1 text-sm text-nero/70">
+                      {rows.map((item) => (
+                        <li key={item.id} className="flex justify-between gap-4">
+                          <span>{item.nameSnapshot}{item.variantLabel ? ` · ${item.variantLabel}` : ""}</span>
+                          <span className="font-semibold">{deliveredQtyFor(order, item)} pz</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-nero/65">Nessun capo ancora consegnato.</p>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );

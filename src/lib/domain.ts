@@ -227,20 +227,43 @@ export function paymentStatusLabel(status: string): string {
   }
 }
 
-export function orderStatusLabel(status: string): string {
-  switch (status) {
-    case "bozza":
-      return "Bozza";
-    case "inviata":
-      return "Inviata";
-    case "confermata":
-      return "Confermata";
-    case "annullata":
-      return "Annullata";
-    case "consegnata":
-      return "Consegnata";
+/** Fasi di un ordine di vestiario: ordinato → pronto per il ritiro → consegnato (o annullato). */
+export type OrderStage = "ordinato" | "pronto_ritiro" | "consegnato" | "annullato";
+
+/** Normalizza lo stato dell'ordine, compresi i valori legacy (inviata, confermata, consegnata, annullata). */
+export function orderStage(status: any): OrderStage {
+  const s = String(status || "").trim().toLowerCase();
+  if (s === "annullata" || s === "annullato") return "annullato";
+  if (s === "consegnata" || s === "consegnato") return "consegnato";
+  if (s === "pronto_ritiro") return "pronto_ritiro";
+  return "ordinato";
+}
+
+export function orderStatusTone(status: any): "ok" | "warn" | "info" | "danger" | "neutral" {
+  switch (orderStage(status)) {
+    case "annullato":
+      return "danger";
+    case "consegnato":
+      return "ok";
+    case "pronto_ritiro":
+      return "warn";
     default:
-      return status || "—";
+      return "info";
+  }
+}
+
+export function orderStatusLabel(status: string): string {
+  const s = String(status || "").trim().toLowerCase();
+  if (s === "bozza") return "Bozza";
+  switch (orderStage(s)) {
+    case "annullato":
+      return "Annullato";
+    case "consegnato":
+      return "Consegnato";
+    case "pronto_ritiro":
+      return "Pronto per il ritiro";
+    default:
+      return "Ordinato";
   }
 }
 
