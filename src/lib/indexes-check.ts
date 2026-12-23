@@ -13,6 +13,9 @@ export type IndexesComparison = { expected: number; ready: number; pending: stri
 export function indexFieldSignature(field: any): string {
   const path = String(field?.fieldPath || "").trim();
   if (!path) return "";
+  // Firestore aggiunge sempre `__name__` come ultimo campo degli indici composti:
+  // non fa parte della definizione nei file del repository, quindi si ignora.
+  if (path === "__name__") return "";
   if (field?.order) return `${path}:${String(field.order).toUpperCase()}`;
   if (field?.arrayConfig) return `${path}:${String(field.arrayConfig).toUpperCase()}`;
   return path;

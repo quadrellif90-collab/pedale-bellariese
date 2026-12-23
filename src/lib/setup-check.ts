@@ -49,6 +49,8 @@ export type SetupLiveData = {
   pendingCertificates: number;
   unpaidMemberships: number;
   telegramBot: string;
+  /** Cron di GitHub Actions: "active" (ultimo ciclo riuscito), altro stato o stringa vuota. */
+  githubCron: string;
   /** Bucket S3 raggiungibile (null se non verificato o non configurato). */
   storageBucketOk: boolean | null;
   /** Errore dell'ultimo HeadBucket (Messaggio breve) o stringa vuota. */
@@ -94,6 +96,7 @@ export const EMPTY_LIVE: SetupLiveData = {
   pendingCertificates: 0,
   unpaidMemberships: 0,
   telegramBot: "",
+  githubCron: "",
   storageBucketOk: null,
   storageError: "",
   rules: { ...EMPTY_RULES },
@@ -550,22 +553,33 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
   });
 
   const cronStatus = env.cronFunctionStatus;
+  const githubCron = live.githubCron;
+  const cronOk = cronStatus === "active" || githubCron === "active";
   items.push({
     id: "cron",
     step: 6,
-    title: "Cloud Scheduler (cron)",
-    state: cronStatus === "active" ? "ok" : !env.appUrl ? "todo" : cronStatus === "failed" || cronStatus === "error" ? "warn" : "todo",
-    detail: !env.appUrl
-      ? "Imposta APP_URL, poi configura Cloud Scheduler."
-      : cronStatus === "active"
-        ? `Scheduler attivo, ${describeCronSchedule(getCronSchedule())}.`
-        : cronStatus
-          ? `Stato Scheduler: ${cronStatus}.`
-          : "Scheduler non ancora configurato.",
-    hint:
-      cronStatus === "active"
-        ? undefined
-        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora». Senza Cloud Scheduler (che richiede la fatturazione) c'è la cron gratuita di GitHub Actions: `.github/workflows/cron.yml`, con il secret `CRON_SECRET` e la variable `APP_URL` in GitHub → Settings → Secrets and variables → Actions.",
+    title: "Cron (Cloud Scheduler o GitHub Actions)",
+    state: cronOk
+      ? "ok"
+      : !env.appUrl
+        ? "todo"
+        : cronStatus === "failed" || cronStatus === "error" || cronStatus === "errore"
+          ? "warn"
+          : "todo",
+    detail: cronStatus === "active"
+      ? `Scheduler attivo, ${describeCronSchedule(getCronSchedule())}.`
+      : githubCron === "active"
+        ? "Cron di GitHub Actions: ultimo ciclo riuscito."
+        : !env.appUrl
+          ? "Imposta APP_URL, poi configura la cron."
+          : githubCron
+            ? `Cloud Scheduler: ${cronStatus || "non configurato"}; GitHub Actions: ${githubCron}.`
+            : cronStatus
+              ? `Stato Scheduler: ${cronStatus}.`
+              : "Scheduler non ancora configurato.",
+    hint: cronOk
+      ? undefined
+      : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora». Senza Cloud Scheduler (che richiede la fatturazione) c'è la cron gratuita di GitHub Actions: `.github/workflows/cron.yml`, con il secret `CRON_SECRET` e la variable `APP_URL` in GitHub → Settings → Secrets and variables → Actions.",
     href: "/gestione/impostazioni#sistema",
   });
 

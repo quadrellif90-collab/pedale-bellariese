@@ -72,6 +72,25 @@ describe("compareIndexes", () => {
     expect(result.pending).toEqual(["events (status+startAt)"]);
   });
 
+  it("ignora il campo __name__ che Firestore aggiunge alla fine", () => {
+    const result = compareIndexes(wanted, [
+      {
+        collectionGroup: "members",
+        signature: indexSignature({
+          queryScope: "COLLECTION",
+          fields: [
+            { fieldPath: "status", order: "ASCENDING" },
+            { fieldPath: "createdAt", order: "DESCENDING" },
+            { fieldPath: "__name__", order: "DESCENDING" },
+          ],
+        }),
+        ready: true,
+      },
+    ]);
+    expect(result.ready).toBe(1);
+    expect(result.pending).toEqual(["events (status+startAt)"]);
+  });
+
   it("riconosce come diverso un indice con ordine cambiato", () => {
     const result = compareIndexes(wanted, [
       {

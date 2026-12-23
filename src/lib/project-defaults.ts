@@ -50,6 +50,9 @@ export const SUPABASE_DEFAULTS = {
  */
 export const DEFAULT_APP_URL = "";
 
+/** Repository GitHub del progetto (dato pubblico): serve per lo stato della cron di GitHub Actions. */
+export const GITHUB_DEFAULT_REPOSITORY = "quadrellif90-collab/pedale-bellariese";
+
 /** Progetto Firebase e service account Admin (dati pubblici della Console). */
 export const DEFAULT_ADMIN_PROJECT_ID = "pedale-bellariese";
 export const DEFAULT_ADMIN_CLIENT_EMAIL =
