@@ -28,7 +28,7 @@ L'accesso a Firebase e all'archivio file avviene dal server: il browser non rice
    - `BOOTSTRAP_ADMIN_EMAIL` (la tua email: alla registrazione diventi Amministratore, una sola volta, con accesso automatico)
    - `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL` (facoltative finché non attivi le email)
    - `TELEGRAM_BOT_TOKEN` (facoltativa finché non attivi Telegram; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
-   - `CRON_SCHEDULE` (opzionale; default `*/10 * * * *`, ogni dieci minuti)
+   - `CRON_SCHEDULE` (opzionale; default `0 * * * *`, ogni ora: minimo del piano Free)
 4. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
 5. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 33 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** o in Gestione → Impostazioni → Sistema.
 6. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico.

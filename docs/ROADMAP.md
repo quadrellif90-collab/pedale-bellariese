@@ -22,7 +22,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W1-7 Health reale + uptime/Sentry gratuiti.**
 
 ### Wave 2 — P2 semplificazione/upgrade
-- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo. *Stato 2026-12-23: fatti TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7 (CI verde su `52726fb`). Restano firebase-admin, vitest e Tailwind 4 (PR #29 aperta con Dependabot #21).*
+- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo. *Stato 2026-12-23: fatti TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7 (CI verde su `52726fb`) e Tailwind 4 (PR #29 unita, merge `9e0b5d2`; Dependabot #21 chiusa come superata). Restano firebase-admin e vitest.*
 - [ ] **W2-2 Validazione condivisa input, body limit, upload magic-byte.**
 - [ ] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.**
 - [ ] **W2-4 Query mirate/paginazione gestione, niente troncamenti silenziosi.**

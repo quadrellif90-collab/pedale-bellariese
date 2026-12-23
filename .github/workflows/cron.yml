@@ -12,12 +12,16 @@ name: Cron del club
 #
 # Note: GitHub non garantisce il minuto esatto (può partire in ritardo) e mette
 # in pausa la pianificazione dopo 60 giorni senza attività nel repository.
-# Con l'avvio ogni 10 minuti il sito Render resta sempre sveglio: se servono
-# ore macchina libere, cambiare la riga cron in «0 * * * *» (ogni ora).
+# Orario al minuto 17: lascia dormire il sito Render tra un giro e l'altro
+# (le ore macchina gratuite sono condivise tra i servizi free) ed evita il picco
+# di richieste all'inizio dell'ora. Il controllo «Cron» della Messa in esercizio
+# considera fresco l'ultimo ciclo da meno di due ore, quindi un'ora basta.
+# Un commit che cambia la riga cron riattiva la pianificazione se GitHub l'aveva
+# messa in pausa.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
