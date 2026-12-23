@@ -136,6 +136,15 @@ export function maskValue(value: string, visible = 6): string {
   return `${raw.slice(0, visible)}…`;
 }
 
+/** Un ciclo cron di GitHub Actions vale come attivo per due ore dall'ultimo riuscito. */
+export const GITHUB_CRON_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+/** Ultimo ciclo cron esterno riuscito da meno di due ore (data ISO, vuota se mai). */
+export function cronRunFresh(lastRunAt: string, now = Date.now()): boolean {
+  const at = Date.parse(String(lastRunAt || ""));
+  return Number.isFinite(at) && now - at < GITHUB_CRON_WINDOW_MS;
+}
+
 function listNames(names: string[], max = 6): string {
   if (names.length <= max) return names.join(", ");
   return `${names.slice(0, max).join(", ")} e altre ${names.length - max}`;

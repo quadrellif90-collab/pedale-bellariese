@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_LIVE,
   buildSetupChecklist,
+  cronRunFresh,
   hostOf,
   maskValue,
   setupSummary,
@@ -319,5 +320,14 @@ describe("utility", () => {
     expect(maskValue("abcdefgh", 4)).toBe("abcd\u2026");
     expect(maskValue("abc", 4)).toBe("abc");
     expect(maskValue("")).toBe("");
+  });
+
+  it("cronRunFresh vale solo per l'ultimo ciclo esterno da meno di due ore", () => {
+    const now = Date.parse("2026-12-23T12:00:00Z");
+    expect(cronRunFresh("2026-12-23T11:55:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T09:59:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T09:00:00Z", now)).toBe(false);
+    expect(cronRunFresh("", now)).toBe(false);
+    expect(cronRunFresh("non una data", now)).toBe(false);
   });
 });

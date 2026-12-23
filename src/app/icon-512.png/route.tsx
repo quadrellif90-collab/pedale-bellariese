@@ -1,28 +1,8 @@
-import { ImageResponse } from "next/og";
+import { brandIconResponse } from "@/lib/icon-image";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
-/** Icona PWA 512 generata (installabilita): monogramma club su fondo scuro. */
+/** Icona PWA 512 (installabilità, any + maskable): logo PB del sito su fondo scuro. */
 export function GET() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#001319",
-          color: "#1DBECF",
-          fontSize: 220,
-          fontWeight: 800,
-          fontFamily: "sans-serif",
-        }}
-      >
-        PB
-      </div>
-    ),
-    { width: 512, height: 512 },
-  );
+  return brandIconResponse(512);
 }
