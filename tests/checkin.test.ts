@@ -142,7 +142,7 @@ describe("avvisi e righe del check-in", () => {
     expect(rows.map((r) => r.name)).toEqual(["Anna Bianchi", "Mario Rossi"]);
     expect(rows[0]).toMatchObject({ checkedInAt: "", checkedInTime: "", certificateLabel: "Scaduto", certificateTone: "danger", feeLabel: "Da pagare", feeTone: "warn", registrationStatus: "confermata" });
     expect(rows[0].warnings).toEqual(["Certificato medico scaduto.", "Quota 2026 non pagata (Da pagare)."]);
-    expect(rows[1]).toMatchObject({ checkedInAt: "2026-06-14T07:14:00.000Z", checkedInTime: "09:14", certificateLabel: "Valido", certificateTone: "ok", feeLabel: "Pagato", feeTone: "ok" });
+    expect(rows[1]).toMatchObject({ checkedInAt: "2026-06-14T07:14:00Z", checkedInTime: "09:14", certificateLabel: "Valido", certificateTone: "ok", feeLabel: "Pagato", feeTone: "ok" });
     expect(rows[1].warnings).toEqual([]);
     expect(rows[1].fiscalCode).toBe("RSSMRA85M01H294X");
   });
