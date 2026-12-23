@@ -1,10 +1,15 @@
 # Stato del progetto
 
+## Favicon PB (2026-12-23)
+
+- **Favicon e icona Apple**: il favicon e l'icona Apple touch ora usano il monogramma **PB** (cyano `#1DBECF` su fondo scuro `#001319`), lo stesso dell'icona PWA `/icon-512.png`; prima era un ingranaggio illustrato. Le rotte sono `src/app/favicon.png/route.tsx` (192×192) e `src/app/apple-touch-icon.png/route.tsx` (180×180), generate con `ImageResponse`; i vecchi file `public/favicon.png` e `public/apple-touch-icon.png` sono stati tolti (stesso percorso servito dalla rotta), `/favicon.ico` rimanda come prima a `/favicon.png`. Indicati i `sizes` nel layout.
+- **Non verificato qui**: aspetto dei favicon nel browser (gli serve la pubblicazione e la cache del browser può tenere il vecchio); build verificato con `publish_preview`.
+
 ## Cron gratuita con GitHub Actions e valore del segreto (2026-12-23)
 
 - **GitHub Actions**: `.github/workflows/cron.yml` chiama `POST {APP_URL}/api/cron/run` con `x-cron-secret` ogni 10 minuti (o a mano da «Run workflow»), alternativa a Cloud Scheduler senza fatturazione. Servono in GitHub → Settings → Secrets and variables → Actions: secret `CRON_SECRET` e variable `APP_URL` (`https://pedale-bellariese.onrender.com`). Su repository pubblica Actions è gratis; GitHub può ritardare la partenza e mette in pausa la pianificazione dopo 60 giorni senza attività nel repository.
 - **Segreto cron visibile in Impostazioni**: la scheda «Segreto cron» ora mostra il valore da copiare in `CRON_SECRET` (o come `x-cron-secret`); la pagina resta solo per lo staff (`settings.manage`).
-- **Non verificato qui**: il workflow non è ancora stato eseguito (i due valori in GitHub non sono impostati). Il controllo «Cloud Scheduler (cron)» della Messa in esercizio resta «da fare» finché non si usa Cloud Scheduler o non lo si adatta all'alternativa.
+- **Non verificato qui**: il workflow non è ancora stato eseguito (i due valori in GitHub non sono impostati).
 - **Nota ore macchina Render**: con l'avvio ogni 10 minuti il sito non va mai a dormire (le ore gratuite sono condivise tra i servizi free dello spazio di lavoro); per farlo dormire si cambia la riga cron in `0 * * * *` (ogni ora).
 
 ## Verifica dal vivo con la sessione del club (2026-12-23)
