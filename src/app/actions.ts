@@ -70,6 +70,7 @@ import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
   getBaseUrl,
   getErrorMessage,
+  fullName,
   isValidEmail,
   localInputToIso,
   markdownToText,
@@ -1974,6 +1975,71 @@ export async function updateRegistrationAdminAction(fd: FormData) {
   }
   revalidatePath(back);
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "iscrizione" }));
+}
+
+/**
+ * Check-in del socio all'evento dalla pagina operatore: salva l'ora di presenza
+ * sul tesseramento dell'evento. Se il socio non è iscritto (o è in lista d'attesa)
+ * lo aggiunge a mano; certificato e quota non bloccano la presenza.
+ */
+export async function checkInMemberAction(fd: FormData) {
+  const eventId = str(fd, "event_id");
+  let okName = "";
+  let error = "";
+  try {
+    const session = await requirePermission("events.manage");
+    if (!eventId) throw new Error("Evento mancante.");
+    const memberId = str(fd, "member_id");
+    if (!memberId) throw new Error("Socio mancante.");
+    const event = await getDoc(COLLECTIONS.events, eventId);
+    if (!event) throw new Error("Evento non trovato.");
+    const member = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Socio non trovato.");
+    const now = new Date().toISOString();
+    const existing = await listAllDocs(
+      COLLECTIONS.eventRegistrations,
+      [where("eventId", "==", eventId), where("memberId", "==", memberId)],
+      null,
+      50,
+    );
+    const active =
+      existing.find((r) => r.status === "confermata") || existing.find((r) => r.status === "lista_attesa") || null;
+    let registrationId = active?.id || "";
+    if (active) {
+      const patch: Record<string, any> = {};
+      if (!active.checkedInAt) patch.checkedInAt = now;
+      if (active.status === "lista_attesa") patch.status = "confermata";
+      if (Object.keys(patch).length) await updateDoc(COLLECTIONS.eventRegistrations, active.id, patch);
+    } else {
+      registrationId = await createDoc(COLLECTIONS.eventRegistrations, {
+        eventId,
+        memberId,
+        status: "confermata",
+        answers: "{}",
+        bibNumber: "",
+        notes: "",
+        paymentStatus: Number(event.feeCents || 0) > 0 ? "da_pagare" : "esente",
+        registeredAt: now,
+        addedManually: true,
+        checkedInAt: now,
+      });
+    }
+    okName = fullName(member);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "evento.checkin",
+      entityType: "event_registration",
+      entityId: registrationId,
+      summary: `Check-in di ${okName} per ${event.title || "l'evento"}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/check-in");
+  revalidatePath(`/gestione/eventi/${eventId}`);
+  const back = `/gestione/check-in?evento=${encodeURIComponent(eventId)}`;
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: okName }));
 }
 
 export async function sendCampaignAction(fd: FormData) {

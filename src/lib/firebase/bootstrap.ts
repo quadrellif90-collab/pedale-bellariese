@@ -16,6 +16,7 @@ export function isFirebaseAdminConfigured(): boolean {
 export function seedSystemSecrets(system: Record<string, any>): void {
   if (!system.cron_secret) system.cron_secret = generateSystemSecret("cron");
   if (!system.unsubscribe_secret) system.unsubscribe_secret = generateSystemSecret("unsub");
+  if (!system.checkin_secret) system.checkin_secret = generateSystemSecret("checkin");
   if (!system.email_secret) system.email_secret = generateSystemSecret("email");
   if (!system.telegram_webhook_secret) system.telegram_webhook_secret = generateSystemSecret("tgwh");
   if (!system.brevo_webhook_secret) system.brevo_webhook_secret = generateSystemSecret("brevo");

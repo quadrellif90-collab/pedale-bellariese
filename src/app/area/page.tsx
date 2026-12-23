@@ -10,8 +10,11 @@ import {
   getSiteSettings,
 } from "@/lib/content";
 import { certificateStatus, eventRegistrationState, membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
-import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getSetting, listDocs, where } from "@/lib/firebase";
 import { euro, formatDate, formatDateTime, fullName } from "@/lib/utils";
+import { siteUrl } from "@/lib/seo";
+import { checkinLink, checkinSecret } from "@/lib/checkin";
+import { qrDataUrl } from "@/lib/qr";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +24,16 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const session = await requireMemberPage();
   const member = session.member;
-  const [certs, memberships, notifications, events, settings, orders] = await Promise.all([
+  const [certs, memberships, notifications, events, settings, orders, system] = await Promise.all([
     getMemberCertificates(member.id),
     getMemberMemberships(member.id),
     getMyNotifications(session.uid, 4),
     getPublishedEvents(50),
     getSiteSettings(),
     listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", member.id)], null, 100).catch(() => []),
+    getSetting<any>("system", {}).catch(() => ({})),
   ]);
+  const checkinQr = qrDataUrl(checkinLink(siteUrl(), member.id, checkinSecret(system)), { margin: 2 });
   const latestCert = certs[0] || null;
   const certState = certificateStatus(latestCert);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
@@ -128,6 +133,26 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
           )}
         </section>
       </div>
+
+      <section className="mt-8">
+        <div className="card grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
+          <img
+            src={checkinQr}
+            alt="Codice QR personale per il check-in agli eventi"
+            width={220}
+            height={220}
+            className="h-[220px] w-[220px] rounded-2xl border border-nero/10 bg-white p-2"
+          />
+          <div>
+            <div className="eyebrow mb-2">Check-in agli eventi</div>
+            <h2 className="panel-title">Il tuo QR personale.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-nero/65">
+              Mostralo allo staff all'ingresso di uscite, gare ed eventi: apre la pagina di check-in con la tua scheda già selezionata.
+              Tienilo a portata di mano dal telefono.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className="mt-8">
         <div className="mb-4 flex items-center justify-between gap-3">
