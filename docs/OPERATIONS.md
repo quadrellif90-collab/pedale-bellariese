@@ -121,6 +121,7 @@ Impostazioni → Sistema → **Segreti di sistema**. Per ogni segreto bisogna sc
 | `telegram_webhook_secret` | Nuovo `secret_token` di `setWebhook`; se il token bot è presente l'app riconfigura il webhook. | Il vecchio webhook: finché non viene riconfigurato, Telegram riceve 401. Se `TELEGRAM_BOT_TOKEN` manca, va rifatto a mano. |
 | `brevo_webhook_secret` | Nuovo token nel nuovo URL `/api/webhooks/brevo?token=…` (aggiorna anche `sendgrid_webhook_secret`). | Il vecchio URL: il servizio email riceve 401 finché non si aggiorna l'URL nel pannello. L'app lo fa da sola se la chiave API è valida, altrimenti va incollato a mano. |
 | `vapid_*` | **Non rigenerabile da UI** (sola lettura). | Tutte le sottoscrizioni push: i soci dovrebbero riattivare il push. Si fa solo su un progetto nuovo. |
+| `checkin_secret` | **Generato dal bootstrap** (nessun pulsante di rotazione). Firma il link personale del QR di check-in. | I QR personali già salvati o mostrati: nell'area soci il QR si rigenera da solo con la firma nuova. |
 
 Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare nel pannello email che l'URL del webhook sia quello nuovo.
 

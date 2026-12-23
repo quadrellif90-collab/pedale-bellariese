@@ -132,6 +132,7 @@ export default async function AdminEventDetailPage({
         actions={
           <>
             <Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>
+            <Link href={`/gestione/check-in?evento=${event.id}`} className="btn-primary btn-sm"><Icon name="check" /> Check-in presenze</Link>
             <a href={exportUrl("iscrizioni", "csv", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
             <a href={exportUrl("iscrizioni", "xlsx", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
           </>
