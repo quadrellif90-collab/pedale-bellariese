@@ -7,6 +7,7 @@ import {
   certificateStatus,
   membershipStatusLabel,
   orderStatusLabel,
+  orderStatusTone,
   paymentStatusLabel,
 } from "@/lib/domain";
 import {
@@ -496,7 +497,10 @@ export default async function MemberDetailPage({
           <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Ordini vestiario</h2>
-              <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Sezione</Link>
+              <div className="flex items-center gap-4">
+                <Link href={`/gestione/vestiario/ritiri/${id}`} className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Ritiri</Link>
+                <Link href="/gestione/vestiario" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Sezione</Link>
+              </div>
             </div>
             {orders.length ? (
               <div className="space-y-2">
@@ -505,9 +509,10 @@ export default async function MemberDetailPage({
                     <div>
                       <div className="font-mono text-xs font-bold">{o.orderNumber}</div>
                       <div className="text-xs text-nero/65">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
+                      {o.deliveredAt ? <div className="text-[11px] text-nero/65">Consegnato il {formatDateTime(o.deliveredAt)}{o.pickedUpBy ? ` · ritirato da ${o.pickedUpBy}` : ""}</div> : null}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge tone="info">{orderStatusLabel(o.status)}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
                       <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
                     </div>
                   </div>

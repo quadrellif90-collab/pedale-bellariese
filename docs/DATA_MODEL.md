@@ -29,12 +29,13 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 
 | Tabella | Contenuto |
 | --- | --- |
-| `garments` / `garment_variants` | Catalogo capi e varianti (taglia, colore, SKU, prezzo). |
+| `garments` / `garment_variants` | Catalogo capi e varianti (taglia, colore, SKU, prezzo, `stockQty`: giacenza a magazzino, mai negativa). |
 | `order_campaigns` | Campagne con finestra `opens_at`/`closes_at`, stato (`draft`, `open`, `closed`, `completed`), info ritiro, condizioni. |
 | `campaign_items` | Capi inclusi in una campagna con prezzo, limite per socio, ordinamento. |
-| `clothing_orders` / `order_items` | Ordini dei soci con numero, stato, pagamento, totale e righe snapshot. |
+| `clothing_orders` / `order_items` | Ordini dei soci con numero, stato (`ordinato` → `pronto_ritiro` → `consegnato`, oppure `annullato`), pagamento, totale, `deliveredAt` e `pickedUpBy` (data e nome di chi ritira), `processedBy`; righe snapshot con `deliveredQty` (capi già ritirati, mai oltre `quantity`). |
 
 Stato effettivo campagna: `open` solo se `status=open` e `opens_at ≤ adesso ≤ closes_at`.
+Ordini di vestiario: i vecchi valori `inviata`/`confermata` si leggono come `ordinato`, `consegnata` come `consegnato`, `annullata` come `annullato`. La consegna registra `deliveredAt` e `pickedUpBy` sull'ordine, somma `deliveredQty` sulle righe e scala `garment_variants.stockQty` per variante (mai sotto zero), impedendo di consegnare più capi di quanti ne sono stati ordinati.
 
 ## Eventi
 

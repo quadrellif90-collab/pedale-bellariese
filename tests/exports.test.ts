@@ -76,8 +76,8 @@ describe("export elenchi del gestionale", () => {
 
   it("esporta gli ordini con una riga per capo, dal più recente", () => {
     const orders = [
-      { id: "o1", orderNumber: "PB-2026-1", submittedAt: "2026-03-02T10:00:00Z", status: "confermata" },
-      { id: "o2", orderNumber: "PB-2026-2", submittedAt: "2026-03-05T10:00:00Z", status: "inviata" },
+      { id: "o1", orderNumber: "PB-2026-1", submittedAt: "2026-03-02T10:00:00Z", status: "pronto_ritiro" },
+      { id: "o2", orderNumber: "PB-2026-2", submittedAt: "2026-03-05T10:00:00Z", status: "ordinato" },
     ];
     expect(sortOrdersForList(orders).map((o) => o.id)).toEqual(["o2", "o1"]);
     const items = [
@@ -88,9 +88,9 @@ describe("export elenchi del gestionale", () => {
     const rows = buildOrdersExport(orders, items);
     expect(rows).toHaveLength(3);
     expect(rows.map((r) => r.orderNumber)).toEqual(["PB-2026-2", "PB-2026-2", "PB-2026-1"]);
-    expect(rows[0]).toMatchObject({ garment: "Pantaloncino", variant: "M", quantity: 1, unitPrice: 45, lineTotal: 45, status: "Inviata" });
+    expect(rows[0]).toMatchObject({ garment: "Pantaloncino", variant: "M", quantity: 1, unitPrice: 45, lineTotal: 45, status: "Ordinato" });
     expect(rows[1]).toMatchObject({ garment: "Maglia estiva", variant: "S · Rosso", quantity: 3, unitPrice: 35, lineTotal: 105 });
-    expect(rows[2]).toMatchObject({ garment: "Maglia estiva", quantity: 2, unitPrice: 35, lineTotal: 70, status: "Confermata" });
+    expect(rows[2]).toMatchObject({ garment: "Maglia estiva", quantity: 2, unitPrice: 35, lineTotal: 70, status: "Pronto per il ritiro" });
     expect(ORDER_COLUMNS.map((c) => c.header)).toEqual(["Ordine", "Capo", "Variante", "Quantità", "Prezzo unitario", "Totale", "Stato"]);
   });
 

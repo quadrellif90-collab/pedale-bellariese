@@ -1,7 +1,9 @@
-﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+﻿import Link from "next/link";
+import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
-import { campaignEffectiveStatus, campaignStatusLabel, orderStatusLabel, paymentStatusLabel } from "@/lib/domain";
+import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
+import { isOpenOrder } from "@/lib/clothing";
 import {
   addCampaignItemAction,
   adminRecordPaymentAction,
@@ -9,6 +11,7 @@ import {
   saveGarmentAction,
   saveVariantAction,
   updateOrderStatusAction,
+  updateVariantStockAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
@@ -46,7 +49,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   campaigns.sort((a, b) => String(b.opensAt || "").localeCompare(String(a.opensAt || "")));
   orders = sortOrdersForList(orders);
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
-  const workingOrders = orders.filter((o) => ["inviata", "confermata"].includes(o.status));
+  const workingOrders = orders.filter((o) => isOpenOrder(o));
+  const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
 
   return (
     <div>
@@ -67,7 +71,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Campagne aperte" value={String(openCampaigns.length)} hint={`${campaigns.length} campagne totali`} />
-        <StatCard label="Ordini in lavorazione" value={String(workingOrders.length)} hint={`${orders.length} ordini totali`} />
+        <StatCard label="Ordini in lavorazione" value={String(workingOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${orders.length} ordini totali`} />
         <StatCard label="Capi a catalogo" value={String(garments.length)} hint={`${variants.length} varianti`} />
         <StatCard label="Campagne in bozza" value={String(campaigns.filter((c) => c.status === "draft").length)} hint="Da aprire o completare" />
       </div>
@@ -243,9 +247,26 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   {vs.length ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {vs.map((v) => (
-                        <span key={v.id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}{Number(v.priceCents || 0) > 0 ? ` · ${euro(v.priceCents)}` : ""}</span>
+                        <span key={v.id} className="rounded-full border border-nero/15 px-2.5 py-1 text-[11px] font-semibold text-nero/65">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}{Number(v.priceCents || 0) > 0 ? ` · ${euro(v.priceCents)}` : ""} · Giacenza {Number(v.stockQty || 0)}</span>
                       ))}
                     </div>
+                  ) : null}
+                  {vs.length ? (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/65">Aggiorna giacenze</summary>
+                      <div className="mt-3 space-y-2">
+                        {vs.map((v) => (
+                          <form key={v.id} action={updateVariantStockAction} className="flex items-end gap-2">
+                            <input type="hidden" name="variant_id" value={v.id} />
+                            <div className="flex-1">
+                              <label htmlFor={`stock_${v.id}`} className="label">{v.label || [v.size, v.color].filter(Boolean).join(" · ") || "Variante"} · Giacenza</label>
+                              <input id={`stock_${v.id}`} name="stock_qty" type="number" min={0} defaultValue={Number(v.stockQty || 0)} className="input" />
+                            </div>
+                            <button type="submit" className="btn-dark btn-sm">Salva</button>
+                          </form>
+                        ))}
+                      </div>
+                    </details>
                   ) : null}
                   <details className="mt-3">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi variante</summary>
@@ -270,6 +291,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       <div>
                         <label htmlFor="f-price-2" className="label">Prezzo €</label>
                         <input id="f-price-2" name="price" className="input" placeholder="0,00" />
+                      </div>
+                      <div>
+                        <label htmlFor="f-stock" className="label">Giacenza</label>
+                        <input id="f-stock" name="stock_qty" type="number" min={0} defaultValue={0} className="input" />
                       </div>
                       <div className="flex items-end">
                         <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attiva</label>
@@ -347,11 +372,15 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                 {orders.slice(0, 200).map((o) => (
                   <tr key={o.id}>
                     <td className="font-mono text-xs font-bold">{o.orderNumber}</td>
-                    <td className="font-semibold">{membersById[o.memberId] ? fullName(membersById[o.memberId]) : "—"}</td>
+                    <td className="font-semibold">
+                      {membersById[o.memberId] ? (
+                        <Link href={`/gestione/vestiario/ritiri/${o.memberId}`} className="underline decoration-cyano decoration-2 underline-offset-2 hover:text-cyano-dark">{fullName(membersById[o.memberId])}</Link>
+                      ) : "—"}
+                    </td>
                     <td>{campaignsById[o.campaignId]?.name || "—"}</td>
                     <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
                     <td className="font-semibold">{euro(o.totalCents)}</td>
-                    <td><Badge tone={o.status === "consegnata" ? "ok" : o.status === "annullata" ? "danger" : "info"}>{orderStatusLabel(o.status)}</Badge></td>
+                    <td><Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge></td>
                     <td><Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge></td>
                     <td>
                       <details>
@@ -359,14 +388,19 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <div className="mt-2 w-[280px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                           <form action={updateOrderStatusAction} className="grid gap-3">
                             <input type="hidden" name="order_id" value={o.id} />
+                            <input type="hidden" name="back" value="/gestione/vestiario" />
+                            {orderStage(o.status) === "consegnato" ? <input type="hidden" name="status" value="consegnato" /> : null}
                             <div>
                               <label htmlFor="f-status-3" className="label">Stato ordine</label>
-                              <select id="f-status-3" name="status" defaultValue={o.status || "inviata"} className="select">
-                                <option value="inviata">Inviata</option>
-                                <option value="confermata">Confermata</option>
-                                <option value="consegnata">Consegnata</option>
-                                <option value="annullata">Annullata</option>
-                              </select>
+                              {orderStage(o.status) === "consegnato" ? (
+                                <div className="rounded-xl border border-nero/10 bg-bianco px-3.5 py-2.5 text-sm font-semibold">Consegnato</div>
+                              ) : (
+                                <select id="f-status-3" name="status" defaultValue={orderStage(o.status)} className="select">
+                                  <option value="ordinato">Ordinato</option>
+                                  <option value="pronto_ritiro">Pronto per il ritiro</option>
+                                  <option value="annullato">Annullato</option>
+                                </select>
+                              )}
                             </div>
                             <div>
                               <label htmlFor="f-payment-status" className="label">Pagamento</label>
@@ -414,6 +448,20 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
                             </form>
                           ) : null}
+                          <div className="mt-4 border-t border-nero/10 pt-3 text-xs text-nero/65">
+                            {orderStage(o.status) === "consegnato" ? (
+                              <p>Consegnato{o.deliveredAt ? ` il ${formatDateTime(o.deliveredAt)}` : ""}{o.pickedUpBy ? ` · ritirato da ${o.pickedUpBy}` : ""}.</p>
+                            ) : orderStage(o.status) === "pronto_ritiro" ? (
+                              <p>Pronto per il ritiro: registra la consegna dal riepilogo ritiri.</p>
+                            ) : orderStage(o.status) === "annullato" ? (
+                              <p>Ordine annullato.</p>
+                            ) : (
+                              <p>Da preparare: segna «Pronto per il ritiro» quando i capi sono pronti.</p>
+                            )}
+                            <Link href={`/gestione/vestiario/ritiri/${o.memberId}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">
+                              Riepilogo ritiri <Icon name="arrow" />
+                            </Link>
+                          </div>
                         </div>
                       </details>
                     </td>
