@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Cron gratuita con GitHub Actions e valore del segreto (2026-12-23)
+
+- **GitHub Actions**: `.github/workflows/cron.yml` chiama `POST {APP_URL}/api/cron/run` con `x-cron-secret` ogni 10 minuti (o a mano da «Run workflow»), alternativa a Cloud Scheduler senza fatturazione. Servono in GitHub → Settings → Secrets and variables → Actions: secret `CRON_SECRET` e variable `APP_URL` (`https://pedale-bellariese.onrender.com`). Su repository pubblica Actions è gratis; GitHub può ritardare la partenza e mette in pausa la pianificazione dopo 60 giorni senza attività nel repository.
+- **Segreto cron visibile in Impostazioni**: la scheda «Segreto cron» ora mostra il valore da copiare in `CRON_SECRET` (o come `x-cron-secret`); la pagina resta solo per lo staff (`settings.manage`).
+- **Non verificato qui**: il workflow non è ancora stato eseguito (i due valori in GitHub non sono impostati). Il controllo «Cloud Scheduler (cron)» della Messa in esercizio resta «da fare» finché non si usa Cloud Scheduler o non lo si adatta all'alternativa.
+- **Nota ore macchina Render**: con l'avvio ogni 10 minuti il sito non va mai a dormire (le ore gratuite sono condivise tra i servizi free dello spazio di lavoro); per farlo dormire si cambia la riga cron in `0 * * * *` (ogni ora).
+
 ## Verifica dal vivo con la sessione del club (2026-12-23)
 
 Prove eseguite sul sito https://pedale-bellariese.onrender.com con l'accesso del club (sessione reale), più Console Google Cloud e dashboard Supabase.

@@ -565,7 +565,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     hint:
       cronStatus === "active"
         ? undefined
-        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora».",
+        : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora». Senza Cloud Scheduler (che richiede la fatturazione) c'è la cron gratuita di GitHub Actions: `.github/workflows/cron.yml`, con il secret `CRON_SECRET` e la variable `APP_URL` in GitHub → Settings → Secrets and variables → Actions.",
     href: "/gestione/impostazioni#sistema",
   });
 
