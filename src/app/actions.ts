@@ -1996,12 +1996,9 @@ export async function checkInMemberAction(fd: FormData) {
     const member = await getDoc(COLLECTIONS.members, memberId);
     if (!member) throw new Error("Socio non trovato.");
     const now = new Date().toISOString();
-    const existing = await listAllDocs(
-      COLLECTIONS.eventRegistrations,
-      [where("eventId", "==", eventId), where("memberId", "==", memberId)],
-      null,
-      50,
-    );
+    const existing = (
+      await listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", eventId)], null, 5000)
+    ).filter((r) => r.memberId === memberId);
     const active =
       existing.find((r) => r.status === "confermata") || existing.find((r) => r.status === "lista_attesa") || null;
     let registrationId = active?.id || "";

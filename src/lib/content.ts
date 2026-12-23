@@ -66,8 +66,11 @@ export async function getOpenCampaigns(): Promise<any[]> {
 }
 
 export async function getCampaignItems(campaignId: string): Promise<any[]> {
-  const rows = await listDocs<any>(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 100);
-  return rows.filter((r) => r.active !== false);
+  // Ordinamento in memoria: l'indice composto campaignId + sortOrder non è in firestore.indexes.json.
+  const rows = await listDocs<any>(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], null, 100);
+  return rows
+    .filter((r) => r.active !== false)
+    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
 }
 
 export async function getGarment(garmentId: string): Promise<any | null> {
@@ -80,8 +83,10 @@ export async function getGarment(garmentId: string): Promise<any | null> {
 }
 
 export async function getVariantsForGarment(garmentId: string): Promise<any[]> {
-  const rows = await listDocs<any>(COLLECTIONS.garmentVariants, [where("garmentId", "==", garmentId)], orderBy("sortOrder", "asc"), 100);
-  return rows.filter((r) => r.active !== false);
+  const rows = await listDocs<any>(COLLECTIONS.garmentVariants, [where("garmentId", "==", garmentId)], null, 100);
+  return rows
+    .filter((r) => r.active !== false)
+    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
 }
 
 export async function getMyNotifications(userId: string, limit = 30): Promise<any[]> {
@@ -95,17 +100,20 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
 }
 
 export async function getMemberCertificates(memberId: string): Promise<any[]> {
-  const rows = await listDocs<any>(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], orderBy("uploadedAt", "desc"), 100);
-  return rows;
+  // L'indice composto memberId + uploadedAt DESC non è in firestore.indexes.json:
+  // si legge per socio (lista corta) e si ordina in memoria.
+  const rows = await listDocs<any>(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], null, 100);
+  return rows.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
 }
 
 export async function getMemberDocuments(memberId: string): Promise<any[]> {
-  const rows = await listDocs<any>(COLLECTIONS.memberDocuments, [where("memberId", "==", memberId)], orderBy("uploadedAt", "desc"), 100);
-  return rows;
+  const rows = await listDocs<any>(COLLECTIONS.memberDocuments, [where("memberId", "==", memberId)], null, 100);
+  return rows.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
 }
 
 export async function getMemberMemberships(memberId: string): Promise<any[]> {
-  const rows = await listDocs<any>(COLLECTIONS.memberships, [where("memberId", "==", memberId)], orderBy("seasonYear", "desc"), 100);
-  return rows;
+  // L'indice memberId + seasonYear è solo ASC: si ordina in memoria dalla stagione più recente.
+  const rows = await listDocs<any>(COLLECTIONS.memberships, [where("memberId", "==", memberId)], null, 100);
+  return rows.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
 }
 
