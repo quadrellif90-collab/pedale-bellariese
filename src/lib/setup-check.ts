@@ -563,7 +563,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       ? "ok"
       : !env.appUrl
         ? "todo"
-        : cronStatus === "failed" || cronStatus === "error"
+        : cronStatus === "failed" || cronStatus === "error" || cronStatus === "errore"
           ? "warn"
           : "todo",
     detail: cronStatus === "active"
