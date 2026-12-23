@@ -51,6 +51,8 @@ export type SetupLiveData = {
   telegramBot: string;
   /** Bucket S3 raggiungibile (null se non verificato o non configurato). */
   storageBucketOk: boolean | null;
+  /** Errore dell'ultimo HeadBucket (Messaggio breve) o stringa vuota. */
+  storageError: string;
   /** Regole di sicurezza attive sul progetto. */
   rules: RulesLive;
 };
@@ -93,6 +95,7 @@ export const EMPTY_LIVE: SetupLiveData = {
   unpaidMemberships: 0,
   telegramBot: "",
   storageBucketOk: null,
+  storageError: "",
   rules: { ...EMPTY_RULES },
 };
 
@@ -302,7 +305,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       : !live.checked
         ? "Premi «Esegui verifica» per controllare l'accesso al bucket."
         : live.storageBucketOk === false
-          ? "Bucket non raggiungibile: controlla endpoint, regione, nome del bucket e credenziali S3."
+          ? `Bucket non raggiungibile${live.storageError ? ` (${live.storageError})` : ""}: controlla endpoint, regione, nome del bucket e credenziali S3.`
           : live.storageBucketOk === true
             ? "Le credenziali raggiungono il bucket."
             : "Bucket non verificato.",

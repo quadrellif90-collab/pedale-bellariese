@@ -2,7 +2,7 @@
 
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
-import { getBaseUrl, getErrorMessage } from "./utils";
+import { getBaseUrl, getErrorMessage, truncate } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
 import { COLLECTIONS } from "@/lib/firebase/indexes";
 import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
@@ -104,8 +104,9 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     try {
       await verifyStorageBucket();
       live.storageBucketOk = true;
-    } catch {
+    } catch (error) {
       live.storageBucketOk = false;
+      live.storageError = truncate(getErrorMessage(error), 160);
     }
   }
 

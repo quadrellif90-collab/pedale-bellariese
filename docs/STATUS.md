@@ -1,5 +1,16 @@
 # Stato del progetto
 
+## Verifica dal vivo con la sessione del club (2026-12-23)
+
+Prove eseguite sul sito https://pedale-bellariese.onrender.com con l'accesso del club (sessione reale), più Console Google Cloud e dashboard Supabase.
+
+- **Regole Firestore e indici**: «Distribuisci regole e indici» ha ridistribuito `firestore.rules` (ruleset `e07f178d-…`): 0 indici creati, 16 già presenti, 57 a campo singolo. «Esegui verifica» ora dice «Regole Firestore attive e allineate al repository» (prima diceva «Regole distribuite ma diverse dai file del repository»).
+- **Verifica della Messa in esercizio**: 11 controlli pronti, 5 da controllare, 1 da fare. Pronti: Firebase, email del primo amministratore, APP_URL, regole e indici, primo amministratore, segreti interni, webhook email, soci (1), certificati e quote (0 in attesa). Da controllare: SendGrid (chiave vuota), Telegram (token vuoto), collezioni (26 su 34 senza documenti), archivio file S3 (bucket non raggiungibile), operatori/MFA (a mano). Da fare: Cloud Scheduler.
+- **Ciclo cron manuale**: «Esegui ciclo ora» ha risposto «Rilasciati 0 messaggi programmati; promemoria eseguiti (0 certificati, 0 tessere, 0 campagne, 0 compleanni); coda: 0 inviati, 0 in attesa, 0 falliti».
+- **Archivio S3 non raggiungibile**: HeadBucket fallisce dal server. Nella dashboard Supabase il protocollo S3 è attivo e la chiave di accesso `accesso` esiste (creata oggi); il bucket `pedale-bellariese-files` è privato, 50 MB, MIME coerenti. Da verificare le due variabili in Render con i valori della coppia nuova: chiavi diverse o errate danno «Bucket non raggiungibile». Dopo il prossimo deploy la Messa in esercizio mostra anche il messaggio dell'errore S3.
+- **Cloud Scheduler bloccato dalla fatturazione**: «Distribuisci / aggiorna cron» risponde «Creazione job Cloud Scheduler (403): Cloud Scheduler API has not been used in project pedale-bellariese before or it is disabled». In Google Cloud Console l'API richiede un account di fatturazione; `quadrellif90@gmail.com` non ha il ruolo di amministratore per nessun account di fatturazione. Decisione del club (piano Blaze): creare o attivare un account di fatturazione, abilitare l'API e riprovare «Distribuisci / aggiorna cron».
+- **Non fatto qui**: upload/download di certificati e documenti, autorizzazioni e audit dal vivo (servono la prova dell'archivio con chiavi S3 valide: «Esegui prova archivio» dopo l'unione della PR #30).
+
 ## Regole Firestore e indici: verifica degli indici e prova archivio (2026-12-23)
 
 - **Verifica degli indici composti**: `getDeployedRulesStatus` ora legge anche gli indici composti di `firestore.indexes.json` dall'API Firestore (`src/lib/indexes-check.ts`, funzioni pure) e confronta firma e stato `READY`. Il controllo «Regole Firestore e indici distribuiti» in Messa in esercizio dice «Regole Firestore attive e allineate al repository; 16 indici composti pronti.» quando tutte le voci sono pronte, e segnala quanti ne mancano (in costruzione o assenti) con i nomi. Test in `tests/indexes-check.test.ts` e `tests/setup-check.test.ts`.

@@ -274,6 +274,15 @@ describe("buildSetupChecklist", () => {
     expect(storage.detail).toContain("non raggiungibile");
   });
 
+  it("mostra il messaggio dell'errore S3 quando il bucket non è raggiungibile", () => {
+    const storage = byId(
+      buildSetupChecklist(FULL_ENV, { ...OK_LIVE, storageBucketOk: false, storageError: "InvalidAccessKeyId" }),
+      "storage",
+    );
+    expect(storage.state).toBe("warn");
+    expect(storage.detail).toContain("InvalidAccessKeyId");
+  });
+
   it("segnala il bot Telegram non raggiungibile", () => {
     const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, telegramBot: "errore: Unauthorized" });
     const tg = byId(items, "telegram-webhook");
