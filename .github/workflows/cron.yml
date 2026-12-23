@@ -51,6 +51,7 @@ jobs:
             -X POST "$url" \
             -H "content-type: application/json" \
             -H "x-cron-secret: $CRON_SECRET" \
+            -H "x-cron-source: github-actions" \
             --data '{}')
           echo "HTTP $code"
           head -c 1200 response.json || true

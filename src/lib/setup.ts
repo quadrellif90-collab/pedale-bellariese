@@ -11,6 +11,7 @@ import {
   EMPTY_LIVE,
   EMPTY_RULES,
   buildSetupChecklist,
+  cronRunFresh,
   type SetupEnv,
   type SetupItem,
   type SetupLiveData,
@@ -67,11 +68,13 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     cronFunctionStatus: String(current?.cron_function_status || current?.tick_function_status || ""),
     currentHost: (opts.currentHost || "").toLowerCase(),
   };
-  const live: SetupLiveData = opts.verify ? await probeLive(env) : { ...EMPTY_LIVE };
+  const live: SetupLiveData = opts.verify
+    ? await probeLive(env, { githubCronAt: String(current?.github_cron_at || "") })
+    : { ...EMPTY_LIVE };
   return { env, live, items: buildSetupChecklist(env, live) };
 }
 
-async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
+async function probeLive(env: SetupEnv, opts: { githubCronAt?: string } = {}): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
   if (!env.projectId) {
     live.error = "Firebase non configurato: inserisci Project ID.";
@@ -170,20 +173,21 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     }
   }
 
-  live.githubCron = await probeGithubCron();
+  live.githubCron = await probeGithubCron(opts.githubCronAt || "");
 
   return live;
 }
 
 const GITHUB_CRON_WORKFLOW = "cron.yml";
-const GITHUB_CRON_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Stato della cron gratuita di GitHub Actions: "active" se l'ultimo ciclo del
  * workflow `cron.yml` è riuscito da meno di due ore, altrimenti lo stato breve
- * o l'errore. L'API pubblica di GitHub non richiede chiavi.
+ * o l'errore. L'API pubblica di GitHub non richiede chiavi; se non risponde
+ * (per esempio 403 per il limite di richieste dell'IP condiviso dell'hosting)
+ * vale l'ultimo ciclo segnato da GitHub Actions in settings/system.
  */
-async function probeGithubCron(): Promise<string> {
+async function probeGithubCron(lastRunAt = ""): Promise<string> {
   const repository = githubRepository();
   if (!repository) return "";
   try {
@@ -194,17 +198,22 @@ async function probeGithubCron(): Promise<string> {
         cache: "no-store",
       },
     );
-    if (!res.ok) return `errore: API GitHub ${res.status}`;
+    if (!res.ok) return githubCronFallback(lastRunAt, `errore: API GitHub ${res.status}`);
     const data: any = await res.json().catch(() => ({}));
     const run = Array.isArray(data?.workflow_runs) ? data.workflow_runs[0] : null;
-    if (!run) return "nessuna esecuzione";
-    const at = Date.parse(String(run.updated_at || run.created_at || ""));
-    const fresh = Number.isFinite(at) && Date.now() - at < GITHUB_CRON_WINDOW_MS;
-    if (String(run.status) === "completed" && String(run.conclusion) === "success" && fresh) return "active";
+    if (!run) return githubCronFallback(lastRunAt, "nessuna esecuzione");
+    const at = String(run.updated_at || run.created_at || "");
+    if (String(run.status) === "completed" && String(run.conclusion) === "success" && cronRunFresh(at)) return "active";
     return String(run.conclusion || run.status || "sconosciuto");
   } catch (error) {
-    return `errore: ${getErrorMessage(error)}`;
+    return githubCronFallback(lastRunAt, `errore: ${getErrorMessage(error)}`);
   }
+}
+
+/** Ripiego quando l'API GitHub non risponde: l'ultimo ciclo chiamato da GitHub
+ *  Actions (header `x-cron-source: github-actions`) segnato da /api/cron/run. */
+function githubCronFallback(lastRunAt: string, fallback: string): string {
+  return cronRunFresh(lastRunAt) ? "active" : fallback;
 }
 
 async function countCollection(db: any, path: string, filters: [string, string, any][] = []): Promise<number> {
