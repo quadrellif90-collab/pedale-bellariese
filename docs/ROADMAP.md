@@ -29,7 +29,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [ ] **W2-5 Pulizia dead code/asset/docs, etichette Brevo->SendGrid, .env.example allineato.**
 - [ ] **W2-6 CI gate lint/audit/docker + E2E smoke.**
 - [ ] **W2-7 Backup schedulato + restore provato; form pending/conferme/touch target.**
-- [ ] **W2-8 Stato HTTP corretto per le pagine non trovate** (trovata nei test del 2026-12-23): `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono **200** invece di 404, perché il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva. DoD: slug inesistente → 404 con la pagina di errore; feed e crawler non vedono pagine valide. Rimedi possibili: `dynamicParams = false`/`generateStaticParams` sulle due rotte, oppure togliere il `loading.tsx` dalla radice e metterlo per gruppo di rotte. Rollback: revert. **Nota**: la stessa causa fa sì che `/news/rss.xml` risponda 200 mostrando il 404 della news.
+- [ ] **W2-8 Stato HTTP corretto per le pagine non trovate** (trovata nei test del 2026-12-23): `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono **200** invece di 404, perché il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva. DoD: slug inesistente → 404 con la pagina di errore; feed e crawler non vedono pagine valide. Rimedi possibili: `dynamicParams = false`/`generateStaticParams` sulle due rotte, oppure togliere il `loading.tsx` dalla radice e metterlo per gruppo di rotte. Rollback: revert. **Nota**: `/news/rss.xml` ora è una rotta statica (`src/app/(sito)/news/rss.xml/route.ts`) e non cade più nel segmento `[slug]`.
 - [ ] **W2-9 Cache degli asset generati** (trovata nei test del 2026-12-23): `/icon-512.png` costa 4,6 s alla prima richiesta e risponde `max-age=0, must-revalidate`; `/sitemap.xml` idem. DoD: icona `immutable` con hash o `max-age` lungo, sitemap con `max-age` breve (es. 3600).
 
 ### Wave 3 — P3 innovazione
@@ -41,7 +41,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 Gate trasversale non in wave: **go-live reale** (login Filippo, upload S3, SendGrid,
 cron, dati veri, dominio) resta prerequisito per W3-4 e per chiudere la Fase 0 storica sotto.
 
-**Test in ambiente reale del 2026-12-23** (dettaglio e tabella in `docs/STATUS.md`): pagine pubbliche, rotte di accesso, API protette, header di sicurezza, metadati social e CI sono a posto; le anomalie trovate sono tre — stato 200 invece di 404 sulle pagine di dettaglio inesistenti (W2-8), asset generati senza cache (W2-9) e feed ICS/RSS non ancora creati (W3-4). Restano **non verificati** login reale, upload/download, email, cron, push e Telegram: serve una sessione con le credenziali del club.
+**Test in ambiente reale del 2026-12-23** (dettaglio e tabella in `docs/STATUS.md`): pagine pubbliche, rotte di accesso, API protette, header di sicurezza, metadati social e CI sono a posto; le anomalie trovate sono tre — stato 200 invece di 404 sulle pagine di dettaglio inesistenti (W2-8), asset generati senza cache (W2-9) e feed ICS/RSS allora assenti (ora creati: `/eventi.ics` e `/news/rss.xml`). Restano **non verificati** login reale, upload/download, email, cron, push e Telegram: serve una sessione con le credenziali del club.
 
 ---
 
@@ -88,8 +88,8 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - [ ] **PDF e stampe**: tessera soci con QR (collegamento all'area soci), lettera di benvenuto, lista iscritti evento con pettorali, scontrino/ricevuta di pagamento (numeri da `payments.receipt_no`).
 - [ ] **Check-in eventi**: QR per soci (collegamento a `/area`), pagina operatore con ricerca e conferma presenza (nuovo campo `checked_in_at` su `event_registrations`). *Fatto il 2026-12-23 (campi camelCase `checkedInAt` e `addedManually`): QR personale firmato in `/area`, pagina `/gestione/check-in` con ricerca, contatore presenti/attesi, pulsante Presente e avvisi; `src/lib/checkin.ts`, `src/lib/qr.ts`. Da provare dal vivo dopo il deploy.*
 - [ ] **Campi personalizzati evento**: usare la colonna predisposta `events.custom_fields` (JSON schema) con rendering automatico nel form iscrizione e nelle risposte.
-- [ ] **Calendario**: feed ICS pubblico per eventi (`/eventi.ics`), import ICS per eventi ricorrenti.
-- [ ] **RSS/news**: feed RSS delle news (`/news/rss.xml`), sitemap.xml e robots.txt, meta OG per eventi/news.
+- [ ] **Calendario**: feed ICS pubblico per eventi (`/eventi.ics`), import ICS per eventi ricorrenti. *Fatto il 2026-12-23: feed ICS pubblico `/eventi.ics` (eventi pubblicati, fuso Europe/Rome, eventi di più giorni a giornata intera, luogo, descrizione con link alla scheda; `src/lib/feeds.ts`, `src/app/(sito)/eventi.ics/route.ts`). Resta l'import ICS per eventi ricorrenti.*
+- [x] **RSS/news**: feed RSS delle news (`/news/rss.xml`), sitemap.xml e robots.txt, meta OG per eventi/news. *Fatto il 2026-12-23: `/news/rss.xml` (RSS 2.0 pubblico, cache breve) in `src/app/(sito)/news/rss.xml/route.ts`; sitemap e robots con URL assoluti da `APP_URL` e meta OG già presenti.*
 - [ ] **Vestiario: consegne**: stato «pronto per ritiro»/«consegnato» con data e firma, riepilogo ritiri per socio; magazzino (giacenze per variante, decremento alla consegna).
 
 ## Fase 3 — Comunicazioni avanzate
