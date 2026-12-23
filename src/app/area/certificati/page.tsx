@@ -36,7 +36,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           <div className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">I miei certificati</h2>
-              <Icon name="file" className="text-cyano" />
+              <Icon name="file" className="text-cyano-dark" />
             </div>
             {certs.length ? (
               <div className="table-wrap">
@@ -57,7 +57,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                           <td>
                             <div className="font-semibold capitalize">{c.certType || "—"}</div>
                             <div className="text-xs text-nero/65">Caricato il {formatDate(c.uploadedAt)}</div>
-                            {c.reviewStatus === "rifiutato" && c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
+                            {c.reviewStatus === "rifiutato" && c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano-dark">{c.rejectionReason}</div> : null}
                           </td>
                           <td className="whitespace-nowrap font-semibold">{formatDate(c.expiresOn)}</td>
                           <td><Badge tone={st.tone}>{st.label}</Badge></td>
@@ -86,7 +86,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           <div className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Altri documenti</h2>
-              <Icon name="bookmark" className="text-cyano" />
+              <Icon name="bookmark" className="text-cyano-dark" />
             </div>
             {docs.length ? (
               <div className="space-y-2.5">

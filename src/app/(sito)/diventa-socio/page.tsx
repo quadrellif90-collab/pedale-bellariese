@@ -57,7 +57,7 @@ export default async function JoinPage() {
                 "Il consenso privacy; per i minorenni serve il tutore",
               ].map((t) => (
                 <li key={t} className="flex gap-2.5">
-                  <Icon name="check" className="mt-0.5 text-cyano" /> <span>{t}</span>
+                  <Icon name="check" className="mt-0.5 text-cyano-dark" /> <span>{t}</span>
                 </li>
               ))}
             </ul>

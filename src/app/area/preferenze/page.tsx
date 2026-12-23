@@ -85,7 +85,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
           <section className="card">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="panel-title">Notifiche push web</h2>
-              <Icon name="bell" className="text-cyano" />
+              <Icon name="bell" className="text-cyano-dark" />
             </div>
             <p className="mb-4 text-sm leading-relaxed text-nero/60">
               Installa il sito dalla schermata Home del telefono e attiva le notifiche push per ricevere avvisi anche quando l'app non è aperta. Su iPhone e iPad il push web funziona solo con il sito aggiunto alla schermata Home (iOS 16.4 o successivo).
@@ -98,7 +98,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
           <section className="card">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="panel-title">Collegamento Telegram</h2>
-              <Icon name="send" className="text-cyano" />
+              <Icon name="send" className="text-cyano-dark" />
             </div>
             {linked ? (
               <>

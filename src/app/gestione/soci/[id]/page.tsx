@@ -223,7 +223,7 @@ export default async function MemberDetailPage({
                       <div>
                         <div className="text-sm font-semibold capitalize">{c.certType || "certificato"} · scadenza {formatDate(c.expiresOn)}</div>
                         <div className="text-xs text-nero/65">Caricato {formatDate(c.uploadedAt)}{c.fileName ? ` · ${c.fileName}` : ""}</div>
-                        {c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano">{c.rejectionReason}</div> : null}
+                        {c.rejectionReason ? <div className="mt-1 text-xs font-semibold text-cyano-dark">{c.rejectionReason}</div> : null}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={st.tone}>{st.label}</Badge>
@@ -460,7 +460,7 @@ export default async function MemberDetailPage({
             </div>
             {canWrite && !(Array.isArray(member.tags) ? member.tags : []).includes("anonimizzato") ? (
               <details className="mt-4 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-3">
-                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Anonimizza scheda (irreversibile)</summary>
+                <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano-dark">Anonimizza scheda (irreversibile)</summary>
                 <p className="mt-2 text-xs leading-relaxed text-nero/60">Elimina certificati, documenti e account di accesso; cancella i dati anagrafici e disiscrive la mailing list. I pagamenti restano solo come movimenti contabili non identificativi. L'operazione non si può annullare.</p>
                 <form action={adminAnonymizeMemberAction} className="mt-3 grid gap-2">
                   <input type="hidden" name="member_id" value={member.id} />

@@ -112,7 +112,7 @@ export default async function HomePage() {
           </div>
 
           {/* Statistiche in griglia scura */}
-          <div className="reveal reveal-delay-4 mt-16 grid gap-2 overflow-hidden rounded-3xl border border-bianco/10 bg-nero/40 backdrop-blur-sm sm:grid-cols-4">
+          <div className="reveal reveal-delay-4 mt-16 grid gap-2 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06] backdrop-blur-xl sm:grid-cols-4">
             {[
               { big: settings.founded_year || "—", small: "Sulla strada dal" },
               { big: activeCount > 0 ? String(activeCount) : "Club", small: activeCount > 0 ? "Soci attivi" : "Una squadra, due ruote" },
@@ -121,7 +121,7 @@ export default async function HomePage() {
             ].map((s) => (
               <div key={s.small} className="px-6 py-6">
                 <div className="font-display text-4xl font-extrabold leading-none tracking-tight text-bianco sm:text-5xl">{s.big}</div>
-                <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.13em] text-bianco/50">{s.small}</div>
+                <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.13em] text-bianco/65">{s.small}</div>
               </div>
             ))}
           </div>
@@ -169,7 +169,7 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-3xl bg-nero px-6 py-12 text-bianco sm:px-12">
+          <div className="surface-dark relative overflow-hidden rounded-3xl px-6 py-12 text-bianco sm:px-12">
             <div className="hero-grid opacity-30" />
             <div className="relative grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:items-end">
               <div>
@@ -202,7 +202,7 @@ export default async function HomePage() {
               <br />
               due ruote,
               <br />
-              <span className="text-cyano">nessuno indietro.</span>
+              <span className="text-cyano-dark">nessuno indietro.</span>
             </h2>
             <div className="route-rule mt-8 max-w-[200px]" />
           </div>
@@ -218,7 +218,7 @@ export default async function HomePage() {
                 ["Vestiario del club", "Ordini a finestra, taglie e riepiloghi ordinati."],
                 ["Gare ed eventi", "Iscrizioni online, posti limitati e lista d'attesa."],
               ].map(([title, text]) => (
-                <div key={title} className="rounded-2xl border border-nero/10 bg-bianco p-6 shadow-card">
+                <div key={title} className="glass rounded-2xl p-6">
                   <div className="flex items-center gap-3 font-display text-lg font-bold uppercase tracking-tight text-nero">
                     <span className="h-2 w-2 rounded-full bg-cyano" /> {title}
                   </div>
@@ -259,7 +259,7 @@ export default async function HomePage() {
             ) : null}
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-nero/10 bg-cream px-8 py-16 text-center">
+          <div className="rounded-3xl border border-dashed border-nero/15 bg-white/45 px-8 py-16 text-center backdrop-blur-lg">
             <div className="font-display text-4xl font-bold uppercase tracking-tight text-nero">Il diario di bordo parte da qui.</div>
             <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-nero/65">
               Le news del club — uscite, trasferte, storie di soci — arriveranno presto in questa sezione.
@@ -269,7 +269,7 @@ export default async function HomePage() {
       </section>
 
       {/* VESTIARIO */}
-      <section className="bg-nero text-bianco">
+      <section className="surface-dark text-bianco">
         <div className="container-pb grid gap-16 py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div>
             <div className="kicker mb-4">Vestiario ufficiale</div>
@@ -286,7 +286,7 @@ export default async function HomePage() {
                 {campaigns.slice(0, 3).map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-4 rounded-xl border border-bianco/15 bg-bianco/5 px-5 py-4 text-sm">
                     <span className="font-semibold text-bianco">{c.name}</span>
-                    <span className="text-xs uppercase tracking-[0.1em] text-bianco/50">Ordini aperti</span>
+                    <span className="text-xs uppercase tracking-[0.1em] text-bianco/65">Ordini aperti</span>
                   </div>
                 ))}
               </div>
@@ -300,11 +300,11 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="relative overflow-hidden rounded-3xl border border-bianco/10 bg-nero p-10 sm:p-14">
+          <div className="glass-dark relative overflow-hidden rounded-3xl p-10 sm:p-14">
             <div className="hero-grid opacity-20" />
             <div className="relative flex items-start justify-between gap-6">
               <div>
-                <div className="eyebrow text-bianco/45">Kit club</div>
+                <div className="eyebrow text-bianco/60">Kit club</div>
                 <div className="mt-4 font-display text-[72px] font-extrabold uppercase leading-[0.85] tracking-tight sm:text-[96px]">
                   Pedale
                   <br />
@@ -323,7 +323,7 @@ export default async function HomePage() {
               ].map(([a, b]) => (
                 <div key={a} className="px-4 py-5">
                   <div className="font-display text-xl font-bold uppercase text-bianco">{b}</div>
-                  <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-bianco/40">{a}</div>
+                  <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-bianco/60">{a}</div>
                 </div>
               ))}
             </div>
@@ -353,9 +353,9 @@ export default async function HomePage() {
           ))}
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 text-sm text-nero/60">
-          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano h-4 w-4" /> Certificato medico gestito online</span>
-          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano h-4 w-4" /> Tessera e quota sotto controllo</span>
-          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano h-4 w-4" /> Comunicazioni via email, Telegram e push</span>
+          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano-dark h-4 w-4" /> Certificato medico gestito online</span>
+          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano-dark h-4 w-4" /> Tessera e quota sotto controllo</span>
+          <span className="inline-flex items-center gap-2.5"><Icon name="check" className="text-cyano-dark h-4 w-4" /> Comunicazioni via email, Telegram e push</span>
         </div>
       </section>
 

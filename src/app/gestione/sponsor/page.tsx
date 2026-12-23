@@ -93,7 +93,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                     </form>
                     <form action={deleteSponsorAction} className="mt-2">
                       <input type="hidden" name="sponsor_id" value={s.id} />
-                      <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina sponsor</button>
+                      <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina sponsor</button>
                     </form>
                   </details>
                 </article>

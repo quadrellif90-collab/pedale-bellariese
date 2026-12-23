@@ -118,7 +118,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="text-sm font-semibold">Cloud Scheduler «pedale-cron»</div>
             <div className="mt-1 text-xs text-nero/65">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
             <div className="mt-1 text-xs text-nero/65">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
-            {system.cron_deploy_error || system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{String(system.cron_deploy_error || system.tick_function_error)}</div> : null}
+            {system.cron_deploy_error || system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano-dark">{String(system.cron_deploy_error || system.tick_function_error)}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
@@ -162,7 +162,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-3 text-xs text-nero/65">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.
           </div>
-          {rulesError ? <div className="mb-3 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano">{rulesError}</div> : null}
+          {rulesError ? <div className="mb-3 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano-dark">{rulesError}</div> : null}
           <form action={deployRulesAction}>
             <button type="submit" className="btn-outline btn-sm" disabled={!configured}><Icon name="shield" /> Distribuisci regole e indici</button>
           </form>

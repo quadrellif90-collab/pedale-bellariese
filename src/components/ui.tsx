@@ -69,7 +69,7 @@ export function SectionHead({
 
 export function EmptyState({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-nero/20 bg-cream/60 px-6 py-10 text-center">
+    <div className="rounded-2xl border border-dashed border-nero/20 bg-white/45 px-6 py-10 text-center backdrop-blur-lg">
       <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-nero/[0.06] text-nero/65">
         <Icon name="bike" className="h-5 w-5" />
       </div>
@@ -306,7 +306,7 @@ export function BrandMark({ onDark = false }: { onDark?: boolean }) {
         <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", textColor)}>
           Pedale
         </span>
-        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight text-cyano")}>
+        <span className={cn("block font-display text-[23px] font-extrabold uppercase leading-[0.85] tracking-tight", onDark ? "text-cyano" : "text-cyano-dark")}>
           Bellariese
         </span>
       </span>

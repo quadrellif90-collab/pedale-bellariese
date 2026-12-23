@@ -82,7 +82,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                     </form>
                     <form action={adminDeleteContactMessageAction} className="ml-auto">
                       <input type="hidden" name="message_id" value={m.id} />
-                      <button type="submit" className="btn-ghost btn-sm text-cyano"><Icon name="trash" /> Elimina</button>
+                      <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina</button>
                     </form>
                   </div>
                 </article>

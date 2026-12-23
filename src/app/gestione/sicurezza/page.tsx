@@ -174,7 +174,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
             </form>
           </div>
           <details className="mt-5 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-4">
-            <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano">Disattiva MFA (temporaneamente)</summary>
+            <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-cyano-dark">Disattiva MFA (temporaneamente)</summary>
             <p className="mt-2 text-xs leading-relaxed text-nero/60">Disattivando la MFA, l'accesso richiederà solo email e password e l'autenticatore TOTP verrà rimosso. Potrai riconfigurarlo da questa pagina in qualsiasi momento.</p>
             <form action={mfaDisableAction} className="mt-3 grid gap-2">
               <div>

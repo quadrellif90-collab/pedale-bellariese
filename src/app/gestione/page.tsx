@@ -116,7 +116,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               </table>
             </div>
           ) : (
-            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano">Tutti i soci attivi hanno un certificato in regola.</p>
+            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano-dark">Tutti i soci attivi hanno un certificato in regola.</p>
           )}
         </section>
 
@@ -130,13 +130,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               {birthdays.map(({ member, date, days, turning }) => (
                 <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano">{String(member.firstName || "?").charAt(0)}</div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano-dark">{String(member.firstName || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
                       <div className="text-xs text-nero/65">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
                     </div>
                   </div>
-                  <Icon name="calendar" className="text-cyano" />
+                  <Icon name="calendar" className="text-cyano-dark" />
                 </div>
               ))}
             </div>
@@ -187,7 +187,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))}
             </div>
           ) : (
-            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano">Nessuna quota {year} in attesa di incasso.</p>
+            <p className="rounded-xl border border-cyano/20 bg-cyano/[0.06] px-4 py-4 text-sm text-cyano-dark">Nessuna quota {year} in attesa di incasso.</p>
           )}
         </section>
       </div>

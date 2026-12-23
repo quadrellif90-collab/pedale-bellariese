@@ -81,15 +81,15 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <div className="card-dark">
             <div className="kicker mb-2">ASD Pedale Bellariese</div>
             <div className="space-y-3 text-sm text-paper/75">
-              <div className="flex items-start gap-3"><Icon name="flag" className="mt-0.5 text-cyano" /><span>{settings.address || settings.city}</span></div>
+              <div className="flex items-start gap-3"><Icon name="flag" className="mt-0.5 text-cyano-dark" /><span>{settings.address || settings.city}</span></div>
               {settings.email ? (
                 <div className="flex items-start gap-3">
-                  <Icon name="mail" className="mt-0.5 text-cyano" />
+                  <Icon name="mail" className="mt-0.5 text-cyano-dark" />
                   <a href={`mailto:${settings.email}`} className="underline decoration-cyano/60 underline-offset-4 hover:text-paper">{settings.email}</a>
                 </div>
               ) : null}
-              {settings.phone ? <div className="flex items-start gap-3"><Icon name="user" className="mt-0.5 text-cyano" /><span>{settings.phone}</span></div> : null}
-              <div className="flex items-start gap-3"><Icon name="clock" className="mt-0.5 text-cyano" /><span>{settings.weekly_ride || "Uscite domenicali in gruppo"}</span></div>
+              {settings.phone ? <div className="flex items-start gap-3"><Icon name="user" className="mt-0.5 text-cyano-dark" /><span>{settings.phone}</span></div> : null}
+              <div className="flex items-start gap-3"><Icon name="clock" className="mt-0.5 text-cyano-dark" /><span>{settings.weekly_ride || "Uscite domenicali in gruppo"}</span></div>
             </div>
             {settings.instagram || settings.facebook || settings.strava || settings.youtube ? (
               <div className="mt-5 flex flex-wrap gap-2">

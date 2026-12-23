@@ -48,7 +48,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
             <Icon name="arrow" className="rotate-180" /> Tutte le news
           </Link>
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">
-            <span className="text-cyano">{post.category || "Club"}</span>
+            <span className="text-cyano-dark">{post.category || "Club"}</span>
             <span>·</span>
             <span>{formatDateLong(post.publishedAt || post.createdAt)}</span>
             {post.authorName ? (

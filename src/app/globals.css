@@ -1,26 +1,46 @@
 ﻿@import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+/* ------------------------------------------------------------------------- */
+/*  Tema «Vetro» — token, palette e superfici traslucide                      */
+/* ------------------------------------------------------------------------- */
+
 :root {
+  /* Colori ufficiali del club */
   --bianco: #ffffff;
   --nero: #001319;
-  --cyano: #1DBECF;
-  --cyano-dark: #0066B3;
-  --cyano-soft: #e0f7fe;
-  --ink: #001319;
-  --paper: #f7f7f7;
-  --cream: #fafafa;
-  --navy: #001319;
-  --sea: #1DBECF;
-  --signal: #1DBECF;
-  --sand: #e5e5e5;
-  --line: rgba(10, 10, 10, 0.14);
   --verde-pb: #00FABC;
   --scritta-pb: #001319;
   --turchese-divisa: #1DBECF;
   --nero-divisa: #2C2A2B;
   --grigio-pb: #545456;
   --rosso: #c0392b;
+
+  /* Palette del sito: neutri più freddi per far risaltare il vetro */
+  --cyano: #1DBECF;
+  --cyano-dark: #0066B3;
+  --cyano-soft: #e0f7fe;
+  --ink: #001319;
+  --paper: #eef3f5;
+  --cream: #f7fafb;
+  --navy: #001319;
+  --sea: #1DBECF;
+  --signal: #1DBECF;
+  --sand: #dde5e8;
+  --line: rgba(0, 19, 25, 0.12);
+
+  /* Vetro: superfici traslucide, riflesso in alto e ombra morbida */
+  --glass-blur: 18px;
+  --glass-light: rgba(255, 255, 255, 0.52);
+  --glass-light-strong: rgba(255, 255, 255, 0.78);
+  --glass-dark: rgba(0, 19, 25, 0.55);
+  --glass-dark-strong: rgba(0, 19, 25, 0.8);
+  --glass-border: rgba(0, 19, 25, 0.1);
+  --glass-border-dark: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.72);
+  --glass-highlight-dark: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 18px 40px -24px rgba(0, 19, 25, 0.35);
+  --glass-shadow-dark: 0 24px 48px -24px rgba(0, 0, 0, 0.65);
 }
 
 * {
@@ -32,7 +52,11 @@ html {
 }
 
 body {
-  background: var(--bianco);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(920px 480px at 8% -8%, rgba(29, 190, 207, 0.14), transparent 64%),
+    radial-gradient(760px 420px at 96% 4%, rgba(0, 250, 188, 0.09), transparent 62%);
+  background-repeat: no-repeat;
   color: var(--nero);
   font-family: "Manrope Variable", Manrope, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -44,7 +68,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cyano);
+  outline: 3px solid var(--cyano-dark);
   outline-offset: 3px;
 }
 
@@ -72,36 +96,93 @@ body {
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary {
-    @apply bg-nero text-bianco hover:bg-cyano hover:text-nero;
-  }
+  .btn-primary,
   .btn-dark {
-    @apply bg-nero text-bianco hover:bg-cyano hover:text-nero;
+    @apply text-bianco;
+    background-color: var(--nero);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 24px -16px rgba(0, 19, 25, 0.65);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+  .btn-primary:hover,
+  .btn-dark:hover {
+    @apply text-nero;
+    background-color: var(--cyano);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.04));
+    border-color: rgba(255, 255, 255, 0.35);
   }
   .btn-outline {
     @apply border border-nero/25 bg-transparent text-nero hover:border-cyano hover:bg-cyano hover:text-nero;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
   .btn-light {
-    @apply bg-paper text-nero hover:bg-bianco;
+    @apply text-nero hover:bg-bianco;
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 22px -18px rgba(0, 19, 25, 0.35);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
   }
   .btn-ghost {
     @apply px-3 py-2 text-nero/70 hover:bg-nero/5 hover:text-nero;
   }
   .btn-sm {
-    @apply min-h-[40px] px-4 py-2.5 text-xs;
+    @apply min-h-[44px] px-4 py-2.5 text-xs;
   }
   .btn-danger {
     @apply border border-danger/30 bg-danger/5 text-danger hover:bg-danger hover:text-bianco;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  /* Vetro chiaro e vetro scuro: base per pannelli e schede */
+  .glass {
+    background-color: var(--glass-light);
+    background-image: linear-gradient(160deg, var(--glass-light-strong), var(--glass-light));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  }
+  .glass-dark {
+    background-color: var(--glass-dark);
+    background-image: linear-gradient(160deg, var(--glass-dark-strong), var(--glass-dark));
+    border: 1px solid var(--glass-border-dark);
+    box-shadow: inset 0 1px 0 var(--glass-highlight-dark), var(--glass-shadow-dark);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
 
   .card {
-    @apply rounded-2xl border border-nero/10 bg-cream p-5 shadow-card sm:p-6;
+    @apply rounded-2xl p-5 sm:p-6;
+    background-color: rgba(255, 255, 255, 0.55);
+    background-image: linear-gradient(160deg, var(--glass-light-strong), var(--glass-light));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
   .card-flat {
-    @apply rounded-2xl border border-nero/10 bg-cream p-5 sm:p-6;
+    @apply rounded-2xl p-5 sm:p-6;
+    background-color: rgba(255, 255, 255, 0.5);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .card-dark {
-    @apply rounded-2xl bg-nero p-5 text-bianco sm:p-6;
+    @apply rounded-2xl p-5 text-bianco sm:p-6;
+    background-color: rgba(0, 19, 25, 0.92);
+    background-image: linear-gradient(160deg, rgba(0, 19, 25, 0.95), rgba(0, 19, 25, 0.9));
+    border: 1px solid var(--glass-border-dark);
+    box-shadow: inset 0 1px 0 var(--glass-highlight-dark), var(--glass-shadow-dark);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
   .panel-title {
     @apply font-display text-2xl font-bold uppercase leading-none tracking-tight text-nero sm:text-3xl;
@@ -113,17 +194,25 @@ body {
   .input,
   .select,
   .textarea {
-    @apply w-full rounded-xl border border-nero/20 bg-bianco px-3.5 py-2.5 text-sm text-nero placeholder:text-nero/60 transition-colors focus:border-cyano focus:outline-none focus:ring-2 focus:ring-cyano/15;
+    @apply w-full rounded-xl border border-nero/20 px-3.5 py-2.5 text-sm text-nero placeholder:text-nero/60 transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25;
+    background-color: rgba(255, 255, 255, 0.72);
+    box-shadow: inset 0 1px 2px rgba(0, 19, 25, 0.06);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
   .textarea {
     @apply min-h-[110px] leading-relaxed;
   }
   .select {
-    @apply w-full appearance-none rounded-xl border border-nero/20 bg-bianco px-3.5 py-2.5 pr-9 text-sm text-nero transition-colors focus:border-cyano focus:outline-none focus:ring-2 focus:ring-cyano/15;
+    @apply w-full appearance-none rounded-xl border border-nero/20 px-3.5 py-2.5 pr-9 text-sm text-nero transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25;
+    background-color: rgba(255, 255, 255, 0.72);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23001319' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.9rem center;
     background-size: 14px 14px;
+    box-shadow: inset 0 1px 2px rgba(0, 19, 25, 0.06);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
   .checkbox {
     @apply h-4 w-4 rounded border-nero/30 accent-cyano;
@@ -159,6 +248,9 @@ body {
 
   .notice {
     @apply rounded-xl border px-4 py-3 text-sm leading-relaxed;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .notice-ok {
     @apply border-cyano/25 bg-cyano/10 text-cyano-dark;
@@ -245,17 +337,28 @@ body {
   .aside-link-active,
   .aside-link[aria-current="page"] {
     @apply bg-cyano text-nero hover:bg-cyano hover:text-nero;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
   .tab-link {
     @apply inline-flex min-h-[44px] items-center gap-2 rounded-full border border-nero/15 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.07em] text-nero/70 hover:border-nero/40 hover:text-nero;
+    background-color: rgba(255, 255, 255, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .tab-link-active,
   .tab-link[aria-current="page"] {
     @apply border-nero bg-nero text-bianco hover:border-nero hover:text-bianco;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
 
   .stat-card {
-    @apply relative overflow-hidden rounded-2xl border border-nero/10 bg-cream p-5;
+    @apply relative overflow-hidden rounded-2xl p-5;
+    background-color: rgba(255, 255, 255, 0.55);
+    background-image: linear-gradient(160deg, var(--glass-light-strong), var(--glass-light));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
   .stat-value {
     @apply font-display text-5xl font-extrabold leading-none tracking-tight text-nero;
@@ -269,7 +372,26 @@ body {
   }
 }
 
-/* ----------------------------- Sitografia / hero ---------------------------- */
+/* --------------------------- Superfici di pagina --------------------------- */
+
+.surface-light {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(880px 460px at 10% -6%, rgba(29, 190, 207, 0.16), transparent 62%),
+    radial-gradient(720px 420px at 94% 6%, rgba(0, 250, 188, 0.1), transparent 62%);
+  background-repeat: no-repeat;
+}
+
+.surface-dark {
+  background-color: var(--nero);
+  background-image:
+    radial-gradient(680px 320px at 12% 0%, rgba(29, 190, 207, 0.16), transparent 65%),
+    radial-gradient(520px 300px at 92% 100%, rgba(0, 250, 188, 0.08), transparent 65%);
+  background-repeat: no-repeat;
+  color: var(--bianco);
+}
+
+/* ----------------------------- Sitografia / hero --------------------------- */
 
 .paper-noise {
   background-image: radial-gradient(rgba(10, 10, 10, 0.055) 0.7px, transparent 0.7px);
@@ -281,7 +403,8 @@ body {
   overflow: hidden;
   background-color: #001319;
   background-image:
-    radial-gradient(900px 420px at 84% 12%, rgba(29, 190, 207, 0.15), transparent 65%),
+    radial-gradient(900px 420px at 84% 12%, rgba(29, 190, 207, 0.18), transparent 65%),
+    radial-gradient(700px 360px at 8% 100%, rgba(0, 250, 188, 0.08), transparent 65%),
     linear-gradient(115deg, transparent 0 58%, rgba(247, 247, 247, 0.04) 58% 59%, transparent 59% 100%);
   color: var(--bianco);
 }
@@ -317,9 +440,11 @@ body {
 
 .ticker {
   overflow: hidden;
-  border-top: 1px solid rgba(10, 10, 10, 0.14);
-  border-bottom: 1px solid rgba(10, 10, 10, 0.14);
-  background: var(--cream);
+  border-top: 1px solid rgba(0, 19, 25, 0.12);
+  border-bottom: 1px solid rgba(0, 19, 25, 0.12);
+  background-color: rgba(247, 250, 251, 0.7);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .ticker-track {
   display: flex;
@@ -376,4 +501,3 @@ body {
   .reveal, .reveal-delay-1, .reveal-delay-2, .reveal-delay-3 { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
-

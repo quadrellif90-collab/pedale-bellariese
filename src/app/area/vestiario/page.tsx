@@ -48,8 +48,8 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                   <h3 className="mt-3 font-display text-3xl font-bold uppercase leading-none tracking-tight">{c.name}</h3>
                   {c.description ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-nero/60">{c.description}</p> : null}
                   <div className="mt-4 space-y-1.5 text-xs text-nero/65">
-                    <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano" /> Apre {formatDateTime(c.opensAt)}</div>
-                    <div className="flex items-center gap-2"><Icon name="clock" className="text-cyano" /> Chiude {formatDateTime(c.closesAt)}</div>
+                    <div className="flex items-center gap-2"><Icon name="calendar" className="text-cyano-dark" /> Apre {formatDateTime(c.opensAt)}</div>
+                    <div className="flex items-center gap-2"><Icon name="clock" className="text-cyano-dark" /> Chiude {formatDateTime(c.closesAt)}</div>
                   </div>
                   <div className="mt-5 pt-2">
                     {status === "open" ? (

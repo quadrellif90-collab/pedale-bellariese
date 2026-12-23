@@ -24,7 +24,7 @@ export function SiteHeader({
   isStaff: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/95 text-paper backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/85 text-paper backdrop-blur-xl backdrop-saturate-150">
       <div className="container-pb flex h-[70px] items-center justify-between gap-4">
         <Link href="/" aria-label={`${settings.club_name} — home`} className="shrink-0">
           <BrandMark onDark />
@@ -72,7 +72,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
   ].filter((s) => Boolean(s.href));
 
   return (
-    <footer className="mt-24 bg-nero text-paper">
+    <footer className="surface-dark mt-24 text-paper">
       <div className="route-rule" />
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>

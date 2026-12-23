@@ -127,8 +127,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               </div>
               {result.errors?.length ? (
                 <div className="mt-4">
-                  <div className="eyebrow mb-2 text-cyano">Errori ({result.errors.length})</div>
-                  <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-cyano">
+                  <div className="eyebrow mb-2 text-cyano-dark">Errori ({result.errors.length})</div>
+                  <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-cyano-dark">
                     {result.errors.slice(0, 50).map((e: any, i: number) => <li key={i}>Riga {e.row}: {e.message}</li>)}
                   </ul>
                 </div>

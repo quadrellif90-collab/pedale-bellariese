@@ -169,7 +169,7 @@ L'account `quadrellif90@gmail.com` esiste già in Firebase Auth e risulta un soc
 
 - **`main` è la linea di lavoro**; la PR #9 è unita (merge `836f373`, 2026-12-22) insieme alla passata UI/UX e all'hosting Render. Il remoto `github` è allineato e la CI è verde sull'ultimo commit (`52726fb`).
 - Da allora sono entrate le wave 0/1/2 (sicurezza, UX, lockfile/npm ci, SEO, condivisione, PWA, magic byte, MFA con re-autenticazione) e gli upgrade TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7.
-- **Aperta**: PR #29 «Tailwind 4 con config legacy» (con Dependabot #21). È l'unico lavoro in sospeso lato dipendenze.
+- **Unite il 2026-12-23**: PR #29 «Tailwind 4 con config legacy» (merge `9e0b5d2`; Dependabot #21 chiusa come superata) e PR #42 «Cron oraria al minuto 17» (merge `59ef6dc`). In `main` restano da fare solo firebase-admin e vitest (W2-1).
 - Il vecchio ramo `feat/regole-messa-in-esercizio` è unito: si può cancellare.
 
 ---
@@ -220,4 +220,4 @@ Non dichiarare di aver eseguito comandi non eseguiti: segnalare sempre cosa non 
 - PR #4 «Regole e bootstrap» (`0dcdbf8`), PR #5 «Cron e promemoria» (`64be3dc`), PR #6 «Certificati e documenti» (`34571fd`), PR #7 «Webhook, Telegram, push e import soci» (`412363a`) sono tutte su `main` (2026-12-19), CI verde, rami rimossi. PR #8 «Coerenza camelCase» è su `main` (2026-12-20).
 - **PR #9** «Regole Firestore distribuite dall'app e messa in esercizio verificabile» — **unita su `main` il 2026-12-22** (merge `836f373`), insieme a PR #10 (UI/UX) e PR #11 (hosting Render).
 - Poi, tutte su `main` con CI verde: #13 SEO e condivisione, #14 favicon dietro proxy, #15 Wave 0 sicurezza, #16 Wave 0 ops (lockfile, `npm ci`, Dependabot), #17/#19/#20/#22/#23 upgrade Dependabot, #24 Wave 1 UX, #25 Wave 1 resto, #26 health reale, #27 Wave 2/3, #28 Dockerfile con `npm ci`, #12 deploy Render allineato a `main`.
-- **Aperta**: #29 Tailwind 4 (con #21).
+- **Unite il 2026-12-23**: #29 Tailwind 4 (merge `9e0b5d2`), #42 cron oraria (merge `59ef6dc`); Dependabot #21 chiusa come superata.
