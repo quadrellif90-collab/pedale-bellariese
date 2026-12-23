@@ -176,5 +176,16 @@ export async function deleteStoredFile(fileId: string): Promise<void> {
 /** Verifica che credenziali ed endpoint raggiungano il bucket (HeadBucket). */
 export async function verifyStorageBucket(): Promise<void> {
   const config = configuration();
-  await getClient().send(new HeadBucketCommand({ Bucket: config.bucket }));
+  try {
+    await getClient().send(new HeadBucketCommand({ Bucket: config.bucket }));
+  } catch (error: any) {
+    // La risposta HEAD non ha corpo: si riportano nome e stato HTTP per capire
+    // se il problema è di credenziali (403), bucket (404) o richiesta (400).
+    const status = Number(error?.$metadata?.httpStatusCode || 0);
+    const name = String(error?.name || "").trim();
+    const detail = [name && name !== "UnknownError" ? name : "", status ? `HTTP ${status}` : ""]
+      .filter(Boolean)
+      .join(" ");
+    throw new Error(detail || "Bucket non raggiungibile.");
+  }
 }

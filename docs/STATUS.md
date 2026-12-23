@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Verifica in esercizio: correzione indici, errore S3 e cron GitHub (2026-12-23)
+
+- **Indici composti: la firma ignora `__name__`**: l'API Firestore restituisce sempre `__name__` come ultimo campo di un indice composto (aggiunto in automatico), quindi il confronto con `firestore.indexes.json` dava «Indici composti non pronti: 16 su 16» anche se erano tutti pronti. Ora `indexFieldSignature` (`src/lib/indexes-check.ts`) lo ignora; test aggiunto in `tests/indexes-check.test.ts`.
+- **Errore S3 più chiaro**: `verifyStorageBucket` (`src/lib/object-storage.ts`) ora riporta nome e stato HTTP di HeadBucket (per esempio «HTTP 403» o «HTTP 404») invece del solo «UnknownError»; la Messa in esercizio lo mostra nel dettaglio («Bucket non raggiungibile (HTTP …)»).
+- **Cron con GitHub Actions**: il controllo «Cron» ora è pronto anche con la cron gratuita di GitHub Actions: legge l'API pubblica di GitHub per il workflow `cron.yml` e considera «active» l'ultimo ciclo riuscito da meno di due ore (`probeGithubCron` in `src/lib/setup.ts`). Il repository predefinito è `GITHUB_DEFAULT_REPOSITORY` in `src/lib/project-defaults.ts`, sovrascrivibile con `GITHUB_REPOSITORY`. Test in `tests/setup-check.test.ts`.
+- **Non verificato qui**: build con la pubblicazione della preview; i controlli sul vivo dopo il deploy (indici pronti, S3 raggiungibile, cron GitHub attiva). `npm run test` lo esegue la CI al push.
+
 ## Verifica dal vivo con la sessione del club (2026-12-23)
 
 Prove eseguite sul sito https://pedale-bellariese.onrender.com con l'accesso del club (sessione reale), più Console Google Cloud e dashboard Supabase.

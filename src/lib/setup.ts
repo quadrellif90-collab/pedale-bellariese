@@ -15,7 +15,7 @@ import {
   type SetupItem,
   type SetupLiveData,
 } from "./setup-check";
-import { firebaseProjectId } from "./deploy-config";
+import { firebaseProjectId, githubRepository } from "./deploy-config";
 import { getStorageConfiguration } from "./storage-config";
 import { verifyStorageBucket } from "./object-storage";
 import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
@@ -170,7 +170,41 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     }
   }
 
+  live.githubCron = await probeGithubCron();
+
   return live;
+}
+
+const GITHUB_CRON_WORKFLOW = "cron.yml";
+const GITHUB_CRON_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Stato della cron gratuita di GitHub Actions: "active" se l'ultimo ciclo del
+ * workflow `cron.yml` è riuscito da meno di due ore, altrimenti lo stato breve
+ * o l'errore. L'API pubblica di GitHub non richiede chiavi.
+ */
+async function probeGithubCron(): Promise<string> {
+  const repository = githubRepository();
+  if (!repository) return "";
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repository}/actions/workflows/${GITHUB_CRON_WORKFLOW}/runs?per_page=1`,
+      {
+        headers: { accept: "application/vnd.github+json", "user-agent": "pedale-bellariese" },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return `errore: API GitHub ${res.status}`;
+    const data: any = await res.json().catch(() => ({}));
+    const run = Array.isArray(data?.workflow_runs) ? data.workflow_runs[0] : null;
+    if (!run) return "nessuna esecuzione";
+    const at = Date.parse(String(run.updated_at || run.created_at || ""));
+    const fresh = Number.isFinite(at) && Date.now() - at < GITHUB_CRON_WINDOW_MS;
+    if (String(run.status) === "completed" && String(run.conclusion) === "success" && fresh) return "active";
+    return String(run.conclusion || run.status || "sconosciuto");
+  } catch (error) {
+    return `errore: ${getErrorMessage(error)}`;
+  }
 }
 
 async function countCollection(db: any, path: string, filters: [string, string, any][] = []): Promise<number> {

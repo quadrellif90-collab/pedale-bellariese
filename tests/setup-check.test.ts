@@ -173,6 +173,23 @@ describe("buildSetupChecklist", () => {
     expect(byId(missing, "cron").state).toBe("todo");
   });
 
+  it("considera attiva la cron di GitHub Actions con l'ultimo ciclo riuscito", () => {
+    const items = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "errore" }, { ...OK_LIVE, githubCron: "active" });
+    const cron = byId(items, "cron");
+    expect(cron.state).toBe("ok");
+    expect(cron.detail).toContain("GitHub Actions");
+    expect(setupSummary(items).done).toBe(true);
+  });
+
+  it("segnala la cron di GitHub Actions non riuscita", () => {
+    const cron = byId(
+      buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "errore" }, { ...OK_LIVE, githubCron: "failure" }),
+      "cron",
+    );
+    expect(cron.state).toBe("warn");
+    expect(cron.detail).toContain("GitHub Actions: failure");
+  });
+
   it("conta certificati in attesa e quote da incassare", () => {
     const items = buildSetupChecklist(FULL_ENV, { ...OK_LIVE, pendingCertificates: 3, unpaidMemberships: 2 });
     expect(byId(items, "certificates").state).toBe("warn");

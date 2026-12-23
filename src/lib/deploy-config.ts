@@ -7,7 +7,12 @@
  * quindi si possono cambiare senza ricompilare quando l'hosting lo consente.
  */
 
-import { DEFAULT_APP_URL } from "./project-defaults";
+import { DEFAULT_APP_URL, GITHUB_DEFAULT_REPOSITORY } from "./project-defaults";
+
+/** Repository GitHub (owner/repo) per lo stato della cron di GitHub Actions. */
+export function githubRepository(): string {
+  return (process.env.GITHUB_REPOSITORY || GITHUB_DEFAULT_REPOSITORY).trim();
+}
 
 /** Schedule del cron per Cloud Scheduler. Default ogni 10 minuti. */
 export const DEFAULT_CRON_SCHEDULE = "*/10 * * * *";
