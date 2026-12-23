@@ -22,7 +22,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W1-7 Health reale + uptime/Sentry gratuiti.**
 
 ### Wave 2 — P2 semplificazione/upgrade
-- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo.
+- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo. *Stato 2026-12-23: fatti TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7 (CI verde su `52726fb`). Restano firebase-admin, vitest e Tailwind 4 (PR #29 aperta con Dependabot #21).*
 - [ ] **W2-2 Validazione condivisa input, body limit, upload magic-byte.**
 - [ ] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.**
 - [ ] **W2-4 Query mirate/paginazione gestione, niente troncamenti silenziosi.**
@@ -64,7 +64,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
 5. **Backup**: il backup non è automatico; salvare `/api/export/completo` e gli oggetti del bucket in una copia separata, e provare il ripristino su un progetto di prova (vedi `docs/OPERATIONS.md`).
-6. **Dominio pubblico**: la preview FreeMilk `https://pedale-bellariese-gest-tw36--preview.freemilk.app` è stata pubblicata; il sito non è ancora pubblicato al link live. `APP_URL` usa per ora il default della preview. Firebase non accetta ancora l'host di preview negli Authorized domains; serve un dominio pubblico valido e la pubblicazione live dopo aver completato configurazione S3 e prove runtime.
+6. **[x] Dominio pubblico** — *aggiornato 2026-12-23*: il sito è online su **https://pedale-bellariese.onrender.com** (Render Free, `render.yaml`, `APP_URL` impostata in Render, dominio aggiunto ai Domini autorizzati Firebase). Resta da fare solo il **dominio proprietario**, se il club lo vuole: acquisto del dominio, DNS verso Render e aggiunta dello stesso ai Domini autorizzati. La preview FreeMilk non è più usata.
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 
