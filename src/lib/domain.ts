@@ -180,6 +180,21 @@ export function makeOrderNumber(date = new Date()): string {
   return `PB-${y}-${rand}`;
 }
 
+export function memberStatusLabel(status: string): string {
+  switch (status) {
+    case "attivo":
+      return "Attivo";
+    case "in_attesa":
+      return "In attesa";
+    case "sospeso":
+      return "Sospeso";
+    case "cessato":
+      return "Cessato";
+    default:
+      return status || "—";
+  }
+}
+
 export function membershipStatusLabel(status: string): string {
   switch (status) {
     case "attiva":

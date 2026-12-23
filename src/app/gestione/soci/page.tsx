@@ -5,6 +5,7 @@ import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { adminCreateMemberAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
+import { exportUrl, filterMembersForList } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +26,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
     loadError = getErrorMessage(error);
   }
   const latest = latestCertificateByMember(certs);
-  let filtered = members;
-  if (q) {
-    filtered = filtered.filter((m) =>
-      [m.firstName, m.lastName, m.email, m.fiscalCode, m.city, fullName(m)].some((v) => String(v || "").toLowerCase().includes(q)),
-    );
-  }
-  if (stato) filtered = filtered.filter((m) => m.status === stato);
-  filtered.sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
+  const filtered = filterMembersForList(members, { q, stato });
   const canWrite = hasPermission(session, "members.write");
 
   return (
@@ -74,7 +68,11 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco soci</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+            <a href={exportUrl("soci", "csv", { q, stato })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("soci", "xlsx", { q, stato })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+          </div>
         </div>
         {filtered.length ? (
           <div className="table-wrap">

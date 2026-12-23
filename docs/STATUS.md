@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Export CSV/XLSX dalle liste del gestionale (2026-12-23)
+
+- **Pulsanti nelle liste del gestionale**: «Elenco soci» (`/gestione/soci`, con i filtri di ricerca e stato), «Elenco tesseramenti» (`/gestione/tesseramenti`), «Ordini dei soci» (`/gestione/vestiario`) e la pagina evento (`/gestione/eventi/[id]`) hanno i pulsanti **CSV** e **XLSX**. Esportano le stesse righe della pagina, con i filtri e l'ordinamento correnti, attraverso le funzioni pure condivise in `src/lib/exports.ts` (`filterMembersForList`, `sortMembershipsForList`, `sortOrdersForList`, `groupEventRegistrations`).
+- **Colonne**: soci (nome, cognome, codice fiscale, email, telefono, stato, stato certificato, stato quota della stagione); tesseramenti e quote (socio, email, stagione, tipo, federazione, tessera, validità, quota, stato, pagamento, data e metodo); ordini (una riga per capo: ordine, capo, variante, quantità, prezzo unitario, totale, stato); iscrizioni evento (socio, email, stato, pagamento, pettorale, iscritto il, note; confermate, lista d'attesa, annullate).
+- **Download dal sito**: rotta `src/app/api/export/[lista]/route.ts` (`/api/export/soci|tesseramenti|ordini|iscrizioni?formato=csv|xlsx&…`), stesso hosting e sessione; CSV con separatore «;», BOM UTF-8 e virgola decimale; XLSX con `exceljs` (importi numerici con formato `#,##0.00`, `buildXlsxBuffer` in `src/lib/xlsx-export.ts`). Permessi uguali alle pagine: `members.read` (soci), `memberships.manage` (tesseramenti), `clothing.manage` (ordini), `events.manage` (iscrizioni); 401 senza sessione, 403 senza permesso.
+- **Correzioni a corredo**: aggiunta `memberStatusLabel` in `src/lib/domain.ts` (stato socio nelle etichette); l'ordinamento degli ordini in vestiario ora usa `submittedAt` (prima `submitted_at`, quindi non ordinava).
+- **Test**: `tests/exports.test.ts` (filtri, righe, CSV, XLSX riletto con ExcelJS, link e nomi file).
+- **Non verificato qui**: `npm run test` lo esegue la CI al push; download dei file dal sito dopo il deploy (serve la sessione del club). Build Docker passato con `publish_preview`.
+
 ## Messa in esercizio: indici pronti, cron GitHub attiva, logo nelle icone (2026-12-23)
 
 - **Verifica dal vivo dopo il deploy di `819b2f1`** (PR #33 unita): «Verifica eseguita: 11 controlli pronti, 6 da controllare, 0 da fare». «Regole Firestore e indici distribuiti» è **pronto**: «Regole Firestore attive e allineate al repository; 16 indici composti pronti». «Archivio file (API S3)»: «Bucket non raggiungibile (Unknown HTTP 403)» — ora la scheda mostra lo stato HTTP di HeadBucket (403: chiave o permessi, da ricontrollare in Render con i valori della coppia `accesso` di Supabase).

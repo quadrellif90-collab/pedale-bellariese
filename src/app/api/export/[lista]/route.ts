@@ -1,0 +1,116 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSessionUser, hasPermission } from "@/lib/auth";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { getErrorMessage } from "@/lib/utils";
+import {
+  EXPORT_LISTS,
+  MEMBER_COLUMNS,
+  MEMBERSHIP_COLUMNS,
+  ORDER_COLUMNS,
+  REGISTRATION_COLUMNS,
+  buildMembersExport,
+  buildMembershipsExport,
+  buildOrdersExport,
+  buildRegistrationsExport,
+  exportFilename,
+  isExportList,
+  toCsv,
+  type ExportColumn,
+  type ExportList,
+  type ExportRow,
+} from "@/lib/exports";
+import { buildXlsxBuffer } from "@/lib/xlsx-export";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+type BuiltExport = { columns: ExportColumn[]; rows: ExportRow[]; suffix?: string };
+
+/** Righe dell'elenco scelto, con gli stessi filtri e ordinamento della pagina del gestionale. */
+async function buildExport(list: ExportList, query: URLSearchParams): Promise<BuiltExport | NextResponse> {
+  if (list === "soci") {
+    const [members, certs, memberships] = await Promise.all([
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000),
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+    ]);
+    return {
+      columns: MEMBER_COLUMNS,
+      rows: buildMembersExport(members, certs, memberships, {
+        q: query.get("q") || "",
+        stato: query.get("stato") || "",
+      }),
+    };
+  }
+  if (list === "tesseramenti") {
+    const [memberships, members] = await Promise.all([
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+    ]);
+    return { columns: MEMBERSHIP_COLUMNS, rows: buildMembershipsExport(memberships, members) };
+  }
+  if (list === "ordini") {
+    const [orders, orderItems] = await Promise.all([
+      listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
+      listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
+    ]);
+    return { columns: ORDER_COLUMNS, rows: buildOrdersExport(orders, orderItems) };
+  }
+  const eventId = (query.get("evento") || "").trim();
+  if (!eventId) return new NextResponse("Evento mancante", { status: 400 });
+  const event = await getDoc(COLLECTIONS.events, eventId).catch(() => null);
+  if (!event) return new NextResponse("Evento non trovato", { status: 404 });
+  const [registrations, members] = await Promise.all([
+    listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", eventId)], null, 5000),
+    listAllDocs(COLLECTIONS.members, [], null, 5000),
+  ]);
+  const slug = String(event.slug || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return { columns: REGISTRATION_COLUMNS, rows: buildRegistrationsExport(registrations, members), suffix: slug };
+}
+
+/**
+ * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
+ * ordini di vestiario e iscrizioni agli eventi. Il file arriva dallo stesso sito,
+ * con i filtri correnti della pagina e lo stesso permesso che apre la pagina.
+ */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ lista: string }> }) {
+  const { lista } = await params;
+  if (!isExportList(lista)) return new NextResponse("Elenco non trovato", { status: 404 });
+  const session = await getSessionUser();
+  if (!session) return new NextResponse("Accesso richiesto", { status: 401 });
+  const config = EXPORT_LISTS[lista];
+  if (!hasPermission(session, config.permission)) return new NextResponse("Non autorizzato", { status: 403 });
+  const format = (req.nextUrl.searchParams.get("formato") || "csv").toLowerCase();
+  if (format !== "csv" && format !== "xlsx") return new NextResponse("Formato non supportato", { status: 400 });
+
+  try {
+    const built = await buildExport(lista, req.nextUrl.searchParams);
+    if (built instanceof NextResponse) return built;
+    const filename = exportFilename(lista, format, built.suffix || "");
+    const headers = {
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    };
+    if (format === "xlsx") {
+      const buffer = await buildXlsxBuffer(config.sheet, built.columns, built.rows);
+      return new NextResponse(buffer as any, {
+        status: 200,
+        headers: { ...headers, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+      });
+    }
+    // BOM UTF-8: Excel legge accenti e lettere accentate senza garbugli.
+    return new NextResponse(`\uFEFF${toCsv(built.columns, built.rows)}`, {
+      status: 200,
+      headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" },
+    });
+  } catch (error) {
+    console.error("[export elenco]", error);
+    return new NextResponse(getErrorMessage(error), { status: 500 });
+  }
+}

@@ -84,7 +84,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Fase 2 — Lavoro d'ufficio in meno (report e documenti)
 
-- [ ] **Export CSV/XLSX da UI** per soci, tesseramenti, pagamenti, ordini e iscrizioni (da dashboard e scheda socio), con filtri correnti; riga per fornitore dei capi ordinati (nome, taglia, quantità, prezzo) pronta da girare al fornitore.
+- [ ] **Export CSV/XLSX da UI** per soci, tesseramenti, pagamenti, ordini e iscrizioni (da dashboard e scheda socio), con filtri correnti; riga per fornitore dei capi ordinati (nome, taglia, quantità, prezzo) pronta da girare al fornitore. *Fatto il 2026-12-23: pulsanti CSV/XLSX nelle liste del gestionale di soci, tesseramenti e quote, ordini di vestiario e iscrizioni agli eventi (filtri e ordinamento correnti, righe per capo per il fornitore; `src/lib/exports.ts`, `/api/export/[lista]`). Restano pagamenti, dashboard e scheda socio.*
 - [ ] **PDF e stampe**: tessera soci con QR (collegamento all'area soci), lettera di benvenuto, lista iscritti evento con pettorali, scontrino/ricevuta di pagamento (numeri da `payments.receipt_no`).
 - [ ] **Check-in eventi**: QR per soci (collegamento a `/area`), pagina operatore con ricerca e conferma presenza (nuovo campo `checked_in_at` su `event_registrations`).
 - [ ] **Campi personalizzati evento**: usare la colonna predisposta `events.custom_fields` (JSON schema) con rendering automatico nel form iscrizione e nelle risposte.

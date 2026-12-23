@@ -5,6 +5,7 @@ import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, adminSaveMembershipTypeAction } from "@/app/actions";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
+import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   }
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
-  memberships.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
+  memberships = sortMembershipsForList(memberships);
   const year = Number(todayInRome().slice(0, 4));
   const current = memberships.filter((m) => Number(m.seasonYear) === year);
   const active = current.filter((m) => m.status === "attiva");
@@ -68,7 +69,11 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
       <div className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco tesseramenti</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{memberships.length} registrazioni</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{memberships.length} registrazioni</span>
+            <a href={exportUrl("tesseramenti", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("tesseramenti", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+          </div>
         </div>
         {memberships.length ? (
           <div className="table-wrap">
