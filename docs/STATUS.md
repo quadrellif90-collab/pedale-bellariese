@@ -7,7 +7,8 @@
 - **Download dal sito**: rotta `src/app/api/export/[lista]/route.ts` (`/api/export/soci|tesseramenti|ordini|iscrizioni?formato=csv|xlsx&…`), stesso hosting e sessione; CSV con separatore «;», BOM UTF-8 e virgola decimale; XLSX con `exceljs` (importi numerici con formato `#,##0.00`, `buildXlsxBuffer` in `src/lib/xlsx-export.ts`). Permessi uguali alle pagine: `members.read` (soci), `memberships.manage` (tesseramenti), `clothing.manage` (ordini), `events.manage` (iscrizioni); 401 senza sessione, 403 senza permesso.
 - **Correzioni a corredo**: aggiunta `memberStatusLabel` in `src/lib/domain.ts` (stato socio nelle etichette); l'ordinamento degli ordini in vestiario ora usa `submittedAt` (prima `submitted_at`, quindi non ordinava).
 - **Test**: `tests/exports.test.ts` (filtri, righe, CSV, XLSX riletto con ExcelJS, link e nomi file).
-- **Non verificato qui**: `npm run test` lo esegue la CI al push; download dei file dal sito dopo il deploy (serve la sessione del club). Build Docker passato con `publish_preview`.
+- **Verifica dal vivo (2026-12-23, deploy `1d5c759`, PR #37 unita con CI verde)**: `/api/export/soci?formato=csv` 200 `text/csv` (nome file `soci-2026-12-23.csv`, intestazioni e riga del socio) e `formato=xlsx` 200 (6,6 kB, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `/api/export/tesseramenti` e `/api/export/ordini` 200 con le intestazioni (nessun tesseramento o ordine ancora); `/api/export/iscrizioni` senza evento 400, evento inesistente 404; senza sessione 401 «Accesso richiesto»; formato sbagliato 400, elenco sbagliato 404.
+- **Non verificato qui**: `npm run test` lo esegue la CI al push (passata sul commit `aba5e2c`); build Docker passato con `publish_preview`.
 
 ## Messa in esercizio: indici pronti, cron GitHub attiva, logo nelle icone (2026-12-23)
 
