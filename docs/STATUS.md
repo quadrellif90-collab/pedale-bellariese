@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Allineamento GitHub e cron oraria (2026-12-23)
+
+- **PR #29 (Tailwind 4) unita**: risolto il conflitto in `docs/STATUS.md` unendo la sezione «Upgrade major uno alla volta» con il resto di `main` (merge `f51c0c6` in `feat/tailwind4`), CI verde (2 check `verify` passati), unita su `main` con merge `9e0b5d2`. La PR #21 di Dependabot (solo bump `tailwindcss` 4.3.5 senza plugin PostCSS) è stata chiusa come superata, con commento. In `main` ora restano TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions 7 e Tailwind 4; da fare solo firebase-admin e vitest (W2-1).
+- **Cron oraria**: `.github/workflows/cron.yml` passa da `*/10 * * * *` a `17 * * * *` (ogni ora al minuto 17): tra un ciclo e l'altro il sito Render può andare a dormire e si risparmiano le ore macchina gratuite; il controllo «Cron» della Messa in esercizio considera fresco l'ultimo ciclo da meno di due ore (`cronRunFresh`), quindi resta pronto. Il default `CRON_SCHEDULE` in `src/lib/deploy-config.ts` diventa `0 * * * *` (come già scritto in `docs/DECISIONS.md`), test aggiornati in `tests/deploy-config.test.ts`; aggiornati `README.md`, `docs/OPERATIONS.md` e `docs/ROADMAP.md`. Un commit che cambia la riga cron riattiva la pianificazione GitHub se GitHub l'aveva messa in pausa (dopo 60 giorni senza attività nel repository).
+- **Non verificato qui**: la prima esecuzione `schedule` del workflow dopo il push (il pianificatore GitHub può partire in ritardo; non si può forzare da qui, si può solo lanciare a mano con `workflow_dispatch`), e `npm run test` / `npm run build` li esegue la CI al push. Il build Docker passato con `publish_preview` non esegue i test.
+
 ## Upgrade major uno alla volta (2026-12-22)
 
 - TypeScript 7 e Firebase client 13 uniti da Dependabot, deploy verificati live (health componenti ok, login 200).

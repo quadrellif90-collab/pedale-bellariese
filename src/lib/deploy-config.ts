@@ -14,8 +14,8 @@ export function githubRepository(): string {
   return (process.env.GITHUB_REPOSITORY || GITHUB_DEFAULT_REPOSITORY).trim();
 }
 
-/** Schedule del cron per Cloud Scheduler. Default ogni 10 minuti. */
-export const DEFAULT_CRON_SCHEDULE = "*/10 * * * *";
+/** Schedule del cron per Cloud Scheduler. Default ogni ora (minimo del piano Free). */
+export const DEFAULT_CRON_SCHEDULE = "0 * * * *";
 
 export function getCronSchedule(): string {
   const raw = (process.env.CRON_SCHEDULE || "").trim();

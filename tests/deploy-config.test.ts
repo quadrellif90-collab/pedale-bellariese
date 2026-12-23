@@ -17,10 +17,10 @@ afterEach(() => {
 });
 
 describe("getCronSchedule", () => {
-  it("usa il default ogni 10 minuti quando CRON_SCHEDULE è assente", () => {
+  it("usa il default ogni ora quando CRON_SCHEDULE è assente", () => {
     delete process.env.CRON_SCHEDULE;
     expect(getCronSchedule()).toBe(DEFAULT_CRON_SCHEDULE);
-    expect(DEFAULT_CRON_SCHEDULE).toBe("*/10 * * * *");
+    expect(DEFAULT_CRON_SCHEDULE).toBe("0 * * * *");
   });
 
   it("legge CRON_SCHEDULE e ignora gli spazi", () => {
@@ -35,8 +35,8 @@ describe("getCronSchedule", () => {
 });
 
 describe("describeCronSchedule", () => {
-  it("descrive il default ogni 10 minuti", () => {
-    expect(describeCronSchedule(DEFAULT_CRON_SCHEDULE)).toBe("ogni 10 minuti");
+  it("descrive il default ogni ora", () => {
+    expect(describeCronSchedule(DEFAULT_CRON_SCHEDULE)).toBe("ogni ora");
   });
 
   it("descrive lo schedule orario", () => {
@@ -78,7 +78,7 @@ describe("cronIntervalMinutes", () => {
   });
 
   it("usa il default quando non riceve argomenti", () => {
-    expect(cronIntervalMinutes()).toBe(10);
+    expect(cronIntervalMinutes()).toBe(60);
   });
 });
 
