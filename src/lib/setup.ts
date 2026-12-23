@@ -2,13 +2,14 @@
 
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
-import { getBaseUrl, getErrorMessage } from "./utils";
+import { getBaseUrl, getErrorMessage, truncate } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
 import { COLLECTIONS } from "@/lib/firebase/indexes";
 import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
 import { getDeployedRulesStatus } from "@/lib/firebase/rules";
 import {
   EMPTY_LIVE,
+  EMPTY_RULES,
   buildSetupChecklist,
   type SetupEnv,
   type SetupItem,
@@ -103,8 +104,9 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
     try {
       await verifyStorageBucket();
       live.storageBucketOk = true;
-    } catch {
+    } catch (error) {
       live.storageBucketOk = false;
+      live.storageError = truncate(getErrorMessage(error), 160);
     }
   }
 
@@ -114,9 +116,13 @@ async function probeLive(env: SetupEnv): Promise<SetupLiveData> {
       firestore: rules.firestore.deployed,
       aligned: rules.firestore.deployed && rules.firestore.aligned !== null ? rules.firestore.aligned : null,
       error: rules.error,
+      indexesExpected: rules.indexes.expected,
+      indexesReady: rules.indexes.ready,
+      indexesPending: rules.indexes.pending,
+      indexesError: rules.indexes.error,
     };
   } catch (error) {
-    live.rules = { firestore: false, aligned: null, error: getErrorMessage(error) };
+    live.rules = { ...EMPTY_RULES, error: getErrorMessage(error) };
   }
 
   try {

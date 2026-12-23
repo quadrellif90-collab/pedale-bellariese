@@ -1,5 +1,72 @@
 # Stato del progetto
 
+## Verifica dal vivo con la sessione del club (2026-12-23)
+
+Prove eseguite sul sito https://pedale-bellariese.onrender.com con l'accesso del club (sessione reale), più Console Google Cloud e dashboard Supabase.
+
+- **Regole Firestore e indici**: «Distribuisci regole e indici» ha ridistribuito `firestore.rules` (ruleset `e07f178d-…`): 0 indici creati, 16 già presenti, 57 a campo singolo. «Esegui verifica» ora dice «Regole Firestore attive e allineate al repository» (prima diceva «Regole distribuite ma diverse dai file del repository»).
+- **Verifica della Messa in esercizio**: 11 controlli pronti, 5 da controllare, 1 da fare. Pronti: Firebase, email del primo amministratore, APP_URL, regole e indici, primo amministratore, segreti interni, webhook email, soci (1), certificati e quote (0 in attesa). Da controllare: SendGrid (chiave vuota), Telegram (token vuoto), collezioni (26 su 34 senza documenti), archivio file S3 (bucket non raggiungibile), operatori/MFA (a mano). Da fare: Cloud Scheduler.
+- **Ciclo cron manuale**: «Esegui ciclo ora» ha risposto «Rilasciati 0 messaggi programmati; promemoria eseguiti (0 certificati, 0 tessere, 0 campagne, 0 compleanni); coda: 0 inviati, 0 in attesa, 0 falliti».
+- **Archivio S3 non raggiungibile**: HeadBucket fallisce dal server. Nella dashboard Supabase il protocollo S3 è attivo e la chiave di accesso `accesso` esiste (creata oggi); il bucket `pedale-bellariese-files` è privato, 50 MB, MIME coerenti. Da verificare le due variabili in Render con i valori della coppia nuova: chiavi diverse o errate danno «Bucket non raggiungibile». Dopo il prossimo deploy la Messa in esercizio mostra anche il messaggio dell'errore S3.
+- **Cloud Scheduler bloccato dalla fatturazione**: «Distribuisci / aggiorna cron» risponde «Creazione job Cloud Scheduler (403): Cloud Scheduler API has not been used in project pedale-bellariese before or it is disabled». In Google Cloud Console l'API richiede un account di fatturazione; `quadrellif90@gmail.com` non ha il ruolo di amministratore per nessun account di fatturazione. Decisione del club (piano Blaze): creare o attivare un account di fatturazione, abilitare l'API e riprovare «Distribuisci / aggiorna cron».
+- **Non fatto qui**: upload/download di certificati e documenti, autorizzazioni e audit dal vivo (servono la prova dell'archivio con chiavi S3 valide: «Esegui prova archivio» dopo l'unione della PR #30).
+
+## Regole Firestore e indici: verifica degli indici e prova archivio (2026-12-23)
+
+- **Verifica degli indici composti**: `getDeployedRulesStatus` ora legge anche gli indici composti di `firestore.indexes.json` dall'API Firestore (`src/lib/indexes-check.ts`, funzioni pure) e confronta firma e stato `READY`. Il controllo «Regole Firestore e indici distribuiti» in Messa in esercizio dice «Regole Firestore attive e allineate al repository; 16 indici composti pronti.» quando tutte le voci sono pronte, e segnala quanti ne mancano (in costruzione o assenti) con i nomi. Test in `tests/indexes-check.test.ts` e `tests/setup-check.test.ts`.
+- **Prova dell'archivio sul runtime** (Messa in esercizio): nuovo pulsante «Esegui prova archivio» (azione `storageRuntimeTestAction`, modulo `src/lib/storage-selftest.ts`). Esegue HeadBucket, upload e rilettura dal bucket e da `/api/media` di una GIF 1×1, upload di un PDF privato, download da `/api/documenti` con la sessione (200, byte identici), rifiuto senza sessione (401), voce `documento.download` nel registro attività e pulizia dei file di prova. Il rapporto viene salvato in `settings/system` (`storage_test_at`, `storage_test_ok`, `storage_test_steps`) e mostrato con i passi.
+- **Non eseguita qui**: la prova dell'archivio e la verifica degli indici dal vivo richiedono una sessione con il permesso `settings.manage`. Il build è stato verificato con la pubblicazione della preview; `npm run test` non è stato eseguito qui (lo esegue la CI al push).
+
+## Stato corrente al 2026-12-23 (leggi prima questo)
+
+- **Il sito è online e fuori da FreeMilk**: https://pedale-bellariese.onrender.com — Blueprint `render.yaml` (Docker, piano Free, Francoforte, healthcheck `/api/health`, `branch: main`, auto-deploy). Il piano Free si spegne con l'inattività: la prima visita dopo una pausa è lenta (~50 s).
+- **Backend verificato dal vivo oggi**: `/api/health` → `ok: true`, `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`, `components.firestore: "ok"`, `components.storage: "ok"`. La home risponde 200 e mostra «1 Soci attivi» (esiste già un socio attivo, quindi il primo amministratore è stato creato).
+- **Git**: `main` è la linea di lavoro; la PR #9 è **unita** (merge `836f373`). Sul ramo sono poi entrate le wave 0/1/2 e gli upgrade (Firebase 13, TypeScript 7, firebase-tools 16, postcss, actions checkout/setup-node 7). CI verde sull'ultimo commit (`52726fb`: 3 check passati). Resta aperta solo la PR #29 (Tailwind 4, con Dependabot #21).
+- **Archivio file S3**: chiavi create e inserite dal club nelle variabili di Render; endpoint `https://qmfvmntrvnheknutvias.storage.supabase.co/storage/v1/s3`, regione `eu-west-1`, bucket privato `pedale-bellariese-files`. Restano da provare upload e download reali (certificato e documento) e l'audit.
+- **Cosa manca per considerarlo "in esercizio"**: `SENDGRID_API_KEY` (vuota in Render: inviti, ricevute, promemoria restano in coda), login con l'account vero, prove runtime di upload/download, job Cloud Scheduler e «Esegui ciclo ora», import dei dati reali, dominio proprietario (oggi solo `*.onrender.com`), backup Firestore schedulato, `CSP_MODE=enforce` dopo zero violazioni.
+- **Supabase dati (Postgres/Auth/Realtime/Edge Functions)**: collegato e verificabile, **non usato per i dati del club**. `npx supabase db pull --dry-run` non è ancora stato eseguito: non si sa se il database ha tabelle.
+
+### Correzioni a quanto scritto più sotto (restano come storia, non come istruzioni)
+
+- Le sezioni su **FreeMilk/preview** e «produzione non pubblicata» sono superate: l'hosting è Render dal 2026-12-22.
+- La nota «**lockfile rimossa**, CI e Docker usano `npm install`» è superata: `package-lock.json` è tornata, CI e `Dockerfile` usano **`npm ci`** (Wave 0 ops).
+- «**Manca la coppia di chiavi S3**» è superata: chiavi create e inserite in Render; `/api/health` riporta `components.storage: "ok"`.
+- «**PR #9 aperta**» è superata: unita su `main` il 2026-12-22.
+- Il blocco «**Runtime ancora bloccato dalla configurazione**» riguarda il key store di FreeMilk, che non è più l'hosting: le variabili ora stanno in Render.
+
+## Test in ambiente reale (2026-12-23)
+
+Sito provato dal vivo: https://pedale-bellariese.onrender.com (hosting Render). Metodo: richieste reali dal browser sul sito (codici di stato, header, contenuto HTML), più il job CI su `main` (`52726fb`) che esegue `npm ci`, `typecheck`, `test` e `build`.
+
+### Esiti positivi
+
+| Verifica | Esito |
+| --- | --- |
+| CI su `main` | 3 check verdi (`verify` 49s e 48s, `Dependabot` 39s) |
+| `/api/health` | 200, `backendConfigured: true`, `storageConfigured: true`, `components.firestore: "ok"`, `components.storage: "ok"` |
+| Pagine pubbliche (`/`, `/club`, `/eventi`, `/news`, `/vestiario`, `/diventa-socio`, `/contatti`, `/privacy`) | 200, contenuto completo, nessun errore in pagina |
+| Pagine di accesso (`/login`, `/registrati`, `/recupera-password`, `/mfa`, `/verifica-email`, `/reimposta-password`) | 200 |
+| `/gestione` e `/area` senza sessione | skeleton di caricamento, poi redirect a `/login?next=…` nel browser (comportamento corretto) |
+| `/robots.txt`, `/sitemap.xml` | 200; sitemap con URL assoluti su `onrender.com` |
+| `/manifest.webmanifest`, `/icon-512.png`, `/opengraph-image`, `/twitter-image` | 200 |
+| Metadati social e SEO su `/` | canonical, `og:title`, `og:image`, `twitter:card` `summary_large_image`, JSON-LD `SportsClub`, `robots: index, follow` |
+| Header di sicurezza su `/` | CSP con nonce in `report-only`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS |
+| API protette senza sessione | `/api/documenti` 401, `/api/export/socio` 401, `/api/export/completo` 401, `/api/supabase/check` 401 |
+| `/api/media` con chiave inesistente | 404 (nessuna fuga di file) |
+| URL inesistente globale (`/pagina-che-non-esiste`) | 404 |
+| Tempi di risposta (servizio caldo) | home 113 ms, pagine pubbliche 260–360 ms, API 60–150 ms |
+
+### Anomalie rilevate
+
+1. **Pagine «non trovate» con stato 200** (media): `/news/slug-inventato-xyz` e `/eventi/slug-inventato-xyz` restituiscono **HTTP 200** mostrando l'interfaccia «pagina non trovata». Causa: il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva, quindi lo stato non è più modificabile. Effetto: crawler e monitoraggi vedono una pagina valida, e i futuri feed (`/news/rss.xml`) cadono nel segmento `[slug]` rispondendo 200 invece di 404. Rimedio proposto: `notFound()` prima dello streaming (niente `loading.tsx` sulla radice per le rotte dinamiche, oppure `generateStaticParams`/`dynamicParams = false` sulle due rotte di dettaglio).
+2. **`/news/rss.xml` e `/eventi.ics` assenti** (bassa per ora, media quando si pubblicano i feed): il primo risponde 200 mostrando il 404 della news (per effetto del punto 1), il secondo 404. Sono due voci di roadmap non ancora implementate; vanno create come rotte statiche, che hanno precedenza su `[slug]`.
+3. **Asset generati senza cache** (bassa): `/icon-512.png` risponde `cache-control: public, max-age=0, must-revalidate` e costa 4,6 s alla prima richiesta; `/sitemap.xml` idem. Suggerito `immutable`/`max-age` lungo per l'icona e 1 ora per la sitemap.
+4. **Nessuna cache sulle pagine pubbliche** (nota già in roadmap W1-4): tutte `private, no-store` perché il layout del sito legge la sessione a ogni richiesta. Resta il lavoro di design (header client o ISR con stato login separato).
+
+### Cosa non è stato possibile provare
+
+Login reale, registrazione, MFA, upload/download di certificati e documenti, invio email (SendGrid vuota), cron e promemoria, push e Telegram, import di un file reale: richiedono una sessione con le credenziali del club e servizi esterni attivi. Sono quindi **non verificati**, non «funzionanti».
+
 ## Batch autonomo Wave 2/3 (2026-12-22)
 
 - Condivisione WhatsApp/Telegram su eventi e news (link gratuiti, nessuna API).
@@ -65,7 +132,7 @@
 
 ## Preparazione per andare online (2026-12-22)
 
-- **Archivio sul progetto nuovo, S3 attivo**: il protocollo S3 del progetto Supabase `pedale` (`qmfvmntrvnheknutvias`, `eu-west-1`) è attivo nella dashboard; il bucket `pedale-bellariese-files` è privato, 50 MiB, MIME coerenti con `src/lib/object-storage.ts`. `STORAGE_DEFAULTS` in `src/lib/project-defaults.ts` e i test (`tests/storage-config.test.ts`) ora puntano al progetto nuovo. **Manca la coppia di chiavi di accesso** («New access key» in Storage → S3): le due schede protette contengono ancora i valori del progetto precedente e vanno sostituite. Finché non sono inserite, upload e download falliscono per credenziali non valide.
+- **Archivio sul progetto nuovo, S3 attivo**: il protocollo S3 del progetto Supabase `pedale` (`qmfvmntrvnheknutvias`, `eu-west-1`) è attivo nella dashboard; il bucket `pedale-bellariese-files` è privato, 50 MiB, MIME coerenti con `src/lib/object-storage.ts`. `STORAGE_DEFAULTS` in `src/lib/project-defaults.ts` e i test (`tests/storage-config.test.ts`) ora puntano al progetto nuovo. *Superato il 2026-12-22: la coppia di chiavi è stata creata e inserita dal club nelle variabili di Render; `/api/health` riporta `components.storage: "ok"`.* Resta da provare upload/download sul vivo.
 - **`APP_URL` non più cablato**: `DEFAULT_APP_URL` è ora vuoto; `appUrl()` e i punti che ne avevano bisogno usano l'host della richiesta (`getBaseUrl`). Così cron, webhook e link nelle email seguono l'indirizzo da cui si usa il sito, senza puntare al preview. `APP_URL` resta facoltativo per forzare un dominio diverso.
 - **Verificato in preview (2026-12-22)**: build e pubblicazione riuscite; le pagine pubbliche (home, eventi, privacy, club, contatti, vestiario, diventa socio, news), `/login`, `/recupera-password`, `/registrati` si aprono; `/gestione` e `/area` rimandano a `/login`; `/api/health` risponde `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`. Le letture Firestore funzionano (quindi la chiave Admin incollata è valida); il database però è vuoto (nessuna news, nessun evento, nessuno sponsor, zero soci attivi), quindi il sito pubblico mostra i testi di riserva. Un primo caricamento della home ha dato «server error» (React #441), poi non più: cold start dopo la pubblicazione.
 - **Da fare per il pubblico**: provare l'accesso con `quadrellif90@gmail.com` (l'account esiste già: non ripetere la registrazione; se la password non si ricorda, usare «Password dimenticata», che richiede SendGrid); impostare `SENDGRID_API_KEY` per email, inviti e promemoria; aggiungere il dominio definitivo ai Domini autorizzati Firebase (il preview con doppio trattino non è accettato); importare i dati reali; eseguire upload/download, autorizzazioni, audit, MFA e cron sul vivo; prevedere un backup Firestore; portare `CSP_MODE=enforce` solo dopo zero violazioni reali. In questo turno nessun test runtime è stato eseguito.
@@ -95,7 +162,7 @@ Difetti trovati leggendo il codice e corretti; **non eseguiti** typecheck, test 
 - **CI verde sul commit `198192a`** (`verify`, 58s): `npm run typecheck`, `npm run test` (Vitest, inclusi i test su configurazione dell'archivio, chiavi e checklist) e `npm run build` passano con il client S3 generico; anche la preview Docker si pubblica. In precedenza era verde anche su `b0cc58c`.
 - **Compatibilità S3 corretta** (commit `b0cc58c`): l'SDK AWS calcola dai 3.729 un checksum flessibile sugli upload che i provider non sempre implementano (R2 risponde `NotImplemented`, Supabase non accetta `Content-MD5`), facendo fallire `PutObject`. Il client in `src/lib/object-storage.ts` imposta `requestChecksumCalculation` e `responseChecksumValidation` a `WHEN_REQUIRED`. **Non provato sul vivo**: senza bucket configurato non c'è modo di eseguire un upload.
 - Verificato dal build anche che tutte le chiamate di file usino `src/lib/storage.ts` (nessun riferimento residuo a `firebase/storage`, `storage.rules` o `BUCKETS`): i file legacy non hanno un percorso che li renda raggiungibili dal proxy `/api/media`.
-- **Lockfile risolta (2026-12-22)**: `package-lock.json` era rimasta indietro rispetto a `package.json` (non conteneva `@aws-sdk/client-s3` né le sue dipendenze transitive) e in questo ambiente non c'è modo di rigenerarla; è stata **rimossa dal repository**. CI e `Dockerfile` installano con `npm install` da `package.json`, come previsto da `AGENTS.md` e dal workflow CI. Se in futuro si vuole `npm ci`, rigenerare il lockfile con `npm install` e aggiornare il workflow.
+- **Lockfile risolta (2026-12-22)** — *superato il 2026-12-22 dalla Wave 0 ops: `package-lock.json` è tornata nel repository e CI e `Dockerfile` usano `npm ci`*: `package-lock.json` era rimasta indietro rispetto a `package.json` (non conteneva `@aws-sdk/client-s3` né le sue dipendenze transitive) e in questo ambiente non c'è modo di rigenerarla; è stata **rimossa dal repository**. CI e `Dockerfile` installano con `npm install` da `package.json`, come previsto da `AGENTS.md` e dal workflow CI. Se in futuro si vuole `npm ci`, rigenerare il lockfile con `npm install` e aggiornare il workflow.
 - **Configurazione pubblica come default in codice (2026-12-22)**: le schede chiavi non sono state compilate dall'utente, quindi i valori **pubblici** (config web Firebase, endpoint/regione/bucket S3, `APP_URL`, `BOOTSTRAP_ADMIN_EMAIL`, project ID e service account Admin) sono diventati valori predefiniti in `src/lib/project-defaults.ts`, sempre sovrascrivibili dalle variabili d'ambiente. Nei moduli toccati: `firebase/client.ts`, `firebase/rest.ts`, `firebase/admin.ts`, `storage-config.ts`, `deploy-config.ts`, `setup.ts`, `firebase/auth.ts`, `api/health/route.ts`, `gestione/impostazioni/page.tsx`; test aggiornati e nuovi (`tests/admin-credentials.test.ts`, alias `@/` e stub `server-only` in `vitest.config.ts`). Dopo la pubblicazione `/api/health` riporta **`backendConfigured: true` e `storageConfigured: true`**: le uniche voci con valore nelle schede sono le due chiavi S3 (Access/Secret) e `FIREBASE_ADMIN_PRIVATE_KEY` (contenuto **errato**: un frammento di codice JavaScript `var admin = require("firebas…`, 182 caratteri, non una chiave).
 - **Primo amministratore bloccato dalla chiave Admin** (2026-12-22, tre tentativi di registrazione su `/registrati` con `quadrellif90@gmail.com`): il server risponde «Failed to parse private key: Invalid PEM formatted message». Il parsing delle credenziali è stato reso tollerante (JSON intero, JSON malformato, PEM su riga unica, corpo base64 senza intestazioni) e l'errore ora descrive la forma del valore incollato, ma il valore nella scheda è semplicemente **non una chiave**: va sostituito con l'intero JSON scaricato da Console Firebase → Impostazioni → Account di servizio → «Genera nuova chiave privata». La registrazione completa (con password temporanea impostata dall'agente e da cambiare) va ripetuta dopo la sostituzione.
 - **Archivio Supabase UE — stato corrente**: il nuovo progetto `pedale` (`qmfvmntrvnheknutvias`) è in West EU/Ireland (`eu-west-1`). Il bucket `pedale-bellariese-files` esiste ed è stato verificato privato (`public = false`), con limite 50 MiB e MIME allowlist uguale a `src/lib/object-storage.ts`; all'ultima verifica era vuoto. Il protocollo S3 non è attivo e non è stata generata una nuova coppia di chiavi. Le schede protette `S3_ENDPOINT`, `S3_REGION` e `S3_BUCKET` non sono valorizzate; le schede `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` contengono ancora le credenziali precedenti e vanno sostituite dopo aver generato la coppia nuova. Non riportare credenziali in documenti o chat. Le chiavi S3 Supabase sono di progetto, bypassano RLS e devono restare solo nell'ambiente server.

@@ -22,13 +22,15 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W1-7 Health reale + uptime/Sentry gratuiti.**
 
 ### Wave 2 — P2 semplificazione/upgrade
-- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo.
+- [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo. *Stato 2026-12-23: fatti TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7 (CI verde su `52726fb`). Restano firebase-admin, vitest e Tailwind 4 (PR #29 aperta con Dependabot #21).*
 - [ ] **W2-2 Validazione condivisa input, body limit, upload magic-byte.**
 - [ ] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.**
 - [ ] **W2-4 Query mirate/paginazione gestione, niente troncamenti silenziosi.**
 - [ ] **W2-5 Pulizia dead code/asset/docs, etichette Brevo->SendGrid, .env.example allineato.**
 - [ ] **W2-6 CI gate lint/audit/docker + E2E smoke.**
 - [ ] **W2-7 Backup schedulato + restore provato; form pending/conferme/touch target.**
+- [ ] **W2-8 Stato HTTP corretto per le pagine non trovate** (trovata nei test del 2026-12-23): `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono **200** invece di 404, perché il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva. DoD: slug inesistente → 404 con la pagina di errore; feed e crawler non vedono pagine valide. Rimedi possibili: `dynamicParams = false`/`generateStaticParams` sulle due rotte, oppure togliere il `loading.tsx` dalla radice e metterlo per gruppo di rotte. Rollback: revert. **Nota**: la stessa causa fa sì che `/news/rss.xml` risponda 200 mostrando il 404 della news.
+- [ ] **W2-9 Cache degli asset generati** (trovata nei test del 2026-12-23): `/icon-512.png` costa 4,6 s alla prima richiesta e risponde `max-age=0, must-revalidate`; `/sitemap.xml` idem. DoD: icona `immutable` con hash o `max-age` lungo, sitemap con `max-age` breve (es. 3600).
 
 ### Wave 3 — P3 innovazione
 - [ ] **W3-1 Condividi WhatsApp/Telegram, posti rimanenti, badge notifiche area.**
@@ -38,6 +40,8 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 
 Gate trasversale non in wave: **go-live reale** (login Filippo, upload S3, SendGrid,
 cron, dati veri, dominio) resta prerequisito per W3-4 e per chiudere la Fase 0 storica sotto.
+
+**Test in ambiente reale del 2026-12-23** (dettaglio e tabella in `docs/STATUS.md`): pagine pubbliche, rotte di accesso, API protette, header di sicurezza, metadati social e CI sono a posto; le anomalie trovate sono tre — stato 200 invece di 404 sulle pagine di dettaglio inesistenti (W2-8), asset generati senza cache (W2-9) e feed ICS/RSS non ancora creati (W3-4). Restano **non verificati** login reale, upload/download, email, cron, push e Telegram: serve una sessione con le credenziali del club.
 
 ---
 
@@ -64,7 +68,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 3. **Operatori e canali**: ruoli e MFA TOTP da Gestione → Sicurezza MFA; webhook Telegram e URL webhook Brevo in Brevo.
 4. **Dati reali**: import soci, certificati e documenti; verifica dei certificati in attesa; tesseramenti e quote correnti.
 5. **Backup**: il backup non è automatico; salvare `/api/export/completo` e gli oggetti del bucket in una copia separata, e provare il ripristino su un progetto di prova (vedi `docs/OPERATIONS.md`).
-6. **Dominio pubblico**: la preview FreeMilk `https://pedale-bellariese-gest-tw36--preview.freemilk.app` è stata pubblicata; il sito non è ancora pubblicato al link live. `APP_URL` usa per ora il default della preview. Firebase non accetta ancora l'host di preview negli Authorized domains; serve un dominio pubblico valido e la pubblicazione live dopo aver completato configurazione S3 e prove runtime.
+6. **[x] Dominio pubblico** — *aggiornato 2026-12-23*: il sito è online su **https://pedale-bellariese.onrender.com** (Render Free, `render.yaml`, `APP_URL` impostata in Render, dominio aggiunto ai Domini autorizzati Firebase). Resta da fare solo il **dominio proprietario**, se il club lo vuole: acquisto del dominio, DNS verso Render e aggiunta dello stesso ai Domini autorizzati. La preview FreeMilk non è più usata.
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 

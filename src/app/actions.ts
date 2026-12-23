@@ -2622,3 +2622,41 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "segreto", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));
 }
+
+
+export async function storageRuntimeTestAction() {
+  let ok = false;
+  let message = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    const { runStorageRuntimeTest } = await import("@/lib/storage-selftest");
+    const linked = await listDocs(COLLECTIONS.members, [where("userId", "==", session.uid)], null, 1);
+    const report = await runStorageRuntimeTest({ memberId: linked[0]?.id || "", actorUserId: session.uid });
+    ok = report.ok;
+    const failed = report.steps.filter((step) => !step.ok);
+    message = ok
+      ? `Prova archivio riuscita: ${report.steps.length} passi verificati (i file di prova sono stati rimossi).`
+      : `Prova archivio incompleta: ${failed.map((step) => `${step.title}: ${step.detail}`).join(" · ")}`;
+    const system = await getSystemConfig();
+    const { setSetting } = await import("@/lib/firebase/firestore");
+    await setSetting("system", {
+      ...system,
+      storage_test_at: report.at,
+      storage_test_ok: report.ok,
+      storage_test_steps: report.steps,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "sistema.prova-archivio",
+      entityType: "settings",
+      entityId: "system",
+      summary: truncate(message, 250),
+      metadata: { ok: report.ok, steps: report.steps.map((step) => ({ id: step.id, ok: step.ok })) },
+    });
+  } catch (e) {
+    message = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/messa-in-esercizio");
+  redirect(ok ? withQuery("/gestione/messa-in-esercizio", { ok: "prova", msg: message }) : withQuery("/gestione/messa-in-esercizio", { errore: message }));
+}

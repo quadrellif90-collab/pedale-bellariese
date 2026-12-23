@@ -51,6 +51,8 @@ export type SetupLiveData = {
   telegramBot: string;
   /** Bucket S3 raggiungibile (null se non verificato o non configurato). */
   storageBucketOk: boolean | null;
+  /** Errore dell'ultimo HeadBucket (Messaggio breve) o stringa vuota. */
+  storageError: string;
   /** Regole di sicurezza attive sul progetto. */
   rules: RulesLive;
 };
@@ -61,9 +63,25 @@ export type RulesLive = {
   /** Contenuto identico ai file del repository (null se non verificabile). */
   aligned: boolean | null;
   error: string;
+  /** Indici composti attesi da firestore.indexes.json. */
+  indexesExpected: number;
+  /** Indici composti presenti e pronti (READY). */
+  indexesReady: number;
+  /** Indici composti non pronti (mancanti o in costruzione). */
+  indexesPending: string[];
+  /** Errore di lettura degli indici composti o stringa vuota. */
+  indexesError: string;
 };
 
-export const EMPTY_RULES: RulesLive = { firestore: false, aligned: null, error: "" };
+export const EMPTY_RULES: RulesLive = {
+  firestore: false,
+  aligned: null,
+  error: "",
+  indexesExpected: 0,
+  indexesReady: 0,
+  indexesPending: [],
+  indexesError: "",
+};
 
 export const EMPTY_LIVE: SetupLiveData = {
   checked: false,
@@ -77,6 +95,7 @@ export const EMPTY_LIVE: SetupLiveData = {
   unpaidMemberships: 0,
   telegramBot: "",
   storageBucketOk: null,
+  storageError: "",
   rules: { ...EMPTY_RULES },
 };
 
@@ -286,7 +305,7 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
       : !live.checked
         ? "Premi «Esegui verifica» per controllare l'accesso al bucket."
         : live.storageBucketOk === false
-          ? "Bucket non raggiungibile: controlla endpoint, regione, nome del bucket e credenziali S3."
+          ? `Bucket non raggiungibile${live.storageError ? ` (${live.storageError})` : ""}: controlla endpoint, regione, nome del bucket e credenziali S3.`
           : live.storageBucketOk === true
             ? "Le credenziali raggiungono il bucket."
             : "Bucket non verificato.",
@@ -298,6 +317,9 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
     external: !env.storageConfigured ? "https://supabase.com/docs/guides/storage/s3/authentication" : undefined,
   });
 
+  const rulesAligned = live.checked && live.rules.firestore && live.rules.aligned === true;
+  const indexesPending = live.rules.indexesPending || [];
+  const indexesOk = !live.rules.indexesError && indexesPending.length === 0;
   items.push({
     id: "rules",
     step: 2,
@@ -310,15 +332,17 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
           ? "warn"
           : !live.rules.firestore
             ? "todo"
-            : live.rules.aligned === false
+            : live.rules.aligned === false || live.rules.aligned === null
               ? "warn"
-              : live.rules.aligned === null
+              : live.rules.indexesError
                 ? "warn"
-                : "ok",
+                : indexesPending.length
+                  ? "warn"
+                  : "ok",
     detail: !firebase
       ? "Si controllano dopo l'inserimento delle chiavi Firebase."
       : !live.checked
-        ? "Premi «Esegui verifica» per leggere le regole attive sul progetto."
+        ? "Premi «Esegui verifica» per leggere le regole e gli indici attivi sul progetto."
         : live.rules.error && !live.rules.firestore
           ? `Non riesco a leggere le regole attive: ${live.rules.error}`
           : !live.rules.firestore
@@ -327,10 +351,18 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
               ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
               : live.rules.aligned === null
                 ? "Regole Firestore attive, ma l'allineamento non è verificabile."
-                : "Regole Firestore attive e allineate al repository.",
-    hint: !live.checked || live.rules.aligned !== true
+                : live.rules.indexesError
+                  ? `Non riesco a leggere gli indici composti: ${live.rules.indexesError}`
+                  : indexesPending.length
+                    ? `Indici composti non pronti: ${indexesPending.length} su ${live.rules.indexesExpected} (${listNames(indexesPending)}).`
+                    : live.rules.indexesExpected
+                      ? `Regole Firestore attive e allineate al repository; ${live.rules.indexesReady} indici composti pronti.`
+                      : "Regole Firestore attive e allineate al repository.",
+    hint: !rulesAligned
       ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy --only firestore:rules,firestore:indexes."
-      : undefined,
+      : !indexesOk
+        ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» per creare gli indici mancanti e aspetta che Firestore finisca di costruirli (stato «Abilitato» nella Console). Al service account serve il ruolo Cloud Datastore Index Admin."
+        : undefined,
     href: "/gestione/impostazioni#regole",
   });
 
