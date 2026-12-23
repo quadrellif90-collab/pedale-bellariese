@@ -4,8 +4,20 @@
 
 - **Indici composti: la firma ignora `__name__`**: l'API Firestore restituisce sempre `__name__` come ultimo campo di un indice composto (aggiunto in automatico), quindi il confronto con `firestore.indexes.json` dava «Indici composti non pronti: 16 su 16» anche se erano tutti pronti. Ora `indexFieldSignature` (`src/lib/indexes-check.ts`) lo ignora; test aggiunto in `tests/indexes-check.test.ts`.
 - **Errore S3 più chiaro**: `verifyStorageBucket` (`src/lib/object-storage.ts`) ora riporta nome e stato HTTP di HeadBucket (per esempio «HTTP 403» o «HTTP 404») invece del solo «UnknownError»; la Messa in esercizio lo mostra nel dettaglio («Bucket non raggiungibile (HTTP …)»).
-- **Cron con GitHub Actions**: il controllo «Cron» ora è pronto anche con la cron gratuita di GitHub Actions: legge l'API pubblica di GitHub per il workflow `cron.yml` e considera «active» l'ultimo ciclo riuscito da meno di due ore (`probeGithubCron` in `src/lib/setup.ts`). Il repository predefinito è `GITHUB_DEFAULT_REPOSITORY` in `src/lib/project-defaults.ts`, sovrascrivibile con `GITHUB_REPOSITORY`. Test in `tests/setup-check.test.ts`.
+- **Cron con GitHub Actions**: il controllo «Cron» ora è pronto anche con la cron gratuita di GitHub Actions: legge l'API pubblica di GitHub per il workflow `cron.yml` e considera «active» l'ultimo ciclo riuscito da meno di due ore (`probeGithubCron` in `src/lib/setup.ts`). Il repository predefinito è `GITHUB_DEFAULT_REPOSITORY` in `src/lib/project-defaults.ts`, sovrascrivibile con `GITHUB_REPOSITORY`. Riconosce anche lo stato «errore» (italiano) dello Scheduler. Test in `tests/setup-check.test.ts`.
 - **Non verificato qui**: build con la pubblicazione della preview; i controlli sul vivo dopo il deploy (indici pronti, S3 raggiungibile, cron GitHub attiva). `npm run test` lo esegue la CI al push.
+
+## Favicon PB (2026-12-23)
+
+- **Favicon e icona Apple**: il favicon e l'icona Apple touch ora usano il monogramma **PB** (cyano `#1DBECF` su fondo scuro `#001319`), lo stesso dell'icona PWA `/icon-512.png`; prima era un ingranaggio illustrato. Le rotte sono `src/app/favicon.png/route.tsx` (192×192) e `src/app/apple-touch-icon.png/route.tsx` (180×180), generate con `ImageResponse`; i vecchi file `public/favicon.png` e `public/apple-touch-icon.png` sono stati tolti (stesso percorso servito dalla rotta), `/favicon.ico` rimanda come prima a `/favicon.png`. Indicati i `sizes` nel layout.
+- **Non verificato qui**: aspetto dei favicon nel browser (gli serve la pubblicazione e la cache del browser può tenere il vecchio); build verificato con `publish_preview`.
+
+## Cron gratuita con GitHub Actions e valore del segreto (2026-12-23)
+
+- **GitHub Actions**: `.github/workflows/cron.yml` chiama `POST {APP_URL}/api/cron/run` con `x-cron-secret` ogni 10 minuti (o a mano da «Run workflow»), alternativa a Cloud Scheduler senza fatturazione. Servono in GitHub → Settings → Secrets and variables → Actions: secret `CRON_SECRET` e variable `APP_URL` (`https://pedale-bellariese.onrender.com`). Su repository pubblica Actions è gratis; GitHub può ritardare la partenza e mette in pausa la pianificazione dopo 60 giorni senza attività nel repository.
+- **Segreto cron visibile in Impostazioni**: la scheda «Segreto cron» ora mostra il valore da copiare in `CRON_SECRET` (o come `x-cron-secret`); la pagina resta solo per lo staff (`settings.manage`).
+- **Non verificato qui**: il workflow non è ancora stato eseguito (i due valori in GitHub non sono impostati).
+- **Nota ore macchina Render**: con l'avvio ogni 10 minuti il sito non va mai a dormire (le ore gratuite sono condivise tra i servizi free dello spazio di lavoro); per farlo dormire si cambia la riga cron in `0 * * * *` (ogni ora).
 
 ## Verifica dal vivo con la sessione del club (2026-12-23)
 
