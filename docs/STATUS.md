@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Favicon PB (2026-12-23)
+
+- **Favicon e icona Apple**: il favicon e l'icona Apple touch ora usano il monogramma **PB** (cyano `#1DBECF` su fondo scuro `#001319`), lo stesso dell'icona PWA `/icon-512.png`; prima era un ingranaggio illustrato. Le rotte sono `src/app/favicon.png/route.tsx` (192×192) e `src/app/apple-touch-icon.png/route.tsx` (180×180), generate con `ImageResponse`; i vecchi file `public/favicon.png` e `public/apple-touch-icon.png` sono stati tolti (stesso percorso servito dalla rotta), `/favicon.ico` rimanda come prima a `/favicon.png`. Indicati i `sizes` nel layout.
+- **Non verificato qui**: aspetto dei favicon nel browser (gli serve la pubblicazione e la cache del browser può tenere il vecchio); build verificato con `publish_preview`.
+
 ## Verifica dal vivo con la sessione del club (2026-12-23)
 
 Prove eseguite sul sito https://pedale-bellariese.onrender.com con l'accesso del club (sessione reale), più Console Google Cloud e dashboard Supabase.
