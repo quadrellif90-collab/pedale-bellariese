@@ -1,0 +1,61 @@
+name: Cron del club
+
+# Sveglia periodica del gestionale: alternativa gratuita a Cloud Scheduler
+# (che richiede un account di fatturazione). Chiama POST /api/cron/run con
+# l'header x-cron-secret, come farebbe il job Cloud Scheduler.
+#
+# Prima di usarlo, in GitHub → Settings → Secrets and variables → Actions:
+# - secret CRON_SECRET = valore del segreto cron (Impostazioni → Sistema,
+#   scheda «Segreto cron»; in alternativa Console Firebase → Firestore →
+#   settings/system → cron_secret);
+# - variable APP_URL = https://pedale-bellariese.onrender.com.
+#
+# Note: GitHub non garantisce il minuto esatto (può partire in ritardo) e mette
+# in pausa la pianificazione dopo 60 giorni senza attività nel repository.
+# Con l'avvio ogni 10 minuti il sito Render resta sempre sveglio: se servono
+# ore macchina libere, cambiare la riga cron in «0 * * * *» (ogni ora).
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cron-club
+  cancel-in-progress: false
+
+jobs:
+  cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chiama /api/cron/run
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::warning::Manca il secret GitHub CRON_SECRET: aggiungilo in Settings → Secrets and variables → Actions → New repository secret."
+            exit 0
+          fi
+          if [ -z "${APP_URL:-}" ]; then
+            echo "::warning::Manca la variable GitHub APP_URL (es. https://pedale-bellariese.onrender.com): aggiungila in Settings → Secrets and variables → Actions → Variables."
+            exit 0
+          fi
+          url="${APP_URL%/}/api/cron/run"
+          code=$(curl -sS --max-time 90 -o response.json -w '%{http_code}' \
+            -X POST "$url" \
+            -H "content-type: application/json" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            --data '{}')
+          echo "HTTP $code"
+          head -c 1200 response.json || true
+          echo
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::La chiamata cron è fallita (HTTP $code)."
+            exit 1
+          fi
