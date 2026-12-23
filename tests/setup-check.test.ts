@@ -325,7 +325,8 @@ describe("utility", () => {
   it("cronRunFresh vale solo per l'ultimo ciclo esterno da meno di due ore", () => {
     const now = Date.parse("2026-12-23T12:00:00Z");
     expect(cronRunFresh("2026-12-23T11:55:00Z", now)).toBe(true);
-    expect(cronRunFresh("2026-12-23T09:59:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T10:01:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-23T09:59:00Z", now)).toBe(false);
     expect(cronRunFresh("2026-12-23T09:00:00Z", now)).toBe(false);
     expect(cronRunFresh("", now)).toBe(false);
     expect(cronRunFresh("non una data", now)).toBe(false);
