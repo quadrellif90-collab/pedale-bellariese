@@ -390,7 +390,10 @@ export async function restoreBackupZip(
     if (systemIncoming) {
       const currentSystem = await getSetting<any>("system", {}).catch(() => ({}));
       const merged = mergeSystemSettingsForRestore(currentSystem || {}, systemIncoming);
-      await setSetting("system", merged);
+      // Scrittura senza merge: setSetting fonde le mappe e lascerebbe i campi
+      // non presenti nel backup (per esempio last_backup_*); i segreti attuali
+      // sono già stati riportati in `merged` da mergeSystemSettingsForRestore.
+      await db.collection("settings").doc("system").set({ value: merged });
       documents++;
       touchedTables.add("settings");
     }
