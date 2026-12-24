@@ -25,7 +25,9 @@ import {
   backupDue,
   backupFileName,
   backupStripedRow,
+  hasBackupPlaceholder,
   isBackupTimestamp,
+  mergeRedactedPlaceholders,
   mergeSystemSettingsForRestore,
   normalizeBackupFrequency,
   parseBackupNdjson,
@@ -377,7 +379,13 @@ export async function restoreBackupZip(
         }
         continue;
       }
-      pending.push({ table: row.table, id, data: reviveBackupValue(rest) });
+      let prepared: any = rest;
+      if (hasBackupPlaceholder(rest)) {
+        const currentSnap = await db.collection(row.table).doc(id).get();
+        const currentData = currentSnap.exists ? currentSnap.data() || {} : {};
+        prepared = mergeRedactedPlaceholders(rest, currentData);
+      }
+      pending.push({ table: row.table, id, data: reviveBackupValue(prepared) });
     }
     if (systemIncoming) {
       const currentSystem = await getSetting<any>("system", {}).catch(() => ({}));

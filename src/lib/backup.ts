@@ -226,6 +226,39 @@ export function isBackupTimestamp(value: unknown): value is { _seconds: number; 
   return typeof v._seconds === "number" && typeof v._nanoseconds === "number";
 }
 
+/** Vero se un valore del backup contiene il segnaposto dei segreti oscurati. */
+export function hasBackupPlaceholder(value: any): boolean {
+  if (value === BACKUP_SECRET_PLACEHOLDER) return true;
+  if (Array.isArray(value)) return value.some(hasBackupPlaceholder);
+  if (value && typeof value === "object") return Object.values(value).some(hasBackupPlaceholder);
+  return false;
+}
+
+/**
+ * Unisce una riga del backup con il documento attuale: dove il backup ha il
+ * segnaposto (segreti oscurati, per esempio `mfa` in `users`) restano i valori
+ * attuali; il resto torna dal backup. I segnaposto senza valore attuale si tolgono.
+ */
+export function mergeRedactedPlaceholders(incoming: any, current: any): any {
+  if (incoming === BACKUP_SECRET_PLACEHOLDER) return current === undefined ? undefined : current;
+  if (Array.isArray(incoming)) {
+    const currentArray = Array.isArray(current) ? current : [];
+    return incoming
+      .map((item, index) => mergeRedactedPlaceholders(item, currentArray[index]))
+      .filter((item) => item !== undefined);
+  }
+  if (incoming && typeof incoming === "object") {
+    const currentObject = current && typeof current === "object" && !Array.isArray(current) ? (current as Record<string, any>) : {};
+    const out: Record<string, any> = {};
+    for (const [key, value] of Object.entries(incoming)) {
+      const merged = mergeRedactedPlaceholders(value, currentObject[key]);
+      if (merged !== undefined) out[key] = merged;
+    }
+    return out;
+  }
+  return incoming;
+}
+
 /**
  * Unisce `settings/system` del backup con quello attuale: i segreti non sono nel
  * backup (segnaposto) e restano quelli del server; gli altri campi tornano dal backup.

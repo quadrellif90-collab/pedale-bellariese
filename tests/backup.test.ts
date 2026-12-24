@@ -7,8 +7,10 @@ import {
   backupDue,
   backupFileName,
   backupStripedRow,
+  hasBackupPlaceholder,
   isBackupSecretSettingKey,
   isBackupTimestamp,
+  mergeRedactedPlaceholders,
   mergeSystemSettingsForRestore,
   normalizeBackupFrequency,
   parseBackupNdjson,
@@ -167,5 +169,38 @@ describe("ripristino di settings/system", () => {
       { cron_secret: "dal-backup" },
     );
     expect(merged.cron_secret).toBe("dal-backup");
+  });
+});
+
+describe("ripristino con segnaposto oscurati", () => {
+  it("riconosce il segnaposto anche dentro oggetti e liste", () => {
+    expect(hasBackupPlaceholder(BACKUP_SECRET_PLACEHOLDER)).toBe(true);
+    expect(hasBackupPlaceholder({ mfa: BACKUP_SECRET_PLACEHOLDER })).toBe(true);
+    expect(hasBackupPlaceholder({ lista: [1, { token: BACKUP_SECRET_PLACEHOLDER }] })).toBe(true);
+    expect(hasBackupPlaceholder({ nome: "Mario", tags: ["a"] })).toBe(false);
+  });
+
+  it("conserva i valori attuali dove il backup ha il segnaposto (per esempio mfa)", () => {
+    const incoming = { email: "socio@example.it", mfa: BACKUP_SECRET_PLACEHOLDER, nome: "Nuovo" };
+    const current = {
+      email: "vecchio@example.it",
+      mfa: { enabled: true, secret: "TOTP", recoveryCodes: ["a"] },
+      nome: "Vecchio",
+    };
+    expect(mergeRedactedPlaceholders(incoming, current)).toEqual({
+      email: "socio@example.it",
+      mfa: { enabled: true, secret: "TOTP", recoveryCodes: ["a"] },
+      nome: "Nuovo",
+    });
+  });
+
+  it("toglie i segnaposto senza valore attuale e unisce gli oggetti annidati", () => {
+    const incoming = {
+      contatti: { email: "m@example.it", password: BACKUP_SECRET_PLACEHOLDER },
+      extra: BACKUP_SECRET_PLACEHOLDER,
+    };
+    expect(mergeRedactedPlaceholders(incoming, { contatti: { password: "attuale" } })).toEqual({
+      contatti: { email: "m@example.it", password: "attuale" },
+    });
   });
 });
