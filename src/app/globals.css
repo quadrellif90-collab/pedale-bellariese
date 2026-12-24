@@ -957,3 +957,22 @@ body {
     page-break-inside: avoid;
   }
 }
+
+
+
+/* ------------------------- Riepilogo incassi ------------------------- */
+
+.summary-bar {
+  width: 100%;
+  min-width: 96px;
+  height: 12px;
+  background: #ffffff;
+  border: 1px solid #001319;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.summary-bar > span {
+  display: block;
+  height: 100%;
+  background: #001319;
+}

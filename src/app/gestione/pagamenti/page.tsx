@@ -61,6 +61,11 @@ export default async function AdminPaymentsPage({
         kicker="Incassi"
         title="Pagamenti."
         intro="Quote, ordini di vestiario e iscrizioni incassati manualmente. Filtra l'elenco e scaricalo in CSV o XLSX con gli stessi filtri."
+        actions={
+          <Link href="/gestione/pagamenti/riepilogo" className="btn-outline btn-sm">
+            <Icon name="chart" /> Riepilogo incassi
+          </Link>
+        }
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
 
