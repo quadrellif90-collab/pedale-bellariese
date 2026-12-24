@@ -8,6 +8,7 @@ import {
   registrationStatusLabel,
 } from "./domain";
 import { formatDate, formatDateTime, fullName, todayInRome } from "./utils";
+import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
 export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni";
@@ -220,15 +221,25 @@ export const REGISTRATION_COLUMNS: ExportColumn[] = [
   { header: "Note", key: "notes", width: 30 },
 ];
 
+/** Colonne dell'export iscrizioni: quelle fisse più una colonna per ogni campo
+ *  personalizzato dell'evento (intestazione = etichetta del campo). */
+export function registrationExportColumns(customFields: EventCustomField[] = []): ExportColumn[] {
+  return [
+    ...REGISTRATION_COLUMNS,
+    ...(customFields || []).map((field) => ({ header: field.label, key: `cf_${field.id}`, width: 24 })),
+  ];
+}
+
 /** Righe dell'export iscrizioni: confermate, lista d'attesa e annullate, come nella pagina evento. */
-export function buildRegistrationsExport(registrations: any[], members: any[]): ExportRow[] {
+export function buildRegistrationsExport(registrations: any[], members: any[], customFields: EventCustomField[] = []): ExportRow[] {
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
   const groups = groupEventRegistrations(registrations);
   const ordered = [...groups.confirmed, ...groups.waitlist, ...groups.cancelled];
   return ordered.map((r) => {
     const member = membersById[r.memberId];
-    return {
+    const answers = parseAnswers(r.answers);
+    const row: ExportRow = {
       member: member ? fullName(member) : "Socio non trovato",
       email: String(member?.email || ""),
       status: registrationStatusLabel(r.status),
@@ -237,6 +248,12 @@ export function buildRegistrationsExport(registrations: any[], members: any[]): 
       registeredAt: r.registeredAt ? formatDateTime(r.registeredAt) : "",
       notes: String(r.notes || ""),
     };
+    for (const field of customFields || []) {
+      row[`cf_${field.id}`] = Object.prototype.hasOwnProperty.call(answers, field.id)
+        ? formatAnswer(field, answers[field.id])
+        : "";
+    }
+    return row;
   });
 }
 

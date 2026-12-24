@@ -58,6 +58,7 @@ import {
   orphanCommunicationImages,
 } from "@/lib/communication-images";
 import { buildAudienceSegment } from "@/lib/audience-segments";
+import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -980,6 +981,11 @@ export async function registerEventAction(fd: FormData) {
     if (!event) throw new Error("Evento non trovato.")
     const state = eventRegistrationState(event)
     if (!state.open) throw new Error(state.reason || "Iscrizioni chiuse.")
+    const customFields = parseCustomFields(event.customFields)
+    const rawAnswers: Record<string, unknown> = {}
+    for (const field of customFields) rawAnswers[field.id] = fd.get(`cf_${field.id}`)
+    const answersCheck = validateEventAnswers(customFields, rawAnswers)
+    if (!answersCheck.ok) throw new Error((answersCheck as { error?: string }).error || "Risposte non valide.")
     const mine = await listDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", eventId), where("memberId", "==", member.id)], null, 10)
     if (mine.some((r) => r.status !== "annullata")) throw new Error("Sei già iscritto a questo evento.")
     let status = "confermata"
@@ -995,7 +1001,7 @@ export async function registerEventAction(fd: FormData) {
       eventId,
       memberId: member.id,
       status,
-      answers: "{}",
+      answers: JSON.stringify(answersCheck.answers),
       bibNumber: "",
       notes: "",
       paymentStatus: Number(event.feeCents || 0) > 0 ? "da_pagare" : "esente",
@@ -2037,6 +2043,9 @@ export async function saveEventAction(fd: FormData) {
       status,
       publishedAt: status === "published" ? existing?.publishedAt || new Date().toISOString() : existing?.publishedAt || null,
     };
+    if (fd.has("custom_fields_json")) {
+      data.customFields = serializeCustomFields(fd.get("custom_fields_json"));
+    }
     const cover = getFile(fd, "cover");
     if (cover) {
       const uploaded = await uploadMedia(Buffer.from(await cover.arrayBuffer()), cover.name);

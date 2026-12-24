@@ -8,6 +8,8 @@ import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
+import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
+import { EventCustomFieldsEditor } from "@/components/client/EventCustomFieldsEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -31,11 +33,13 @@ export default async function AdminEventDetailPage({
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
   const { confirmed, waitlist, cancelled } = groupEventRegistrations(registrations);
+  const customFields = parseCustomFields(event.customFields);
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
 
   const renderReg = (r: any) => {
     const member = membersById[r.memberId];
+    const answerEntries = customFields.length ? answersList(customFields, r.answers) : [];
     return (
       <div key={r.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -43,6 +47,13 @@ export default async function AdminEventDetailPage({
             <div className="font-semibold">{member ? <Link href={`/gestione/soci/${member.id}`} className="hover:text-nero">{fullName(member)}</Link> : "Socio non trovato"}</div>
             <div className="text-xs text-nero/65">{member?.email || "—"} · iscritto {formatDateTime(r.registeredAt)}</div>
             {r.notes ? <div className="mt-1 text-xs text-nero/65">Note: {r.notes}</div> : null}
+            {answerEntries.length ? (
+              <ul className="mt-1.5 space-y-0.5 text-xs text-nero/65">
+                {answerEntries.map((answer) => (
+                  <li key={answer.id}><span className="font-semibold text-nero/80">{answer.label}:</span> {answer.value}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
@@ -218,6 +229,7 @@ export default async function AdminEventDetailPage({
               <label htmlFor="f-cover" className="label">Cambia copertina</label>
               <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
             </div>
+            <EventCustomFieldsEditor initial={customFields} />
             <div className="sm:col-span-2">
               <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>
             </div>
