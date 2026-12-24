@@ -61,7 +61,7 @@ import { buildAudienceSegment } from "@/lib/audience-segments";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
 import { invalidateContent } from "@/lib/content-cache";
-import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
+import { importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
   emailLayout,
@@ -69,8 +69,6 @@ import {
   getSystemConfig,
   getVapidKeys,
   isTelegramConfigured,
-  processQueue,
-  releaseScheduledMessages,
   sendEmailNow,
   sendMailingConfirmation,
   sendTestEmail,
@@ -81,7 +79,6 @@ import {
 } from "@/lib/notifications";
 import { syncAllServices } from "@/lib/services-sync";
 import { syncSendGridWebhook } from "@/lib/sendgrid";
-import { runReminders } from "@/lib/reminders";
 import { generateSystemSecret } from "@/lib/firebase/admin";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
@@ -2801,11 +2798,17 @@ export async function runCronNowAction() {
   let message = "";
   try {
     const session = await requirePermission("settings.manage");
-    const released = await releaseScheduledMessages();
-    const reminders = await runReminders();
-    const processed = await processQueue(60);
-    const importCleanup = await cleanupStaleImportFiles(7).catch(() => ({ batches: 0, files: 0 }));
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}.`;
+    const { ensureFirebaseReady } = await import("@/lib/firebase/bootstrap");
+    await ensureFirebaseReady();
+    const { runCronCycle } = await import("@/lib/cron-cycle");
+    const cycle = await runCronCycle();
+    const { released, reminders, processed, importCleanup, rateLimitPurge, backup } = cycle;
+    const backupMessage = backup.ran
+      ? backup.ok
+        ? backup.message
+        : `non riuscito (${backup.message})`
+      : "non dovuto";
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
     ok = true;
     await logAudit({
       actorUserId: session.uid,
@@ -2861,6 +2864,15 @@ export async function deployFunctionAction() {
     message = res.message;
   } catch (e) {
     message = getErrorMessage(e);
+  }
+  try {
+    // L'esito resta in settings/system: la scheda Scheduler mostra il motivo
+    // dell'eventuale errore (per esempio API Cloud Scheduler non abilitata).
+    const { getSetting, setSetting } = await import("@/lib/firebase/firestore");
+    const system = await getSetting<any>("system", {});
+    await setSetting("system", { ...system, cron_deploy_error: ok ? "" : String(message).slice(0, 240) });
+  } catch (e) {
+    console.warn("[cron] salvataggio esito deploy:", getErrorMessage(e));
   }
   revalidatePath("/gestione/impostazioni");
   redirect(ok ? withQuery("/gestione/impostazioni", { ok: "function", msg: message }) : withQuery("/gestione/impostazioni", { errore: message }));

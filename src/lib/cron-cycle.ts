@@ -1,0 +1,39 @@
+import "server-only";
+import { runScheduledBackupIfDue, type ScheduledBackupOutcome } from "./backup-server";
+import { cleanupStaleImportFiles } from "./import";
+import { processQueue, releaseScheduledMessages } from "./notifications";
+import { purgeExpiredRateLimits } from "./rate-limit";
+import { runReminders } from "./reminders";
+import { getErrorMessage } from "./utils";
+
+export type CronCycleResult = {
+  released: number;
+  reminders: Awaited<ReturnType<typeof runReminders>>;
+  processed: Awaited<ReturnType<typeof processQueue>>;
+  importCleanup: { batches: number; files: number };
+  rateLimitPurge: number;
+  backup: ScheduledBackupOutcome;
+  at: string;
+};
+
+/**
+ * Un ciclo completo del gestionale: messaggi programmati, promemoria, coda di
+ * invio, pulizia dei file import e dei contatori scaduti, backup pianificato.
+ * Lo usano sia `/api/cron/run` (Cloud Scheduler, GitHub Actions o cron esterno)
+ * sia il pulsante «Esegui ciclo ora» in Impostazioni → Sistema.
+ */
+export async function runCronCycle(): Promise<CronCycleResult> {
+  const released = await releaseScheduledMessages();
+  const reminders = await runReminders();
+  const processed = await processQueue(60);
+  const importCleanup = await cleanupStaleImportFiles(7).catch((error) => {
+    console.warn("[cron] pulizia import:", getErrorMessage(error));
+    return { batches: 0, files: 0 };
+  });
+  const rateLimitPurge = await purgeExpiredRateLimits().catch(() => 0);
+  const backup = await runScheduledBackupIfDue().catch((error) => {
+    console.warn("[cron] backup:", getErrorMessage(error));
+    return { ran: false, ok: false, message: getErrorMessage(error) };
+  });
+  return { released, reminders, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
+}

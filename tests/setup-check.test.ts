@@ -322,13 +322,20 @@ describe("utility", () => {
     expect(maskValue("")).toBe("");
   });
 
-  it("cronRunFresh vale solo per l'ultimo ciclo esterno da meno di due ore", () => {
+  it("cronRunFresh vale per l'ultimo ciclo esterno entro dodici ore", () => {
     const now = Date.parse("2026-12-23T12:00:00Z");
     expect(cronRunFresh("2026-12-23T11:55:00Z", now)).toBe(true);
-    expect(cronRunFresh("2026-12-23T10:01:00Z", now)).toBe(true);
-    expect(cronRunFresh("2026-12-23T09:59:00Z", now)).toBe(false);
-    expect(cronRunFresh("2026-12-23T09:00:00Z", now)).toBe(false);
+    expect(cronRunFresh("2026-12-23T00:01:00Z", now)).toBe(true);
+    expect(cronRunFresh("2026-12-22T23:59:00Z", now)).toBe(false);
+    expect(cronRunFresh("2026-12-22T12:00:00Z", now)).toBe(false);
     expect(cronRunFresh("", now)).toBe(false);
     expect(cronRunFresh("non una data", now)).toBe(false);
+  });
+
+  it("riconosce BREVO_API_KEY come alternativa email a SendGrid", () => {
+    const items = buildSetupChecklist({ ...FULL_ENV, hasSendGridKey: false, hasBrevoKey: true }, OK_LIVE);
+    const email = byId(items, "brevo");
+    expect(email.state).toBe("ok");
+    expect(email.detail).toContain("BREVO_API_KEY");
   });
 });

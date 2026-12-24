@@ -1,5 +1,15 @@
 # Stato del progetto
 
+## Far funzionare cron, email e ciclo manuale (2026-12-24)
+
+- **Ciclo cron unico**: nuovo `src/lib/cron-cycle.ts` (`runCronCycle`) esegue messaggi programmati, promemoria, coda di invio, pulizia file import, contatori scaduti e backup pianificato; `/api/cron/run` e il pulsante «Esegui ciclo ora» (`runCronNowAction`) usano lo stesso ciclo, così il pulsante manuale esegue anche il backup pianificato e la pulizia contatori. Il heartbeat `github_cron_at` viene salvato rileggendo `settings/system` dopo il ciclo (per non sovrascrivere i campi `last_backup_*` aggiornati dal backup) e registra `cron_external_source` per qualunque cron esterno con header `x-cron-source`.
+- **Stato cron GitHub**: `probeGithubCron` considera attivo un ciclo esterno riuscito entro 12 ore (`GITHUB_CRON_WINDOW_MS`, GitHub può ritardare le esecuzioni pianificate), mostra l'ora dell'ultimo ciclo se più vecchio e usa il ripiego su `settings/system.github_cron_at` quando l'API GitHub risponde 403 dall'IP di Render: niente più «errore: API GitHub 403» quando il cron GitHub ha funzionato.
+- **Email con Brevo**: `isEmailConfigured` e `sendEmailNow` (`src/lib/notifications.ts`) usano SendGrid se `SENDGRID_API_KEY` c'è, altrimenti Brevo se c'è `BREVO_API_KEY` (alternativa già documentata ma prima non implementata nell'invio); i payload delle richieste sono in `src/lib/email-payload.ts` con test in `tests/email-payload.test.ts`. Messa in esercizio e Impostazioni riconoscono entrambe le chiavi.
+- **Cloud Scheduler**: `deployFunctionAction` salva `cron_deploy_error` in `settings/system` quando la creazione del job fallisce (per esempio API Cloud Scheduler non abilitata, che richiede un account di fatturazione), così la scheda Scheduler mostra il motivo; il cron gratuito di GitHub Actions resta l'alternativa attiva.
+- **Test**: `tests/setup-check.test.ts` aggiornato (finestra cron 12 ore, chiave Brevo) e nuovo `tests/email-payload.test.ts`.
+- **Verifica (2026-12-24)**: build Docker di `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: invio reale con SendGrid/Brevo (mancano le chiavi in Render: `SENDGRID_API_KEY` o `BREVO_API_KEY`), Telegram (manca `TELEGRAM_BOT_TOKEN`, facoltativo) e Cloud Scheduler (richiede la fatturazione Google Cloud).
+
 ## Export pagamenti e scheda socio in CSV/XLSX (2026-12-24)
 
 - **Pagina Pagamenti**: nuova rotta `/gestione/pagamenti` (`src/app/gestione/pagamenti/page.tsx`, permesso `payments.manage`, voce «Pagamenti» nel menu gestione) con l'elenco di tutti i pagamenti registrati (data, socio, causale, importo, metodo, numero ricevuta), filtri per anno, causale, metodo e ricerca socio/ricevuta/riferimento, e pulsanti CSV/XLSX che esportano le stesse righe filtrate.

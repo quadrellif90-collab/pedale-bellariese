@@ -29,6 +29,8 @@ export type SetupEnv = {
   storageConfigured: boolean;
   storageMissing: string[];
   hasSendGridKey: boolean;
+  /** Chiave API Brevo presente (alternativa a SendGrid per le email). */
+  hasBrevoKey?: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
   telegramWebhookSecret: string;
@@ -140,10 +142,11 @@ export function maskValue(value: string, visible = 6): string {
   return `${raw.slice(0, visible)}…`;
 }
 
-/** Un ciclo cron di GitHub Actions vale come attivo per due ore dall'ultimo riuscito. */
-export const GITHUB_CRON_WINDOW_MS = 2 * 60 * 60 * 1000;
+/** Un ciclo cron esterno vale come attivo per 12 ore dall'ultimo riuscito:
+ *  GitHub Actions può ritardare le esecuzioni pianificate. */
+export const GITHUB_CRON_WINDOW_MS = 12 * 60 * 60 * 1000;
 
-/** Ultimo ciclo cron esterno riuscito da meno di due ore (data ISO, vuota se mai). */
+/** Ultimo ciclo cron esterno riuscito entro la finestra (data ISO, vuota se mai). */
 export function cronRunFresh(lastRunAt: string, now = Date.now()): boolean {
   const at = Date.parse(String(lastRunAt || ""));
   return Number.isFinite(at) && now - at < GITHUB_CRON_WINDOW_MS;
@@ -224,21 +227,24 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     });
   }
 
+  const emailKey = env.hasSendGridKey ? "SENDGRID_API_KEY" : env.hasBrevoKey ? "BREVO_API_KEY" : "";
   items.push({
     id: "brevo",
     step: 1,
-    title: "Email transazionali (SendGrid)",
-state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
-    detail: env.hasSendGridKey && env.fromEmail
-      ? `SENDGRID_API_KEY presente · mittente ${env.fromEmail}`
-      : env.hasTelegramToken
-        ? `TELEGRAM_BOT_TOKEN presente`
-        : `Nessun servizio di email configurato`,
-    hint: env.hasSendGridKey && env.fromEmail
+    title: "Email transazionali (SendGrid/Brevo)",
+    state: emailKey && env.fromEmail ? "ok" : "warn",
+    detail: emailKey && env.fromEmail
+      ? `${emailKey} presente · mittente ${env.fromEmail}`
+      : emailKey
+        ? `${emailKey} presente ma manca il mittente in Impostazioni → Email.`
+        : env.hasTelegramToken
+          ? `TELEGRAM_BOT_TOKEN presente`
+          : `Nessun servizio di email configurato`,
+    hint: emailKey && env.fromEmail
       ? undefined
-      : env.hasTelegramToken
+      : env.hasTelegramToken && !emailKey
         ? undefined
-        : "Senza SendGrid o Telegram il gestionale funziona, ma inviti, ricevute e comunicazioni restano in coda.",
+        : "Senza SendGrid/Brevo o Telegram il gestionale funziona, ma inviti, ricevute e comunicazioni restano in coda. Aggiungi SENDGRID_API_KEY oppure BREVO_API_KEY all'hosting.",
     href: "/gestione/impostazioni#email",
   });
 
