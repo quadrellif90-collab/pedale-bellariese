@@ -2,7 +2,7 @@
 import { BrandMark, Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
-import { COLLECTIONS, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, countDocs, where } from "@/lib/firebase";
 
 export const dynamic = "force-dynamic";
 
@@ -64,19 +64,19 @@ const STEPS = [
 ];
 
 export default async function HomePage() {
-  const [settings, allEvents, news, campaigns, sponsors, activeMembers] = await Promise.all([
+  const [settings, allEvents, news, campaigns, sponsors, activeCount] = await Promise.all([
     getSiteSettings(),
     getPublishedEvents(50),
     getPublishedNews(3),
     getOpenCampaigns(),
     getSponsors(),
-    listAllDocs(COLLECTIONS.members, [where("status", "==", "attivo")], null, 5000).catch(() => []),
+    // Conteggio con query di aggregazione: una lettura invece di scaricare tutte le schede dei soci.
+    countDocs(COLLECTIONS.members, [where("status", "==", "attivo")]).catch(() => 0),
   ]);
   const now = new Date().toISOString();
   const upcoming = allEvents.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);
   const featuredNews = news[0];
   const otherNews = news.slice(1);
-  const activeCount = activeMembers.length;
 
   return (
     <>

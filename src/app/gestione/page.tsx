@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/firebase";
 import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
@@ -28,16 +28,16 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       hasPermission(session, "memberships.manage") || hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
       hasPermission(session, "events.manage") ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
       hasPermission(session, "clothing.manage") ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
-      hasPermission(session, "communications.send") ? listDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], null, 5000) : Promise.resolve([]),
-      hasPermission(session, "mailing.manage") ? listDocs(COLLECTIONS.mailingSubscribers, [where("status", "==", "confermato")], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "communications.send") ? countDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")]) : Promise.resolve(0),
+      hasPermission(session, "mailing.manage") ? countDocs(COLLECTIONS.mailingSubscribers, [where("status", "==", "confermato")]) : Promise.resolve(0),
     ]);
     members = m;
     certs = c;
     memberships = ms;
     events = ev;
     orders = ord;
-    queued = q.length;
-    subscribers = subs.length;
+    queued = q;
+    subscribers = subs;
   } catch (error) {
     loadError = getErrorMessage(error);
   }
