@@ -8,7 +8,8 @@
 - **Collegamenti**: voce «Tessera» nella barra tab dell'area soci (`src/app/area/layout.tsx`) e pulsante «Apri la tessera socio» nella scheda del QR personale della Panoramica (`src/app/area/page.tsx`).
 - **Test**: `tests/membership-card.test.ts` (socio attivo con tessera e certificato valido, ripiego sul codice socio, avvisi per socio in attesa/sospeso, certificato scaduto, scelta del certificato approvato con scadenza più lontana, scelta del tesseramento dell'anno o della stagione più recente, stagione dall'anno in Italia).
 - **Nessuna modifica allo schema**: nessuna nuova collezione o indice.
-- **Verifica**: vedi la sezione successiva dopo il deploy.
+- **Verifica (2026-12-24, deploy `ea7d987`, CI verde su `5cce2de`)**: `tests/membership-card.test.ts` passato in CI; build Docker `publish_preview` passato. Dal vivo con la sessione del club su `https://pedale-bellariese.onrender.com`: `/area/tessera` 200 (`Tessera socio · Pedale Bellariese`) con «La tua tessera.», «Stampa tessera», la tessera `.membership-card` (logo `/images/loghi/pb-pixel.svg`, nome e cognome, «Certificato: Nessun certificato», «Stato: Attivo», QR `data:image/svg+xml` di ~13 kB), fascia «Stagione 2026» + «Codice socio …», 4 aree `.no-print` e testata/barra tab `print:hidden`; il CSS servito contiene `.membership-card*`, `@media print`, `@page` e `print-color-adjust`. `/area` 200 con il link «Apri la tessera socio» e la voce «Tessera» tra i tab.
+- **Non verificato qui**: la stampa reale e il salvataggio in PDF dalla finestra del browser (foglio con la sola tessera a 85,6 × 54 mm, una per pagina) restano da provare dal browser del socio; gli avvisi per socio non attivo/in attesa e per certificato scaduto sono coperti dai test unitari (il socio di prova è attivo e senza certificato).
 
 ## Immagini nelle comunicazioni (2026-12-23)
 
