@@ -1,23 +1,30 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import {
+  EXPORT_LISTS,
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
   ORDER_COLUMNS,
+  PAYMENT_COLUMNS,
   REGISTRATION_COLUMNS,
+  buildMemberCardExport,
   buildMembersExport,
   buildMembershipsExport,
   buildOrdersExport,
+  buildPaymentsExport,
   buildRegistrationsExport,
   exportFilename,
   exportUrl,
   filterMembersForList,
+  filterPaymentsForList,
   groupEventRegistrations,
+  paymentReasonLabel,
   sortMembershipsForList,
   sortOrdersForList,
   toCsv,
+  toSectionedCsv,
 } from "../src/lib/exports";
-import { buildXlsxBuffer } from "../src/lib/xlsx-export";
+import { buildXlsxBuffer, buildXlsxWorkbook } from "../src/lib/xlsx-export";
 
 const MEMBERS = [
   { id: "m1", firstName: "Mario", lastName: "Rossi", fiscalCode: "RSSMRA85M01H294X", email: "mario@example.it", phone: "3331234567", status: "attivo" },
@@ -148,8 +155,128 @@ describe("export elenchi del gestionale", () => {
     expect(exportUrl("soci", "csv", { q: "rossi", stato: "attivo" })).toBe("/api/export/soci?formato=csv&q=rossi&stato=attivo");
     expect(exportUrl("tesseramenti", "xlsx")).toBe("/api/export/tesseramenti?formato=xlsx");
     expect(exportUrl("iscrizioni", "csv", { evento: "e1", vuoto: "" })).toBe("/api/export/iscrizioni?formato=csv&evento=e1");
+    expect(exportUrl("pagamenti", "csv", { anno: "2026", tipo: "membership", metodo: "bonifico", q: "" })).toBe("/api/export/pagamenti?formato=csv&anno=2026&tipo=membership&metodo=bonifico");
+    expect(exportUrl("socio", "xlsx", { id: "m1" })).toBe("/api/export/socio?formato=xlsx&id=m1");
     expect(exportFilename("soci", "csv", "", "2026-12-23")).toBe("soci-2026-12-23.csv");
     expect(exportFilename("ordini", "xlsx", "", "2026-12-23")).toBe("ordini-vestiario-2026-12-23.xlsx");
     expect(exportFilename("iscrizioni", "csv", "giro-colline", "2026-12-23")).toBe("iscrizioni-giro-colline-2026-12-23.csv");
+    expect(exportFilename("pagamenti", "csv", "", "2026-12-23")).toBe("pagamenti-2026-12-23.csv");
+    expect(exportFilename("socio", "xlsx", "rossi-mario", "2026-12-23")).toBe("scheda-socio-rossi-mario-2026-12-23.xlsx");
+    expect(EXPORT_LISTS.pagamenti.permission).toBe("payments.manage");
+    expect(EXPORT_LISTS.socio.permission).toBe("members.read");
+  });
+});
+
+const PAYMENTS = [
+  { id: "p1", memberId: "m1", targetType: "membership", targetId: "t1", amountCents: 5000, method: "bonifico", paidOn: "2026-01-15", receiptNo: "R-001", reference: "CRO123" },
+  { id: "p2", memberId: "m2", targetType: "clothing_order", targetId: "o1", amountCents: 7000, method: "contanti", paidOn: "2026-03-02" },
+  { id: "p3", memberId: "m3", targetType: "event_registration", targetId: "r1", amountCents: 1500, method: "pos", paidOn: "2025-12-20", receiptNo: "R-003" },
+  { id: "p4", memberId: "mancante", targetType: "membership", amountCents: 1000, method: "altro", paidOn: "2026-02-01" },
+];
+
+describe("export pagamenti e scheda socio", () => {
+  it("etichetta la causale dei pagamenti", () => {
+    expect(paymentReasonLabel(PAYMENTS[0])).toBe("Quota tesseramento");
+    expect(paymentReasonLabel(PAYMENTS[1])).toBe("Ordine vestiario");
+    expect(paymentReasonLabel(PAYMENTS[2])).toBe("Iscrizione evento");
+    expect(paymentReasonLabel({ targetType: "membership", reason: "Quota 2026" })).toBe("Quota 2026");
+    expect(paymentReasonLabel({})).toBe("Pagamento");
+  });
+
+  it("filtra e ordina i pagamenti come la pagina", () => {
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS).map((p) => p.id)).toEqual(["p2", "p4", "p1", "p3"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { anno: "2026" }).map((p) => p.id)).toEqual(["p2", "p4", "p1"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { anno: "2025" }).map((p) => p.id)).toEqual(["p3"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { tipo: "membership" }).map((p) => p.id)).toEqual(["p4", "p1"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { metodo: "CONTANTI" }).map((p) => p.id)).toEqual(["p2"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { q: "rossi" }).map((p) => p.id)).toEqual(["p1"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { q: "r-003" }).map((p) => p.id)).toEqual(["p3"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { q: "cro123" }).map((p) => p.id)).toEqual(["p1"]);
+    expect(filterPaymentsForList(PAYMENTS, MEMBERS, { anno: "2026", tipo: "membership", metodo: "bonifico" }).map((p) => p.id)).toEqual(["p1"]);
+  });
+
+  it("esporta i pagamenti con data, socio, causale, importo, metodo e ricevuta", () => {
+    expect(PAYMENT_COLUMNS.map((c) => c.header)).toEqual(["Data", "Socio", "Causale", "Importo", "Metodo", "Numero ricevuta"]);
+    const rows = buildPaymentsExport(PAYMENTS, MEMBERS);
+    expect(rows.map((r) => r.member)).toEqual(["Anna Bianchi", "Socio non trovato", "Mario Rossi", "Luca Verdi"]);
+    expect(rows[2]).toMatchObject({
+      paidOn: "15/01/2026",
+      member: "Mario Rossi",
+      reason: "Quota tesseramento",
+      amount: 50,
+      method: "bonifico",
+      receiptNo: "R-001",
+    });
+    expect(rows[0]).toMatchObject({ paidOn: "02/03/2026", reason: "Ordine vestiario", amount: 70, receiptNo: "" });
+    expect(buildPaymentsExport(PAYMENTS, MEMBERS, { anno: "2025" }).map((r) => r.member)).toEqual(["Luca Verdi"]);
+  });
+
+  it("scrive più sezioni CSV con titolo, intestazioni e righe", () => {
+    const csv = toSectionedCsv([
+      { title: "Anagrafica", columns: [{ header: "Campo", key: "field" }, { header: "Valore", key: "value" }], rows: [{ field: "Nome", value: "Mario" }] },
+      { title: "Quote", columns: PAYMENT_COLUMNS, rows: buildPaymentsExport(PAYMENTS, MEMBERS, { q: "mario" }) },
+    ]);
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toBe("Anagrafica");
+    expect(lines[1]).toBe("Campo;Valore");
+    expect(lines[2]).toBe("Nome;Mario");
+    expect(lines[3]).toBe("");
+    expect(lines[4]).toBe("Quote");
+    expect(lines[5]).toBe("Data;Socio;Causale;Importo;Metodo;Numero ricevuta");
+    expect(lines[6]).toContain("15/01/2026;Mario Rossi;Quota tesseramento;50,00;bonifico;R-001");
+  });
+
+  it("compone la scheda socio con anagrafica, certificati, tesseramenti, quote e ordini", () => {
+    const orders = [
+      { id: "o1", orderNumber: "PB-2026-1", submittedAt: "2026-03-02T10:00:00Z", status: "pronto_ritiro" },
+    ];
+    const items = [
+      { id: "i1", orderId: "o1", nameSnapshot: "Maglia estiva", variantLabel: "L · Blu", quantity: 2, unitPriceCents: 3500, lineTotalCents: 7000 },
+    ];
+    const certificates = [
+      { id: "c1", memberId: "m1", certType: "agonistico", issuedOn: "2025-01-10", expiresOn: "2099-12-31", reviewStatus: "approvato", uploadedAt: "2025-01-12" },
+    ];
+    const sections = buildMemberCardExport({
+      member: { ...MEMBERS[0], birthDate: "1985-01-01", joinedOn: "2020-02-01", phone: "3331234567" },
+      certificates,
+      memberships: MEMBERSHIPS.filter((ms) => ms.memberId === "m1"),
+      payments: PAYMENTS.filter((p) => p.memberId === "m1"),
+      orders,
+      orderItems: items,
+    });
+    expect(sections.map((s) => s.title)).toEqual(["Anagrafica", "Certificati", "Tesseramenti", "Quote", "Ordini"]);
+    const anagrafica = sections[0].rows;
+    expect(anagrafica.find((r) => r.field === "Nome")?.value).toBe("Mario");
+    expect(anagrafica.find((r) => r.field === "Data di nascita")?.value).toBe("01/01/1985");
+    expect(anagrafica.find((r) => r.field === "Iscritto dal")?.value).toBe("01/02/2020");
+    expect(sections[1].rows).toHaveLength(1);
+    expect(sections[1].rows[0]).toMatchObject({ type: "agonistico", status: "Valido", expiresOn: "31/12/2099" });
+    expect(sections[2].rows).toHaveLength(1);
+    expect(sections[2].rows[0]).toMatchObject({ member: "Mario Rossi", seasonYear: 2026, payment: "Pagato" });
+    expect(sections[3].rows).toHaveLength(1);
+    expect(sections[3].rows[0]).toMatchObject({ member: "Mario Rossi", amount: 50, receiptNo: "R-001" });
+    expect(sections[4].rows).toHaveLength(1);
+    expect(sections[4].rows[0]).toMatchObject({ orderNumber: "PB-2026-1", garment: "Maglia estiva", quantity: 2, lineTotal: 70 });
+  });
+
+  it("genera un XLSX con un foglio per sezione della scheda socio", async () => {
+    const sections = buildMemberCardExport({
+      member: { ...MEMBERS[0], birthDate: "1985-01-01" },
+      certificates: [{ id: "c1", memberId: "m1", certType: "agonistico", expiresOn: "2099-12-31", reviewStatus: "approvato" }],
+      memberships: MEMBERSHIPS.filter((ms) => ms.memberId === "m1"),
+      payments: PAYMENTS.filter((p) => p.memberId === "m1"),
+      orders: [{ id: "o1", orderNumber: "PB-2026-1", submittedAt: "2026-03-02T10:00:00Z", status: "pronto_ritiro" }],
+      orderItems: [{ id: "i1", orderId: "o1", nameSnapshot: "Maglia estiva", quantity: 1, unitPriceCents: 3500, lineTotalCents: 3500 }],
+    });
+    const buffer = await buildXlsxWorkbook(
+      sections.map((section) => ({ name: section.title, columns: section.columns, rows: section.rows })),
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as any);
+    expect(wb.worksheets.map((ws) => ws.name)).toEqual(["Anagrafica", "Certificati", "Tesseramenti", "Quote", "Ordini"]);
+    expect(wb.getWorksheet("Anagrafica")!.getRow(2).getCell(1).value).toBe("Codice socio");
+    expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).value).toBe(50);
+    expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).numFmt).toBe("#,##0.00");
+    expect(wb.getWorksheet("Ordini")!.getRow(2).getCell(2).value).toBe("Maglia estiva");
   });
 });

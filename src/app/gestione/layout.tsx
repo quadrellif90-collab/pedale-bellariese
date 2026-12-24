@@ -12,6 +12,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
   { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },
   { href: "/gestione/tesseramenti", label: "Tesseramenti", icon: "shield", perm: "memberships.manage" },
+  { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "payments.manage" },
   { href: "/gestione/vestiario", label: "Vestiario", icon: "shirt", perm: "clothing.manage" },
   { href: "/gestione/eventi", label: "Eventi", icon: "flag", perm: "events.manage" },
   { href: "/gestione/comunicazioni", label: "Comunicazioni", icon: "send", perm: "communications.send" },

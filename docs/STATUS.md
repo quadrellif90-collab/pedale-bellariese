@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Export pagamenti e scheda socio in CSV/XLSX (2026-12-24)
+
+- **Pagina Pagamenti**: nuova rotta `/gestione/pagamenti` (`src/app/gestione/pagamenti/page.tsx`, permesso `payments.manage`, voce «Pagamenti» nel menu gestione) con l'elenco di tutti i pagamenti registrati (data, socio, causale, importo, metodo, numero ricevuta), filtri per anno, causale, metodo e ricerca socio/ricevuta/riferimento, e pulsanti CSV/XLSX che esportano le stesse righe filtrate.
+- **Export pagamenti**: nuovo elenco `pagamenti` in `src/lib/exports.ts` (`PAYMENT_COLUMNS`, `filterPaymentsForList`, `buildPaymentsExport`, `paymentReasonLabel`) e nella rotta `/api/export/[lista]` (permesso `payments.manage`); la causale è leggibile (quota tesseramento, ordine vestiario, iscrizione evento) e l'importo esce in euro con due decimali.
+- **Scheda socio**: in `/gestione/soci/[id]` nuovi pulsanti CSV e XLSX che scaricano la scheda del socio da `/api/export/socio?formato=csv|xlsx&id=…` (permesso `members.read`), con cinque sezioni: Anagrafica, Certificati, Tesseramenti, Quote (pagamenti) e Ordini. Il CSV ha una sezione per blocco con titolo e intestazioni (`toSectionedCsv`); l'XLSX ha un foglio per sezione (`buildXlsxWorkbook` in `src/lib/xlsx-export.ts`); le righe riusano `buildMembershipsExport`, `buildPaymentsExport` e `buildOrdersExport`. L'export JSON GDPR resta invariato senza `formato`.
+- **Test**: `tests/exports.test.ts` aggiornato (causale, filtri e ordinamento pagamenti, colonne e righe, CSV a sezioni, composizione delle sezioni della scheda socio, workbook XLSX a più fogli, link, nomi file e permessi).
+- **Verifica (2026-12-24)**: build Docker di `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: download dal vivo dei nuovi file con dati reali (pagamenti e scheda socio non vuoti) e apertura dei file in Excel; la rotta e i filtri sono coperti da build, CI e test unitari.
+
 ## Foglio di emergenza degli iscritti agli eventi (2026-12-24)
 
 - **Funzione pura**: `src/lib/emergency-sheet.ts` (`buildEmergencySheetRows`) compone una riga per iscritto confermato all'evento (una sola riga per socio), con nome, data di nascita, telefono del socio, telefono del tutore solo per i minorenni (età calcolata al giorno dell'evento), contatto di emergenza (nome e telefono), stato del certificato medico (valutato al giorno dell'evento) e stato della quota della stagione; ordina per cognome e nome, con gli iscritti senza scheda socio in fondo. Legge anche i campi legacy in grafia snake_case.

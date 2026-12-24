@@ -7,9 +7,11 @@ import {
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
   ORDER_COLUMNS,
+  PAYMENT_COLUMNS,
   buildMembersExport,
   buildMembershipsExport,
   buildOrdersExport,
+  buildPaymentsExport,
   buildRegistrationsExport,
   exportFilename,
   isExportList,
@@ -30,6 +32,21 @@ type BuiltExport = { columns: ExportColumn[]; rows: ExportRow[]; suffix?: string
 
 /** Righe dell'elenco scelto, con gli stessi filtri e ordinamento della pagina del gestionale. */
 async function buildExport(list: ExportList, query: URLSearchParams): Promise<BuiltExport | NextResponse> {
+  if (list === "pagamenti") {
+    const [payments, members] = await Promise.all([
+      listAllDocs(COLLECTIONS.payments, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+    ]);
+    return {
+      columns: PAYMENT_COLUMNS,
+      rows: buildPaymentsExport(payments, members, {
+        q: query.get("q") || "",
+        anno: query.get("anno") || "",
+        tipo: query.get("tipo") || "",
+        metodo: query.get("metodo") || "",
+      }),
+    };
+  }
   if (list === "soci") {
     const [members, certs, memberships] = await Promise.all([
       listAllDocs(COLLECTIONS.members, [], null, 5000),
@@ -81,8 +98,9 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
- * ordini di vestiario e iscrizioni agli eventi. Il file arriva dallo stesso sito,
- * con i filtri correnti della pagina e lo stesso permesso che apre la pagina.
+ * ordini di vestiario, iscrizioni agli eventi, pagamenti e scheda del singolo socio.
+ * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo stesso
+ * permesso che apre la pagina.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ lista: string }> }) {
   const { lista } = await params;
