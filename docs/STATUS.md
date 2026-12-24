@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Pulizia variabili d'ambiente e chiavi (2026-12-24)
+
+- **Solo variabili necessarie**: `.env.example` non elenca più `SENDGRID_WEBHOOK_SECRET` (il segreto vive in `settings/system`) né `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (le chiavi VAPID le genera il bootstrap in `settings/system`). `render.yaml` non richiede più `SUPABASE_SECRET_KEY`, facoltativa e usata solo da `/api/supabase/check` per elencare le tabelle.
+- **Documenti allineati**: README e `docs/OPERATIONS.md` distinguono le variabili che servono davvero da quelle con un valore pubblico predefinito in `src/lib/project-defaults.ts` (config web Firebase, project ID e service account Admin, endpoint/regione/bucket S3, URL e chiave pubblicabile Supabase). `SENDGRID_API_KEY` e `BREVO_API_KEY` restano le due chiavi email supportate (la prima è quella configurata in Render, la seconda è l'alternativa).
+- **Nessun cambiamento di runtime**: solo configurazione e documenti; test, typecheck e build li esegue la CI al push.
+
 ## Far funzionare cron, email e ciclo manuale (2026-12-24)
 
 - **Ciclo cron unico**: nuovo `src/lib/cron-cycle.ts` (`runCronCycle`) esegue messaggi programmati, promemoria, coda di invio, pulizia file import, contatori scaduti e backup pianificato; `/api/cron/run` e il pulsante «Esegui ciclo ora» (`runCronNowAction`) usano lo stesso ciclo, così il pulsante manuale esegue anche il backup pianificato e la pulizia contatori. Il heartbeat `github_cron_at` viene salvato rileggendo `settings/system` dopo il ciclo (per non sovrascrivere i campi `last_backup_*` aggiornati dal backup) e registra `cron_external_source` per qualunque cron esterno con header `x-cron-source`.
