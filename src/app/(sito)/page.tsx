@@ -1,8 +1,7 @@
 ﻿import Link from "next/link";
 import { BrandMark, Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
-import { getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
-import { COLLECTIONS, countDocs, where } from "@/lib/firebase";
+import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -70,8 +69,8 @@ export default async function HomePage() {
     getPublishedNews(3),
     getOpenCampaigns(),
     getSponsors(),
-    // Conteggio con query di aggregazione: una lettura invece di scaricare tutte le schede dei soci.
-    countDocs(COLLECTIONS.members, [where("status", "==", "attivo")]).catch(() => 0),
+    // Conteggio con query di aggregazione, in cache condivisa: la home non legge Firestore a ogni visita.
+    getActiveMembersCount(),
   ]);
   const now = new Date().toISOString();
   const upcoming = allEvents.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);

@@ -2,6 +2,7 @@
 import { BrandMark, Icon } from "@/components/ui";
 import { MobileMenu } from "@/components/client/MobileMenu";
 import { NavLink } from "@/components/client/NavLink";
+import { SiteHeaderActions } from "@/components/client/SiteSession";
 import type { SiteSettings } from "@/lib/defaults";
 import { subscribeMailingAction } from "@/app/actions";
 
@@ -14,15 +15,7 @@ const NAV = [
   { href: "/contatti", label: "Contatti" },
 ];
 
-export function SiteHeader({
-  settings,
-  loggedIn,
-  isStaff,
-}: {
-  settings: SiteSettings;
-  loggedIn: boolean;
-  isStaff: boolean;
-}) {
+export function SiteHeader({ settings }: { settings: SiteSettings }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/85 text-paper backdrop-blur-xl backdrop-saturate-150">
       <div className="container-pb flex h-[70px] items-center justify-between gap-4">
@@ -38,26 +31,9 @@ export function SiteHeader({
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          {loggedIn ? (
-            <>
-              {isStaff ? (
-                <Link href="/gestione" className="btn-outline btn-sm border-paper/25 text-paper hover:border-paper hover:bg-paper hover:text-nero">
-                  Gestione
-                </Link>
-              ) : null}
-              <Link href="/area" className="btn-primary btn-sm">
-                Area soci
-              </Link>
-            </>
-          ) : (
-            <Link href="/login" className="btn-primary btn-sm">
-              Area soci
-            </Link>
-          )}
-        </div>
+        <SiteHeaderActions />
 
-        <MobileMenu nav={NAV} loggedIn={loggedIn} isStaff={isStaff} />
+        <MobileMenu nav={NAV} />
       </div>
     </header>
   );

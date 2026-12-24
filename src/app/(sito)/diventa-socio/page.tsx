@@ -1,14 +1,13 @@
-﻿import Link from "next/link";
-import { Icon, Markdown } from "@/components/ui";
+﻿import { Icon, Markdown } from "@/components/ui";
+import { JoinActions } from "@/components/client/SiteSession";
 import { getSitePage, getSiteSettings } from "@/lib/content";
-import { getSessionUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Diventa socio" };
 
 export default async function JoinPage() {
-  const [page, settings, session] = await Promise.all([getSitePage("diventa-socio"), getSiteSettings(), getSessionUser()]);
+  const [page, settings] = await Promise.all([getSitePage("diventa-socio"), getSiteSettings()]);
   return (
     <>
       <section className="border-b border-nero/10 bg-cream">
@@ -18,14 +17,7 @@ export default async function JoinPage() {
             <h1 className="display text-5xl sm:text-7xl">{page.title}</h1>
             {page.subtitle ? <p className="mt-5 max-w-2xl text-lg leading-relaxed text-nero/65">{page.subtitle}</p> : null}
             <div className="mt-7 flex flex-wrap gap-3">
-              {session ? (
-                <Link href="/area" className="btn-primary">Vai alla tua area soci <Icon name="arrow" /></Link>
-              ) : (
-                <>
-                  <Link href="/registrati" className="btn-primary">Registrati ora <Icon name="arrow" /></Link>
-                  <Link href="/login" className="btn-outline">Ho già un account</Link>
-                </>
-              )}
+              <JoinActions />
             </div>
           </div>
           <div className="card-dark">
