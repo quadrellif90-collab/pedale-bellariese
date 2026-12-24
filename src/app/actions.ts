@@ -2760,6 +2760,9 @@ export async function saveSettingsAction(fd: FormData) {
         birthday_digest: bool(fd, "birthday_digest"),
         birthday_digest_day: Math.max(1, Math.min(7, Number(str(fd, "birthday_digest_day")) || 1)),
       });
+    } else if (section === "backup") {
+      const { normalizeBackupFrequency } = await import("@/lib/backup");
+      await setSetting("backup", { frequency: normalizeBackupFrequency(str(fd, "frequency")) });
     } else {
       throw new Error("Sezione impostazioni non valida.");
     }

@@ -5,6 +5,7 @@ import { getSystemConfig, processQueue, releaseScheduledMessages } from "@/lib/n
 import { runReminders } from "@/lib/reminders";
 import { cleanupStaleImportFiles } from "@/lib/import";
 import { purgeExpiredRateLimits } from "@/lib/rate-limit";
+import { runScheduledBackupIfDue } from "@/lib/backup-server";
 import { getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,10 @@ async function run(req: NextRequest) {
       return { batches: 0, files: 0 };
     });
     const rateLimitPurge = await purgeExpiredRateLimits().catch(() => 0);
+    const backup = await runScheduledBackupIfDue().catch((error) => {
+      console.warn("[cron] backup:", getErrorMessage(error));
+      return { ran: false, ok: false, message: getErrorMessage(error) };
+    });
     const at = new Date().toISOString();
     // L'ultimo ciclo chiesto da GitHub Actions (header x-cron-source): la Messa
     // in esercizio lo usa se l'API pubblica di GitHub non risponde all'hosting.
@@ -34,7 +39,7 @@ async function run(req: NextRequest) {
         console.warn("[cron] ultimo ciclo GitHub:", getErrorMessage(error));
       });
     }
-    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, rateLimitPurge, at });
+    return NextResponse.json({ ok: true, released, reminders, processed, importCleanup, rateLimitPurge, backup, at });
   } catch (error) {
     console.error("[cron]", error);
     return NextResponse.json({ ok: false, error: getErrorMessage(error) }, { status: 500 });

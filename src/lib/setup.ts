@@ -67,6 +67,8 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     cronSecret: String(current?.cron_secret || current?.cronSecret || ""),
     cronFunctionStatus: String(current?.cron_function_status || current?.tick_function_status || ""),
     currentHost: (opts.currentHost || "").toLowerCase(),
+    lastBackupAt: String(current?.last_backup_at || ""),
+    lastBackupSource: String(current?.last_backup_source || ""),
   };
   const live: SetupLiveData = opts.verify
     ? await probeLive(env, { githubCronAt: String(current?.github_cron_at || "") })

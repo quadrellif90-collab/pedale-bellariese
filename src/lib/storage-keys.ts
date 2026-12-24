@@ -8,6 +8,10 @@ export function isStoredDocumentKey(fileId: string): boolean {
   return typeof fileId === "string" && fileId.startsWith("documents/") && GENERATED_KEY_PATTERN.test(fileId);
 }
 
+export function isBackupKey(key: string): boolean {
+  return typeof key === "string" && /^backups\/backup-\d{8}T\d{6}Z\.zip$/.test(key);
+}
+
 export function mediaUrlForKey(fileId: string): string {
   if (!isStoredMediaKey(fileId)) return "";
   return `/api/media?fileId=${encodeURIComponent(fileId)}`;

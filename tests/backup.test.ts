@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import {
+  BACKUP_FORMAT,
+  BACKUP_INCLUDED,
+  BACKUP_SECRET_PLACEHOLDER,
+  BACKUP_VERSION,
+  backupDue,
+  backupFileName,
+  backupStripedRow,
+  isBackupSecretSettingKey,
+  isBackupTimestamp,
+  mergeSystemSettingsForRestore,
+  normalizeBackupFrequency,
+  parseBackupNdjson,
+  scheduledBackupKey,
+  selectOldBackupKeys,
+  validateBackupManifest,
+} from "../src/lib/backup";
+import { isBackupKey } from "../src/lib/storage-keys";
+
+describe("pianificazione del backup", () => {
+  it("normalizza la frequenza e tratta i valori sconosciuti come disattivata", () => {
+    expect(normalizeBackupFrequency("daily")).toBe("daily");
+    expect(normalizeBackupFrequency(" WEEKLY ")).toBe("weekly");
+    expect(normalizeBackupFrequency("monthly")).toBe("off");
+    expect(normalizeBackupFrequency(undefined)).toBe("off");
+  });
+
+  it("decide quando il backup è dovuto in base all'ultimo tentativo", () => {
+    const now = new Date("2026-12-24T10:00:00Z");
+    expect(backupDue("off", "", now)).toBe(false);
+    expect(backupDue("daily", "", now)).toBe(true);
+    expect(backupDue("daily", "2026-12-23T09:00:00Z", now)).toBe(true);
+    expect(backupDue("daily", "2026-12-23T11:00:00Z", now)).toBe(false);
+    expect(backupDue("weekly", "2026-12-18T10:00:00Z", now)).toBe(false);
+    expect(backupDue("weekly", "2026-12-16T10:00:00Z", now)).toBe(true);
+    expect(backupDue("daily", "non-una-data", now)).toBe(true);
+  });
+
+  it("tiene solo i backup più recenti e restituisce i più vecchi da cancellare", () => {
+    const keys = [
+      "backups/backup-20261201T030000Z.zip",
+      "backups/backup-20261224T030000Z.zip",
+      "backups/backup-20261210T030000Z.zip",
+      "backups/backup-20261205T030000Z.zip",
+    ];
+    expect(selectOldBackupKeys(keys, 2)).toEqual([
+      "backups/backup-20261205T030000Z.zip",
+      "backups/backup-20261201T030000Z.zip",
+    ]);
+    expect(selectOldBackupKeys(keys, 10)).toEqual([]);
+  });
+
+  it("genera chiavi e nomi file stabili per i backup", () => {
+    const now = new Date("2026-12-24T10:11:12Z");
+    expect(scheduledBackupKey(now)).toBe("backups/backup-20261224T101112Z.zip");
+    expect(isBackupKey(scheduledBackupKey(now))).toBe(true);
+    expect(isBackupKey("backups/backup-2026.zip")).toBe(false);
+    expect(backupFileName("pedale bellariese", now)).toBe("backup-pedale-bellariese-20261224-1011.zip");
+  });
+});
+
+describe("formato del backup", () => {
+  it("toglie i campi interni e oscura i segreti nelle righe NDJSON", () => {
+    const row = { id: "m1", _path: "members/m1", name: "Mario", password: "segreta" };
+    expect(backupStripedRow("members", row)).toEqual({
+      id: "m1",
+      name: "Mario",
+      password: "[rimosso nell'export]",
+    });
+  });
+
+  it("in settings/system sostituisce solo i segreti con il segnaposto", () => {
+    const row = {
+      id: "system",
+      value: JSON.stringify({ cron_secret: "abc", vapid_private_key: "privata", club_name: "Pedale" }),
+    };
+    const striped = backupStripedRow("settings", row);
+    const parsed = JSON.parse(striped.value);
+    expect(parsed.cron_secret).toBe(BACKUP_SECRET_PLACEHOLDER);
+    expect(parsed.vapid_private_key).toBe(BACKUP_SECRET_PLACEHOLDER);
+    expect(parsed.club_name).toBe("Pedale");
+  });
+
+  it("riconosce le chiavi segrete di settings/system", () => {
+    expect(isBackupSecretSettingKey("cron_secret")).toBe(true);
+    expect(isBackupSecretSettingKey("sendgrid_webhook_secret")).toBe(true);
+    expect(isBackupSecretSettingKey("nome_secret")).toBe(true);
+    expect(isBackupSecretSettingKey("club_name")).toBe(false);
+  });
+
+  it("valida il manifest del backup accettando anche la stringa JSON", () => {
+    const manifest = validateBackupManifest(
+      JSON.stringify({
+        format: BACKUP_FORMAT,
+        version: BACKUP_VERSION,
+        created_at: "2026-12-24T10:00:00Z",
+        project_id: "proj123",
+        data: { documents: 3, counts: { members: 3 } },
+        files: { configured: true, count: 1, bytes: 120, keys: ["media/x"] },
+      }),
+    );
+    expect(manifest).not.toBeNull();
+    expect(manifest!.project_id).toBe("proj123");
+    expect(manifest!.data.documents).toBe(3);
+    expect(manifest!.files.keys).toEqual(["media/x"]);
+    expect(manifest!.included).toEqual([...BACKUP_INCLUDED]);
+    expect(validateBackupManifest("non json")).toBeNull();
+    expect(validateBackupManifest({ format: "altro", version: 1 })).toBeNull();
+    expect(validateBackupManifest({ format: BACKUP_FORMAT, version: 99 })).toBeNull();
+  });
+});
+
+describe("lettura NDJSON del backup", () => {
+  it("legge righe, conteggi, errori e righe non valide", () => {
+    const text = [
+      JSON.stringify({ type: "meta", project_id: "proj" }),
+      JSON.stringify({ type: "row", table: "members", data: { id: "m1" } }),
+      JSON.stringify({ type: "row", table: "members", data: { id: "m2" } }),
+      JSON.stringify({ type: "error", table: "events", message: "permesso negato" }),
+      "riga non json",
+      JSON.stringify({ type: "row", table: "members" }),
+      JSON.stringify({ type: "end", counts: { members: 2 } }),
+    ].join("\n");
+    const parsed = parseBackupNdjson(text);
+    expect(parsed.meta?.project_id).toBe("proj");
+    expect(parsed.rows).toHaveLength(2);
+    expect(parsed.counts).toEqual({ members: 2 });
+    expect(parsed.totalRows).toBe(2);
+    expect(parsed.end?.counts).toEqual({ members: 2 });
+    expect(parsed.errors).toHaveLength(2);
+    expect(parsed.errors.some((e) => e.table === "events")).toBe(true);
+  });
+
+  it("riconosce i timestamp Firestore serializzati", () => {
+    expect(isBackupTimestamp({ _seconds: 10, _nanoseconds: 5 })).toBe(true);
+    expect(isBackupTimestamp({ _seconds: 10 })).toBe(false);
+    expect(isBackupTimestamp(new Date())).toBe(false);
+    expect(isBackupTimestamp([1, 2])).toBe(false);
+  });
+});
+
+describe("ripristino di settings/system", () => {
+  it("conserva i segreti attuali al posto del segnaposto e ripristina gli altri campi", () => {
+    const merged = mergeSystemSettingsForRestore(
+      { cron_secret: "attuale", vapid_private_key: "chiave", club_name: "Vecchio" },
+      { cron_secret: BACKUP_SECRET_PLACEHOLDER, club_name: "Nuovo" },
+    );
+    expect(merged.cron_secret).toBe("attuale");
+    expect(merged.vapid_private_key).toBe("chiave");
+    expect(merged.club_name).toBe("Nuovo");
+  });
+
+  it("elimina il segnaposto se il segreto non esiste più sul server", () => {
+    const merged = mergeSystemSettingsForRestore(
+      { club_name: "Vecchio" },
+      { cron_secret: BACKUP_SECRET_PLACEHOLDER, club_name: "Nuovo" },
+    );
+    expect(merged.cron_secret).toBeUndefined();
+    expect(merged.club_name).toBe("Nuovo");
+  });
+
+  it("accetta anche valori reali dei segreti se presenti nel backup", () => {
+    const merged = mergeSystemSettingsForRestore(
+      { cron_secret: "attuale" },
+      { cron_secret: "dal-backup" },
+    );
+    expect(merged.cron_secret).toBe("dal-backup");
+  });
+});

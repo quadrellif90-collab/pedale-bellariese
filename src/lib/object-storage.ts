@@ -4,11 +4,12 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getStorageConfiguration } from "./storage-config";
-import { isStoredDocumentKey, isStoredMediaKey, mediaUrlForKey, safeStoredFilename } from "./storage-keys";
+import { isBackupKey, isStoredDocumentKey, isStoredMediaKey, mediaUrlForKey, safeStoredFilename } from "./storage-keys";
 
 let client: S3Client | null = null;
 
@@ -188,4 +189,73 @@ export async function verifyStorageBucket(): Promise<void> {
       .join(" ");
     throw new Error(detail || "Bucket non raggiungibile.");
   }
+}
+
+/** Chiavi leggibili come file del club o come archivio di backup. */
+function isStoredObjectKey(key: string): boolean {
+  return isStoredMediaKey(key) || isStoredDocumentKey(key) || isBackupKey(key);
+}
+
+/** Tipo MIME dedotto dall'estensione della chiave nel bucket. */
+export function contentTypeForKey(key: string): string {
+  const name = String(key || "").toLowerCase();
+  const extension = name.slice(name.lastIndexOf("."));
+  return MEDIA_TYPES[extension] || DOCUMENT_TYPES[extension] || "application/octet-stream";
+}
+
+/** Elenco degli oggetti sotto un prefisso del bucket, con la dimensione in byte. */
+export async function listStoredObjects(prefix: string): Promise<Array<{ key: string; size: number }>> {
+  const config = configuration();
+  const out: Array<{ key: string; size: number }> = [];
+  let token: string | undefined;
+  for (let page = 0; page < 100; page++) {
+    const response = await getClient().send(
+      new ListObjectsV2Command({
+        Bucket: config.bucket,
+        Prefix: prefix,
+        MaxKeys: 1000,
+        ContinuationToken: token,
+      }),
+    );
+    for (const item of response.Contents || []) {
+      if (item.Key) out.push({ key: item.Key, size: Number(item.Size || 0) });
+    }
+    if (!response.IsTruncated) break;
+    token = response.NextContinuationToken;
+    if (!token) break;
+  }
+  return out;
+}
+
+/** Scarica un file del club o un backup pianificato, per chiave esatta. */
+export async function downloadStoredObject(key: string): Promise<{ buffer: ArrayBuffer; contentType: string }> {
+  if (!isStoredObjectKey(key)) throw new Error("File non trovato.");
+  return downloadObject(key);
+}
+
+/** Scrive un file del club o un backup pianificato, per chiave esatta (ripristino e cron). */
+export async function putStoredObject(
+  key: string,
+  buffer: Buffer | Uint8Array,
+  suppliedContentType?: string,
+): Promise<void> {
+  if (!isStoredObjectKey(key)) throw new Error("Chiave file non valida.");
+  const config = configuration();
+  const contentType = suppliedContentType || contentTypeForKey(key);
+  await getClient().send(
+    new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: key,
+      Body: Buffer.from(buffer),
+      ContentType: contentType,
+      CacheControl: isStoredMediaKey(key) ? "public, max-age=31536000, immutable" : "private, no-store",
+    }),
+  );
+}
+
+/** Cancella un file o un vecchio backup per chiave esatta. */
+export async function deleteStoredObjectByKey(key: string): Promise<void> {
+  if (!isStoredObjectKey(key)) throw new Error("File non trovato.");
+  const config = configuration();
+  await getClient().send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
 }
