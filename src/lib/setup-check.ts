@@ -5,6 +5,7 @@
  */
 
 import { describeCronSchedule, getCronSchedule, firebaseProjectId } from "./deploy-config";
+import { formatDateTime } from "./utils";
 
 export type SetupState = "ok" | "warn" | "todo";
 
@@ -36,6 +37,9 @@ export type SetupEnv = {
   cronSecret: string;
   cronFunctionStatus: string;
   currentHost: string;
+  /** Data ISO dell'ultimo backup riuscito (manuale o pianificato) e origine. */
+  lastBackupAt?: string;
+  lastBackupSource?: string;
 };
 
 export type SetupLiveData = {
@@ -107,7 +111,7 @@ export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = 
   { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
-  { id: 5, title: "Backup", intro: "Export completo NDJSON e download dei file; prova di ripristino." },
+  { id: 5, title: "Backup", intro: "Backup completo da Impostazioni → Backup (dati NDJSON e file del bucket), pianificazione con il cron e prova di ripristino." },
   { id: 6, title: "Dominio pubblico e cron", intro: "Pubblicazione, APP_URL allineato e Cloud Scheduler configurato." },
 ];
 
@@ -531,15 +535,21 @@ state: env.hasSendGridKey && env.fromEmail ? "ok" : "warn",
 
   /* ------------------------------- 5. Backup ------------------------------- */
 
+  const lastBackupAt = String(env.lastBackupAt || "");
+  const lastBackupSource = String(env.lastBackupSource || "");
   items.push({
     id: "backup",
     step: 5,
     title: "Backup Firestore e archivio file e prova di ripristino",
-    state: "warn",
+    state: lastBackupAt ? "ok" : "warn",
     manual: true,
-    detail: "Non controllabile dal server: da confermare a mano.",
-    hint: "Firestore: usa gcloud firestore export o scheduled backups. Archivio file: esporta e conserva separatamente gli oggetti del bucket. Verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
-    external: "https://console.firebase.google.com",
+    detail: lastBackupAt
+      ? `Ultimo backup riuscito: ${formatDateTime(lastBackupAt)}${lastBackupSource ? ` (${lastBackupSource})` : ""}.`
+      : "Nessun backup riuscito registrato dal sito.",
+    hint: lastBackupAt
+      ? "Scarica il backup completo da Impostazioni → Backup e conservane una copia fuori dal provider; prova un ripristino su un progetto di prova prima di caricare dati reali."
+      : "Apri Impostazioni → Backup, scarica il backup completo (dati NDJSON e file del bucket) o attiva la pianificazione con il cron; verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
+    href: "/gestione/impostazioni#backup",
   });
 
   /* ------------------------- 6. Dominio pubblico e cron -------------------- */

@@ -22,10 +22,20 @@ import { collectServicesReport, type ServicesReport } from "@/lib/services-sync"
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 import { getStorageConfiguration } from "@/lib/storage-config";
 import { getBaseUrl } from "@/lib/utils";
+import { BackupRestoreWizard } from "@/components/client/BackupRestoreWizard";
+import { BACKUP_EXCLUDED, BACKUP_INCLUDED, normalizeBackupFrequency } from "@/lib/backup";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Impostazioni" };
+
+function backupSize(bytes: number): string {
+  const value = Number(bytes || 0);
+  if (value <= 0) return "—";
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  if (value >= 1024) return `${Math.round(value / 1024)} kB`;
+  return `${value} B`;
+}
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -33,11 +43,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg : "";
-  const [siteRaw, emailRaw, telegramRaw, remindersRaw, system] = await Promise.all([
+  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, system] = await Promise.all([
     getSetting<any>("site", {}),
     getSetting<any>("email", {}),
     getSetting<any>("telegram", {}),
     getSetting<any>("reminders", {}),
+    getSetting<any>("backup", {}),
     getSystemConfig().catch(() => ({})),
   ]);
   const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
@@ -61,6 +72,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const rulesStatus = String(system.rules_status || "");
   const rulesDeployedAt = String(system.rules_deployed_at || "");
   const rulesError = String(system.rules_error || "");
+  const backupFrequency = normalizeBackupFrequency(backupRaw?.frequency);
+  const lastBackupAt = String(system.last_backup_at || "");
+  const lastBackupSource = String(system.last_backup_source || "");
+  const lastBackupStatus = String(system.last_backup_status || "");
+  const lastBackupError = String(system.last_backup_error || "");
+  const lastBackupKey = String(system.last_backup_key || "");
+  const lastBackupName = String(system.last_backup_name || "");
+  const lastBackupSize = Number(system.last_backup_size || 0);
+  const lastBackupDocuments = Number(system.last_backup_documents || 0);
+  const lastBackupFiles = Number(system.last_backup_files || 0);
   const verify = sp.verifica === "1";
   const services: ServicesReport | null = verify && configured ? await collectServicesReport().catch(() => null) : null;
   const stateTone = (state: ServiceItem["state"]) =>
@@ -282,6 +303,79 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               Solo lettura: la rotazione invaliderebbe tutte le sottoscrizioni push dei soci. Si fa solo su un progetto nuovo, rigenerando le chiavi dal bootstrap.
             </p>
           </div>
+        </div>
+
+        <div id="backup" className="mt-6 rounded-xl border border-nero/10 bg-paper/60 p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="eyebrow mb-1">Backup completo</div>
+              <div className="text-sm font-semibold">Dati del club, file del bucket e ripristino guidato</div>
+            </div>
+            <Badge tone={lastBackupAt ? "ok" : "warn"}>{lastBackupAt ? "Backup registrato" : "Nessun backup registrato"}</Badge>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-lg border border-nero/10 bg-cream/60 p-3">
+              <div className="text-xs text-nero/70">
+                Ultimo backup riuscito: <strong>{lastBackupAt ? formatDateTime(lastBackupAt) : "mai"}</strong>
+                {lastBackupSource ? ` (${lastBackupSource})` : ""}
+              </div>
+              {lastBackupAt ? (
+                <div className="mt-1 text-xs text-nero/65">
+                  {lastBackupName ? <code className="break-all">{lastBackupName}</code> : null}
+                  {lastBackupSize ? ` · ${backupSize(lastBackupSize)}` : ""}
+                  {lastBackupDocuments ? ` · ${lastBackupDocuments} documenti` : ""}
+                  {lastBackupFiles ? ` · ${lastBackupFiles} file` : ""}
+                </div>
+              ) : null}
+              {lastBackupStatus === "errore" ? (
+                <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano-dark">
+                  Ultimo tentativo non riuscito{lastBackupError ? `: ${lastBackupError}` : ""}
+                </div>
+              ) : null}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a href="/api/backup" className="btn-primary btn-sm"><Icon name="download" /> Scarica backup completo</a>
+                {lastBackupKey ? (
+                  <a href="/api/backup?ultimo=1" className="btn-outline btn-sm"><Icon name="download" /> Scarica ultimo backup pianificato</a>
+                ) : null}
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-nero/65">
+                Il download prepara un nuovo ZIP (dati, file del bucket e manifest) e aggiorna la data dell&apos;ultimo backup riuscito.
+              </p>
+            </div>
+            <div className="rounded-lg border border-nero/10 bg-cream/60 p-3">
+              <form action={saveSettingsAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="section" value="backup" />
+                <div className="min-w-[180px] flex-1">
+                  <label htmlFor="f-backup-frequency" className="label">Backup pianificato con il cron</label>
+                  <select id="f-backup-frequency" name="frequency" defaultValue={backupFrequency} className="input">
+                    <option value="off">Disattivato</option>
+                    <option value="daily">Ogni giorno</option>
+                    <option value="weekly">Ogni settimana</option>
+                  </select>
+                </div>
+                <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Salva pianificazione</button>
+              </form>
+              <p className="mt-2 text-xs leading-relaxed text-nero/65">
+                Il cron di <code>/api/cron/run</code> salva i backup pianificati nel bucket in <code>backups/</code> e conserva gli ultimi 7 archivi.
+                Per una copia fuori dal provider, scarica periodicamente il backup da qui.
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-lg border border-nero/10 bg-cream/60 p-3">
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Cosa contiene</div>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-nero/70">
+                {BACKUP_INCLUDED.map((text) => <li key={text}>{text}</li>)}
+              </ul>
+            </div>
+            <div className="rounded-lg border border-nero/10 bg-cream/60 p-3">
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Cosa non è incluso</div>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-nero/70">
+                {BACKUP_EXCLUDED.map((text) => <li key={text}>{text}</li>)}
+              </ul>
+            </div>
+          </div>
+          <BackupRestoreWizard />
         </div>
       </section>
 
