@@ -20,6 +20,7 @@ import {
   adminUploadDocumentAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
+import { exportUrl } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,8 @@ export default async function MemberDetailPage({
         actions={
           <>
             <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "—"}</Badge>
+            <a href={exportUrl("socio", "csv", { id: member.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("socio", "xlsx", { id: member.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
             {canWrite && member.status !== "attivo" ? (
               <form action={adminSetMemberStatusAction}>
                 <input type="hidden" name="member_id" value={member.id} />

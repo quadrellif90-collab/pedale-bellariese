@@ -11,11 +11,12 @@ import { formatDate, formatDateTime, fullName, todayInRome } from "./utils";
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "pagamenti" | "socio";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
 export type ExportRow = Record<string, string | number>;
+export type ExportSection = { title: string; columns: ExportColumn[]; rows: ExportRow[] };
 
 /** Permesso e nome file di ogni elenco: gli stessi permessi della pagina che lo offre. */
 export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: string; sheet: string }> = {
@@ -23,6 +24,8 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   tesseramenti: { permission: "memberships.manage", filename: "tesseramenti", sheet: "Tesseramenti" },
   ordini: { permission: "clothing.manage", filename: "ordini-vestiario", sheet: "Ordini" },
   iscrizioni: { permission: "events.manage", filename: "iscrizioni", sheet: "Iscrizioni" },
+  pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
+  socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
 };
 
 export function isExportList(value: string): value is ExportList {
@@ -257,6 +260,155 @@ export function buildRegistrationsExport(registrations: any[], members: any[], c
   });
 }
 
+/* --------------------------- Pagamenti registrati --------------------------- */
+
+/** Etichetta della causale di un pagamento: causale esplicita o tipo di incasso. */
+export function paymentReasonLabel(payment: any): string {
+  const explicit = String(payment?.reason || payment?.causale || "").trim();
+  if (explicit) return explicit;
+  const type = String(payment?.targetType || payment?.target_type || "").trim();
+  if (type === "membership") return "Quota tesseramento";
+  if (type === "clothing_order") return "Ordine vestiario";
+  if (type === "event_registration") return "Iscrizione evento";
+  return type || "Pagamento";
+}
+
+export type PaymentListFilters = { q?: string; anno?: string | number; tipo?: string; metodo?: string };
+
+/** Filtro e ordinamento dell'elenco pagamenti: la pagina Pagamenti e l'export guardano le stesse righe. */
+export function filterPaymentsForList(payments: any[], members: any[], opts: PaymentListFilters = {}): any[] {
+  const membersById: Record<string, any> = {};
+  for (const member of members || []) if (member?.id) membersById[member.id] = member;
+  const q = String(opts.q || "").trim().toLowerCase();
+  const anno = /^\d{4}$/.test(String(opts.anno || "")) ? String(opts.anno) : "";
+  const tipo = String(opts.tipo || "").trim();
+  const metodo = String(opts.metodo || "").trim().toLowerCase();
+  return [...(payments || [])]
+    .filter((payment) => {
+      if (!payment) return false;
+      if (anno && !String(payment.paidOn || "").startsWith(anno)) return false;
+      if (tipo && String(payment.targetType || "") !== tipo) return false;
+      if (metodo && String(payment.method || "").toLowerCase() !== metodo) return false;
+      if (q) {
+        const member = membersById[payment.memberId];
+        const haystack = [
+          member ? fullName(member) : "",
+          member?.email,
+          member?.fiscalCode,
+          payment.memberId,
+          payment.receiptNo,
+          payment.reference,
+        ].map((value) => String(value || "").toLowerCase());
+        if (!haystack.some((value) => value.includes(q))) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => String(b.paidOn || "").localeCompare(String(a.paidOn || "")));
+}
+
+export const PAYMENT_COLUMNS: ExportColumn[] = [
+  { header: "Data", key: "paidOn", width: 12 },
+  { header: "Socio", key: "member", width: 28 },
+  { header: "Causale", key: "reason", width: 24 },
+  { header: "Importo", key: "amount", width: 12, money: true },
+  { header: "Metodo", key: "method", width: 14 },
+  { header: "Numero ricevuta", key: "receiptNo", width: 16 },
+];
+
+/** Righe dell'export pagamenti: stessi filtri e ordinamento della pagina Pagamenti. */
+export function buildPaymentsExport(payments: any[], members: any[], opts: PaymentListFilters = {}): ExportRow[] {
+  const membersById: Record<string, any> = {};
+  for (const member of members || []) if (member?.id) membersById[member.id] = member;
+  return filterPaymentsForList(payments, members, opts).map((payment) => {
+    const member = membersById[payment.memberId];
+    return {
+      paidOn: payment.paidOn ? formatDate(payment.paidOn) : "",
+      member: member ? fullName(member) : "Socio non trovato",
+      reason: paymentReasonLabel(payment),
+      amount: Number(payment.amountCents || 0) / 100,
+      method: String(payment.method || ""),
+      receiptNo: String(payment.receiptNo || ""),
+    };
+  });
+}
+
+/* --------------------------------- Scheda socio --------------------------------- */
+
+export const MEMBER_CARD_ANAGRAFICA_COLUMNS: ExportColumn[] = [
+  { header: "Campo", key: "field", width: 28 },
+  { header: "Valore", key: "value", width: 44 },
+];
+
+export const MEMBER_CARD_CERTIFICATE_COLUMNS: ExportColumn[] = [
+  { header: "Tipo", key: "type", width: 18 },
+  { header: "Emissione", key: "issuedOn", width: 12 },
+  { header: "Scadenza", key: "expiresOn", width: 12 },
+  { header: "Stato", key: "status", width: 22 },
+  { header: "Caricato il", key: "uploadedAt", width: 14 },
+];
+
+function buildMemberCardAnagraficaRows(member: any): ExportRow[] {
+  const rows: Array<[string, string]> = [
+    ["Codice socio", String(member?.id || "")],
+    ["Nome", String(member?.firstName || "")],
+    ["Cognome", String(member?.lastName || "")],
+    ["Codice fiscale", String(member?.fiscalCode || "")],
+    ["Email", String(member?.email || "")],
+    ["Telefono", String(member?.phone || "")],
+    ["Data di nascita", member?.birthDate ? formatDate(member.birthDate) : ""],
+    ["Genere", String(member?.gender || "")],
+    ["Stato", memberStatusLabel(member?.status)],
+    ["Indirizzo", String(member?.address || "")],
+    ["Città", String(member?.city || "")],
+    ["Provincia", String(member?.province || "")],
+    ["CAP", String(member?.postalCode || "")],
+    ["Nazione", String(member?.country || "")],
+    ["Taglia", String(member?.jerseySize || "")],
+    ["Iscritto dal", member?.joinedOn ? formatDate(member.joinedOn) : ""],
+    ["Tutore", String(member?.guardianName || "")],
+    ["Telefono tutore", String(member?.guardianPhone || "")],
+    ["Email tutore", String(member?.guardianEmail || "")],
+    ["Contatto emergenza", String(member?.emergencyName || "")],
+    ["Telefono emergenza", String(member?.emergencyPhone || "")],
+    ["Tag", Array.isArray(member?.tags) ? member.tags.join(", ") : String(member?.tags || "")],
+    ["Note", String(member?.notes || "")],
+  ];
+  return rows.map(([field, value]) => ({ field, value }));
+}
+
+function buildMemberCardCertificateRows(certs: any[]): ExportRow[] {
+  return [...(certs || [])]
+    .sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")))
+    .map((cert) => ({
+      type: String(cert.certType || ""),
+      issuedOn: cert.issuedOn ? formatDate(cert.issuedOn) : "",
+      expiresOn: cert.expiresOn ? formatDate(cert.expiresOn) : "",
+      status: certificateStatus(cert).label,
+      uploadedAt: cert.uploadedAt ? formatDate(cert.uploadedAt) : "",
+    }));
+}
+
+export type MemberCardExportInput = {
+  member: any;
+  certificates?: any[];
+  memberships?: any[];
+  payments?: any[];
+  orders?: any[];
+  orderItems?: any[];
+};
+
+/** Sezioni della scheda socio: anagrafica, certificati, tesseramenti, quote e ordini. */
+export function buildMemberCardExport(input: MemberCardExportInput): ExportSection[] {
+  const member = input?.member || {};
+  return [
+    { title: "Anagrafica", columns: MEMBER_CARD_ANAGRAFICA_COLUMNS, rows: buildMemberCardAnagraficaRows(member) },
+    { title: "Certificati", columns: MEMBER_CARD_CERTIFICATE_COLUMNS, rows: buildMemberCardCertificateRows(input?.certificates || []) },
+    { title: "Tesseramenti", columns: MEMBERSHIP_COLUMNS, rows: buildMembershipsExport(input?.memberships || [], [member]) },
+    { title: "Quote", columns: PAYMENT_COLUMNS, rows: buildPaymentsExport(input?.payments || [], [member]) },
+    { title: "Ordini", columns: ORDER_COLUMNS, rows: buildOrdersExport(input?.orders || [], input?.orderItems || []) },
+  ];
+}
+
 /* ------------------------------------------ CSV ------------------------------------------ */
 
 function csvCell(column: ExportColumn, value: string | number | undefined): string {
@@ -274,4 +426,15 @@ export function toCsv(columns: ExportColumn[], rows: ExportRow[]): string {
   const lines = [columns.map((c) => csvCell(c, c.header)).join(";")];
   for (const row of rows) lines.push(columns.map((c) => csvCell(c, row[c.key])).join(";"));
   return `${lines.join("\r\n")}\r\n`;
+}
+
+function quoteCsvText(text: string): string {
+  return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** CSV di più sezioni (per esempio la scheda socio): titolo, intestazioni e righe per ogni sezione. */
+export function toSectionedCsv(sections: ExportSection[]): string {
+  return (sections || [])
+    .map((section) => `${quoteCsvText(section.title)}\r\n${toCsv(section.columns, section.rows)}`)
+    .join("\r\n");
 }
