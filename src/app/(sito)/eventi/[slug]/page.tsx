@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CoverFrame, EventTypeBadge } from "@/components/site/Cards";
 import { Badge, Icon, Markdown } from "@/components/ui";
 import { getEventBySlug } from "@/lib/content";
-import { getSessionUser } from "@/lib/auth";
+import { EventRegistrationLink } from "@/components/client/SiteSession";
 import { ShareButtons } from "@/components/site/ShareButtons";
 import { siteUrl } from "@/lib/seo";
 import { eventRegistrationState } from "@/lib/domain";
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function EventDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [event, session] = await Promise.all([getEventBySlug(slug), getSessionUser()]);
+  const event = await getEventBySlug(slug);
   if (!event) notFound();
   const state = eventRegistrationState(event);
   const isPast = event.startAt && new Date(event.startAt).getTime() < Date.now();
@@ -116,15 +116,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
             </div>
             {event.paymentNote ? <p className="mt-4 text-xs leading-relaxed text-paper/55">{event.paymentNote}</p> : null}
             <div className="mt-5">
-              {!session ? (
-                <Link href={`/login?next=/area/eventi`} className="btn-primary btn-sm w-full">Accedi per iscriverti</Link>
-              ) : isPast ? (
-                <span className="block rounded-full bg-white/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.1em] text-paper/60">Evento concluso</span>
-              ) : state.open ? (
-                <Link href="/area/eventi" className="btn-primary btn-sm w-full">Vai all'iscrizione <Icon name="arrow" /></Link>
-              ) : (
-                <span className="block rounded-full bg-white/10 px-4 py-2.5 text-center text-xs font-bold uppercase tracking-[0.1em] text-paper/60">{state.reason || "Iscrizioni chiuse"}</span>
-              )}
+              <EventRegistrationLink isPast={Boolean(isPast)} open={state.open} reason={state.reason || "Iscrizioni chiuse"} />
             </div>
           </div>
           <div className="card-flat text-xs leading-relaxed text-nero/65">

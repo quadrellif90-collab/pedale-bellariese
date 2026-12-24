@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "@/components/client/NavLink";
+import { useSiteSession } from "@/components/client/SiteSession";
 
 // Icona inline: @/components/ui importa @/lib/utils (node:crypto),
 // che non può entrare nel bundle client.
@@ -32,14 +33,11 @@ function MenuIcon() {
  */
 export function MobileMenu({
   nav,
-  loggedIn,
-  isStaff,
 }: {
   nav: Array<{ href: string; label: string }>;
-  loggedIn: boolean;
-  isStaff: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const session = useSiteSession();
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -95,12 +93,12 @@ export function MobileMenu({
             ))}
           </nav>
           <div className="mt-2 grid gap-2 border-t border-nero/10 pt-3">
-            {loggedIn ? (
+            {session.loggedIn ? (
               <>
                 <Link href="/area" onClick={() => setOpen(false)} className="btn-primary btn-sm w-full">
                   Area soci
                 </Link>
-                {isStaff ? (
+                {session.isStaff ? (
                   <Link href="/gestione" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full">
                     Gestione
                   </Link>
@@ -108,10 +106,10 @@ export function MobileMenu({
               </>
             ) : (
               <Link href="/login" onClick={() => setOpen(false)} className="btn-primary btn-sm w-full">
-                Accedi all'area soci
+                Accedi all&apos;area soci
               </Link>
             )}
-            {!loggedIn ? (
+            {!session.loggedIn ? (
               <Link href="/registrati" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full">
                 Registrati
               </Link>

@@ -16,7 +16,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W1-1 Area soci raggiungibile + seed ruoli** (fatti 2026-12-22) **+ permessi a fonte unica** (revoca efficace, resta).
 - [x] **W1-2 Identita**: aggancio scheda solo a email verificata; token con scopo/monouso; reset revoca sessioni + rate limit.
 - [x] **W1-3 Export senza segreti MFA/token; MFA con re-autenticazione.**
-- [ ] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22). *2026-12-24: `loading.tsx` di radice rimosso per il 404 corretto (W2-8); le letture pubbliche in `src/lib/content.ts` ripiegano su valori di riserva se Firestore non risponde (resta la cache delle pagine).*
+- [x] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22). *2026-12-24: `loading.tsx` di radice rimosso per il 404 corretto (W2-8), letture pubbliche resilienti; cache condivisa dei contenuti in `src/lib/content-cache.ts` con TTL e invalidazione immediata dai salvataggi (`src/lib/content.ts`), stato di accesso dell'header spostato lato client (`/api/sessione`, `SiteSession`): home, news, eventi e le altre pagine pubbliche non leggono Firestore a ogni visita; restano dinamiche per la CSP con nonce.*
 - [x] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
 - [x] **W1-6 Sostituire `xlsx`** (resta)**, rimuovere `zod`/`@sendgrid/mail` inutilizzati** (fatto)**, patch Next/AWS** (resta).
 - [x] **W1-7 Health reale + uptime/Sentry gratuiti.**

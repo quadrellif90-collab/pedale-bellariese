@@ -60,6 +60,7 @@ import {
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
+import { invalidateContent } from "@/lib/content-cache";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -1173,6 +1174,7 @@ export async function adminCreateMemberAction(fd: FormData) {
       notes: str(fd, "notes"),
     })
     newId = created
+    invalidateContent(["members"])
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
@@ -1222,6 +1224,7 @@ export async function adminSaveMemberAction(fd: FormData) {
       notes: str(fd, "notes"),
       joinedOn: parseDateFlexible(fd.get("joined_on")),
     })
+    invalidateContent(["members"])
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
@@ -1251,6 +1254,7 @@ export async function adminSetMemberStatusAction(fd: FormData) {
       if (member && !member.joinedOn) patch.joinedOn = todayInRome()
     }
     await updateDoc(COLLECTIONS.members, memberId, patch)
+    invalidateContent(["members"])
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
@@ -1397,6 +1401,7 @@ export async function saveNewsAction(fd: FormData) {
     }
     if (id) await updateDoc(COLLECTIONS.newsPosts, id, data);
     else await createDoc(COLLECTIONS.newsPosts, data);
+    invalidateContent(["news"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1420,6 +1425,7 @@ export async function deleteNewsAction(fd: FormData) {
     const id = str(fd, "news_id");
     if (!id) throw new Error("News mancante.");
     await deleteDoc(COLLECTIONS.newsPosts, id);
+    invalidateContent(["news"]);
   } catch (e) {
     error = getErrorMessage(e);
   }
@@ -1442,6 +1448,7 @@ export async function savePageAction(fd: FormData) {
       status: str(fd, "status") || "published",
       updatedBy: session.uid,
     });
+    invalidateContent(["pages"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1530,6 +1537,7 @@ export async function saveSponsorAction(fd: FormData) {
     }
     if (id) await updateDoc(COLLECTIONS.sponsors, id, data);
     else await createDoc(COLLECTIONS.sponsors, data);
+    invalidateContent(["sponsors"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1554,6 +1562,7 @@ export async function deleteSponsorAction(fd: FormData) {
     if (!id) throw new Error("Sponsor mancante.");
     const sponsor = await getDoc(COLLECTIONS.sponsors, id);
     await deleteDoc(COLLECTIONS.sponsors, id);
+    invalidateContent(["sponsors"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1627,6 +1636,7 @@ export async function adminAnonymizeMemberAction(fd: FormData) {
     if (!member) throw new Error("Socio non trovato.");
     if (member.userId && member.userId === session.uid) throw new Error("Non puoi anonimizzare il tuo stesso account.");
     await anonymizeMember(memberId, { userId: session.uid, name: session.displayName || session.email || "" });
+    invalidateContent(["members"]);
   } catch (e) {
     error = getErrorMessage(e);
   }
@@ -1767,6 +1777,7 @@ export async function saveGarmentAction(fd: FormData) {
     }
     if (id) await updateDoc(COLLECTIONS.garments, id, data);
     else await createDoc(COLLECTIONS.garments, data);
+    invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1801,6 +1812,7 @@ export async function saveVariantAction(fd: FormData) {
       active: bool(fd, "active"),
       sortOrder: Number(str(fd, "sort_order")) || 0,
     });
+    invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1826,6 +1838,7 @@ export async function updateVariantStockAction(fd: FormData) {
     if (!variant) throw new Error("Variante non trovata.");
     const stockQty = Math.max(0, Math.floor(Number(str(fd, "stock_qty")) || 0));
     await updateDoc(COLLECTIONS.garmentVariants, variantId, { stockQty });
+    invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1865,6 +1878,7 @@ export async function saveCampaignAction(fd: FormData) {
     };
     if (id) await updateDoc(COLLECTIONS.orderCampaigns, id, data);
     else await createDoc(COLLECTIONS.orderCampaigns, data);
+    invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1895,6 +1909,7 @@ export async function addCampaignItemAction(fd: FormData) {
       active: true,
       sortOrder: Number(str(fd, "sort_order")) || 0,
     });
+    invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -1983,6 +1998,7 @@ export async function deliverOrderAction(fd: FormData) {
     for (const variantId of Object.keys(stockByVariant)) {
       await updateDoc(COLLECTIONS.garmentVariants, variantId, { stockQty: nextStock[variantId] });
     }
+    invalidateContent(["campaigns"]);
     for (const line of plan.lines) {
       await updateDoc(COLLECTIONS.orderItems, line.itemId, { deliveredQty: nextDelivered[line.itemId] || 0 });
     }
@@ -2054,6 +2070,7 @@ export async function importIcsEventsAction(fd: FormData) {
       });
       created++;
     }
+    invalidateContent(["events"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -2124,6 +2141,7 @@ export async function saveEventAction(fd: FormData) {
     }
     if (id) await updateDoc(COLLECTIONS.events, id, data);
     else id = await createDoc(COLLECTIONS.events, data);
+    invalidateContent(["events"]);
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -2722,6 +2740,7 @@ export async function saveSettingsAction(fd: FormData) {
       const next: Record<string, any> = { ...current };
       for (const k of keys) next[k] = str(fd, k);
       await setSetting("site", next);
+      invalidateContent(["site"]);
     } else if (section === "email") {
       const fromEmail = normalizeEmail(fd.get("from_email"));
       if (fromEmail && !emailOk(fromEmail)) throw new Error("Email mittente non valida.");
