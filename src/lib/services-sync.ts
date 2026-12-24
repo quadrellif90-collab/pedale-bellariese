@@ -6,6 +6,7 @@ import { getBaseUrl, getErrorMessage } from "./utils";
 import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
 import { isSendGridConfigured, listSendGridWebhooks, syncSendGridWebhook } from "./sendgrid";
 import { deployCronFunction, getCronFunctionStatus } from "@/lib/firebase/functions";
+import { cronRunFresh } from "./setup-check";
 
 export type ServicesReport = {
   appUrl: string;
@@ -52,6 +53,7 @@ async function readInputs(appUrl: string) {
       secret: Boolean(system.cron_secret),
       status: String(system.cron_function_status || ""),
       deployHash: Boolean(system.cron_deploy_hash),
+      externalCronFresh: cronRunFresh(String(system.github_cron_at || "")),
     },
     telegram: {
       token: isTelegramConfigured(),

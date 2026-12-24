@@ -23,6 +23,8 @@ export type ServiceReportInput = {
     secret: boolean;
     status: string;
     deployHash: boolean;
+    /** Ultimo ciclo eseguito da un cron esterno (per esempio GitHub Actions). */
+    externalCronFresh?: boolean;
   };
   telegram: {
     token: boolean;
@@ -72,6 +74,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   });
 
   const cronStatus = String(input.cron.status || "");
+  const externalCronFresh = Boolean(input.cron.externalCronFresh);
   if (!input.appUrl) {
     items.push({
       id: "cron",
@@ -88,6 +91,34 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       detail: "Segreto cron mancante in settings/system.",
       hint: "Premi «Allinea tutti i servizi»: il segreto viene generato e la Function ridistribuita.",
     });
+  } else if (cronStatus === "active") {
+    if (!input.cron.deployHash) {
+      items.push({
+        id: "cron",
+        title: "Cloud Scheduler (cron)",
+        state: "da_allineare",
+        detail: "Function attiva ma il segreto potrebbe non essere quello attuale.",
+        hint: "Premi «Allinea tutti i servizi» per forzare l'aggiornamento delle variabili e del codice.",
+      });
+    } else {
+      items.push({
+        id: "cron",
+        title: "Cloud Scheduler (cron)",
+        state: "allineato",
+        detail: `Function attiva, variabili APP_URL e CRON_SECRET allineate, ${describeCronSchedule(getCronSchedule())}.`,
+      });
+    }
+  } else if (externalCronFresh) {
+    items.push({
+      id: "cron",
+      title: "Cloud Scheduler (cron)",
+      state: "allineato",
+      detail:
+        cronStatus === "errore"
+          ? "Cloud Scheduler non attivo (API non abilitata o piano senza fatturazione): l'ultimo ciclo è stato eseguito dal cron esterno (GitHub Actions)."
+          : "Cloud Scheduler non configurato: l'ultimo ciclo è stato eseguito dal cron esterno (GitHub Actions).",
+      hint: "Se vuoi anche Cloud Scheduler, abilita l'API e la fatturazione Google Cloud; il cron gratuito di GitHub Actions resta attivo.",
+    });
   } else if (!cronStatus || cronStatus === "non_distribuita" || cronStatus === "errore") {
     items.push({
       id: "cron",
@@ -96,28 +127,13 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       detail: cronStatus === "errore" ? "Ultima distribuzione in errore." : "Function non ancora distribuita.",
       hint: "Premi «Allinea tutti i servizi» e attendi un minuto; poi «Aggiorna stato Scheduler».",
     });
-  } else if (cronStatus !== "active") {
+  } else {
     items.push({
       id: "cron",
       title: "Cloud Scheduler (cron)",
       state: "da_allineare",
       detail: `Stato Function: ${cronStatus}.`,
       hint: "La distribuzione è in corso: riprova la verifica fra un minuto.",
-    });
-  } else if (!input.cron.deployHash) {
-    items.push({
-      id: "cron",
-      title: "Cloud Scheduler (cron)",
-      state: "da_allineare",
-      detail: "Function attiva ma il segreto potrebbe non essere quello attuale.",
-      hint: "Premi «Allinea tutti i servizi» per forzare l'aggiornamento delle variabili e del codice.",
-    });
-  } else {
-    items.push({
-      id: "cron",
-      title: "Cloud Scheduler (cron)",
-      state: "allineato",
-      detail: `Function attiva, variabili APP_URL e CRON_SECRET allineate, ${describeCronSchedule(getCronSchedule())}.`,
     });
   }
 

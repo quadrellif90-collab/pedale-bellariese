@@ -54,6 +54,16 @@ describe("buildServiceReport", () => {
     expect(byId(buildServiceReport(input({ cron: { secret: true, status: "active", deployHash: false } })), "cron").state).toBe("da_allineare");
   });
 
+  it("cron: con Cloud Scheduler in errore ma cron esterno riuscito resta allineato", () => {
+    const item = byId(
+      buildServiceReport(input({ cron: { secret: true, status: "errore", deployHash: false, externalCronFresh: true } })),
+      "cron",
+    );
+    expect(item.state).toBe("allineato");
+    expect(item.detail).toContain("GitHub Actions");
+    expect(item.detail).toContain("Cloud Scheduler");
+  });
+
   it("Telegram: non configurato, errore, webhook assente o diverso, allineato con pendenti", () => {
     expect(byId(buildServiceReport(input({ telegram: { token: false, webhookUrl: "", pending: 0, lastError: "" } })), "telegram").state).toBe("non_configurato");
     expect(byId(buildServiceReport(input({ telegram: { token: true, webhookUrl: "", pending: 0, lastError: "chat not found" } })), "telegram").state).toBe("errore");
