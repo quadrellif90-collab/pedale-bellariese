@@ -34,7 +34,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 
 ### Wave 3 — P3 innovazione
 - [ ] **W3-1 Condividi WhatsApp/Telegram, posti rimanenti, badge notifiche area.**
-- [ ] **W3-2 Foglio emergenza stampabile, avviso duplicati, news programmate.**
+- [ ] **W3-2 Foglio emergenza stampabile, avviso duplicati, news programmate.** *Fatto il 2026-12-24: foglio di emergenza stampabile degli iscritti confermati in `/gestione/eventi/[id]/emergenza` (pulsante nella scheda evento, una riga per iscritto ordinata per cognome, telefono del tutore per i minorenni, contatto di emergenza, certificato e quota, stile `@media print` in bianco e nero). Restano avviso duplicati e news programmate.*
 - [ ] **W3-3 PWA installabile, loghi sponsor ottimizzati.**
 - [ ] **W3-4 ICS + uscite RSVP, tessera QR + check-in, QR bonifico SEPA** (dopo go-live reale).
 
