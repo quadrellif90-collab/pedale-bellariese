@@ -41,7 +41,7 @@ Ordini di vestiario: i vecchi valori `inviata`/`confermata` si leggono come `ord
 
 | Tabella | Contenuto |
 | --- | --- |
-| `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato; `customFields` (JSON con i campi personalizzati dell'iscrizione: `id`, `label`, `type` `text`/`textarea`/`checkbox`/`select`, `required`, `order`, `options` per la scelta singola). |
+| `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, `allDay` (giornata intera), finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato; `customFields` (JSON con i campi personalizzati dell'iscrizione: `id`, `label`, `type` `text`/`textarea`/`checkbox`/`select`, `required`, `order`, `options` per la scelta singola). |
 | `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; `answers` JSON con le risposte ai campi personalizzati per `id` campo (stringa per testi e scelta, booleano per sì/no), pettorale, note, pagamento; `checkedInAt` (ora della presenza al check-in) e `addedManually` (aggiunta a mano dal check-in per chi si presenta senza iscrizione). |
 
 Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene promosso e riceve una notifica in-app.

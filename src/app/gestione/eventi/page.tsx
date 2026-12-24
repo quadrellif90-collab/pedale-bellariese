@@ -2,7 +2,7 @@
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
-import { saveEventAction } from "@/app/actions";
+import { importIcsEventsAction, saveEventAction } from "@/app/actions";
 import { formatDate, formatTime, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,9 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   await requireStaffPage("events.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const icsCreati = Number(typeof sp.creati === "string" ? sp.creati : 0) || 0;
+  const icsDuplicati = Number(typeof sp.duplicati === "string" ? sp.duplicati : 0) || 0;
+  const icsTrovati = Number(typeof sp.trovati === "string" ? sp.trovati : 0) || 0;
   let events: any[] = [], registrations: any[] = [];
   let loadError = "";
   try {
@@ -41,6 +44,13 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "evento" ? <Notice tone="ok" className="mb-6">Evento salvato.</Notice> : null}
+      {ok === "ics-importati" ? (
+        <Notice tone={icsCreati > 0 ? "ok" : "info"} className="mb-6">
+          Importazione ICS completata: {icsTrovati} occorrenze nei prossimi 12 mesi, {icsCreati} eventi creati come bozze da controllare
+          {icsDuplicati ? `; ${icsDuplicati} duplicati già presenti (stesso titolo e inizio) saltati` : ""}.
+          {icsCreati > 0 ? " Trovi le bozze nell'elenco qui sotto: controllale e pubblicale quando sono pronte." : ""}
+        </Notice>
+      ) : null}
 
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -88,6 +98,25 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">Nessun evento creato. Usa il modulo qui sotto per il primo appuntamento.</div>
         )}
       </div>
+
+      <section className="card mt-8">
+        <h2 className="panel-title mb-2">Importa eventi da file ICS</h2>
+        <p className="mb-4 text-sm leading-relaxed text-nero/65">
+          Carica un file <code>.ics</code> esportato da un altro calendario: l&apos;app estrae gli eventi dei prossimi 12
+          mesi (anche quelli che si ripetono ogni giorno o ogni settimana) e li crea come <strong>bozze</strong> da
+          controllare prima di pubblicare. Gli eventi già presenti con lo stesso titolo e la stessa data di inizio vengono
+          saltati e segnalati.
+        </p>
+        <form action={importIcsEventsAction} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[220px] flex-1">
+            <label htmlFor="ics-file" className="label">File .ics</label>
+            <input id="ics-file" name="file" type="file" accept=".ics,text/calendar" required className="input py-2" />
+          </div>
+          <button type="submit" className="btn-outline btn-sm">
+            <Icon name="calendar" /> Importa come bozze
+          </button>
+        </form>
+      </section>
 
       <details id="nuovo-evento" className="card mt-8" open={events.length === 0}>
         <summary className="cursor-pointer list-none">
