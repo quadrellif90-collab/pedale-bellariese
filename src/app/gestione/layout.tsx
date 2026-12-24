@@ -34,9 +34,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = NAV.filter((n) => !n.perm || hasPermission(session, n.perm));
 
   return (
-    <div className="surface-light min-h-screen lg:grid lg:grid-cols-[252px_1fr]">
+    <div className="surface-light min-h-screen lg:grid lg:grid-cols-[252px_1fr] print:block">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
-      <aside className="surface-dark hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:border-r lg:border-white/10">
+      <aside className="surface-dark hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:border-r lg:border-white/10 print:hidden">
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
           <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
@@ -66,7 +66,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden print:hidden">
           <div className="flex items-center justify-between px-5 py-3">
             <Link href="/gestione"><BrandMark /></Link>
             <div className="flex items-center gap-2">

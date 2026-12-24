@@ -653,3 +653,148 @@ body {
     margin: 14mm;
   }
 }
+
+/* ------------------------- Foglio di emergenza eventi ------------------------- */
+
+.emergency-sheet {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.emergency-sheet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 2px solid #000000;
+}
+.emergency-sheet-club {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.emergency-sheet-title {
+  margin-top: 2px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.emergency-sheet-event {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.emergency-sheet-detail {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.emergency-sheet-count {
+  flex: none;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.emergency-sheet-count strong {
+  display: block;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 24px;
+  line-height: 1;
+}
+.emergency-sheet-scroll {
+  overflow-x: auto;
+}
+.emergency-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.emergency-sheet-table th,
+.emergency-sheet-table td {
+  border: 1px solid #000000;
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.emergency-sheet-table th {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.emergency-sheet-nowrap {
+  white-space: nowrap;
+}
+.emergency-sheet-minor {
+  display: inline-block;
+  margin-left: 4px;
+  border: 1px solid #000000;
+  border-radius: 999px;
+  padding: 0 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.emergency-sheet-empty {
+  border: 1px dashed #000000;
+  padding: 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Stampa del foglio di emergenza: solo il foglio, in bianco e nero, una riga per iscritto. */
+@media print {
+  @page emergency-sheet {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .emergency-sheet {
+    page: emergency-sheet;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 9.5pt;
+  }
+  .emergency-sheet,
+  .emergency-sheet * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .emergency-sheet-scroll {
+    overflow: visible !important;
+  }
+  .emergency-sheet-table {
+    font-size: 9pt;
+  }
+  .emergency-sheet-table th,
+  .emergency-sheet-table td {
+    border: 1px solid #000000 !important;
+    padding: 3px 4px !important;
+  }
+  .emergency-sheet-table thead {
+    display: table-header-group;
+  }
+  .emergency-sheet-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
