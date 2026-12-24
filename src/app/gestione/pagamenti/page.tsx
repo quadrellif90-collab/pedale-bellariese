@@ -121,6 +121,7 @@ export default async function AdminPaymentsPage({
                   <th>Importo</th>
                   <th>Metodo</th>
                   <th>Numero ricevuta</th>
+                  <th>Stampa</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,6 +142,11 @@ export default async function AdminPaymentsPage({
                       <td className="whitespace-nowrap font-semibold">{euro(payment.amountCents)}</td>
                       <td>{payment.method || "—"}</td>
                       <td>{payment.receiptNo || "—"}</td>
+                      <td className="whitespace-nowrap">
+                        <Link href={`/gestione/pagamenti/${payment.id}/ricevuta`} className="btn-outline btn-sm">
+                          <Icon name="file" /> Ricevuta
+                        </Link>
+                      </td>
                     </tr>
                   );
                 })}

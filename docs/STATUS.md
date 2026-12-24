@@ -1,5 +1,15 @@
 # Stato del progetto
 
+## Ricevuta di pagamento stampabile (2026-12-24)
+
+- **Funzione pura**: nuovo `src/lib/payment-receipt.ts` (`buildPaymentReceipt`, `paymentMethodLabel`) compone i dati della ricevuta: nome del club, numero ricevuta e data, righe Socio, Codice fiscale, Causale, Importo in cifre, Metodo e Riferimento (con «—» per i dati mancanti), firma di chi incassa e nota «Documento non fiscale». Usa `paymentReasonLabel` per la causale (testo esplicito o tipo di incasso) e `euro`/`formatDate` per importo e data.
+- **Pagina di stampa**: nuova rotta `/gestione/pagamenti/[id]/ricevuta` (`src/app/gestione/pagamenti/[id]/ricevuta/page.tsx`, permesso `payments.manage`, `force-dynamic`, 404 se il pagamento non esiste) con foglio A4 verticale bianco e nero: intestazione con logo e nome del club, riquadro «Ricevuta n. …» e data, tabella a due colonne, spazio per la firma e nota. Pulsante «Stampa ricevuta» (`PrintButton`) e link di ritorno; menu di gestione, intestazione e pulsanti nascosti in stampa.
+- **Collegamenti**: pulsante «Ricevuta» in ogni riga di `/gestione/pagamenti` (colonna Stampa) e nella sezione «Pagamenti registrati» della scheda socio (`/gestione/soci/[id]`, solo con permesso `payments.manage`).
+- **Stile dedicato**: classi `.payment-receipt*` in `src/app/globals.css` (foglio bianco e nero a schermo) e regole `@media print` con `@page payment-receipt` A4 verticale, margini 18 mm, logo in scala di grigi e fondo bianco.
+- **Test**: nuovo `tests/payment-receipt.test.ts` (righe e valori completi, causali per tipo ed esplicite, metodo tradotto, dati mancanti con «—», campi legacy snake_case, nome club predefinito).
+- **Verifica (2026-12-24)**: build Docker `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: la stampa reale su carta/PDF e l'apertura della pagina con un pagamento reale (la collezione `payments` è vuota: la pagina, i pulsanti e il CSS sono verificati dal vivo, i dati della ricevuta dai test unitari).
+
 ## Pulizia variabili d'ambiente e chiavi (2026-12-24)
 
 - **Solo variabili necessarie**: `.env.example` non elenca più `SENDGRID_WEBHOOK_SECRET` (il segreto vive in `settings/system`) né `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (le chiavi VAPID le genera il bootstrap in `settings/system`). `render.yaml` non richiede più `SUPABASE_SECRET_KEY`, facoltativa e usata solo da `/api/supabase/check` per elencare le tabelle.
