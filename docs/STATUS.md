@@ -8,8 +8,8 @@
 - **Eventi sottoscritti**: `syncSendGridWebhook` attiva anche `open` e `click`; `BREVO_TRANSACTIONAL_EVENTS` include `opened` e `click` (un «Allinea tutti i servizi» riallinea il webhook Brevo, se usato).
 - **Dati**: `docs/DATA_MODEL.md` aggiornato (`message_deliveries` e `messages.stats`).
 - **Test**: `tests/communication-metrics.test.ts` (riconoscimento eventi, patch del primo evento con contatori successivi, percentuali con protezione dallo zero, aggregazione di stati/canali).
-- **Verifica**: build Docker `publish_preview` in corso; CI e verifica dal vivo dopo il deploy in aggiornamento.
-- **Non verificato qui**: `npm run typecheck`, `npm run test` e `npm run build` li esegue la CI al push; la prova dal vivo di un evento di apertura/click reale richiede un invio email con `SENDGRID_API_KEY` configurata e il webhook del provider attivo.
+- **Verifica (2026-12-24)**: CI verde su `ac75c31` (PR #56, merge `e01aee2`) e su `3a2e64b` (PR #57, merge `fb1f9db`); build Docker `publish_preview` passato per entrambi i rami; deploy Render live `dep-dcmebtrl550s73c7bql0` (`e01aee2`) e `dep-dcmeets9v7es7387nueg` (`fb1f9db`). Dal vivo su `https://pedale-bellariese.onrender.com`: `/gestione/comunicazioni` 200 (`Comunicazioni · Pedale Bellariese`), ma la collezione `messages` è vuota («0 messaggi», «Nessuna comunicazione inviata finora»), quindi la tabella con la nuova colonna «Aperture / click» non ha righe da mostrare; `/api/webhooks/brevo` risponde 401 senza token e 200 `{"ok":true,"processed":2}` / `processed: 1` con il token del club a due eventi `open`/`click` e a un evento `opened` (nessuna consegna presente, quindi nessuna riga aggiornata); `/api/health` 200 (`firestore: "ok"`, `storage: "ok"`).
+- **Non verificato qui**: un evento reale di apertura/click su una consegna inviata (serve un invio con `SENDGRID_API_KEY` e il webhook SendGrid attivo: nel database non ci sono ancora comunicazioni né consegne) e la resa della colonna con dati veri; la CI copre i test unitari del modulo e il build.
 
 ## Ottimizzazione: 404 corretti, cache, coda atomica (2026-12-24)
 
