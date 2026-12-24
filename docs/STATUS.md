@@ -8,7 +8,8 @@
 - **Immagini orfane**: quelle non citate in nessuna comunicazione o template sono marcate «Orfana» nel composer e si eliminano con «Elimina orfana» (`deleteCommunicationImageAction`): ricontrolla l'orfanità lato server, cancella il file dal bucket e il documento, con audit `comunicazione.immagine-eliminata`.
 - **Dati**: nuova collezione `communication_images` (`fileId`, `name`, `alt`, `width`, `height`, `sizeBytes`, `uploadedBy`, `uploadedByName`, `uploadedAt`) in `src/lib/firebase/indexes.ts` e `docs/DATA_MODEL.md`; nessun nuovo indice.
 - **Test**: `tests/communication-images.test.ts` (ridimensionamento, testo alternativo e Markdown, immagini orfane, Markdown con immagini e URL assoluti, email e anteprima con immagini).
-- **Non verificato qui**: `npm run test` e `npm run build` li esegue la CI di questa PR; build Docker con `publish_preview`; da provare dal vivo nel composer con un'immagine vera (ridimensionamento nel browser, caricamento su S3, anteprima ed eliminazione di un'orfana) con la sessione staff.
+- **Verifica (2026-12-24, deploy `ebb0116`, CI verde su `e183e63`)**: `tests/communication-images.test.ts` passato in CI; build Docker `publish_preview` passato. Dal vivo con la sessione staff: `/gestione/comunicazioni` 200 con il composer, «Immagini della comunicazione», «Anteprima email» e «Carica immagine»; `POST /gestione/comunicazioni/anteprima` 200 `text/html; charset=utf-8` con `Cache-Control: no-store`, titolo, immagine resa con URL assoluto (`https://pedale-bellariese.onrender.com/api/media?fileId=…`) e link assoluto (`https://pedale-bellariese.onrender.com/eventi`).
+- **Non verificato qui**: il caricamento dal browser con un'immagine vera (ridimensionamento canvas, upload su S3, inserimento nel testo, eliminazione di un'orfana) richiede un'interazione con il file input e resta da provare dal vivo con la sessione staff.
 
 ## Vestiario: consegne, ritiri e magazzino (2026-12-23)
 
