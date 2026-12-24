@@ -7,8 +7,8 @@
 - **Scheda evento**: in `/gestione/eventi/[id]` nuovo pulsante «Foglio di emergenza» che apre la pagina.
 - **Stile dedicato**: in `src/app/globals.css` le classi `.emergency-sheet*` (bianco e nero anche a schermo) e regole `@media print` dedicate (pagina A4 orizzontale con `@page emergency-sheet`, intestazione di tabella ripetuta, righe non spezzate, bordi neri); in `src/app/gestione/layout.tsx` barra laterale e header di gestione nascosti in stampa (`print:hidden`, contenitore `print:block`) così il foglio esce da solo.
 - **Test**: `tests/emergency-sheet.test.ts` (solo confermati dell'evento, ordinamento per cognome, minorenni al giorno dell'evento e tutore solo per loro, telefono e contatto di emergenza, certificato e quota, scadenza certificato al giorno dell'evento, riga unica per socio, socio mancante in fondo, campi snake_case legacy).
-- **Verifica (2026-12-24)**: build Docker di `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
-- **Non verificato qui**: stampa reale su carta/PDF e resa con iscritti veri (da provare quando il club crea un evento con iscritti confermati).
+- **Verifica (2026-12-24)**: CI verde su `11dade8` (PR #71, merge `326acfb`); build Docker `publish_preview` passato; deploy Render live `dep-dcmjlnrl550s73cf705g` (`326acfb`). Dal vivo su `https://pedale-bellariese.onrender.com` con la sessione staff: `/gestione/eventi` risponde 200; il CSS servito contiene `.emergency-sheet`, `.emergency-sheet-table`, `@page emergency-sheet` e le regole `@media print`; `/gestione/eventi/inesistente/emergenza` risponde 404 con la pagina di errore (rotta distribuita e protetta da `events.manage`).
+- **Non verificato qui**: la resa e la stampa reale del foglio con un evento e iscritti confermati (la collezione `events` è vuota, quindi la pagina con le righe e il pulsante «Stampa foglio» non sono stati aperti dal vivo: righe, ordinamento, minorenni e stati sono coperti da `tests/emergency-sheet.test.ts` e dal build, il CSS di stampa dalle regole servite) e la stampa su carta/PDF dal browser.
 
 ## Backup completo, ripristino guidato e pianificazione (2026-12-24)
 
