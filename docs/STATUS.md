@@ -1,5 +1,15 @@
 # Stato del progetto
 
+## Segmenti di pubblico riutilizzabili (2026-12-24)
+
+- **Collezione `audience_segments`**: nuovo schema in `src/lib/firebase/indexes.ts` (`audienceSegments`); ogni documento salva `name`, `audienceKind` (`members`, `members_mailing`, `mailing`, `staff`), `audienceStatus` (`attivo`, `tutti`), `audienceFilter` (`all`, `cert_expiring`, `cert_missing`, `membership_unpaid`, `tag`, `event`), `audienceTag`, `audienceEvent`, `audienceEventTitle`, `includeSubscribers`, `createdBy`/`createdByName` e le date di creazione. Documentata in `docs/DATA_MODEL.md`.
+- **Funzioni pure**: `src/lib/audience-segments.ts` (`buildAudienceSegment`, `applyAudienceSegment`, `segmentToAudience`) validano i filtri (nome obbligatorio, tag o evento richiesti dal filtro, mailing list inclusa per «Soci + mailing list», filtri azzerati per mailing e staff) e convertono il segmento nei valori dei campi del composer e nell'oggetto audience usato da invio ed etichette.
+- **Salvataggio ed eliminazione**: `saveAudienceSegmentAction` e `deleteAudienceSegmentAction` in `src/app/actions.ts` (permesso `communications.send`, audit `comunicazione.segmento-salvato` / `comunicazione.segmento-eliminato`, `revalidatePath`).
+- **Composer**: nuovo componente client `src/components/client/AudienceSegments.tsx` nel composer di `/gestione/comunicazioni` (pagina protetta da `communications.send`): il campo «Nome del segmento» con «Salva segmento» salva i filtri scelti; l'elenco mostra il riepilogo del pubblico, «Applica» riempie i campi del pubblico con un clic (aprendo il pannello dei filtri) ed «Elimina» chiede conferma e cancella il segmento.
+- **Test**: `tests/audience-segments.test.ts` (validazione e normalizzazione del salvataggio, applicazione ai campi del composer, conversione nell'audience di invio).
+- **Verifica**: build Docker `publish_preview` e verifica dopo il deploy in aggiornamento.
+- **Non verificato qui**: `npm run typecheck`, `npm run test` e `npm run build` li esegue la CI al push; salvataggio, applicazione ed eliminazione dal vivo con un segmento reale restano da provare dopo il deploy (la collezione `audience_segments` nasce vuota).
+
 ## Aperture e click delle comunicazioni (2026-12-24)
 
 - **Webhook email**: in `/api/webhooks/brevo` gli eventi `open`/`opened`/`uniqueOpened` e `click`/`clicked`/`uniqueClicked` (SendGrid e Brevo, normalizzati da `normalizeEvent`) aggiornano la consegna email: `openedAt`/`clickedAt` (data del primo evento) e `openCount`/`clickCount` (contatori a ogni evento), poi `recomputeMessageStats` ricalcola `messages.stats`. La consegna si individua da `custom_args.deliveryId` (inviato da `sendEmailNow` e restituito dal webhook) oppure, in mancanza, dall'ultima email inviata a quell'indirizzo.
