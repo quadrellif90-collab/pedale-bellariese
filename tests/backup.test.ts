@@ -62,11 +62,11 @@ describe("pianificazione del backup", () => {
 
 describe("formato del backup", () => {
   it("toglie i campi interni e oscura i segreti nelle righe NDJSON", () => {
-    const row = { id: "m1", _path: "members/m1", name: "Mario", password: "segreta" };
+    const row = { id: "m1", _path: "members/m1", name: "Mario", contatti: { email: "m@example.it", password: "segreta" } };
     expect(backupStripedRow("members", row)).toEqual({
       id: "m1",
       name: "Mario",
-      password: "[rimosso nell'export]",
+      contatti: { email: "m@example.it", password: "[rimosso nell'export]" },
     });
   });
 
@@ -128,8 +128,9 @@ describe("lettura NDJSON del backup", () => {
     expect(parsed.counts).toEqual({ members: 2 });
     expect(parsed.totalRows).toBe(2);
     expect(parsed.end?.counts).toEqual({ members: 2 });
-    expect(parsed.errors).toHaveLength(2);
+    expect(parsed.errors).toHaveLength(3);
     expect(parsed.errors.some((e) => e.table === "events")).toBe(true);
+    expect(parsed.errors.some((e) => e.message.includes("senza collezione o dati"))).toBe(true);
   });
 
   it("riconosce i timestamp Firestore serializzati", () => {
