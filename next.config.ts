@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["firebase-admin", "xlsx"],
+  serverExternalPackages: ["firebase-admin"],
   images: { unoptimized: true },
   experimental: {
     serverActions: {
@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
+      // File statici piccoli e stabili: cache di un giorno in browser, una settimana in CDN.
+      ...["/favicon.png", "/apple-touch-icon.png", "/manifest.webmanifest"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
     ];
   },
 };

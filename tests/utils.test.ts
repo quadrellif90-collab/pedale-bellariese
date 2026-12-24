@@ -60,3 +60,23 @@ describe("renderMarkdown sicuro", () => {
     expect(html).toContain("clic");
   });
 });
+
+describe("endpoint push pubblico", () => {
+  it("accetta gli endpoint https dei servizi push", async () => {
+    const { isPublicHttpsUrl } = await import("../src/lib/utils");
+    expect(isPublicHttpsUrl("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
+    expect(isPublicHttpsUrl("https://web.push.apple.com/QFabc")).toBe(true);
+    expect(isPublicHttpsUrl("https://updates.push.services.mozilla.com/wpush/v2/abc")).toBe(true);
+  });
+
+  it("rifiuta http, localhost, domini locali e indirizzi IP", async () => {
+    const { isPublicHttpsUrl } = await import("../src/lib/utils");
+    expect(isPublicHttpsUrl("http://fcm.googleapis.com/fcm/send/abc")).toBe(false);
+    expect(isPublicHttpsUrl("https://localhost/push")).toBe(false);
+    expect(isPublicHttpsUrl("https://server.local/push")).toBe(false);
+    expect(isPublicHttpsUrl("https://127.0.0.1/push")).toBe(false);
+    expect(isPublicHttpsUrl("https://[::1]/push")).toBe(false);
+    expect(isPublicHttpsUrl("non-un-url")).toBe(false);
+    expect(isPublicHttpsUrl("")).toBe(false);
+  });
+});

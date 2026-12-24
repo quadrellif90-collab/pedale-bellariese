@@ -16,7 +16,7 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 - [x] **W1-1 Area soci raggiungibile + seed ruoli** (fatti 2026-12-22) **+ permessi a fonte unica** (revoca efficace, resta).
 - [x] **W1-2 Identita**: aggancio scheda solo a email verificata; token con scopo/monouso; reset revoca sessioni + rate limit.
 - [x] **W1-3 Export senza segreti MFA/token; MFA con re-autenticazione.**
-- [ ] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22).
+- [ ] **W1-4 Cache pagine pubbliche** (resta) **+ `loading.tsx`/`error.tsx` in italiano** (fatti 2026-12-22). *2026-12-24: `loading.tsx` di radice rimosso per il 404 corretto (W2-8); le letture pubbliche in `src/lib/content.ts` ripiegano su valori di riserva se Firestore non risponde (resta la cache delle pagine).*
 - [x] **W1-5 Contrasto token (cyano-dark su chiaro, pavimento /65) + label associate.**
 - [x] **W1-6 Sostituire `xlsx`** (resta)**, rimuovere `zod`/`@sendgrid/mail` inutilizzati** (fatto)**, patch Next/AWS** (resta).
 - [x] **W1-7 Health reale + uptime/Sentry gratuiti.**
@@ -24,13 +24,13 @@ Dettaglio findings in `docs/STATUS.md` (sezione audit). Stato: [ ] da fare, [x] 
 ### Wave 2 — P2 semplificazione/upgrade
 - [ ] **W2-1 Upgrade major uno alla volta** (firebase, admin, tools, vitest) con CI verde a ogni passo. *Stato 2026-12-23: fatti TypeScript 7, Firebase 13, firebase-tools 16, postcss, actions checkout/setup-node 7 (CI verde su `52726fb`) e Tailwind 4 (PR #29 unita, merge `9e0b5d2`; Dependabot #21 chiusa come superata). Restano firebase-admin e vitest.*
 - [ ] **W2-2 Validazione condivisa input, body limit, upload magic-byte.**
-- [ ] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.**
+- [x] **W2-3 Claim coda notifiche, rate limit atomico, allowlist host push.** *Fatto il 2026-12-24: le consegne passano da `in_coda` a `in_corso` in transazione (due processi non inviano più la stessa consegna; i claim fermi oltre 15 minuti tornano in coda, `src/lib/queue-claim.ts`), i messaggi programmati vengono presi in carico in transazione, il rate limit legge e incrementa in una sola transazione, l'endpoint push deve essere `https` pubblico. Test in `tests/queue-claim.test.ts` e `tests/utils.test.ts`.*
 - [ ] **W2-4 Query mirate/paginazione gestione, niente troncamenti silenziosi.**
-- [ ] **W2-5 Pulizia dead code/asset/docs, etichette Brevo->SendGrid, .env.example allineato.**
+- [ ] **W2-5 Pulizia dead code/asset/docs, etichette Brevo->SendGrid, .env.example allineato.** *Fatto il 2026-12-24: tolto `xlsx` da `serverExternalPackages`, testo privacy del sito su SendGrid, `.env.example` allineato (Telegram, Brevo, cron, GitHub, suffissi anteprima), hint della Messa in esercizio aggiornato. Resta la pulizia di dead code/asset/docs vecchi.*
 - [ ] **W2-6 CI gate lint/audit/docker + E2E smoke.**
 - [ ] **W2-7 Backup schedulato + restore provato; form pending/conferme/touch target.**
-- [ ] **W2-8 Stato HTTP corretto per le pagine non trovate** (trovata nei test del 2026-12-23): `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono **200** invece di 404, perché il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva. DoD: slug inesistente → 404 con la pagina di errore; feed e crawler non vedono pagine valide. Rimedi possibili: `dynamicParams = false`/`generateStaticParams` sulle due rotte, oppure togliere il `loading.tsx` dalla radice e metterlo per gruppo di rotte. Rollback: revert. **Nota**: `/news/rss.xml` ora è una rotta statica (`src/app/(sito)/news/rss.xml/route.ts`) e non cade più nel segmento `[slug]`.
-- [ ] **W2-9 Cache degli asset generati** (trovata nei test del 2026-12-23): `/icon-512.png` costa 4,6 s alla prima richiesta e risponde `max-age=0, must-revalidate`; `/sitemap.xml` idem. DoD: icona `immutable` con hash o `max-age` lungo, sitemap con `max-age` breve (es. 3600).
+- [x] **W2-8 Stato HTTP corretto per le pagine non trovate** (trovata nei test del 2026-12-23): `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono **200** invece di 404, perché il `loading.tsx` globale avvia lo streaming prima che `notFound()` risolva. DoD: slug inesistente → 404 con la pagina di errore; feed e crawler non vedono pagine valide. Rimedi possibili: `dynamicParams = false`/`generateStaticParams` sulle due rotte, oppure togliere il `loading.tsx` dalla radice e metterlo per gruppo di rotte. Rollback: revert. **Nota**: `/news/rss.xml` ora è una rotta statica (`src/app/(sito)/news/rss.xml/route.ts`) e non cade più nel segmento `[slug]`. *Fatto il 2026-12-24: rimosso `src/app/loading.tsx` (lo streaming partiva prima di `notFound()`); lo slug inesistente ora risponde 404 con la pagina di errore.*
+- [x] **W2-9 Cache degli asset generati** (trovata nei test del 2026-12-23): `/icon-512.png` costa 4,6 s alla prima richiesta e risponde `max-age=0, must-revalidate`; `/sitemap.xml` idem. DoD: icona `immutable` con hash o `max-age` lungo, sitemap con `max-age` breve (es. 3600). *Fatto il 2026-12-24: `/icon-512.png` con `public, max-age=604800, immutable`; `/sitemap.xml` e `/robots.txt` come rotte esplicite con cache 3600 s e 86400 s; cache di un giorno per favicon, icona Apple e manifest.*
 
 ### Wave 3 — P3 innovazione
 - [ ] **W3-1 Condividi WhatsApp/Telegram, posti rimanenti, badge notifiche area.**

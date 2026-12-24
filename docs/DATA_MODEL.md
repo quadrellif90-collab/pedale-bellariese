@@ -55,7 +55,7 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `sponsors` | Sponsor del sito. |
 | `contact_messages` | Messaggi dal modulo contatti. |
 | `messages` | Campagne/comunicazioni: titolo, oggetto, Markdown, categoria (`servizio`, `informativa`, `marketing`), canali, audience JSON, stato, programmazione, statistiche JSON. |
-| `message_deliveries` | Una riga per consegna: `channel`, `recipientType`/`recipientId`/`recipientName`, `address`, `status`, `attempts`, `lastError`, `sentAt`. |
+| `message_deliveries` | Una riga per consegna: `channel`, `recipientType`/`recipientId`/`recipientName`, `address`, `status` (`in_coda`, `in_corso` durante l'invio, `inviata`, `fallita`, `saltata`), `attempts`, `lastError`, `sentAt`, `claimedAt`/`claimId` (presa in carico temporanea: dopo 15 minuti senza esito la consegna torna in coda). |
 | `communication_templates` | Template riutilizzabili (nome, canale, categoria, oggetto, testo, attivo). |
 | `communication_images` | Immagini caricate dal composer delle comunicazioni: `fileId` (namespace `media/`), `name`, `alt` (testo alternativo), `width`/`height`, `sizeBytes`, `uploadedBy`/`uploadedByName`, `uploadedAt`. Il testo delle comunicazioni le cita con `![alt](URL /api/media?fileId=…)`; quelle non citate in `messages` o `communication_templates` sono orfane e si eliminano dal composer. |
 | `mailing_subscribers` | Iscritti pubblici: email, `firstName`/`lastName`, stato (`in_attesa`, `confermato`, `disiscritto`), token, `source`, `consent`, `unsubscribedAt`. |

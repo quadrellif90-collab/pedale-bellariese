@@ -3,6 +3,7 @@ import {
   createDoc,
   updateDoc,
   getDoc,
+  docRef,
   listDocs,
   listAllDocs,
   countDocs,
@@ -10,9 +11,11 @@ import {
   orderBy,
   getSetting,
   setSetting,
+  runTransaction,
   COLLECTIONS,
   FieldValue,
 } from "@/lib/firebase/firestore";
+import { isStaleClaim } from "./queue-claim";
 import {
   DEFAULT_EMAIL,
   DEFAULT_MEMBER_PREFS,
@@ -657,14 +660,29 @@ export async function releaseScheduledMessages(): Promise<number> {
   let released = 0;
   for (const message of scheduled) {
     if (!message.scheduledAt || new Date(message.scheduledAt).getTime() > now) continue;
-    const category = message.category || "informativa";
-    const audience = parseJson<any>(message.audience, {});
-    const channels = (message.channels || ["email"]).filter((c: string) => c !== "telegram_channel") as ChannelKey[];
-    const telegramChannel = (message.channels || []).includes("telegram_channel");
-    const recipients = await resolveAudience(audience, category);
-    await queueDeliveriesForRecipients({ messageId: message.id, channels, recipients, category, telegramChannel });
-    await updateDoc(COLLECTIONS.messages, message.id, { status: "in_invio" });
-    released++;
+    // Il passaggio a «in_invio» avviene in transazione: se un altro ciclo (cron o
+    // «Esegui ciclo ora») ha già preso in carico il messaggio, le consegne non si duplicano.
+    const claimed = await runTransaction(async (tx) => {
+      const ref = docRef(COLLECTIONS.messages, message.id);
+      const snap = await tx.get(ref);
+      const data = snap.data() as any;
+      if (!snap.exists || data?.status !== "programmata") return false;
+      tx.update(ref, { status: "in_invio", releasedAt: new Date().toISOString(), updatedAt: FieldValue.serverTimestamp() });
+      return true;
+    }).catch(() => false);
+    if (!claimed) continue;
+    try {
+      const category = message.category || "informativa";
+      const audience = parseJson<any>(message.audience, {});
+      const channels = (message.channels || ["email"]).filter((c: string) => c !== "telegram_channel") as ChannelKey[];
+      const telegramChannel = (message.channels || []).includes("telegram_channel");
+      const recipients = await resolveAudience(audience, category);
+      await queueDeliveriesForRecipients({ messageId: message.id, channels, recipients, category, telegramChannel });
+      released++;
+    } catch (error) {
+      console.warn("[queue] rilascio programmata:", getErrorMessage(error));
+      await updateDoc(COLLECTIONS.messages, message.id, { status: "programmata" }).catch(() => undefined);
+    }
   }
   return released;
 }
@@ -756,7 +774,7 @@ export async function recomputeMessageStats(messageId: string): Promise<void> {
     const rows = await listAllDocs(COLLECTIONS.messageDeliveries, [where("messageId", "==", messageId)], null, 5000);
     const stats = { total: rows.length, queued: 0, sent: 0, failed: 0, skipped: 0 };
     for (const row of rows) {
-      if (row.status === "in_coda") stats.queued++;
+      if (row.status === "in_coda" || row.status === "in_corso") stats.queued++;
       else if (row.status === "inviata") stats.sent++;
       else if (row.status === "fallita") stats.failed++;
       else if (row.status === "saltata") stats.skipped++;
@@ -774,11 +792,54 @@ export async function recomputeMessageStats(messageId: string): Promise<void> {
   }
 }
 
+/** Riporta in coda le consegne rimaste in «in_corso» dopo un processo interrotto. */
+async function releaseStaleClaims(): Promise<number> {
+  try {
+    const stuck = await listDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_corso")], null, 100);
+    let released = 0;
+    for (const delivery of stuck) {
+      if (!isStaleClaim(delivery.claimedAt)) continue;
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
+        status: "in_coda",
+        claimedAt: FieldValue.delete(),
+        claimId: FieldValue.delete(),
+      }).catch(() => undefined);
+      released++;
+    }
+    return released;
+  } catch {
+    return 0;
+  }
+}
+
+/** Prende in carico le consegne in coda in un'unica transazione: due processi
+ *  concorrenti non possono inviare la stessa consegna due volte. */
+async function claimDueDeliveries(limit: number): Promise<any[]> {
+  const due = await listDocs<any>(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], orderBy("createdAt", "asc"), limit);
+  if (!due.length) return [];
+  const claimedAt = new Date().toISOString();
+  const claimId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const claimed: any[] = [];
+  await runTransaction(async (tx) => {
+    claimed.length = 0;
+    const snaps = await tx.getAll(...due.map((delivery) => docRef(COLLECTIONS.messageDeliveries, delivery.id)));
+    for (const snap of snaps) {
+      if (!snap.exists) continue;
+      const data = snap.data() as any;
+      if (data.status !== "in_coda") continue;
+      tx.update(snap.ref, { status: "in_corso", claimedAt, claimId });
+      claimed.push({ id: snap.id, ...data, status: "in_corso", claimedAt, claimId });
+    }
+  });
+  return claimed;
+}
+
 export async function processQueue(limit = 30): Promise<{ processed: number; sent: number; retry: number; failed: number }> {
   const summary = { processed: 0, sent: 0, retry: 0, failed: 0 };
+  await releaseStaleClaims().catch(() => 0);
   let due: any[] = [];
   try {
-    due = await listDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], orderBy("createdAt", "asc"), limit);
+    due = await claimDueDeliveries(limit);
   } catch (error) {
     console.warn("[queue] lettura coda:", getErrorMessage(error));
     return summary;
@@ -794,12 +855,22 @@ export async function processQueue(limit = 30): Promise<{ processed: number; sen
     }
     const message = messages.get(delivery.messageId);
     if (!message) {
-      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, { status: "saltata", lastError: "Messaggio non trovato" }).catch(() => undefined);
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
+        status: "saltata",
+        lastError: "Messaggio non trovato",
+        claimedAt: FieldValue.delete(),
+        claimId: FieldValue.delete(),
+      }).catch(() => undefined);
       summary.failed++;
       continue;
     }
     if (message.status === "annullata") {
-      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, { status: "saltata", lastError: "Campagna annullata" }).catch(() => undefined);
+      await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
+        status: "saltata",
+        lastError: "Campagna annullata",
+        claimedAt: FieldValue.delete(),
+        claimId: FieldValue.delete(),
+      }).catch(() => undefined);
       continue;
     }
     try {
@@ -808,6 +879,8 @@ export async function processQueue(limit = 30): Promise<{ processed: number; sen
         status: result.status,
         attempts: Number(delivery.attempts || 0) + 1,
         sentAt: new Date().toISOString(),
+        claimedAt: FieldValue.delete(),
+        claimId: FieldValue.delete(),
       });
       if (result.status === "inviata") summary.sent++;
     } catch (error) {
@@ -818,6 +891,8 @@ export async function processQueue(limit = 30): Promise<{ processed: number; sen
         attempts,
         lastError: getErrorMessage(error).slice(0, 500),
         status: nextStatus,
+        claimedAt: FieldValue.delete(),
+        claimId: FieldValue.delete(),
       }).catch(() => undefined);
       if (nextStatus === "fallita") summary.failed++;
       else summary.retry++;

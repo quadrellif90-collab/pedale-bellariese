@@ -1,13 +1,12 @@
 ﻿import "server-only";
 import { createHash } from "node:crypto";
 import {
-  getDoc,
-  setDoc,
   deleteDoc,
+  docRef,
   listAllDocs,
+  runTransaction,
   COLLECTIONS,
   FieldValue,
-  getBatch,
 } from "@/lib/firebase/firestore";
 
 /**
@@ -52,39 +51,31 @@ function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimi
 }
 
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
-  // Try Firestore first, fallback to memory
+  // Try Firestore first, fallback to memory.
+  // Lettura e incremento stanno in un'unica transazione: evita che due richieste
+  // concorrenti azzerino lo stesso contatore scaduto (e risparmia due andate e ritorno).
   try {
     const now = Date.now();
     const rowId = `rl${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
-    const current = await getDoc(COLLECTIONS.rateLimits, rowId);
-
-    // La riga può non esistere ancora: `update` su un documento assente fallirebbe
-    // e il contatore finirebbe sempre nel ripiego in memoria.
-    if (!current || Date.parse(current.resetAt) <= now) {
-      await setDoc(
-        COLLECTIONS.rateLimits,
-        rowId,
-        { hits: 0, resetAt: new Date(now + windowMs).toISOString() },
-        true,
-      );
-    }
-    
-    // Use atomic increment
-    const batch = getBatch();
-    const ref = (await import("@/lib/firebase/firestore")).docRef(COLLECTIONS.rateLimits, rowId);
-    batch.update(ref, { hits: FieldValue.increment(1) });
-    await batch.commit();
-    
-    // Fetch updated value
-    const row = await getDoc(COLLECTIONS.rateLimits, rowId);
-    const count = Number(row?.hits || 0);
-    const resetAt = Date.parse(row?.resetAt || "") || now + windowMs;
-    const allowed = count <= limit;
-    return {
-      allowed,
-      remaining: Math.max(0, limit - count),
-      retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((resetAt - now) / 1000)),
-    };
+    return await runTransaction(async (tx) => {
+      const ref = docRef(COLLECTIONS.rateLimits, rowId);
+      const snap = await tx.get(ref);
+      const data = snap.exists ? (snap.data() as any) : null;
+      const resetAt = data?.resetAt ? Date.parse(data.resetAt) : NaN;
+      if (!data || !Number.isFinite(resetAt) || resetAt <= now) {
+        const freshReset = now + windowMs;
+        tx.set(ref, { hits: 1, resetAt: new Date(freshReset).toISOString() }, { merge: true });
+        return { allowed: 1 <= limit, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
+      }
+      const next = Number(data.hits || 0) + 1;
+      tx.update(ref, { hits: FieldValue.increment(1) });
+      const allowed = next <= limit;
+      return {
+        allowed,
+        remaining: Math.max(0, limit - next),
+        retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil((resetAt - now) / 1000)),
+      };
+    });
   } catch (error) {
     console.warn("[rate-limit] Firestore non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
     return memoryRateLimit(key, limit, windowMs);
