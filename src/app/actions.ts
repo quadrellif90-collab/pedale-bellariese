@@ -57,6 +57,7 @@ import {
   cleanImageAlt,
   orphanCommunicationImages,
 } from "@/lib/communication-images";
+import { buildAudienceSegment } from "@/lib/audience-segments";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -2278,6 +2279,67 @@ export async function deleteCommunicationTemplateAction(fd: FormData) {
   }
   revalidatePath("/gestione/comunicazioni");
   redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "template-eliminato" }));
+}
+
+export async function saveAudienceSegmentAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requirePermission("communications.send");
+    const parsed = buildAudienceSegment({
+      name: str(fd, "segment_name"),
+      audienceKind: str(fd, "audience_kind"),
+      audienceStatus: str(fd, "audience_status"),
+      audienceFilter: str(fd, "audience_filter"),
+      audienceTag: str(fd, "audience_tag"),
+      audienceEvent: str(fd, "audience_event"),
+      includeSubscribers: bool(fd, "include_subscribers"),
+    });
+    if (!parsed.ok) throw new Error((parsed as { error?: string }).error || "Segmento non valido.");
+    let eventTitle = "";
+    if (parsed.segment.audienceFilter === "event") {
+      const event = await getDoc(COLLECTIONS.events, parsed.segment.audienceEvent).catch(() => null);
+      eventTitle = String(event?.title || "");
+    }
+    const id = await createDoc(COLLECTIONS.audienceSegments, {
+      ...parsed.segment,
+      audienceEventTitle: eventTitle,
+      createdBy: session.uid,
+      createdByName: session.displayName || session.email || "",
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.segmento-salvato",
+      entityType: "audience_segment",
+      entityId: id,
+      summary: `Salvato segmento di pubblico "${parsed.segment.name}"`,
+    });
+    revalidatePath("/gestione/comunicazioni");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
+}
+
+export async function deleteAudienceSegmentAction(segmentId: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requirePermission("communications.send");
+    const id = String(segmentId || "").trim();
+    if (!id) throw new Error("Segmento mancante.");
+    const segment = await getDoc(COLLECTIONS.audienceSegments, id);
+    await deleteDoc(COLLECTIONS.audienceSegments, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.segmento-eliminato",
+      entityType: "audience_segment",
+      entityId: id,
+      summary: `Eliminato segmento di pubblico "${segment?.name || id}"`,
+    });
+    revalidatePath("/gestione/comunicazioni");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
 }
 
 export async function uploadCommunicationImageAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {

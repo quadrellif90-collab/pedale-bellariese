@@ -126,6 +126,7 @@ export const COLLECTIONS = {
   messageDeliveries: "message_deliveries",
   communicationTemplates: "communication_templates",
   communicationImages: "communication_images",
+  audienceSegments: "audience_segments",
   mailingSubscribers: "mailing_subscribers",
   telegramLinks: "telegram_links",
   pushSubscriptions: "push_subscriptions",

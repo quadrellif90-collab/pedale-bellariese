@@ -7,9 +7,11 @@ import { formatDateTime, getBaseUrl, parseJson, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
 import { engagementPercent } from "@/lib/communication-metrics";
+import { segmentToAudience } from "@/lib/audience-segments";
 import { mediaUrl } from "@/lib/storage";
 import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
+import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
 
 export const dynamic = "force-dynamic";
 
@@ -20,15 +22,16 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   await requireStaffPage("communications.send");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [];
+  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [], segments: any[] = [];
   let loadError = "";
   try {
-    [messages, failed, templates, events, images] = await Promise.all([
+    [messages, failed, templates, events, images, segments] = await Promise.all([
       listAllDocs(COLLECTIONS.messages, [], null, 1000),
       listAllDocs(COLLECTIONS.messageDeliveries, [], null, 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
       listAllDocs(COLLECTIONS.communicationTemplates, [], null, 100),
       listAllDocs(COLLECTIONS.events, [], null, 500).catch(() => []),
       listAllDocs(COLLECTIONS.communicationImages, [], null, 500).catch(() => []),
+      listAllDocs(COLLECTIONS.audienceSegments, [], null, 200).catch(() => []),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
@@ -37,6 +40,21 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   images.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+  segments.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
+  const segmentItems: AudienceSegmentItem[] = segments
+    .map((s) => ({
+      id: String(s.id || ""),
+      name: String(s.name || ""),
+      summary: audienceLabel(segmentToAudience(s)),
+      audienceKind: String(s.audienceKind || "members"),
+      audienceStatus: String(s.audienceStatus || "attivo"),
+      audienceFilter: String(s.audienceFilter || "all"),
+      audienceTag: String(s.audienceTag || ""),
+      audienceEvent: String(s.audienceEvent || ""),
+      audienceEventTitle: String(s.audienceEventTitle || ""),
+      includeSubscribers: Boolean(s.includeSubscribers),
+    }))
+    .filter((s) => s.id && s.name);
   const sharedContents = [...messages.map((m) => String(m.bodyMd || "")), ...templates.map((t) => String(t.bodyMd || ""))];
   const orphanIds = new Set(orphanCommunicationImages(images, sharedContents).map((img) => img.id));
   const composerImages: ComposerImage[] = images
@@ -138,7 +156,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             </div>
           </div>
 
-          <details className="rounded-xl border border-nero/10 bg-paper/60 p-4">
+          <details id="audience-filters" className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Filtri per i soci (solo se destinatari = Soci)</summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
@@ -173,10 +191,12 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 </select>
               </div>
               <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
-                <input type="checkbox" name="include_subscribers" className="checkbox" /> Includi anche gli iscritti alla mailing list confermati
+                <input id="aud-include-subscribers" type="checkbox" name="include_subscribers" className="checkbox" /> Includi anche gli iscritti alla mailing list confermati
               </label>
             </div>
           </details>
+
+          <AudienceSegments segments={segmentItems} />
 
           <div>
             <div className="label">Canali</div>
