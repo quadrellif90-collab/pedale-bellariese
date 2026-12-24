@@ -1,5 +1,18 @@
 # Stato del progetto
 
+## Ottimizzazione: 404 corretti, cache, coda atomica (2026-12-24)
+
+- **404 vero per news ed eventi inesistenti (W2-8)**: rimosso `src/app/loading.tsx` (il boundary di Suspense di radice avviava lo streaming prima che `notFound()` risolvesse e lo stato restava 200). Ora `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono 404 con `src/app/not-found.tsx`; le altre pagine non cambiano.
+- **Cache degli asset generati (W2-9)**: `/icon-512.png` risponde con `Cache-Control: public, max-age=604800, immutable` (disegno deterministico dal logo); `/sitemap.xml` e `/robots.txt` sono rotte esplicite (`src/app/sitemap.xml/route.ts`, `src/app/robots.txt/route.ts`) con cache 3600 s e 86400 s e lo stesso contenuto di prima (`sitemap.ts`/`robots.ts` rimossi); `next.config.ts` dà cache di un giorno a `favicon.png`, `apple-touch-icon.png` e `manifest.webmanifest`.
+- **Coda notifiche senza invii doppi (W2-3)**: `processQueue` in `src/lib/notifications.ts` prende in carico le consegne in un'unica transazione (`in_coda` → `in_corso` con `claimedAt`/`claimId`); `releaseScheduledMessages` porta il messaggio a `in_invio` in transazione prima di creare le consegne; le consegne rimaste `in_corso` oltre 15 minuti tornano in coda (`src/lib/queue-claim.ts`, test `tests/queue-claim.test.ts`); le statistiche contano `in_corso` tra le in coda. `docs/DATA_MODEL.md` aggiornato.
+- **Rate limit in transazione**: `rateLimit` (`src/lib/rate-limit.ts`) legge e incrementa in un'unica transazione Firestore (niente più tre andate e ritorno né azzeramenti concorrenti); il ripiego in memoria resta.
+- **Endpoint push**: `/api/push/subscribe` accetta solo endpoint `https` con host pubblico (`isPublicHttpsUrl` in `src/lib/utils.ts`, test in `tests/utils.test.ts`), con lunghezze limitate.
+- **Resilienza del sito pubblico**: `src/lib/content.ts` ripiega su impostazioni predefinite, liste vuote e `null` (con log) se Firestore non risponde per impostazioni sito, news, eventi, sponsor e campagne, invece di mandare in errore le pagine.
+- **SDK Admin**: `src/lib/firebase/admin.ts` tiene app, Auth e Firestore su `globalThis` e chiama `settings()` una sola volta per processo: sparisce l'avviso «Firestore has already been initialized» a ogni nuova istanza.
+- **Pulizia**: tolto `xlsx` (non più usato) da `serverExternalPackages` in `next.config.ts`; testo privacy del sito aggiornato a SendGrid; `.env.example` completato (Telegram, Brevo, cron, GitHub, suffissi anteprima).
+- **Verifica**: build Docker `publish_preview` passato; CI e verifica dal vivo dopo il deploy in aggiornamento.
+- **Non verificato qui**: `npm run typecheck`, `npm run test` (incluso il nuovo `tests/queue-claim.test.ts`) e `npm run build` li esegue la CI al push; la prova dal vivo di 404, header di cache e invio senza doppi duplicati richiede il deploy.
+
 ## Tessera socio stampabile con QR (2026-12-24)
 
 - **Pagina `/area/tessera`**: nuova pagina dell'area soci (`src/app/area/tessera/page.tsx`, `requireMemberPage`, `force-dynamic`, titolo «Tessera socio») con la tessera del socio pronta da stampare o salvare in PDF dalla finestra di stampa del browser: logo PB (`/images/loghi/pb-pixel.svg`), nome e cognome, stagione, numero di tessera o codice socio, stato del certificato e il QR personale del check-in (stesso link firmato di `/area`: `checkinLink(siteUrl(), member.id, checkinSecret(system))` e `qrDataUrl` con margine 1). Dati letti lato server con l'Admin SDK (`getMemberCertificates`, `getMemberMemberships`, `getSiteSettings`, `getSetting("system")`). In fondo due schede con il riepilogo dei dati sulla tessera e le istruzioni d'uso, più il link «Torna alla Panoramica».

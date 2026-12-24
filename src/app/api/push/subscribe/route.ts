@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { createDoc, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getSessionUser } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage, isPublicHttpsUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -12,25 +12,28 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Non autenticato" }, { status: 401 });
     const body = await req.json().catch(() => ({}));
     const sub = body?.subscription;
-    if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+    if (!sub?.endpoint || !isPublicHttpsUrl(sub.endpoint) || !sub?.keys?.p256dh || !sub?.keys?.auth) {
       return NextResponse.json({ error: "Sottoscrizione push non valida" }, { status: 400 });
     }
+    const endpoint = String(sub.endpoint).slice(0, 500);
+    const p256dh = String(sub.keys.p256dh).slice(0, 200);
+    const auth = String(sub.keys.auth).slice(0, 100);
     const now = new Date().toISOString();
     const existing = await listDocs(COLLECTIONS.pushSubscriptions, [where("userId", "==", session.uid)], null, 50);
-    const found = existing.find((row) => row.endpoint === sub.endpoint);
+    const found = existing.find((row) => row.endpoint === endpoint);
     if (found) {
       await updateDoc(COLLECTIONS.pushSubscriptions, found.id, {
-        p256dh: sub.keys.p256dh,
-        auth: sub.keys.auth,
+        p256dh,
+        auth,
         active: true,
         lastSeenAt: now,
       });
     } else {
       await createDoc(COLLECTIONS.pushSubscriptions, {
         userId: session.uid,
-        endpoint: sub.endpoint,
-        p256dh: sub.keys.p256dh,
-        auth: sub.keys.auth,
+        endpoint,
+        p256dh,
+        auth,
         userAgent: String(req.headers.get("user-agent") || "").slice(0, 250),
         active: true,
         createdAt: now,

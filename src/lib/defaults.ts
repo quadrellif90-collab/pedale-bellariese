@@ -198,7 +198,7 @@ Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opp
 
 ## Cookie e servizi esterni
 
-Il sito usa solo cookie tecnici per la sessione di accesso. Non usiamo analytics, pixel pubblicitari o tracciamento di terze parti. L'invio delle email avviene tramite Brevo e i messaggi Telegram tramite Bot API di Telegram, limitatamente ai dati necessari alla consegna.`,
+Il sito usa solo cookie tecnici per la sessione di accesso. Non usiamo analytics, pixel pubblicitari o tracciamento di terze parti. L'invio delle email avviene tramite SendGrid e i messaggi Telegram tramite Bot API di Telegram, limitatamente ai dati necessari alla consegna.`,
   },
 ];
 

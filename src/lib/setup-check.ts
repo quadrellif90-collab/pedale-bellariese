@@ -190,7 +190,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "URL pubblico del sito (APP_URL)",
       state: "todo",
       detail: "APP_URL non impostato.",
-      hint: "Serve per cron, webhook Telegram e Brevo e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-sito.example.com.",
+      hint: "Serve per cron, webhook email e Telegram e per i link nelle email. Inserisci l'URL pubblico, per esempio https://tuo-sito.example.com.",
     });
   } else if (!httpsUrl) {
     items.push({

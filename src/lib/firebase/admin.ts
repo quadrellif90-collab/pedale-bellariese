@@ -4,9 +4,15 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, FieldValue as AdminFieldValue, Timestamp as AdminTimestamp, type Firestore } from "firebase-admin/firestore";
 import { DEFAULT_ADMIN_CLIENT_EMAIL, DEFAULT_ADMIN_PROJECT_ID } from "@/lib/project-defaults";
 
-let adminApp: App;
-let adminAuth: Auth;
-let adminDb: Firestore;
+/** Stato dell'SDK condiviso tra i bundle di route (Next carica il modulo più volte):
+ *  si appoggia a globalThis così app, Auth e Firestore restano unici per processo. */
+type AdminState = { app?: App; auth?: Auth; db?: Firestore; dbSettingsApplied?: boolean };
+
+function adminState(): AdminState {
+  const g = globalThis as typeof globalThis & { __pedaleBellarieseAdmin?: AdminState };
+  if (!g.__pedaleBellarieseAdmin) g.__pedaleBellarieseAdmin = {};
+  return g.__pedaleBellarieseAdmin;
+}
 
 /**
  * Credenziali del service account, tolleranti a come vengono incollate.
@@ -114,7 +120,8 @@ function getServiceAccount() {
 }
 
 export function getAdminApp(): App {
-  if (!adminApp) {
+  const state = adminState();
+  if (!state.app) {
     const serviceAccount = getServiceAccount();
     let credential: App["options"]["credential"];
     try {
@@ -126,28 +133,40 @@ export function getAdminApp(): App {
       const shape = `lunghezza=${k.length} begin=${k.startsWith("-----BEGIN")} righe=${k.split("\n").length}`;
       throw new Error(`Chiave Admin non leggibile (${shape}). Verifica il JSON completo o il formato PEM.`);
     }
-    adminApp = getApps().length ? getApps()[0] : initializeApp({
+    state.app = getApps().length ? getApps()[0] : initializeApp({
       credential,
       projectId: serviceAccount.projectId,
     });
   }
-  return adminApp;
+  return state.app;
 }
 
 export function getAdminAuth(): Auth {
-  if (!adminAuth) {
-    adminAuth = getAuth(getAdminApp());
+  const state = adminState();
+  if (!state.auth) {
+    state.auth = getAuth(getAdminApp());
   }
-  return adminAuth;
+  return state.auth;
 }
 
 export function getAdminDb(): Firestore {
-  if (!adminDb) {
-    adminDb = getFirestore(getAdminApp());
-    // @ts-ignore - FieldValue is available via the firestore SDK
-    adminDb.settings({ ignoreUndefinedProperties: true });
+  const state = adminState();
+  let db = state.db;
+  if (!db) {
+    db = getFirestore(getAdminApp());
+    state.db = db;
   }
-  return adminDb;
+  // settings() vale una sola volta per istanza Firestore: con più bundle di route che
+  // condividono l'app, richiamarlo stampa «Firestore has already been initialized».
+  if (!state.dbSettingsApplied) {
+    try {
+      db.settings({ ignoreUndefinedProperties: true });
+    } catch {
+      // Un'altra istanza del modulo lo ha già impostato: si prosegue.
+    }
+    state.dbSettingsApplied = true;
+  }
+  return db;
 }
 
 export const FieldValue = AdminFieldValue;

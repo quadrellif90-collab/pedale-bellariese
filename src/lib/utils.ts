@@ -389,6 +389,21 @@ export function truncate(input: any, max = 120): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
+/** Vero se l'URL è https e punta a un host pubblico: niente localhost, domini
+ *  locali né indirizzi IP (evita che un endpoint push arbitrario punti alla rete interna). */
+export function isPublicHttpsUrl(raw: unknown): boolean {
+  try {
+    const url = new URL(String(raw ?? ""));
+    if (url.protocol !== "https:" || !url.hostname) return false;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".local") || host.endsWith(".localhost")) return false;
+    if (host.startsWith("[") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+    return host.includes(".") && !host.endsWith(".");
+  } catch {
+    return false;
+  }
+}
+
 /** Base URL del sito: APP_URL; in produzione senza APP_URL si usa l'indirizzo
  *  pubblico noto, mai l'header host (link token non avvelenabili). In sviluppo
  *  resta l'host della richiesta, per lavorare su qualunque porta. */
