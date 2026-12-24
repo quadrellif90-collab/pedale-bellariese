@@ -1,5 +1,16 @@
 # Stato del progetto
 
+## Aperture e click delle comunicazioni (2026-12-24)
+
+- **Webhook email**: in `/api/webhooks/brevo` gli eventi `open`/`opened`/`uniqueOpened` e `click`/`clicked`/`uniqueClicked` (SendGrid e Brevo, normalizzati da `normalizeEvent`) aggiornano la consegna email: `openedAt`/`clickedAt` (data del primo evento) e `openCount`/`clickCount` (contatori a ogni evento), poi `recomputeMessageStats` ricalcola `messages.stats`. La consegna si individua da `custom_args.deliveryId` (inviato da `sendEmailNow` e restituito dal webhook) oppure, in mancanza, dall'ultima email inviata a quell'indirizzo.
+- **Statistiche**: `src/lib/communication-metrics.ts` con funzioni pure (`engagementEventKind`, `deliveryEngagementPatch`, `messageStatsFromDeliveries`, `engagementPercent`, `emptyMessageStats`); `messages.stats` ora contiene `emailSent`, `opened`, `clicked`, `openRate`, `clickRate` oltre ai conteggi di stato, e `recomputeMessageStats` in `src/lib/notifications.ts` usa il modulo puro.
+- **Gestione**: nella tabella «Comunicazioni inviate» (`src/app/gestione/comunicazioni/page.tsx`) nuova colonna «Aperture / click» con la percentuale di aperture e click sulle email inviate per comunicazione.
+- **Eventi sottoscritti**: `syncSendGridWebhook` attiva anche `open` e `click`; `BREVO_TRANSACTIONAL_EVENTS` include `opened` e `click` (un «Allinea tutti i servizi» riallinea il webhook Brevo, se usato).
+- **Dati**: `docs/DATA_MODEL.md` aggiornato (`message_deliveries` e `messages.stats`).
+- **Test**: `tests/communication-metrics.test.ts` (riconoscimento eventi, patch del primo evento con contatori successivi, percentuali con protezione dallo zero, aggregazione di stati/canali).
+- **Verifica**: build Docker `publish_preview` in corso; CI e verifica dal vivo dopo il deploy in aggiornamento.
+- **Non verificato qui**: `npm run typecheck`, `npm run test` e `npm run build` li esegue la CI al push; la prova dal vivo di un evento di apertura/click reale richiede un invio email con `SENDGRID_API_KEY` configurata e il webhook del provider attivo.
+
 ## Ottimizzazione: 404 corretti, cache, coda atomica (2026-12-24)
 
 - **404 vero per news ed eventi inesistenti (W2-8)**: rimosso `src/app/loading.tsx` (il boundary di Suspense di radice avviava lo streaming prima che `notFound()` risolvesse e lo stato restava 200). Ora `/news/<slug>` e `/eventi/<slug>` inesistenti rispondono 404 con `src/app/not-found.tsx`; le altre pagine non cambiano.

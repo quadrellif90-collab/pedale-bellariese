@@ -3,7 +3,7 @@
  * Niente rete né Appwrite: così è testabile con Vitest e riusabile dalla route.
  */
 
-/** Eventi transazionali Brevo che il gestionale sa gestire (o che servono per la Fase 3). */
+/** Eventi transazionali Brevo che il gestionale sa gestire (aperture, click, rimbalzi e disiscrizioni). */
 export const BREVO_TRANSACTIONAL_EVENTS = [
   "hardBounce",
   "softBounce",
@@ -11,6 +11,8 @@ export const BREVO_TRANSACTIONAL_EVENTS = [
   "spam",
   "invalid",
   "deferred",
+  "opened",
+  "click",
   "unsubscribed",
 ];
 

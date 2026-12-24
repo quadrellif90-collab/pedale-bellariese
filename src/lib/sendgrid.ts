@@ -66,9 +66,11 @@ export type SendGridSyncResult = {
   webhookId?: string;
 };
 
-/** Flag eventi richiesti dal gestionale: rimbalzi, deferral e disiscrizioni. */
+/** Flag eventi richiesti dal gestionale: rimbalzi, aperture, click, deferral e disiscrizioni. */
 const REQUIRED_EVENT_FLAGS: Record<string, boolean> = {
   bounce: true,
+  open: true,
+  click: true,
   deferred: true,
   unsubscribe: true,
   group_unsubscribe: true,
@@ -92,14 +94,14 @@ export async function syncSendGridWebhook(opts: { appUrl: string; secret: string
   const current = listing.webhooks[0];
   if (!current) {
     // Creazione: l'API richiede POST. SendGrid invia solo gli eventi attivati:
-    // attiviamo rimbalzi, deferral e disiscrizioni.
+    // attiviamo rimbalzi, aperture, click, deferral e disiscrizioni.
     const res = await sendGridCall({
       path: "/user/webhooks/event/settings",
       method: "POST",
       body: { enabled: true, url: targetUrl, ...REQUIRED_EVENT_FLAGS },
     });
     if (!res.ok) return { ok: false, action: "failed", message: `Creazione webhook SendGrid (${res.status}): ${res.text.slice(0, 200)}` };
-    return { ok: true, action: "created", message: "Webhook SendGrid creato con rimbalzi, deferral e disiscrizioni attive." };
+    return { ok: true, action: "created", message: "Webhook SendGrid creato con rimbalzi, aperture, click e disiscrizioni attive." };
   }
 
   if (current.enabled && current.url === targetUrl) {
