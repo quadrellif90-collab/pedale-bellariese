@@ -1,4 +1,5 @@
 ﻿import * as webpush from "web-push";
+import { brevoEmailPayload, emailProviderFromEnv, sendgridEmailPayload } from "./email-payload";
 import {
   createDoc,
   updateDoc,
@@ -111,7 +112,7 @@ export async function verifyUnsubscribeToken(memberId: string, token: string): P
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.SENDGRID_API_KEY);
+  return emailProviderFromEnv() !== "";
 }
 
 export function isTelegramConfigured(): boolean {
@@ -177,40 +178,41 @@ export async function sendEmailNow(opts: {
   /** Id della consegna: viaggia nei custom_args del provider e torna negli eventi del webhook. */
   deliveryId?: string;
 }): Promise<void> {
-  const apiKey = process.env.SENDGRID_API_KEY;
-  if (!apiKey) throw new Error("SENDGRID_API_KEY non configurata: il canale email non è attivo.");
-  
-  const fromEmail = process.env.SENDGRID_FROM_EMAIL || "noreply@pedalebellariese.it";
+  const provider = emailProviderFromEnv();
+  if (!provider) throw new Error("Né SENDGRID_API_KEY né BREVO_API_KEY configurate: il canale email non è attivo.");
+  const fromEmail = process.env.SENDGRID_FROM_EMAIL || process.env.EMAIL_FROM || "noreply@pedalebellariese.it";
   const fromName = process.env.SENDGRID_FROM_NAME || "Pedale Bellariese";
-
-  const headers: Record<string, string> = {};
-  if (opts.marketing && opts.unsubscribeUrl) {
-    headers["List-Unsubscribe"] = `<${opts.unsubscribeUrl}>`;
-    headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
-  }
-
-  const body: Record<string, any> = {
-    personalizations: [
-      {
-        to: [{ email: opts.to, name: opts.name || opts.to }],
-        headers,
-      },
-    ],
-    from: { email: fromEmail, name: fromName },
+  const message = {
+    to: opts.to,
+    name: opts.name,
     subject: opts.subject,
-    content: [
-      { type: "text/plain", value: opts.text || markdownToText(opts.html) },
-      { type: "text/html", value: opts.html },
-    ],
+    html: opts.html,
+    text: opts.text || markdownToText(opts.html),
+    marketing: opts.marketing,
+    unsubscribeUrl: opts.unsubscribeUrl,
+    replyTo: opts.replyTo,
+    deliveryId: opts.deliveryId,
   };
 
-  if (opts.replyTo) {
-    body.reply_to = { email: opts.replyTo, name: fromName };
-  }
-  if (opts.deliveryId) {
-    body.personalizations[0].custom_args = { deliveryId: opts.deliveryId };
+  if (provider === "brevo") {
+    const apiKey = String(process.env.BREVO_API_KEY || "").trim();
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(brevoEmailPayload(message, { email: fromEmail, name: fromName })),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Brevo ha rifiutato l'email (${res.status}): ${truncate(text, 240)}`);
+    }
+    return;
   }
 
+  const apiKey = String(process.env.SENDGRID_API_KEY || "").trim();
   const res = await fetch(`https://api.sendgrid.com/v3/mail/send`, {
     method: "POST",
     headers: {
@@ -218,7 +220,7 @@ export async function sendEmailNow(opts: {
       "Content-Type": "application/json",
       accept: "application/json",
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(sendgridEmailPayload(message, { email: fromEmail, name: fromName })),
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");

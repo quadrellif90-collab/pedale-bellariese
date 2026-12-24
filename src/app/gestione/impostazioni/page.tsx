@@ -119,7 +119,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {[
             ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
             ["Archivio file (S3)", storageConfigured, storageConfigured ? "Credenziali e bucket configurati" : "Configura S3_* nell'hosting"],
-            ["Email SendGrid", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
+            ["Email (SendGrid/Brevo)", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY o BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
           ].map(([label, good, hint]) => (
@@ -145,7 +145,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne e digest compleanni. Senza job attivo, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -160,7 +160,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="eyebrow mb-2">Webhook email</div>
             <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${emailWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-nero/65">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>SENDGRID_API_KEY</code> impostata il webhook eventi viene creato o aggiornato da solo in SendGrid (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>SENDGRID_API_KEY</code> (o <code>BREVO_API_KEY</code>) impostata il webhook eventi viene creato o aggiornato da solo nel provider (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
           </div>
         </div>
 

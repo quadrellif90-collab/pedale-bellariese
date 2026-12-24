@@ -2,7 +2,7 @@
 
 import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
-import { getBaseUrl, getErrorMessage, truncate } from "./utils";
+import { formatDateTime, getBaseUrl, getErrorMessage, truncate } from "./utils";
 import { getSetting, setSetting } from "@/lib/firebase/firestore";
 import { COLLECTIONS } from "@/lib/firebase/indexes";
 import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
@@ -59,6 +59,7 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     storageConfigured: Boolean(storageConfiguration.config),
     storageMissing: storageConfiguration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
+    hasBrevoKey: Boolean(process.env.BREVO_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
     telegramWebhookSecret: String(current?.telegram_webhook_secret || current?.telegramWebhookSecret || ""),
@@ -184,10 +185,11 @@ const GITHUB_CRON_WORKFLOW = "cron.yml";
 
 /**
  * Stato della cron gratuita di GitHub Actions: "active" se l'ultimo ciclo del
- * workflow `cron.yml` è riuscito da meno di due ore, altrimenti lo stato breve
- * o l'errore. L'API pubblica di GitHub non richiede chiavi; se non risponde
- * (per esempio 403 per il limite di richieste dell'IP condiviso dell'hosting)
- * vale l'ultimo ciclo segnato da GitHub Actions in settings/system.
+ * workflow `cron.yml` è riuscito entro la finestra (GitHub può ritardare le
+ * esecuzioni pianificate), altrimenti l'ora dell'ultimo ciclo o l'errore.
+ * L'API pubblica di GitHub non richiede chiavi; se non risponde (per esempio
+ * 403 per il limite di richieste dell'IP condiviso dell'hosting) vale l'ultimo
+ * ciclo segnato da `/api/cron/run` in settings/system.
  */
 async function probeGithubCron(lastRunAt = ""): Promise<string> {
   const repository = githubRepository();
@@ -205,7 +207,9 @@ async function probeGithubCron(lastRunAt = ""): Promise<string> {
     const run = Array.isArray(data?.workflow_runs) ? data.workflow_runs[0] : null;
     if (!run) return githubCronFallback(lastRunAt, "nessuna esecuzione");
     const at = String(run.updated_at || run.created_at || "");
-    if (String(run.status) === "completed" && String(run.conclusion) === "success" && cronRunFresh(at)) return "active";
+    if (String(run.status) === "completed" && String(run.conclusion) === "success") {
+      return cronRunFresh(at) ? "active" : `ultimo ciclo ${formatDateTime(at)}`;
+    }
     return String(run.conclusion || run.status || "sconosciuto");
   } catch (error) {
     return githubCronFallback(lastRunAt, `errore: ${getErrorMessage(error)}`);
@@ -213,9 +217,10 @@ async function probeGithubCron(lastRunAt = ""): Promise<string> {
 }
 
 /** Ripiego quando l'API GitHub non risponde: l'ultimo ciclo chiamato da GitHub
- *  Actions (header `x-cron-source: github-actions`) segnato da /api/cron/run. */
+ *  Actions (header `x-cron-source`) segnato da /api/cron/run. */
 function githubCronFallback(lastRunAt: string, fallback: string): string {
-  return cronRunFresh(lastRunAt) ? "active" : fallback;
+  if (!lastRunAt) return fallback;
+  return cronRunFresh(lastRunAt) ? "active" : `ultimo ciclo ${formatDateTime(lastRunAt)}`;
 }
 
 async function countCollection(db: any, path: string, filters: [string, string, any][] = []): Promise<number> {
