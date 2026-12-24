@@ -52,6 +52,11 @@ import {
   planDelivery,
   variantStock,
 } from "@/lib/clothing";
+import {
+  EMAIL_IMAGE_UPLOAD_MAX_BYTES,
+  cleanImageAlt,
+  orphanCommunicationImages,
+} from "@/lib/communication-images";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -2273,6 +2278,81 @@ export async function deleteCommunicationTemplateAction(fd: FormData) {
   }
   revalidatePath("/gestione/comunicazioni");
   redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "template-eliminato" }));
+}
+
+export async function uploadCommunicationImageAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requirePermission("communications.send");
+    const file = getFile(fd, "image");
+    if (!file) throw new Error("Scegli un'immagine da caricare.");
+    const altRaw = str(fd, "alt");
+    if (!altRaw) throw new Error("Scrivi un testo alternativo per l'immagine.");
+    if (Number(file.size || 0) > EMAIL_IMAGE_UPLOAD_MAX_BYTES) {
+      throw new Error("Immagine troppo grande: scegline una sotto gli 8 MB.");
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    // Stessi controlli dei contenuti del sito: estensione, tipo e firma binaria.
+    const uploaded = await uploadMedia(buffer, file.name, file.type || undefined);
+    const width = Math.max(0, Math.floor(Number(str(fd, "width")) || 0));
+    const height = Math.max(0, Math.floor(Number(str(fd, "height")) || 0));
+    const alt = cleanImageAlt(altRaw);
+    await createDoc(COLLECTIONS.communicationImages, {
+      fileId: uploaded.fileId,
+      name: uploaded.name,
+      alt,
+      width,
+      height,
+      sizeBytes: buffer.length,
+      uploadedBy: session.uid,
+      uploadedByName: session.displayName || session.email || "",
+      uploadedAt: new Date().toISOString(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.immagine",
+      entityType: "communication_image",
+      entityId: uploaded.fileId,
+      summary: `Caricata immagine per le comunicazioni: ${alt}`,
+    });
+    revalidatePath("/gestione/comunicazioni");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
+}
+
+export async function deleteCommunicationImageAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const imageId = str(fd, "image_id");
+    if (!imageId) throw new Error("Immagine mancante.");
+    const image = await getDoc(COLLECTIONS.communicationImages, imageId);
+    if (!image) throw new Error("Immagine non trovata.");
+    const [messages, templates] = await Promise.all([
+      listAllDocs(COLLECTIONS.messages, [], null, 2000),
+      listAllDocs(COLLECTIONS.communicationTemplates, [], null, 500),
+    ]);
+    const contents = [...messages, ...templates].map((row) => String(row?.bodyMd || ""));
+    if (!orphanCommunicationImages([image], contents).length) {
+      throw new Error("L'immagine è usata in una comunicazione o in un template: non è orfana.");
+    }
+    if (image.fileId) await deleteStoredFile(image.fileId).catch(() => undefined);
+    await deleteDoc(COLLECTIONS.communicationImages, imageId);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.immagine-eliminata",
+      entityType: "communication_image",
+      entityId: image.fileId || imageId,
+      summary: `Eliminata immagine orfana delle comunicazioni: ${image.alt || image.fileId || imageId}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "immagine-eliminata" }));
 }
 
 export async function runImportAction(fd: FormData) {

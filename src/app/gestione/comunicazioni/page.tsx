@@ -3,8 +3,12 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
-import { formatDateTime, parseJson, truncate } from "@/lib/utils";
+import { formatDateTime, getBaseUrl, parseJson, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
+import { orphanCommunicationImages } from "@/lib/communication-images";
+import { mediaUrl } from "@/lib/storage";
+import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
+import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +19,15 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   await requireStaffPage("communications.send");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [];
+  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [];
   let loadError = "";
   try {
-    [messages, failed, templates, events] = await Promise.all([
+    [messages, failed, templates, events, images] = await Promise.all([
       listAllDocs(COLLECTIONS.messages, [], null, 1000),
       listAllDocs(COLLECTIONS.messageDeliveries, [], null, 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
       listAllDocs(COLLECTIONS.communicationTemplates, [], null, 100),
       listAllDocs(COLLECTIONS.events, [], null, 500).catch(() => []),
+      listAllDocs(COLLECTIONS.communicationImages, [], null, 500).catch(() => []),
     ]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
@@ -30,6 +35,23 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
+  images.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+  const sharedContents = [...messages.map((m) => String(m.bodyMd || "")), ...templates.map((t) => String(t.bodyMd || ""))];
+  const orphanIds = new Set(orphanCommunicationImages(images, sharedContents).map((img) => img.id));
+  const composerImages: ComposerImage[] = images
+    .map((img) => ({
+      id: String(img.id || ""),
+      fileId: String(img.fileId || ""),
+      url: mediaUrl(String(img.fileId || "")),
+      alt: String(img.alt || "Immagine"),
+      name: String(img.name || ""),
+      width: Number(img.width || 0),
+      height: Number(img.height || 0),
+      sizeBytes: Number(img.sizeBytes || 0),
+      orphan: orphanIds.has(img.id),
+    }))
+    .filter((img) => img.id && img.url);
+  const baseUrl = await getBaseUrl();
   const templateId = typeof sp.template === "string" ? sp.template : "";
   const selectedTemplate = templates.find((t) => t.id === templateId) || null;
   const messagesById: Record<string, any> = {};
@@ -52,6 +74,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà inviata alla data indicata dal cron del club.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
+      {ok === "immagine-eliminata" ? <Notice tone="ok" className="mb-6">Immagine orfana eliminata.</Notice> : null}
       {selectedTemplate ? <Notice tone="info" className="mb-6">Composer precompilato dal template «{selectedTemplate.name}». Puoi modificarlo prima di inviare.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -70,6 +93,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+        <div className="space-y-6">
         <form id="composer" action={sendCampaignAction} className="card space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="panel-title">Nuova comunicazione</h2>
@@ -89,7 +113,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <div>
             <label className="label" htmlFor="msg-body">Testo (Markdown semplice) *</label>
             <textarea id="msg-body" name="body_md" required rows={9} defaultValue={selectedTemplate?.bodyMd || ""} className="textarea" placeholder={"Ciao a tutti,\n\nsabato prossimo **si pedala insieme**...\n\n- Ritrovo ore 8:00\n- [Link utile](https://...)"} />
-            <p className="hint">Supporta paragrafi, **grassetto**, elenchi con - e link [testo](url). Niente HTML.</p>
+            <p className="hint">Supporta paragrafi, **grassetto**, elenchi con - , link [testo](url) e immagini ![testo alternativo](url). Niente HTML.</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -187,7 +211,14 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <button type="submit" name="mode" value="schedule" className="btn-dark"><Icon name="clock" /> Programma</button>
             <button type="submit" name="mode" value="test" className="btn-outline"><Icon name="mail" /> Invia test a me</button>
           </div>
+
+          <CommunicationPreview />
         </form>
+
+        <section className="card" id="immagini">
+          <CommunicationImages images={composerImages} baseUrl={baseUrl} />
+        </section>
+        </div>
 
         <div className="space-y-6">
           <section className="card">

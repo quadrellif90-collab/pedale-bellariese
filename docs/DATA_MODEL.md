@@ -57,6 +57,7 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `messages` | Campagne/comunicazioni: titolo, oggetto, Markdown, categoria (`servizio`, `informativa`, `marketing`), canali, audience JSON, stato, programmazione, statistiche JSON. |
 | `message_deliveries` | Una riga per consegna: `channel`, `recipientType`/`recipientId`/`recipientName`, `address`, `status`, `attempts`, `lastError`, `sentAt`. |
 | `communication_templates` | Template riutilizzabili (nome, canale, categoria, oggetto, testo, attivo). |
+| `communication_images` | Immagini caricate dal composer delle comunicazioni: `fileId` (namespace `media/`), `name`, `alt` (testo alternativo), `width`/`height`, `sizeBytes`, `uploadedBy`/`uploadedByName`, `uploadedAt`. Il testo delle comunicazioni le cita con `![alt](URL /api/media?fileId=…)`; quelle non citate in `messages` o `communication_templates` sono orfane e si eliminano dal composer. |
 | `mailing_subscribers` | Iscritti pubblici: email, `firstName`/`lastName`, stato (`in_attesa`, `confermato`, `disiscritto`), token, `source`, `consent`, `unsubscribedAt`. |
 | `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `userId`): `chatId`, `telegramUsername`, `active`, `linkCode` temporaneo con `codeExpiresAt`. |
 | `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
