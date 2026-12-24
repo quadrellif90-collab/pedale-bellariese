@@ -1,5 +1,15 @@
 # Stato del progetto
 
+## Riepilogo incassi per mese e metodo (2026-12-24)
+
+- **Funzione pura**: nuovo `src/lib/payment-summary.ts` (`buildPaymentSummary`, `availablePaymentYears`, `buildPaymentSummaryExportRows`, `PAYMENT_SUMMARY_COLUMNS`) aggrega i pagamenti registrati per l'anno scelto: dodici mesi con Quota, Vestiario, Eventi, Totale, numero di pagamenti e barra proporzionale al mese con l'incasso più alto; totale incassato, numero di pagamenti e importo medio; riepilogo per metodo di pagamento (metodo mancante raggruppato come «Non indicato»). I pagamenti senza data valida nell'anno restano fuori; nessuna nuova collezione.
+- **Pagina**: nuova rotta `/gestione/pagamenti/riepilogo` (`src/app/gestione/pagamenti/riepilogo/page.tsx`, permesso `payments.manage`, `force-dynamic`) con selettore dell'anno in alto a destra (anno corrente, anno richiesto e anni con pagamenti), tre riquadri numerici (totale incassato, numero di pagamenti, importo medio), tabella dei dodici mesi con barra proporzionale bianca e nera e riepilogo per metodo. Pulsante «Riepilogo incassi» in `/gestione/pagamenti`.
+- **Export**: nuovo elenco `riepilogo` in `src/lib/exports.ts` (permesso `payments.manage`, file `riepilogo-incassi-<anno>-<data>.csv|xlsx`, foglio «Riepilogo incassi») e ramo in `/api/export/[lista]`: CSV e XLSX contengono gli stessi dodici mesi filtrati per anno, con importi numerici in euro.
+- **Stile**: classe `.summary-bar` in `src/app/globals.css` (traccia bianca con bordo nero e riempimento nero proporzionale).
+- **Test**: nuovo `tests/payment-summary.test.ts` (aggregazione mensile per categoria, totali e media, barre proporzionali, filtro anno, riepilogo metodi ordinato, nessun pagamento, anno predefinito, anni disponibili, righe e CSV dell'export).
+- **Verifica (2026-12-24)**: build Docker `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: l'aspetto con dati reali di più mesi e metodi (la collezione `payments` è vuota e si prova con un pagamento temporaneo) e l'apertura del file XLSX in Excel/LibreOffice.
+
 ## Ricevuta di pagamento stampabile (2026-12-24)
 
 - **Funzione pura**: nuovo `src/lib/payment-receipt.ts` (`buildPaymentReceipt`, `paymentMethodLabel`) compone i dati della ricevuta: nome del club, numero ricevuta e data, righe Socio, Codice fiscale, Causale, Importo in cifre, Metodo e Riferimento (con «—» per i dati mancanti), firma di chi incassa e nota «Documento non fiscale». Usa `paymentReasonLabel` per la causale (testo esplicito o tipo di incasso) e `euro`/`formatDate` per importo e data.

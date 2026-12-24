@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, fullName, todayInRome } from "./utils";
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "pagamenti" | "socio";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "pagamenti" | "socio" | "riepilogo";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -25,6 +25,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   ordini: { permission: "clothing.manage", filename: "ordini-vestiario", sheet: "Ordini" },
   iscrizioni: { permission: "events.manage", filename: "iscrizioni", sheet: "Iscrizioni" },
   pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
+  riepilogo: { permission: "payments.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
   socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
 };
 
