@@ -41,8 +41,8 @@ Ordini di vestiario: i vecchi valori `inviata`/`confermata` si leggono come `ord
 
 | Tabella | Contenuto |
 | --- | --- |
-| `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato. |
-| `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; risposte JSON, pettorale, note, pagamento; `checkedInAt` (ora della presenza al check-in) e `addedManually` (aggiunta a mano dal check-in per chi si presenta senza iscrizione). |
+| `events` | Evento: slug, titolo, tipo, descrizione, luogo, orari, finestra iscrizioni, max partecipanti (0 = illimitato), lista d'attesa, quota, note pagamento, copertina, stato; `customFields` (JSON con i campi personalizzati dell'iscrizione: `id`, `label`, `type` `text`/`textarea`/`checkbox`/`select`, `required`, `order`, `options` per la scelta singola). |
+| `event_registrations` | Iscrizione socio → evento: `confermata`, `lista_attesa`, `annullata`; `answers` JSON con le risposte ai campi personalizzati per `id` campo (stringa per testi e scelta, booleano per sì/no), pettorale, note, pagamento; `checkedInAt` (ora della presenza al check-in) e `addedManually` (aggiunta a mano dal check-in per chi si presenta senza iscrizione). |
 
 Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene promosso e riceve una notifica in-app.
 
@@ -77,5 +77,5 @@ Indici di ricerca su email, codice fiscale, stato, scadenze, date eventi, slug, 
 ## Estensioni future
 
 - Tabella `migrations`/versioni per migrazioni dati distruttive.
-- Campi personalizzati configurabili per anagrafica ed eventi (la colonna `events.custom_fields` JSON è già predisposta).
+- Campi personalizzati configurabili anche per l'anagrafica dei soci (quelli delle iscrizioni evento sono attivi in `events.customFields`).
 - Tracciamento consegne più granulare (webhook Brevo).

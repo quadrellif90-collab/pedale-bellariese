@@ -4,6 +4,7 @@ import { requireMemberPage } from "@/lib/auth";
 import { getPublishedEvents } from "@/lib/content";
 import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
 import { eventRegistrationState, registrationStatusLabel } from "@/lib/domain";
+import { parseCustomFields } from "@/lib/event-custom-fields";
 import { cancelRegistrationAction, registerEventAction } from "@/app/actions";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
             const state = eventRegistrationState(event, now);
             const mine = (byEvent[event.id] || []).find((r) => r.status !== "annullata");
             const lastCancelled = !mine ? (byEvent[event.id] || []).find((r) => r.status === "annullata") : null;
+            const customFields = parseCustomFields(event.customFields);
             return (
               <article key={event.id} className="card">
                 <div className="grid gap-5 lg:grid-cols-[1fr_230px]">
@@ -77,8 +79,41 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                           <button type="submit" className="btn-outline btn-sm w-full">Annulla iscrizione</button>
                         </form>
                       ) : state.open ? (
-                        <form action={registerEventAction}>
+                        <form action={registerEventAction} className="space-y-3">
                           <input type="hidden" name="event_id" value={event.id} />
+                          {customFields.length ? (
+                            <div className="space-y-2.5 text-left">
+                              {customFields.map((field) => {
+                                const inputId = `cf-${event.id}-${field.id}`;
+                                const name = `cf_${field.id}`;
+                                if (field.type === "checkbox") {
+                                  return (
+                                    <label key={field.id} className="flex items-start gap-2 text-xs font-semibold text-nero">
+                                      <input id={inputId} type="checkbox" name={name} required={field.required} className="checkbox mt-0.5" />
+                                      <span>{field.label}{field.required ? " *" : ""}</span>
+                                    </label>
+                                  );
+                                }
+                                return (
+                                  <div key={field.id}>
+                                    <label htmlFor={inputId} className="label">{field.label}{field.required ? " *" : ""}</label>
+                                    {field.type === "textarea" ? (
+                                      <textarea id={inputId} name={name} required={field.required} rows={2} className="textarea" />
+                                    ) : field.type === "select" ? (
+                                      <select id={inputId} name={name} required={field.required} defaultValue="" className="select">
+                                        <option value="">— scegli —</option>
+                                        {field.options.map((option) => (
+                                          <option key={option} value={option}>{option}</option>
+                                        ))}
+                                      </select>
+                                    ) : (
+                                      <input id={inputId} name={name} required={field.required} className="input" />
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : null}
                           <button type="submit" className="btn-primary btn-sm w-full">Iscriviti <Icon name="arrow" /></button>
                         </form>
                       ) : (

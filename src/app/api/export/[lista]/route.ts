@@ -7,18 +7,19 @@ import {
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
   ORDER_COLUMNS,
-  REGISTRATION_COLUMNS,
   buildMembersExport,
   buildMembershipsExport,
   buildOrdersExport,
   buildRegistrationsExport,
   exportFilename,
   isExportList,
+  registrationExportColumns,
   toCsv,
   type ExportColumn,
   type ExportList,
   type ExportRow,
 } from "@/lib/exports";
+import { parseCustomFields } from "@/lib/event-custom-fields";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,12 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
-  return { columns: REGISTRATION_COLUMNS, rows: buildRegistrationsExport(registrations, members), suffix: slug };
+  const customFields = parseCustomFields(event.customFields);
+  return {
+    columns: registrationExportColumns(customFields),
+    rows: buildRegistrationsExport(registrations, members, customFields),
+    suffix: slug,
+  };
 }
 
 /**

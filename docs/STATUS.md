@@ -1,5 +1,15 @@
 # Stato del progetto
 
+## Campi personalizzati delle iscrizioni evento (2026-12-24)
+
+- **Schema**: `events.customFields` (JSON) con l'elenco ordinato dei campi dell'iscrizione: `id` stabile, `label`, `type` (`text` testo breve, `textarea` testo lungo, `checkbox` sì/no, `select` scelta singola con `options`), `required`, `order`. Documentato in `docs/DATA_MODEL.md`.
+- **Funzioni pure**: `src/lib/event-custom-fields.ts` (`parseCustomFields`, `serializeCustomFields`, `validateEventAnswers`, `parseAnswers`, `formatAnswer`, `answersList`, `fieldIdFromLabel`, `splitFieldOptions`) leggono e normalizzano lo schema, validano le risposte (obbligatorietà, opzioni ammesse, lunghezze massime) e le formattano per elenco e export. Test in `tests/event-custom-fields.test.ts` (schema, validazione, formattazione, colonne e righe dell'export).
+- **Gestione evento**: nella scheda evento (`src/app/gestione/eventi/[id]/page.tsx`) nuovo editor client `src/components/client/EventCustomFieldsEditor.tsx`: aggiungi/rimuovi campo, etichetta, tipo, obbligatorio, ordine, opzioni; lo schema viene salvato da `saveEventAction` in `events.customFields`. Le risposte di ogni iscritto compaiono nella riga dell'elenco iscritti (etichetta: valore).
+- **Iscrizione area soci**: il form di iscrizione in `/area/eventi` (`src/app/area/eventi/page.tsx`) mostra i campi personalizzati dell'evento (testo, area di testo, casella sì/no, menu a scelta); `registerEventAction` valida lato server le risposte obbligatorie e salva l'oggetto in `event_registrations.answers` (JSON, stringa per testi/scelte e booleano per sì/no).
+- **Export iscrizioni**: `registrationExportColumns` e `buildRegistrationsExport` in `src/lib/exports.ts` aggiungono una colonna per ogni campo personalizzato (intestazione = etichetta) con le risposte; la rotta `/api/export/iscrizioni` legge lo schema dell'evento.
+- **Verifica**: build Docker `publish_preview` e verifica dopo il deploy in aggiornamento.
+- **Non verificato qui**: `npm run typecheck`, `npm run test` e `npm run build` li esegue la CI al push; la prova dal vivo con un evento reale e un'iscrizione dell'area soci resta da fare dopo il deploy (la collezione `events` è vuota).
+
 ## Segmenti di pubblico riutilizzabili (2026-12-24)
 
 - **Collezione `audience_segments`**: nuovo schema in `src/lib/firebase/indexes.ts` (`audienceSegments`); ogni documento salva `name`, `audienceKind` (`members`, `members_mailing`, `mailing`, `staff`), `audienceStatus` (`attivo`, `tutti`), `audienceFilter` (`all`, `cert_expiring`, `cert_missing`, `membership_unpaid`, `tag`, `event`), `audienceTag`, `audienceEvent`, `audienceEventTitle`, `includeSubscribers`, `createdBy`/`createdByName` e le date di creazione. Documentata in `docs/DATA_MODEL.md`.
