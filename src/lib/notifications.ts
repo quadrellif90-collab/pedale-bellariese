@@ -16,6 +16,7 @@ import {
   FieldValue,
 } from "@/lib/firebase/firestore";
 import { isStaleClaim } from "./queue-claim";
+import { emptyMessageStats, messageStatsFromDeliveries } from "./communication-metrics";
 import {
   DEFAULT_EMAIL,
   DEFAULT_MEMBER_PREFS,
@@ -173,6 +174,8 @@ export async function sendEmailNow(opts: {
   marketing?: boolean;
   unsubscribeUrl?: string;
   replyTo?: string;
+  /** Id della consegna: viaggia nei custom_args del provider e torna negli eventi del webhook. */
+  deliveryId?: string;
 }): Promise<void> {
   const apiKey = process.env.SENDGRID_API_KEY;
   if (!apiKey) throw new Error("SENDGRID_API_KEY non configurata: il canale email non è attivo.");
@@ -203,6 +206,9 @@ export async function sendEmailNow(opts: {
 
   if (opts.replyTo) {
     body.reply_to = { email: opts.replyTo, name: fromName };
+  }
+  if (opts.deliveryId) {
+    body.personalizations[0].custom_args = { deliveryId: opts.deliveryId };
   }
 
   const res = await fetch(`https://api.sendgrid.com/v3/mail/send`, {
@@ -574,7 +580,7 @@ async function createMessageRow(input: {
     status: input.status,
     scheduledAt: input.scheduledAt || null,
     createdBy: input.createdBy || "",
-    stats: JSON.stringify({ total: 0, queued: 0, sent: 0, failed: 0, skipped: 0 }),
+    stats: JSON.stringify(emptyMessageStats()),
   });
 }
 
@@ -762,6 +768,7 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
       text: markdownToText(bodyMd),
       marketing: category === "marketing",
       unsubscribeUrl: unsub,
+      deliveryId: delivery.id,
     });
     return { status: "inviata" };
   }
@@ -772,13 +779,7 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
 export async function recomputeMessageStats(messageId: string): Promise<void> {
   try {
     const rows = await listAllDocs(COLLECTIONS.messageDeliveries, [where("messageId", "==", messageId)], null, 5000);
-    const stats = { total: rows.length, queued: 0, sent: 0, failed: 0, skipped: 0 };
-    for (const row of rows) {
-      if (row.status === "in_coda" || row.status === "in_corso") stats.queued++;
-      else if (row.status === "inviata") stats.sent++;
-      else if (row.status === "fallita") stats.failed++;
-      else if (row.status === "saltata") stats.skipped++;
-    }
+    const stats = messageStatsFromDeliveries(rows);
     const message = await getDoc(COLLECTIONS.messages, messageId);
     if (!message) return;
     const patch: Record<string, any> = { stats: JSON.stringify(stats) };

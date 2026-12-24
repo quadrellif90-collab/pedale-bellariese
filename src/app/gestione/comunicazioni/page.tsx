@@ -6,6 +6,7 @@ import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sen
 import { formatDateTime, getBaseUrl, parseJson, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
+import { engagementPercent } from "@/lib/communication-metrics";
 import { mediaUrl } from "@/lib/storage";
 import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
@@ -382,12 +383,16 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <th>Pubblico</th>
                   <th>Stato</th>
                   <th>Consegne</th>
+                  <th>Aperture / click</th>
                   <th>Data</th>
                 </tr>
               </thead>
               <tbody>
                 {messages.slice(0, 100).map((m) => {
                   const stats = parseJson<any>(m.stats, {});
+                  const emailSent = Number(stats.emailSent ?? stats.sent ?? 0);
+                  const openRate = engagementPercent(Number(stats.opened || 0), emailSent);
+                  const clickRate = engagementPercent(Number(stats.clicked || 0), emailSent);
                   return (
                     <tr key={m.id}>
                       <td>
@@ -402,6 +407,16 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                         <span className="font-semibold">{stats.sent ?? 0}</span>/{stats.total ?? 0} inviate
                         {stats.failed ? <div className="text-cyano-dark">{stats.failed} fallite</div> : null}
                         {stats.queued ? <div className="text-amber-700">{stats.queued} in coda</div> : null}
+                      </td>
+                      <td className="text-xs">
+                        {emailSent > 0 ? (
+                          <>
+                            <span className="font-semibold">{openRate}%</span> aperture
+                            <div className="text-nero/65">{clickRate}% click</div>
+                          </>
+                        ) : (
+                          <span className="text-nero/60">—</span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap text-xs text-nero/65">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
                     </tr>

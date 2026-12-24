@@ -1,9 +1,10 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
-import { listAllDocs, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
-import { getSystemConfig } from "@/lib/notifications";
+import { getDoc, listAllDocs, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { getSystemConfig, recomputeMessageStats } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { mergePrefs } from "@/lib/defaults";
+import { deliveryEngagementPatch, engagementEventKind } from "@/lib/communication-metrics";
 import { getErrorMessage, normalizeEmail } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -32,11 +33,37 @@ function normalizeEvent(raw: unknown): string {
     blocked: "blocked",
     deferred: "deferred",
     delivered: "delivered",
+    open: "opened",
     opened: "opened",
+    uniqueopened: "opened",
+    click: "clicked",
     clicked: "clicked",
+    uniqueclicked: "clicked",
     request: "sent",
     sent: "sent",
   }[key] || original;
+}
+
+/** Consegna email da aggiornare per un evento di apertura o click: prima per id
+ *  della consegna passato nei custom_args del provider, altrimenti l'ultima
+ *  email inviata a quell'indirizzo. */
+async function findEmailDeliveryForEvent(item: any, email: string): Promise<any | null> {
+  const customArgs = item?.custom_args && typeof item.custom_args === "object" ? item.custom_args : {};
+  const deliveryId = String(item?.deliveryId || customArgs?.deliveryId || customArgs?.delivery_id || "").trim();
+  if (deliveryId) {
+    const row = await getDoc(COLLECTIONS.messageDeliveries, deliveryId).catch(() => null);
+    if (row && row.channel === "email" && normalizeEmail(row.address) === email) return row;
+  }
+  const deliveries = await listDocs(
+    COLLECTIONS.messageDeliveries,
+    [where("address", "==", email), where("channel", "==", "email")],
+    null,
+    50,
+  ).catch(() => []);
+  const sent = deliveries
+    .filter((row) => row.status === "inviata")
+    .sort((a, b) => String(b.sentAt || "").localeCompare(String(a.sentAt || "")));
+  return sent[0] || null;
 }
 
 export async function POST(req: NextRequest) {
@@ -62,6 +89,7 @@ export async function POST(req: NextRequest) {
     const items: any[] = Array.isArray(payload) ? payload : [payload];
     let processed = 0;
     const now = new Date().toISOString();
+    const touchedMessages = new Set<string>();
     for (const item of items) {
       const event = normalizeEvent(item?.event || item?.msg_type || "");
       const email = normalizeEmail(item?.email);
@@ -69,6 +97,17 @@ export async function POST(req: NextRequest) {
       processed++;
       const isHard = HARD_EVENTS.has(event);
       const isSoft = SOFT_EVENTS.has(event);
+      const kind = engagementEventKind(item?.event || item?.msg_type || "");
+      if (kind) {
+        const target = await findEmailDeliveryForEvent(item, email);
+        if (target) {
+          const patch = deliveryEngagementPatch(target, kind, now);
+          if (patch) {
+            await updateDoc(COLLECTIONS.messageDeliveries, target.id, patch).catch(() => undefined);
+            if (target.messageId) touchedMessages.add(String(target.messageId));
+          }
+        }
+      }
       if (isHard) {
         const subs = await listAllDocs(COLLECTIONS.mailingSubscribers, [where("email", "==", email)], null, 50).catch(() => []);
         for (const sub of subs) {
@@ -112,6 +151,9 @@ export async function POST(req: NextRequest) {
         summary: `Evento email ${event}`,
         metadata: { event, messageId: item?.messageId || item?.["message-id"] || item?.sg_message_id || "" },
       });
+    }
+    for (const messageId of touchedMessages) {
+      await recomputeMessageStats(messageId).catch((error) => console.warn("[sendgrid webhook] stats:", getErrorMessage(error)));
     }
     return NextResponse.json({ ok: true, processed, at: now });
   } catch (error) {
