@@ -10,6 +10,7 @@
 - **Resilienza del sito pubblico**: `src/lib/content.ts` ripiega su impostazioni predefinite, liste vuote e `null` (con log) se Firestore non risponde per impostazioni sito, news, eventi, sponsor e campagne, invece di mandare in errore le pagine.
 - **SDK Admin**: `src/lib/firebase/admin.ts` tiene app, Auth e Firestore su `globalThis` e chiama `settings()` una sola volta per processo: sparisce l'avviso «Firestore has already been initialized» a ogni nuova istanza.
 - **Pulizia**: tolto `xlsx` (non più usato) da `serverExternalPackages` in `next.config.ts`; testo privacy del sito aggiornato a SendGrid; `.env.example` completato (Telegram, Brevo, cron, GitHub, suffissi anteprima).
+- **Conteggi leggeri (W2-4)**: la home conta i soci attivi con la query di aggregazione `countDocs` (prima scaricava fino a 5000 schede a ogni visita) e la dashboard conta coda notifiche e iscritti mailing con `countDocs` invece di leggere le righe; stessi numeri mostrati, molte meno letture Firestore.
 - **Verifica**: build Docker `publish_preview` passato; CI e verifica dal vivo dopo il deploy in aggiornamento.
 - **Non verificato qui**: `npm run typecheck`, `npm run test` (incluso il nuovo `tests/queue-claim.test.ts`) e `npm run build` li esegue la CI al push; la prova dal vivo di 404, header di cache e invio senza doppi duplicati richiede il deploy.
 
