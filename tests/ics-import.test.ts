@@ -21,7 +21,7 @@ function ics(events: string[]): string {
 describe("parser ICS", () => {
   it("srotola le righe piegate e toglie gli escape", () => {
     const lines = unfoldIcsLines("DESCRIPTION:Prima riga\r\n seconda parte\r\n\tterza\r\nSUMMARY:Festa");
-    expect(lines).toEqual(["DESCRIPTION:Prima riga seconda parteterza", "SUMMARY:Festa"]);
+    expect(lines).toEqual(["DESCRIPTION:Prima rigaseconda parteterza", "SUMMARY:Festa"]);
     expect(unescapeIcsText("A\\, B\\; C\\nD\\\\E")).toBe("A, B; C\nD\\E");
   });
 
