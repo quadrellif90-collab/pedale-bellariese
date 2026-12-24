@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
-import { getDoc, listAllDocs, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { docRef, getDoc, listAllDocs, listDocs, runTransaction, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getSystemConfig, recomputeMessageStats } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { mergePrefs } from "@/lib/defaults";
@@ -101,11 +101,15 @@ export async function POST(req: NextRequest) {
       if (kind) {
         const target = await findEmailDeliveryForEvent(item, email);
         if (target) {
-          const patch = deliveryEngagementPatch(target, kind, now);
-          if (patch) {
-            await updateDoc(COLLECTIONS.messageDeliveries, target.id, patch).catch(() => undefined);
-            if (target.messageId) touchedMessages.add(String(target.messageId));
-          }
+          // Contatori in transazione: aperture e click ravvicinati non si sovrascrivono.
+          await runTransaction(async (tx) => {
+            const ref = docRef(COLLECTIONS.messageDeliveries, target.id);
+            const snap = await tx.get(ref);
+            if (!snap.exists) return;
+            const patch = deliveryEngagementPatch(snap.data(), kind, now);
+            if (patch) tx.update(ref, patch);
+          }).catch(() => undefined);
+          if (target.messageId) touchedMessages.add(String(target.messageId));
         }
       }
       if (isHard) {
