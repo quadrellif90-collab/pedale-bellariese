@@ -59,6 +59,7 @@ import {
 } from "@/lib/communication-images";
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
+import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
 import { cleanupStaleImportFiles, importMembersAndDocuments } from "@/lib/import";
 import {
   dispatchCampaign,
@@ -2006,6 +2007,76 @@ export async function deliverOrderAction(fd: FormData) {
   revalidatePath("/gestione/vestiario");
   revalidatePath("/area/vestiario");
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "consegnato" }));
+}
+
+export async function importIcsEventsAction(fd: FormData) {
+  let error = "";
+  let created = 0;
+  let duplicates = 0;
+  let found = 0;
+  try {
+    const session = await requirePermission("events.manage");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Scegli un file .ics da importare.");
+    if (Number(file.size || 0) > ICS_IMPORT_MAX_BYTES) throw new Error("Il file .ics supera 1 MB.");
+    const content = await file.text();
+    const drafts = parseIcsEvents(content);
+    if (!drafts.length) throw new Error("Nessun evento trovato nel file .ics nei prossimi 12 mesi.");
+    const existing = await listAllDocs(COLLECTIONS.events, [], null, 5000);
+    const marked = markIcsDuplicates(drafts, existing);
+    found = marked.length;
+    duplicates = marked.filter((d) => d.duplicate).length;
+    const usedSlugs = new Set(existing.map((e) => String(e.slug || "")).filter(Boolean));
+    for (const draft of marked) {
+      if (draft.duplicate) continue;
+      const baseSlug = slugify(draft.title) || "evento";
+      let slug = baseSlug;
+      while (usedSlugs.has(slug)) slug = `${baseSlug}-${randomToken(2)}`;
+      usedSlugs.add(slug);
+      await createDoc(COLLECTIONS.events, {
+        slug,
+        title: draft.title,
+        type: "evento",
+        description: draft.description,
+        locationName: draft.locationName,
+        address: "",
+        startAt: draft.startAt,
+        endAt: draft.endAt || null,
+        allDay: draft.allDay,
+        regOpensAt: null,
+        regClosesAt: null,
+        maxParticipants: 0,
+        waitlistEnabled: true,
+        feeCents: 0,
+        paymentNote: "",
+        status: "draft",
+        publishedAt: null,
+      });
+      created++;
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "evento.import-ics",
+      entityType: "event",
+      entityId: "ics",
+      summary: `Importazione ICS: ${found} occorrenze nei prossimi 12 mesi, ${created} bozze create, ${duplicates} duplicati saltati`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/eventi");
+  revalidatePath("/eventi");
+  redirect(
+    error
+      ? withQuery("/gestione/eventi", { errore: error })
+      : withQuery("/gestione/eventi", {
+          ok: "ics-importati",
+          creati: String(created),
+          duplicati: String(duplicates),
+          trovati: String(found),
+        }),
+  );
 }
 
 export async function saveEventAction(fd: FormData) {

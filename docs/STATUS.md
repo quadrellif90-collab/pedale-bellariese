@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Importazione eventi da file ICS (2026-12-24)
+
+- **Parser puro**: `src/lib/ics-import.ts` (`parseIcsEvents`, `markIcsDuplicates`, `unfoldIcsLines`, `unescapeIcsText`) legge un file iCalendar srotolando le righe piegate ed estrae titolo, inizio, fine, giornata intera (`VALUE=DATE`, con `DTEND` esclusivo convertito nell'ultimo giorno compreso), luogo e descrizione; interpreta gli orari UTC (`Z`), con `TZID` o senza fuso come Europe/Rome (CET/CEST); espande RRULE `DAILY`/`WEEKLY` con `INTERVAL`, `UNTIL` e `COUNT` nelle occorrenze dei prossimi 12 mesi (tetto 400 per evento e 1000 totali) e scarta gli eventi fuori finestra. `markIcsDuplicates` segna le occorrenze con stesso titolo e stessa data di inizio di eventi già presenti o ripetute nel file.
+- **Gestione → Eventi**: nuovo modulo «Importa eventi da file ICS» in `/gestione/eventi` (`importIcsEventsAction`, permesso `events.manage`, file fino a 1 MB): crea le occorrenze non duplicate come eventi in bozza (`status: "draft"`, `type: "evento"`, slug univoco, `allDay` per le giornate intere, lista d'attesa attiva, quota 0) con audit `evento.import-ics` e mostra un avviso con occorrenze trovate, bozze create e duplicati saltati.
+- **Test**: `tests/ics-import.test.ts` (righe piegate ed escape, orari UTC e Europe/Rome, giornate intere, RRULE settimanale con intervallo e data di fine, giornaliera con numero di volte e occorrenze passate, finestra di 12 mesi, duplicati nel file e con gli eventi esistenti).
+- **Verifica**: build Docker `publish_preview` e verifica dopo il deploy in aggiornamento.
+- **Non verificato qui**: `npm run typecheck`, `npm run test` e `npm run build` li esegue la CI al push; la prova dal vivo del modulo con un file .ics reale resta da fare dopo il deploy.
+
 ## Campi personalizzati delle iscrizioni evento (2026-12-24)
 
 - **Schema**: `events.customFields` (JSON) con l'elenco ordinato dei campi dell'iscrizione: `id` stabile, `label`, `type` (`text` testo breve, `textarea` testo lungo, `checkbox` sì/no, `select` scelta singola con `options`), `required`, `order`. Documentato in `docs/DATA_MODEL.md`.
