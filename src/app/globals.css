@@ -798,3 +798,162 @@ body {
     page-break-inside: avoid;
   }
 }
+
+
+
+/* ------------------------- Ricevuta di pagamento ------------------------- */
+
+.payment-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 240mm;
+  margin: 0 auto;
+  padding: 28px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.payment-receipt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #000000;
+}
+.payment-receipt-club {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.payment-receipt-logo {
+  flex: none;
+  width: 44px;
+  height: auto;
+  filter: grayscale(1) brightness(0.45);
+}
+.payment-receipt-club-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.payment-receipt-club-kicker {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.payment-receipt-box {
+  flex: none;
+  min-width: 170px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-align: right;
+}
+.payment-receipt-number {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.payment-receipt-date {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.payment-receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.payment-receipt-table th,
+.payment-receipt-table td {
+  border: 1px solid #000000;
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.payment-receipt-table th {
+  width: 34%;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.payment-receipt-table td {
+  font-weight: 600;
+}
+.payment-receipt-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+.payment-receipt-signature {
+  flex: 1 1 220px;
+  max-width: 280px;
+}
+.payment-receipt-signature-label {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.payment-receipt-signature-line {
+  height: 46px;
+  border-bottom: 1px solid #000000;
+}
+.payment-receipt-note {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Stampa della ricevuta: solo il foglio A4 verticale, in bianco e nero. */
+@media print {
+  @page payment-receipt {
+    size: A4 portrait;
+    margin: 18mm;
+  }
+  .payment-receipt {
+    page: payment-receipt;
+    min-height: 245mm;
+    max-width: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 10.5pt;
+  }
+  .payment-receipt,
+  .payment-receipt * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .payment-receipt-logo {
+    filter: grayscale(1) brightness(0.4) !important;
+  }
+  .payment-receipt-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

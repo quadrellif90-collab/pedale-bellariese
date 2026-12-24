@@ -488,7 +488,14 @@ export default async function MemberDetailPage({
                       <div className="font-semibold">{euro(p.amountCents)} · {p.method || "—"}</div>
                       <div className="text-xs text-nero/65">{formatDate(p.paidOn)} · {p.targetType || "pagamento"}{p.receiptNo ? ` · ricevuta ${p.receiptNo}` : ""}</div>
                     </div>
-                    {p.targetType === "membership" ? <Badge tone="ok">Quota</Badge> : p.targetType === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {p.targetType === "membership" ? <Badge tone="ok">Quota</Badge> : p.targetType === "clothing_order" ? <Badge tone="info">Vestiario</Badge> : <Badge tone="neutral">Evento</Badge>}
+                      {canPay ? (
+                        <Link href={`/gestione/pagamenti/${p.id}/ricevuta`} className="btn-outline btn-sm">
+                          <Icon name="file" /> Ricevuta
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
                 ))}
               </div>
