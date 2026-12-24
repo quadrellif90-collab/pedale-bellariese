@@ -504,3 +504,152 @@ body {
   .reveal, .reveal-delay-1, .reveal-delay-2, .reveal-delay-3 { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
+
+/* ------------------------------ Tessera socio ------------------------------ */
+
+.membership-card {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 85.6mm;
+  height: 54mm;
+  overflow: hidden;
+  border-radius: 3.5mm;
+  background-color: #001319;
+  color: #f7fafb;
+  box-shadow: 0 18px 40px -24px rgba(0, 19, 25, 0.55);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.membership-card-stripe {
+  flex: none;
+  width: 100%;
+  height: 1.6mm;
+  background: #1DBECF;
+}
+.membership-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  padding: 2.6mm 3.4mm;
+}
+.membership-card-logo {
+  flex: none;
+  display: block;
+  width: 15mm;
+  height: auto;
+}
+.membership-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3mm;
+}
+.membership-card-club {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 2.5mm;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(247, 250, 251, 0.6);
+}
+.membership-card-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 6.4mm;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+.membership-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8mm 2.4mm;
+  font-size: 2.1mm;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(247, 250, 251, 0.72);
+}
+.membership-card-cert-ok { color: #00FABC; }
+.membership-card-cert-warn { color: #f5c451; }
+.membership-card-cert-danger { color: #ff8b7d; }
+.membership-card-qr {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18mm;
+  height: 18mm;
+  padding: 1.3mm;
+  border-radius: 2.4mm;
+  background: #ffffff;
+}
+.membership-card-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.membership-card-band {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+  padding: 1.8mm 3.4mm;
+  background: #00FABC;
+  color: #001319;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 3mm;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.membership-card-band span:last-child {
+  max-width: 62%;
+  text-align: right;
+  word-break: break-all;
+}
+
+/* Stampa: isola la tessera sul foglio, una per pagina, e nasconde il resto. */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .surface-light,
+  .surface-dark {
+    min-height: 0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #001319 !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .membership-card {
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .membership-card-area > :last-child {
+    margin: 0 !important;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = [
   { href: "/area", label: "Panoramica" },
+  { href: "/area/tessera", label: "Tessera" },
   { href: "/area/profilo", label: "Profilo" },
   { href: "/area/certificati", label: "Certificati e documenti" },
   { href: "/area/tesseramento", label: "Tesseramento" },
@@ -30,7 +31,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
   return (
     <div className="surface-light min-h-screen">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
-      <header className="surface-dark text-paper">
+      <header className="surface-dark text-paper print:hidden">
         <div className="container-pb flex h-[64px] items-center justify-between gap-4">
           <Link href="/" aria-label="Torna al sito"><BrandMark onDark /></Link>
           <nav className="flex items-center gap-2 sm:gap-4" aria-label="Navigazione area soci">
@@ -47,7 +48,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
         </div>
       </header>
 
-      <div className="border-b border-nero/10 bg-white/60 backdrop-blur-xl backdrop-saturate-150">
+      <div className="border-b border-nero/10 bg-white/60 backdrop-blur-xl backdrop-saturate-150 print:hidden">
         <div className="container-pb flex items-center gap-3 overflow-x-auto py-3">
           {TABS.map((t) => (
             <NavLink key={t.href} href={t.href} exact={t.href === "/area"} className="tab-link shrink-0">
@@ -59,7 +60,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
 
       <main id="contenuto" className="container-pb py-8 sm:py-10">
         {!verified ? (
-          <Notice tone="info" className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Notice tone="info" className="no-print mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>Il tuo indirizzo email non è ancora verificato (facoltativo): puoi usare l'area soci lo stesso.</span>
             <form action={resendVerificationAction}>
               <input type="hidden" name="back" value="/area" />
@@ -68,7 +69,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
           </Notice>
         ) : null}
         {member.status !== "attivo" ? (
-          <Notice tone="warn" className="mb-6">
+          <Notice tone="warn" className="no-print mb-6">
             <div className="flex flex-wrap items-center gap-2">
               <Icon name="clock" />
               <span>

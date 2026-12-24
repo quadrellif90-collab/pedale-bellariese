@@ -159,6 +159,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
               Mostralo allo staff all'ingresso di uscite, gare ed eventi: apre la pagina di check-in con la tua scheda già selezionata.
               Tienilo a portata di mano dal telefono.
             </p>
+            <Link href="/area/tessera" className="btn-outline btn-sm mt-4">Apri la tessera socio <Icon name="arrow" /></Link>
           </div>
         </div>
       </section>
