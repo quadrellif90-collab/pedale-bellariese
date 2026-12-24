@@ -94,7 +94,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Fase 3 — Comunicazioni avanzate
 
-- [ ] **Immagini e allegati** nelle comunicazioni (namespace `media/` già presente); Markdown con immagini embed.
+- [ ] **Immagini e allegati** nelle comunicazioni (namespace `media/` già presente); Markdown con immagini embed. *Fatto il 2026-12-23: immagini caricate dal composer nel namespace `media/` con ridimensionamento nel browser, Markdown `![alt](url)`, anteprima email con immagini incorporate e link assoluti, eliminazione delle immagini orfane (`src/lib/communication-images.ts`, `src/app/gestione/comunicazioni/anteprima/route.ts`, `src/components/client/CommunicationImages.tsx`). Resta l'eventuale allegato non immagine.*
 - [ ] **Statistica apertura/click** via webhook Brevo (`delivered`, `opened`, `click`) sulla coda `message_deliveries` (fatturato `open_count`, `click_count`).
 - [ ] **Segmenti salvati**: named audience (tag, evento, filtri certificati/quota) riusabili dal composer.
 - [ ] **Digest configurabile** (giornaliero/settimanale) di scadenze e novità per lo staff, già predisposto dai promemoria.

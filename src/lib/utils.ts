@@ -36,25 +36,50 @@ function safeHref(raw: string): string | null {
   return null;
 }
 
-/** Markdown minimale e sicuro (l'HTML viene sempre escapato prima). */
-export function renderMarkdown(markdown: any): string {
+function safeImageSrc(raw: string): string | null {
+  const url = raw.trim();
+  if (/^(https?:\/\/|\/)/i.test(url)) return url;
+  return null;
+}
+
+/** Con baseUrl i link relativi (/...) diventano assoluti: servono nelle email. */
+function withBaseUrl(url: string, baseUrl?: string): string {
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+  if (!base) return url;
+  if (url.startsWith("/") && !url.startsWith("//")) return `${base}${url}`;
+  return url;
+}
+
+/** Markdown minimale e sicuro (l'HTML viene sempre escapato prima).
+ *  Supporta anche le immagini ![testo alternativo](url); con baseUrl link e
+ *  immagini relativi diventano assoluti (per l'email e la sua anteprima). */
+export function renderMarkdown(markdown: any, options: { baseUrl?: string } = {}): string {
   const source = String(markdown ?? "").replace(/\r\n/g, "\n").trim();
   if (!source) return "";
   const lines = escapeHtml(source).split("\n");
   const out: string[] = [];
   let inList = false;
   let paragraph: string[] = [];
+  const baseUrl = String(options?.baseUrl || "").trim();
+  const imageStyle = baseUrl ? ' style="max-width:100%;height:auto;border-radius:8px;display:block;margin:16px 0"' : "";
 
   const inline = (text: string) =>
     text
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/\*([^*]+)\*/g, "<em>$1</em>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, src) => {
+        const safe = safeImageSrc(src);
+        if (!safe) return alt;
+        const label = String(alt || "").trim() || "Immagine";
+        return `<img src="${withBaseUrl(safe, baseUrl)}" alt="${label}"${imageStyle}>`;
+      })
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => {
         const safe = safeHref(href);
         if (!safe) return label;
-        const external = /^https?:\/\//i.test(safe);
-        return `<a href="${safe}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
+        const resolved = withBaseUrl(safe, baseUrl);
+        const external = /^https?:\/\//i.test(resolved);
+        return `<a href="${resolved}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
       });
 
   const flushParagraph = () => {
@@ -117,6 +142,7 @@ export function markdownToText(markdown: any): string {
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt, url) => (String(alt || "").trim() ? `${String(alt).trim()} (${url})` : String(url)))
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)");
 }
 

@@ -315,6 +315,9 @@ body {
   .prose-pb code {
     @apply rounded bg-nero/5 px-1.5 py-0.5 text-[13px];
   }
+  .prose-pb img {
+    @apply my-4 block h-auto max-w-full rounded-xl;
+  }
 
   .nav-link {
     @apply relative text-[13px] font-bold uppercase tracking-[0.08em] text-paper/70 transition-colors hover:text-paper;

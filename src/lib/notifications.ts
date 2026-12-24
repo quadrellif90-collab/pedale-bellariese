@@ -116,25 +116,32 @@ export function isTelegramConfigured(): boolean {
 
 /* ---------------------------------- Email ---------------------------------- */
 
-export function emailLayout(opts: { title: string; bodyMd: string; unsubscribeUrl?: string; preheader?: string }): string {
-  const content = renderMarkdown(opts.bodyMd);
+export type EmailLayoutOptions = {
+  title: string;
+  bodyMd: string;
+  unsubscribeUrl?: string;
+  preheader?: string;
+  /** URL pubblico del sito: rende assoluti link e immagini relativi del corpo. */
+  baseUrl?: string;
+};
+
+/** Contenuto HTML dell'email (tabelle e stili inline): è quello che si vede
+ *  nell'anteprima del composer e dentro il documento completo di emailLayout. */
+export function emailContent(opts: EmailLayoutOptions): string {
+  const content = renderMarkdown(opts.bodyMd, { baseUrl: opts.baseUrl });
   const unsub = opts.unsubscribeUrl
     ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#4c5a61">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#0066B3">Disiscriviti</a>.</p>`
     : "";
-  return `<!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(opts.title)}</title></head>
-<body style="margin:0;padding:0;background:#f7f7f7;color:#001319;font-family:Arial,Helvetica,sans-serif">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(opts.preheader || opts.title)}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f7f7;padding:24px 12px">
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f7f7;padding:24px 12px;border-collapse:collapse">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #d9dee0">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #d9dee0;border-collapse:collapse">
         <tr><td style="background:#001319;padding:22px 28px">
           <div style="font-family:Impact,'Arial Narrow',sans-serif;font-size:26px;letter-spacing:1px;text-transform:uppercase;color:#f7f7f7">Pedale <span style="color:#1DBECF">Bellariese</span></div>
           <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b8c4c8;margin-top:4px">Bellaria-Igea Marina</div>
         </td></tr>
         <tr><td style="padding:30px 28px 26px">
           <h1 style="margin:0 0 18px;font-family:Impact,'Arial Narrow',sans-serif;font-size:30px;line-height:1.05;text-transform:uppercase;color:#001319">${escapeHtml(opts.title)}</h1>
-          <div style="font-size:15px;line-height:1.65;color:#26323c">${content}</div>
+          <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#26323c">${content}</div>
           ${unsub}
         </td></tr>
         <tr><td style="padding:18px 28px;background:#eef1f2;font-size:11px;line-height:1.6;color:#4c5a61">
@@ -142,7 +149,15 @@ export function emailLayout(opts: { title: string; bodyMd: string; unsubscribeUr
         </td></tr>
       </table>
     </td></tr>
-  </table>
+  </table>`;
+}
+
+export function emailLayout(opts: EmailLayoutOptions): string {
+  return `<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(opts.title)}</title></head>
+<body style="margin:0;padding:0;background:#f7f7f7;color:#001319;font-family:Arial,Helvetica,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(opts.preheader || opts.title)}</div>
+  ${emailContent(opts)}
 </body></html>`;
 }
 
@@ -204,11 +219,12 @@ export async function sendEmailNow(opts: {
 
 export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {
   const cfg = await getEmailConfig();
+  const baseUrl = await getBaseUrl();
   await sendEmailNow({
     to: toEmail,
     name,
     subject: `[TEST] ${subject}`,
-    html: emailLayout({ title: subject, bodyMd, preheader: "Invio di prova dal gestionale" }),
+    html: emailLayout({ title: subject, bodyMd, preheader: "Invio di prova dal gestionale", baseUrl }),
     text: markdownToText(bodyMd),
     replyTo: cfg.reply_to || undefined,
   });
@@ -718,7 +734,8 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
 
   if (channel === "email") {
     const unsub = category === "marketing" ? await unsubscribeUrlForRecipient(delivery.recipientType, delivery.recipientId, "email") : undefined;
-    const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject });
+    const baseUrl = await getBaseUrl();
+    const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject, baseUrl });
     await sendEmailNow({
       to: delivery.address,
       name: delivery.recipientName || delivery.address,
