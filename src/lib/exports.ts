@@ -249,7 +249,9 @@ export function buildRegistrationsExport(registrations: any[], members: any[], c
       notes: String(r.notes || ""),
     };
     for (const field of customFields || []) {
-      row[`cf_${field.id}`] = formatAnswer(field, answers[field.id]);
+      row[`cf_${field.id}`] = Object.prototype.hasOwnProperty.call(answers, field.id)
+        ? formatAnswer(field, answers[field.id])
+        : "";
     }
     return row;
   });

@@ -184,12 +184,14 @@ export function formatAnswer(field: EventCustomField, value: unknown): string {
 
 export type FormattedAnswer = { id: string; label: string; value: string };
 
-/** Risposte pronte da mostrare nell'elenco iscritti o esportare: tutte le caselle
- *  Sì/No e i testi/elenchi compilati (le risposte vuote si omettono). */
+/** Risposte pronte da mostrare nell'elenco iscritti o esportare: i testi e le
+ *  scelte compilati e le caselle Sì/No risposte (le iscrizioni senza risposta
+ *  per un campo, per esempio precedenti all'aggiunta del campo, si omettono). */
 export function answersList(fields: EventCustomField[], answersRaw: unknown): FormattedAnswer[] {
   const answers = parseAnswers(answersRaw);
   const out: FormattedAnswer[] = [];
   for (const field of fields || []) {
+    if (!Object.prototype.hasOwnProperty.call(answers, field.id)) continue;
     const value = formatAnswer(field, answers[field.id]);
     if (!value) continue;
     out.push({ id: field.id, label: field.label, value });

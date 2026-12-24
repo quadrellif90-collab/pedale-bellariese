@@ -109,7 +109,8 @@ describe("risposte alle iscrizioni", () => {
       { id: "taglia", label: "Taglia maglia", value: "S" },
       { id: "regolamento", label: "Accetto il regolamento", value: "Sì" },
     ]);
-    expect(answersList(FIELDS, "")).toEqual([
+    expect(answersList(FIELDS, "")).toEqual([]);
+    expect(answersList(FIELDS, JSON.stringify({ regolamento: false }))).toEqual([
       { id: "regolamento", label: "Accetto il regolamento", value: "No" },
     ]);
     expect(parseAnswers('{"taglia":"L"}')).toEqual({ taglia: "L" });
