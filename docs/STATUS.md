@@ -6,7 +6,8 @@
 - **Azione**: nuova `adminRenewMembershipAction` in `src/app/actions.ts` (permesso `memberships.manage`): verifica il socio, carica i suoi tesseramenti, esegue `buildMembershipRenewal` con la stagione passata dal pulsante (o la successiva all'ultima), non crea duplicati, salva il nuovo tesseramento, scrive la voce di audit `tesseramento.rinnovo` e torna alla scheda socio con `ok=rinnovo` e il messaggio dell'esito.
 - **Scheda socio**: in `/gestione/soci/[id]` (`src/app/gestione/soci/[id]/page.tsx`) pulsante «Rinnova per <anno>» nell'intestazione della sezione Tesseramenti, visibile solo con permesso `memberships.manage` e se il socio ha almeno un tesseramento; l'esito compare nell'avviso verde della pagina.
 - **Test**: nuovo `tests/membership-renewal.test.ts` (scelta dell'ultimo tesseramento, stagione successiva con dati copiati e validità dell'anno, nessun tesseramento, duplicato per stagione già presente, valori di riserva, campi legacy snake_case).
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `1f46674` (PR #99, merge `7eafc8b`) e su `7eafc8b`; build `publish_preview` passato; deploy Render live `dep-dcn9o1uq1p3s73bmj1i0` (`7eafc8b`). Dal vivo: `/gestione/soci/test` senza sessione reindirizza a `/login?next=/gestione`; la home risponde 200.
+- **Non verificato qui**: il pulsante «Rinnova per <anno>», l'azione con una sessione staff reale, la creazione del tesseramento, il blocco dei duplicati e la voce di audit `tesseramento.rinnovo`, perché la sessione staff nel browser condiviso è scaduta (serve un nuovo accesso al gestionale); composizione del rinnovo, scelta dell'ultimo tesseramento, validità, duplicati e valori di riserva sono coperti da `tests/membership-renewal.test.ts`.
 
 ## Filtri ed export dei tesseramenti (2026-12-25)
 
