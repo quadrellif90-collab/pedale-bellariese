@@ -4,6 +4,7 @@ import { CheckinNotice } from "@/components/client/CheckinNotice";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/firebase";
 import { checkInMemberAction } from "@/app/actions";
+import { exportUrl } from "@/lib/exports";
 import { formatDateLong, getErrorMessage, todayInRome } from "@/lib/utils";
 import {
   buildCheckinRows,
@@ -152,12 +153,16 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
         title={event.title || "Evento"}
         intro={`${formatDateLong(event.startAt)}${event.locationName ? ` · ${event.locationName}` : ""}`}
         actions={
-          <div className="rounded-2xl bg-nero px-5 py-3 text-center text-paper">
-            <div className="font-display text-3xl font-bold leading-none">
-              {counts.present} / {counts.expected}
+          <>
+            <a href={exportUrl("presenze", "csv", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("presenze", "xlsx", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+            <div className="rounded-2xl bg-nero px-5 py-3 text-center text-paper">
+              <div className="font-display text-3xl font-bold leading-none">
+                {counts.present} / {counts.expected}
+              </div>
+              <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-paper/65">presenti</div>
             </div>
-            <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-paper/65">presenti</div>
-          </div>
+          </>
         }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}

@@ -3,11 +3,13 @@ import { getSessionUser, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
 import { getErrorMessage } from "@/lib/utils";
 import {
+  ATTENDANCE_COLUMNS,
   EXPORT_LISTS,
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
   ORDER_COLUMNS,
   PAYMENT_COLUMNS,
+  buildAttendanceExport,
   buildMembersExport,
   buildMembershipsExport,
   buildOrdersExport,
@@ -102,6 +104,9 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
+  if (list === "presenze") {
+    return { columns: ATTENDANCE_COLUMNS, rows: buildAttendanceExport(registrations, members), suffix: slug };
+  }
   const customFields = parseCustomFields(event.customFields);
   return {
     columns: registrationExportColumns(customFields),
@@ -112,9 +117,9 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
- * ordini di vestiario, iscrizioni agli eventi, pagamenti, riepilogo incassi e
- * scheda del singolo socio. Il file arriva dallo stesso sito, con i filtri
- * correnti della pagina e lo stesso permesso che apre la pagina.
+ * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, riepilogo
+ * incassi e scheda del singolo socio. Il file arriva dallo stesso sito, con i
+ * filtri correnti della pagina e lo stesso permesso che apre la pagina.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ lista: string }> }) {
   const { lista } = await params;

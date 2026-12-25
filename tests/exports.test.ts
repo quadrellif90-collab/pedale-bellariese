@@ -1,12 +1,14 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import {
+  ATTENDANCE_COLUMNS,
   EXPORT_LISTS,
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
   ORDER_COLUMNS,
   PAYMENT_COLUMNS,
   REGISTRATION_COLUMNS,
+  buildAttendanceExport,
   buildMemberCardExport,
   buildMembersExport,
   buildMembershipsExport,
@@ -278,5 +280,43 @@ describe("export pagamenti e scheda socio", () => {
     expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).value).toBe(50);
     expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).numFmt).toBe("#,##0.00");
     expect(wb.getWorksheet("Ordini")!.getRow(2).getCell(2).value).toBe("Maglia estiva");
+  });
+});
+
+describe("export presenze agli eventi", () => {
+  const ATTENDANCE_REGISTRATIONS = [
+    { id: "r4", eventId: "e1", memberId: "m3", status: "lista_attesa", registeredAt: "2026-06-02T09:00:00Z" },
+    { id: "r2", eventId: "e1", memberId: "m2", status: "confermata", registeredAt: "2026-06-01T10:00:00Z", checkedInAt: "2026-06-15T09:05:00Z", addedManually: true },
+    { id: "r1", eventId: "e1", memberId: "m1", status: "confermata", registeredAt: "2026-06-01T09:00:00Z", checkedInAt: "2026-06-15T08:30:00Z" },
+    { id: "r5", eventId: "e1", memberId: "mancante", status: "confermata", registeredAt: "2026-06-03T09:00:00Z" },
+    { id: "r3", eventId: "e1", memberId: "m1", status: "annullata", registeredAt: "2026-06-01T11:00:00Z" },
+  ];
+
+  it("esporta socio, email, stato, ora di check-in e aggiunto a mano", () => {
+    expect(ATTENDANCE_COLUMNS.map((c) => c.header)).toEqual([
+      "Socio",
+      "Email",
+      "Stato iscrizione",
+      "Ora check-in",
+      "Aggiunto a mano",
+    ]);
+    const rows = buildAttendanceExport(ATTENDANCE_REGISTRATIONS, MEMBERS);
+    expect(rows).toEqual([
+      { member: "Mario Rossi", email: "mario@example.it", status: "Confermata", checkinTime: "10:30", addedManually: "No" },
+      { member: "Anna Bianchi", email: "anna@example.it", status: "Confermata", checkinTime: "11:05", addedManually: "Sì" },
+      { member: "Socio non trovato", email: "", status: "Confermata", checkinTime: "", addedManually: "No" },
+      { member: "Luca Verdi", email: "", status: "Lista d'attesa", checkinTime: "", addedManually: "No" },
+      { member: "Mario Rossi", email: "mario@example.it", status: "Annullata", checkinTime: "", addedManually: "No" },
+    ]);
+    const csv = toCsv(ATTENDANCE_COLUMNS, rows).split("\r\n");
+    expect(csv[0]).toBe("Socio;Email;Stato iscrizione;Ora check-in;Aggiunto a mano");
+    expect(csv[1]).toBe("Mario Rossi;mario@example.it;Confermata;10:30;No");
+    expect(csv[2]).toBe("Anna Bianchi;anna@example.it;Confermata;11:05;Sì");
+  });
+
+  it("registra l'elenco presenze con permesso eventi e filtro per evento", () => {
+    expect(EXPORT_LISTS.presenze.permission).toBe("events.manage");
+    expect(exportUrl("presenze", "csv", { evento: "e1" })).toBe("/api/export/presenze?formato=csv&evento=e1");
+    expect(exportFilename("presenze", "xlsx", "giro-colline", "2026-12-24")).toBe("presenze-giro-colline-2026-12-24.xlsx");
   });
 });

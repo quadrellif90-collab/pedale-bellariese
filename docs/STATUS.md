@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Export delle presenze agli eventi in CSV/XLSX (2026-12-24)
+
+- **Export**: nuovo elenco `presenze` in `src/lib/exports.ts` (permesso `events.manage`, file `presenze-<evento>-<data>.csv|xlsx`, foglio «Presenze») con colonne Socio, Email, Stato iscrizione, Ora check-in e Aggiunto a mano (`ATTENDANCE_COLUMNS`, `buildAttendanceExport`). Righe: tutte le iscrizioni dell'evento (confermate, lista d'attesa e annullate, nello stesso ordine della scheda evento), ora di check-in nel fuso Europe/Rome vuota se assente, «Sì»/«No» per l'aggiunta a mano e «Socio non trovato» quando la scheda manca.
+- **Rotta**: ramo `presenze` in `/api/export/[lista]` (`src/app/api/export/[lista]/route.ts`) con filtro obbligatorio `evento` (400 senza evento, 404 se l'evento non esiste), stessi permessi e foglio di calcolo XLSX già usati dagli altri export.
+- **Pulsanti**: nella scheda evento (`/gestione/eventi/[id]`) nuovi pulsanti «CSV presenze» e «XLSX presenze» accanto a quelli degli iscritti (rinominati «CSV iscritti» e «XLSX iscritti» per distinguerli); nella pagina Check-in (`/gestione/check-in?evento=…`) pulsanti «CSV» e «XLSX» nell'intestazione.
+- **Test**: nuovo blocco in `tests/exports.test.ts` (intestazioni colonne, righe con presenti, assenti, aggiunto a mano, socio mancante, lista d'attesa e annullata, CSV, permesso, link e nome file).
+- **Verifica (2026-12-24)**: build Docker `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: l'apertura del file XLSX in Excel/LibreOffice e l'esportazione con un evento reale (la collezione `events` è vuota: si prova con evento e iscrizione temporanei).
+
 ## Riepilogo incassi per mese e metodo (2026-12-24)
 
 - **Funzione pura**: nuovo `src/lib/payment-summary.ts` (`buildPaymentSummary`, `availablePaymentYears`, `buildPaymentSummaryExportRows`, `PAYMENT_SUMMARY_COLUMNS`) aggrega i pagamenti registrati per l'anno scelto: dodici mesi con Quota, Vestiario, Eventi, Totale, numero di pagamenti e barra proporzionale al mese con l'incasso più alto; totale incassato, numero di pagamenti e importo medio; riepilogo per metodo di pagamento (metodo mancante raggruppato come «Non indicato»). I pagamenti senza data valida nell'anno restano fuori; nessuna nuova collezione.

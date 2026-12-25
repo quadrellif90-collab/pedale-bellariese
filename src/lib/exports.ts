@@ -7,11 +7,11 @@ import {
   paymentStatusLabel,
   registrationStatusLabel,
 } from "./domain";
-import { formatDate, formatDateTime, fullName, todayInRome } from "./utils";
+import { formatDate, formatDateTime, formatTime, fullName, todayInRome } from "./utils";
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "pagamenti" | "socio" | "riepilogo";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -24,6 +24,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   tesseramenti: { permission: "memberships.manage", filename: "tesseramenti", sheet: "Tesseramenti" },
   ordini: { permission: "clothing.manage", filename: "ordini-vestiario", sheet: "Ordini" },
   iscrizioni: { permission: "events.manage", filename: "iscrizioni", sheet: "Iscrizioni" },
+  presenze: { permission: "events.manage", filename: "presenze", sheet: "Presenze" },
   pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
   riepilogo: { permission: "payments.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
   socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
@@ -258,6 +259,36 @@ export function buildRegistrationsExport(registrations: any[], members: any[], c
         : "";
     }
     return row;
+  });
+}
+
+export const ATTENDANCE_COLUMNS: ExportColumn[] = [
+  { header: "Socio", key: "member", width: 28 },
+  { header: "Email", key: "email", width: 28 },
+  { header: "Stato iscrizione", key: "status", width: 16 },
+  { header: "Ora check-in", key: "checkinTime", width: 12 },
+  { header: "Aggiunto a mano", key: "addedManually", width: 14 },
+];
+
+/**
+ * Righe dell'export presenze di un evento: tutte le iscrizioni dello stesso
+ * evento (confermate, lista d'attesa e annullate, nello stesso ordine della
+ * pagina evento) con l'ora di check-in e l'indicazione «aggiunto a mano».
+ */
+export function buildAttendanceExport(registrations: any[], members: any[]): ExportRow[] {
+  const membersById: Record<string, any> = {};
+  for (const m of members || []) membersById[m.id] = m;
+  const groups = groupEventRegistrations(registrations);
+  const ordered = [...groups.confirmed, ...groups.waitlist, ...groups.cancelled];
+  return ordered.map((r) => {
+    const member = membersById[r.memberId];
+    return {
+      member: member ? fullName(member) : "Socio non trovato",
+      email: String(member?.email || ""),
+      status: registrationStatusLabel(r.status),
+      checkinTime: r.checkedInAt ? formatTime(r.checkedInAt) : "",
+      addedManually: r.addedManually ? "Sì" : "No",
+    };
   });
 }
 
