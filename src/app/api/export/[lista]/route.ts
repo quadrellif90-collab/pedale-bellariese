@@ -24,6 +24,7 @@ import {
   type ExportRow,
 } from "@/lib/exports";
 import { parseCustomFields } from "@/lib/event-custom-fields";
+import { AUDIT_COLUMNS, buildAuditExportRows } from "@/lib/audit-export";
 import {
   PAYMENT_SUMMARY_COLUMNS,
   buildPaymentSummary,
@@ -47,6 +48,10 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       rows: buildPaymentSummaryExportRows(summary),
       suffix: summary.year,
     };
+  }
+  if (list === "audit") {
+    const entries = await listAllDocs(COLLECTIONS.auditLog, [], null, 1000);
+    return { columns: AUDIT_COLUMNS, rows: buildAuditExportRows(entries) };
   }
   if (list === "pagamenti") {
     const [payments, members] = await Promise.all([
@@ -118,8 +123,9 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, riepilogo
- * incassi e scheda del singolo socio. Il file arriva dallo stesso sito, con i
- * filtri correnti della pagina e lo stesso permesso che apre la pagina.
+ * incassi, scheda del singolo socio e registro attività. Il file arriva dallo
+ * stesso sito, con i filtri correnti della pagina e lo stesso permesso che apre
+ * la pagina.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ lista: string }> }) {
   const { lista } = await params;

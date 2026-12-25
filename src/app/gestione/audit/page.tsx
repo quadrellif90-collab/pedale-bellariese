@@ -1,7 +1,9 @@
-﻿import { Notice, PageHeader } from "@/components/ui";
+﻿import { Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
-import { formatDateTime, getErrorMessage, parseJson, truncate } from "@/lib/utils";
+import { exportUrl } from "@/lib/exports";
+import { sortAuditEntries } from "@/lib/audit-export";
+import { formatDateTime, getErrorMessage, truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,7 @@ export default async function AuditPage() {
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  rows.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  rows = sortAuditEntries(rows);
   return (
     <div>
       <PageHeader
@@ -26,6 +28,14 @@ export default async function AuditPage() {
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       <div className="card">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="panel-title">Attività registrate</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{rows.length} eventi</span>
+            <a href={exportUrl("audit", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("audit", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+          </div>
+        </div>
         {rows.length ? (
           <div className="table-wrap">
             <table className="table-pb">

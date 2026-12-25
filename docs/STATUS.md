@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Export del registro attività in CSV/XLSX (2026-12-25)
+
+- **Modulo dedicato**: nuovo `src/lib/audit-export.ts` con `AUDIT_COLUMNS` (Data e ora, Operatore, Azione, Oggetto, Dettaglio), `sortAuditEntries` (dalla più recente, come la pagina) e `buildAuditExportRows` (formatta la data con `formatDateTime`, usa «Sistema», «—» e i valori di riserva anche per i campi mancanti, oggetto come `entityType · entityId` completo). Funzione pura senza accesso a Firestore.
+- **Nuovo elenco**: in `src/lib/exports.ts` aggiunto l'elenco `audit` con permesso `audit.read`, file `registro-attivita` e foglio «Registro attività»; la rotta `/api/export/[lista]` (`src/app/api/export/[lista]/route.ts`) legge fino a 1000 voci di `audit_log` e le esporta in CSV o XLSX con le stesse righe caricate dalla pagina, non solo le prime 300 mostrate a schermo.
+- **Pagina Registro attività**: in `/gestione/audit` (`src/app/gestione/audit/page.tsx`) intestazione della tabella con il numero di eventi e i pulsanti «CSV» e «XLSX»; l'ordinamento passa da `sortAuditEntries` così pagina ed export guardano lo stesso ordine.
+- **Test**: nuovo `tests/audit-export.test.ts` (colonne, ordinamento, valori di riserva, oggetto con ID completo, 320 righe esportate oltre le 300 mostrate, CSV e XLSX, permesso `audit.read`, link e nome file).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Lettera di benvenuto del socio (2026-12-25)
 
 - **Funzione pura**: nuovo `src/lib/welcome-letter.ts` (`buildWelcomeLetter`) compone i dati della lettera: nome del club (predefinito «Pedale Bellariese»), dicitura «Lettera di benvenuto», sede del club (indirizzo e città se distinti), email e telefono, data e luogo in alto a destra (data di oggi a Roma in formato gg/mm/aaaa e città del club), destinatario con nome e indirizzo del socio (via, CAP, città, provincia e nazione estera; niente righe se manca l'indirizzo), saluto, testo di benvenuto, due istruzioni (completare la scheda nell'area soci con l'email della segreteria se presente e caricare il certificato medico), righe «Codice socio» e «Socio dal» solo se presenti, coordinate per i pagamenti (IBAN e intestatario quando c'è l'IBAN, istruzioni e nota associativa se compilate), firma «Il consiglio direttivo» con il nome del club. Campi legacy in grafia snake_case letti come nel resto del progetto; nessun accesso a Firestore.
