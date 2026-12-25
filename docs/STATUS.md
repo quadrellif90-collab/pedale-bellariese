@@ -6,7 +6,8 @@
 - **Nuovo elenco**: in `src/lib/exports.ts` aggiunto l'elenco `audit` con permesso `audit.read`, file `registro-attivita` e foglio «Registro attività»; la rotta `/api/export/[lista]` (`src/app/api/export/[lista]/route.ts`) legge fino a 1000 voci di `audit_log` e le esporta in CSV o XLSX con le stesse righe caricate dalla pagina, non solo le prime 300 mostrate a schermo.
 - **Pagina Registro attività**: in `/gestione/audit` (`src/app/gestione/audit/page.tsx`) intestazione della tabella con il numero di eventi e i pulsanti «CSV» e «XLSX»; l'ordinamento passa da `sortAuditEntries` così pagina ed export guardano lo stesso ordine.
 - **Test**: nuovo `tests/audit-export.test.ts` (colonne, ordinamento, valori di riserva, oggetto con ID completo, 320 righe esportate oltre le 300 mostrate, CSV e XLSX, permesso `audit.read`, link e nome file).
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `0a144ba` (PR #91, merge `0fc8146`) e su `0fc8146`; build `publish_preview` passato; deploy Render live `dep-dcn85ce1egvs73a59r1g` (`0fc8146`). Dal vivo: prima del deploy `/api/export/audit?formato=csv` rispondeva 404 «Elenco non trovato»; dopo il deploy `formato=csv` e `formato=xlsx` rispondono 401 «Accesso richiesto» (elenco riconosciuto e protetto da sessione e permesso `audit.read`), mentre un elenco inesistente resta 404; `/gestione/audit` senza sessione reindirizza a `/login?next=/gestione`.
+- **Non verificato qui**: la pagina con righe reali, i pulsanti CSV/XLSX con una sessione staff e il download dei file con contenuto reale (la sessione staff condivisa è scaduta: serve un nuovo accesso al gestionale); colonne, ordinamento, valori di riserva, 320 righe oltre le 300 mostrate, CSV e XLSX sono coperti da `tests/audit-export.test.ts`.
 
 ## Lettera di benvenuto del socio (2026-12-25)
 
