@@ -6,7 +6,8 @@
 - **Azione**: nuova `sendBulkMembershipRemindersAction` in `src/app/actions.ts` (permesso `memberships.manage`): carica tesseramenti, soci e invii di oggi, esegue il piano, accoda ogni sollecito con la stessa logica di `sendMembershipReminderAction` (helper condiviso `queueMembershipReminder`: testo da `buildMembershipReminder`, email e notifica in-app dalla coda notifiche), registra ogni invio in `reminder_dispatches` con `dueKey` di oggi, processa la coda una volta a fine giro, compone il riepilogo e scrive la voce di audit `tesseramento.solleciti` con il riepilogo dell'operazione.
 - **Pagina Tesseramenti**: in `/gestione/tesseramenti` nuovo pulsante «Invia solleciti ai non pagati» nell'intestazione (form verso l'azione con ritorno alla pagina); l'esito compare nell'avviso verde con il riepilogo (`ok=solleciti`).
 - **Test**: nuovo `tests/membership-reminder-bulk.test.ts` (selezione dei soli non pagati della stagione corrente, salto di chi ha già ricevuto il sollecito oggi, salto di chi non ha né email né account o scheda socio, accettazione di stagioni numeriche o stringa, riepilogo con inviati/già inviati/saltati e casi vuoti o non validi).
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `d5d458b` (PR #93, merge `d2b0243`) e su `d2b0243`; build `publish_preview` passato; deploy Render live `dep-dcn8iuom7kps738086m0` (`d2b0243`). Dal vivo: `/gestione/tesseramenti` senza sessione reindirizza a `/login?next=/gestione`.
+- **Non verificato qui**: il pulsante «Invia solleciti ai non pagati» e l'azione con una sessione staff reale, l'accodamento dei messaggi, la scrittura dei dispatch e della voce di audit `tesseramento.solleciti`, perché la sessione staff nel browser condiviso è scaduta (serve un nuovo accesso al gestionale); selezione, salti e riepilogo sono coperti da `tests/membership-reminder-bulk.test.ts`.
 
 ## Export del registro attività in CSV/XLSX (2026-12-25)
 
