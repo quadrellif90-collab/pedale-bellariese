@@ -6,7 +6,8 @@
 - **Elenco pagamenti**: in `/area/tesseramento` (`src/app/area/tesseramento/page.tsx`) nuovo blocco «Pagamenti registrati» con i pagamenti del proprio socio letti da `getMemberPayments` (`src/lib/content.ts`, indice `memberId`), ordinati dal più recente: causale, data, metodo, importo e pulsante «Ricevuta» verso `/area/ricevute/[id]`; se non ci sono pagamenti compare un messaggio vuoto.
 - **Pagina di stampa**: nuova rotta `/area/ricevute/[id]` (`src/app/area/ricevute/[id]/page.tsx`, `requireMemberPage`, `force-dynamic`, 404 se il pagamento non esiste o non è del socio collegato) con link di ritorno a Tesseramento, pulsante «Stampa ricevuta» e foglio A4 verticale bianco e nero con intestazione logo e nome del club, numero ricevuta e data, tabella Socio/Codice fiscale/Causale/Importo/Metodo/Riferimento, firma, nota «Documento non fiscale».
 - **Componente condiviso**: estratto `src/components/PaymentReceiptSheet.tsx`, usato sia dalla ricevuta del gestionale (`/gestione/pagamenti/[id]/ricevuta`) sia dalla nuova pagina dell'area soci; restano le stesse classi `.payment-receipt*` e `@media print` già presenti in `src/app/globals.css`.
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `f3207d3` (PR #103, merge `f186161`) e su `f186161`; build `publish_preview` passato; deploy Render live `dep-dcnaq8a9lscs73birro0` (`f186161`). Dal vivo: `/area/ricevute/test` e `/area/tesseramento` senza sessione reindirizzano a `/login?next=/area`; la home risponde 200.
+- **Non verificato qui**: l'elenco «Pagamenti registrati» con una sessione socio reale, l'apertura della ricevuta del proprio pagamento, il 404 per il pagamento di un altro socio e il dialogo di stampa, perché la sessione condivisa è scaduta (serve un nuovo accesso all'area soci); il controllo di appartenenza è coperto da `tests/payment-receipt.test.ts`.
 
 ## Invio email con Resend (2026-12-25)
 
