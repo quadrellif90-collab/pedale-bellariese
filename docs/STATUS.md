@@ -6,7 +6,8 @@
 - **Configurazione**: `RESEND_API_KEY` (e facoltativi `RESEND_FROM_EMAIL`/`RESEND_FROM_NAME`) in `.env.example` e `render.yaml`; le chiavi restano solo nelle variabili d'ambiente dell'hosting, mai nel repository. Aggiornati i testi di Impostazioni, Comunicazioni, Mailing, Utenti e Messa in esercizio e la checklist (`hasResendKey`, `RESEND_API_KEY`) in `src/lib/setup.ts`/`src/lib/setup-check.ts`.
 - **Test**: `tests/email-payload.test.ts` (priorità dei provider e payload Resend con e senza header marketing/reply-to) e `tests/setup-check.test.ts` (riconoscimento di `RESEND_API_KEY`).
 - **Mittente**: l'account Resend non ha domini verificati; con `onboarding@resend.dev` Resend consegna solo all'indirizzo dell'account, come nel progetto studio55. Per inviare ai soci serve verificare il dominio del club in Resend e impostare `RESEND_FROM_EMAIL` (o `EMAIL_FROM`).
-- **Verifica**: da registrare dopo CI, deploy e configurazione della chiave in Render.
+- **Verifica (2026-12-25)**: CI verde su `9b84713` (PR #101, merge `6ea61cd`) e su `6ea61cd`; build `publish_preview` passato; deploy Render live `dep-dcna4r142hec73bvcm1g` (`6ea61cd`). In Render è presente la variabile `RESEND_API_KEY` (chiave Resend con permesso di solo invio «Pedale Bellariese invii», creata nell'account dello stesso progetto studio55; valore solo nell'hosting); la home risponde 200.
+- **Non verificato qui**: un invio reale dal gestionale (Comunicazioni → invia test) perché la sessione staff nel browser condiviso è scaduta; l'account Resend non ha domini verificati, quindi con il mittente predefinito `onboarding@resend.dev` la consegna funziona solo verso l'indirizzo dell'account finché non si verifica il dominio del club in Resend e si imposta `RESEND_FROM_EMAIL`/`EMAIL_FROM`. Gli eventi webhook (aperture, rimbalzi, disiscrizioni) restano gestiti per SendGrid/Brevo.
 
 ## Rinnovo del tesseramento dalla scheda socio (2026-12-25)
 
