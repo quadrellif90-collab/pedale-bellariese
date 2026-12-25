@@ -7,7 +7,8 @@
 - **Collegamento**: pulsante «Lettera di benvenuto» nell'intestazione della scheda socio (`/gestione/soci/[id]`), accanto alla tendina «Esporta».
 - **Stile dedicato**: classi `.welcome-letter*` in `src/app/globals.css` (foglio bianco e nero a schermo) e regole `@media print` con `@page welcome-letter` A4 verticale, margini 18 mm, logo in scala di grigi e fondo bianco.
 - **Test**: nuovo `tests/welcome-letter.test.ts` (lettera completa con dati socio, indirizzo, istruzioni, IBAN e firma; campi mancanti senza «undefined» e senza riquadri vuoti; campi legacy snake_case e nazione estera; socio assente; solo istruzioni di pagamento senza IBAN).
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `6923c47` (PR #89, merge `90dd5f7`) e su `90dd5f7`; build `publish_preview` passato; deploy Render live `dep-dcn7qji9lscs73bf0jt0` (`90dd5f7`). Dal vivo: il CSS servito contiene `.welcome-letter`, `@page welcome-letter` e `welcome-letter-payment`; la rotta `/gestione/soci/[id]/lettera` è protetta da `members.read` e senza sessione reindirizza a `/login?next=/gestione`; la home risponde 200 con logo e palette invariati.
+- **Non verificato qui**: la resa della pagina con un socio reale, il pulsante «Lettera di benvenuto» nella scheda socio e il dialogo di stampa (carta o salvataggio PDF), perché la sessione staff nel browser condiviso è scaduta (serve un nuovo accesso al gestionale); dati del socio, indirizzo, istruzioni, pagamenti e firma sono coperti da `tests/welcome-letter.test.ts`.
 
 ## Palette coerente e menu a tendina al posto delle schede scorrevoli (2026-12-25)
 
