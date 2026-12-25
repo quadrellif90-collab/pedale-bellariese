@@ -78,6 +78,9 @@ export default async function MemberDetailPage({
                 <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
               </form>
             ) : null}
+            <Link href={`/gestione/soci/${member.id}/lettera`} className="btn-outline btn-sm">
+              <Icon name="file" /> Lettera di benvenuto
+            </Link>
             <ActionsMenu label="Esporta">
               <a href={exportUrl("socio", "csv", { id: member.id })} className="actions-menu-item"><Icon name="download" /> CSV</a>
               <a href={exportUrl("socio", "xlsx", { id: member.id })} className="actions-menu-item"><Icon name="download" /> XLSX</a>
