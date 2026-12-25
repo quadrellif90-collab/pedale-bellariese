@@ -31,29 +31,29 @@ function build(overrides: Record<string, any> = {}) {
 describe("lista iscritti con i pettorali", () => {
   it("prende solo gli iscritti confermati dell'evento", () => {
     const rows = build();
-    expect(rows.map((row) => row.memberId)).toEqual(["m2", "m3", "m1"]);
+    expect(rows.map((row) => row.memberId)).toEqual(["m2", "m1", "m3"]);
     expect(rows.every((row) => row.memberFound)).toBe(true);
   });
 
   it("ordina per cognome e numera da 1 in su", () => {
     const rows = build();
-    expect(rows.map((row) => row.name)).toEqual(["Luca Bianchi", "Ada Verdi", "Mario Rossi"]);
+    expect(rows.map((row) => row.name)).toEqual(["Luca Bianchi", "Mario Rossi", "Ada Verdi"]);
     expect(rows.map((row) => row.number)).toEqual([1, 2, 3]);
   });
 
   it("riporta il pettorale com'è e lascia vuoto quello mancante", () => {
     const rows = build();
     expect(rows[0].bibNumber).toBe("");
-    expect(rows[1].bibNumber).toBe("007");
-    expect(rows[2].bibNumber).toBe("12");
+    expect(rows[1].bibNumber).toBe("12");
+    expect(rows[2].bibNumber).toBe("007");
   });
 
   it("riporta email e stato della quota dell'iscrizione", () => {
     const rows = build();
     expect(rows[0].email).toBe("luca.bianchi@example.com");
     expect(rows[0].feeLabel).toBe("Da pagare");
-    expect(rows[1].feeLabel).toBe("Esente");
-    expect(rows[2].feeLabel).toBe("Pagato");
+    expect(rows[1].feeLabel).toBe("Pagato");
+    expect(rows[2].feeLabel).toBe("Esente");
   });
 
   it("tiene una sola riga per socio confermato", () => {
