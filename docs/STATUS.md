@@ -6,7 +6,8 @@
 - **Azione**: nuova `duplicateEventAction` in `src/app/actions.ts` (permesso `events.manage`): carica l'evento e gli slug esistenti, crea la bozza con `buildEventDuplicate`, invalida la cache degli eventi, scrive la voce di audit `evento.duplica` e apre la nuova bozza in `/gestione/eventi/[id]?ok=duplicato`; in caso di errore torna all'evento con il messaggio.
 - **Scheda evento**: in `/gestione/eventi/[id]` (`src/app/gestione/eventi/[id]/page.tsx`) nuovo pulsante «Duplica evento» nell'intestazione accanto a «Check-in presenze».
 - **Test**: nuovo `tests/event-duplicate.test.ts` (titolo con «(copia)», copia completa dei dati in bozza, slug univoco con suffissi progressivi, valori di riserva e lista d'attesa/quota a zero).
-- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+- **Verifica (2026-12-25)**: CI verde su `af3a2c8` (PR #105, merge `1547cc4`) e su `1547cc4`; build `publish_preview` passato; deploy Render live `dep-dcnbh6uq1p3s73bp0fug` (`1547cc4`). Dal vivo: `/gestione/eventi/test` senza sessione reindirizza a `/login?next=/gestione`; la home risponde 200.
+- **Non verificato qui**: il pulsante «Duplica evento», la creazione della bozza con slug univoco, la copia di campi e copertina, la voce di audit `evento.duplica` e l'apertura della nuova bozza con una sessione staff reale, perché la sessione condivisa è scaduta (serve un nuovo accesso al gestionale); titolo, slug e dati del duplicato sono coperti da `tests/event-duplicate.test.ts`.
 
 ## Ricevute di pagamento nell'area soci (2026-12-25)
 
