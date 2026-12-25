@@ -58,8 +58,11 @@ describe("export registro attività", () => {
     expect(String(rows[0].when)).toMatch(/25.*dic.*2026/);
     expect(String(rows[0].when)).toContain("10:30");
     expect(rows[1]).toMatchObject({ actor: "Sistema", action: "—", entity: "—", detail: "—" });
-    expect(rows[1].when).toBe("—");
+    expect(String(rows[1].when)).toMatch(/24.*dic.*2026/);
+    expect(String(rows[1].when)).toContain("19:45");
     expect(rows[2]).toMatchObject({ actor: "Webhook email", entity: "message_delivery", detail: "Apertura registrata" });
+    const [noDate] = buildAuditExportRows([{ id: "a4" }]);
+    expect(noDate).toMatchObject({ when: "—", actor: "Sistema", action: "—", entity: "—", detail: "—" });
   });
 
   it("mantiene nel file tutte le righe caricate, anche oltre le 300 mostrate a schermo", () => {
@@ -83,7 +86,7 @@ describe("export registro attività", () => {
     const csv = toCsv(AUDIT_COLUMNS, rows).split("\r\n");
     expect(csv[0]).toBe("Data e ora;Operatore;Azione;Oggetto;Dettaglio");
     expect(csv[1]).toContain("Filippo Quadrelli;documento.download;medical_certificate · cert_1234567890abcdef;Download certificato di Mario Rossi");
-    expect(csv[2]).toBe("—;Sistema;—;—;—");
+    expect(csv[2]).toBe("24 dic 2026, 19:45;Sistema;—;—;—");
 
     const buffer = await buildXlsxBuffer("Registro attività", AUDIT_COLUMNS, rows);
     const wb = new ExcelJS.Workbook();
