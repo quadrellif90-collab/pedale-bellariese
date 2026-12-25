@@ -87,7 +87,14 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       listAllDocs(COLLECTIONS.memberships, [], null, 5000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
     ]);
-    return { columns: MEMBERSHIP_COLUMNS, rows: buildMembershipsExport(memberships, members) };
+    return {
+      columns: MEMBERSHIP_COLUMNS,
+      rows: buildMembershipsExport(memberships, members, {
+        stagione: query.get("stagione") || "",
+        tipo: query.get("tipo") || "",
+        pagamento: query.get("pagamento") || "",
+      }),
+    };
   }
   if (list === "ordini") {
     const [orders, orderItems] = await Promise.all([

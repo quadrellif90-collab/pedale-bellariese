@@ -9,6 +9,7 @@ import {
 } from "./domain";
 import { formatDate, formatDateTime, formatTime, fullName, todayInRome } from "./utils";
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
+import { filterMembershipsForList, type MembershipFilters } from "./membership-filters";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
 export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit";
@@ -159,11 +160,15 @@ export const MEMBERSHIP_COLUMNS: ExportColumn[] = [
   { header: "Metodo", key: "method", width: 14 },
 ];
 
-/** Righe dell'export tesseramenti e quote: stesse righe e ordinamento della pagina. */
-export function buildMembershipsExport(memberships: any[], members: any[]): ExportRow[] {
+/** Righe dell'export tesseramenti e quote: stessi filtri e ordinamento della pagina. */
+export function buildMembershipsExport(
+  memberships: any[],
+  members: any[],
+  filters: MembershipFilters = {},
+): ExportRow[] {
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
-  return sortMembershipsForList(memberships).map((ms) => {
+  return filterMembershipsForList(sortMembershipsForList(memberships), filters).map((ms) => {
     const member = membersById[ms.memberId];
     return {
       member: member ? fullName(member) : "Socio non trovato",
