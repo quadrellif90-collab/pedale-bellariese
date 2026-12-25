@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Ricevute di pagamento nell'area soci (2026-12-25)
+
+- **Controllo di appartenenza**: nuova funzione pura `paymentBelongsToMember(payment, memberId)` in `src/lib/payment-receipt.ts` (confronta il `memberId` del pagamento, anche legacy `member_id`, con il socio collegato all'account; falso se manca uno dei due). Test in `tests/payment-receipt.test.ts`.
+- **Elenco pagamenti**: in `/area/tesseramento` (`src/app/area/tesseramento/page.tsx`) nuovo blocco «Pagamenti registrati» con i pagamenti del proprio socio letti da `getMemberPayments` (`src/lib/content.ts`, indice `memberId`), ordinati dal più recente: causale, data, metodo, importo e pulsante «Ricevuta» verso `/area/ricevute/[id]`; se non ci sono pagamenti compare un messaggio vuoto.
+- **Pagina di stampa**: nuova rotta `/area/ricevute/[id]` (`src/app/area/ricevute/[id]/page.tsx`, `requireMemberPage`, `force-dynamic`, 404 se il pagamento non esiste o non è del socio collegato) con link di ritorno a Tesseramento, pulsante «Stampa ricevuta» e foglio A4 verticale bianco e nero con intestazione logo e nome del club, numero ricevuta e data, tabella Socio/Codice fiscale/Causale/Importo/Metodo/Riferimento, firma, nota «Documento non fiscale».
+- **Componente condiviso**: estratto `src/components/PaymentReceiptSheet.tsx`, usato sia dalla ricevuta del gestionale (`/gestione/pagamenti/[id]/ricevuta`) sia dalla nuova pagina dell'area soci; restano le stesse classi `.payment-receipt*` e `@media print` già presenti in `src/app/globals.css`.
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Invio email con Resend (2026-12-25)
 
 - **Provider**: aggiunto Resend in `src/lib/email-payload.ts` (`EmailProvider` con `resend`, `emailProviderFromEnv` che sceglie SendGrid, poi Brevo, poi Resend, `resendEmailPayload` con mittente `Nome <email>`, destinatario, oggetto, html, text, `reply_to` e header `List-Unsubscribe` per il marketing) e in `src/lib/notifications.ts` (`sendEmailNow`: POST a `https://api.resend.com/emails` con `Authorization: Bearer RESEND_API_KEY`, errore leggibile in caso di rifiuto; per Resend il mittente predefinito è `RESEND_FROM_EMAIL || EMAIL_FROM || onboarding@resend.dev` e il nome `RESEND_FROM_NAME || SENDGRID_FROM_NAME || Pedale Bellariese`).

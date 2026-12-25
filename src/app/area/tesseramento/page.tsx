@@ -1,8 +1,10 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
-import { getMemberMemberships, getSiteSettings } from "@/lib/content";
+import { getMemberMemberships, getMemberPayments, getSiteSettings } from "@/lib/content";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
+import { paymentReasonLabel } from "@/lib/exports";
+import { paymentMethodLabel } from "@/lib/payment-receipt";
 import { euro, formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +13,11 @@ export const metadata = { title: "Tesseramento" };
 
 export default async function MembershipPage() {
   const session = await requireMemberPage();
-  const [memberships, settings] = await Promise.all([getMemberMemberships(session.memberId), getSiteSettings()]);
+  const [memberships, settings, payments] = await Promise.all([
+    getMemberMemberships(session.memberId),
+    getSiteSettings(),
+    getMemberPayments(session.memberId).catch(() => []),
+  ]);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
   return (
     <div>
@@ -68,6 +74,34 @@ export default async function MembershipPage() {
               La segreteria registra il tesseramento annuale dopo aver verificato anagrafica, certificato medico e pagamento. Lo stato diventa <strong>attivo</strong> quando tutto è in regola; riceverai un avviso prima della scadenza.
             </div>
           )}
+
+          <div className="card">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="panel-title">Pagamenti registrati</h2>
+              <Badge tone="neutral">{payments.length}</Badge>
+            </div>
+            {payments.length ? (
+              <div className="space-y-2.5">
+                {payments.map((payment) => (
+                  <div key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                    <div>
+                      <div className="text-sm font-semibold">{paymentReasonLabel(payment)}</div>
+                      <div className="text-xs text-nero/65">
+                        {payment.paidOn ? formatDate(payment.paidOn) : "—"}
+                        {payment.method ? ` · ${paymentMethodLabel(payment.method)}` : ""}
+                      </div>
+                      <div className="mt-1 text-sm font-semibold">{euro(payment.amountCents)}</div>
+                    </div>
+                    <Link href={`/area/ricevute/${payment.id}`} className="btn-outline btn-sm">
+                      <Icon name="file" /> Ricevuta
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-nero/65">Nessun pagamento registrato finora.</p>
+            )}
+          </div>
         </section>
 
         <aside className="space-y-5">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPaymentReceipt, paymentMethodLabel } from "../src/lib/payment-receipt";
+import { buildPaymentReceipt, paymentBelongsToMember, paymentMethodLabel } from "../src/lib/payment-receipt";
 
 const MEMBER = { id: "m1", firstName: "Mario", lastName: "Rossi", fiscalCode: "RSSMRA90A01A944X" };
 const PAYMENT = {
@@ -94,5 +94,23 @@ describe("metodo di pagamento della ricevuta", () => {
     expect(paymentMethodLabel("assegno")).toBe("assegno");
     expect(paymentMethodLabel("")).toBe("—");
     expect(paymentMethodLabel(null)).toBe("—");
+  });
+});
+
+describe("appartenenza della ricevuta al socio", () => {
+  it("riconosce il pagamento del socio collegato all'account", () => {
+    expect(paymentBelongsToMember({ memberId: "m1" }, "m1")).toBe(true);
+    expect(paymentBelongsToMember({ memberId: " m1 " }, "m1")).toBe(true);
+    expect(paymentBelongsToMember({ member_id: "m1" }, "m1")).toBe(true);
+  });
+
+  it("rifiuta pagamenti di altri soci o senza socio", () => {
+    expect(paymentBelongsToMember({ memberId: "m2" }, "m1")).toBe(false);
+    expect(paymentBelongsToMember({ member_id: "m2" }, "m1")).toBe(false);
+    expect(paymentBelongsToMember({ memberId: "" }, "m1")).toBe(false);
+    expect(paymentBelongsToMember({}, "m1")).toBe(false);
+    expect(paymentBelongsToMember(null, "m1")).toBe(false);
+    expect(paymentBelongsToMember({ memberId: "m1" }, "")).toBe(false);
+    expect(paymentBelongsToMember({ memberId: "m1" }, null)).toBe(false);
   });
 });

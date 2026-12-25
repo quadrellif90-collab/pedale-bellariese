@@ -51,6 +51,13 @@ function textOrDash(value: any): string {
   return text || "—";
 }
 
+/** Vero se il pagamento appartiene al socio indicato (stesso memberId). */
+export function paymentBelongsToMember(payment: any, memberId: any): boolean {
+  const owner = String(memberId ?? "").trim();
+  const payer = String(payment?.memberId ?? payment?.member_id ?? "").trim();
+  return Boolean(owner && payer && owner === payer);
+}
+
 /** Compone i dati della ricevuta di pagamento a partire da pagamento, socio e nome del club. */
 export function buildPaymentReceipt(input: PaymentReceiptInput = {}): PaymentReceiptData {
   const payment = input?.payment || {};
