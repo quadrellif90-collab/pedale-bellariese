@@ -98,7 +98,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-flat flex items-center justify-between gap-3">
-          <div><div className="eyebrow">Email (SendGrid)</div><div className="mt-1 font-semibold">{emailReady ? "API key presente" : "Non configurato"}</div></div>
+          <div><div className="eyebrow">Email (SendGrid/Brevo/Resend)</div><div className="mt-1 font-semibold">{emailReady ? "API key presente" : "Non configurato"}</div></div>
           <Badge tone={emailReady ? "ok" : "warn"}>{emailReady ? "Pronto" : "Manca chiave"}</Badge>
         </div>
         <div className="card-flat flex items-center justify-between gap-3">

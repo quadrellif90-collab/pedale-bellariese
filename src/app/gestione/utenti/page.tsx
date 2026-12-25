@@ -159,7 +159,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               </div>
               <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">L'email di invito parte con SendGrid (SENDGRID_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">L'email di invito parte con il provider email configurato (SENDGRID_API_KEY, BREVO_API_KEY o RESEND_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
           </div>
         </section>
       </div>

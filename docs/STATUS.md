@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Invio email con Resend (2026-12-25)
+
+- **Provider**: aggiunto Resend in `src/lib/email-payload.ts` (`EmailProvider` con `resend`, `emailProviderFromEnv` che sceglie SendGrid, poi Brevo, poi Resend, `resendEmailPayload` con mittente `Nome <email>`, destinatario, oggetto, html, text, `reply_to` e header `List-Unsubscribe` per il marketing) e in `src/lib/notifications.ts` (`sendEmailNow`: POST a `https://api.resend.com/emails` con `Authorization: Bearer RESEND_API_KEY`, errore leggibile in caso di rifiuto; per Resend il mittente predefinito è `RESEND_FROM_EMAIL || EMAIL_FROM || onboarding@resend.dev` e il nome `RESEND_FROM_NAME || SENDGRID_FROM_NAME || Pedale Bellariese`).
+- **Configurazione**: `RESEND_API_KEY` (e facoltativi `RESEND_FROM_EMAIL`/`RESEND_FROM_NAME`) in `.env.example` e `render.yaml`; le chiavi restano solo nelle variabili d'ambiente dell'hosting, mai nel repository. Aggiornati i testi di Impostazioni, Comunicazioni, Mailing, Utenti e Messa in esercizio e la checklist (`hasResendKey`, `RESEND_API_KEY`) in `src/lib/setup.ts`/`src/lib/setup-check.ts`.
+- **Test**: `tests/email-payload.test.ts` (priorità dei provider e payload Resend con e senza header marketing/reply-to) e `tests/setup-check.test.ts` (riconoscimento di `RESEND_API_KEY`).
+- **Mittente**: l'account Resend non ha domini verificati; con `onboarding@resend.dev` Resend consegna solo all'indirizzo dell'account, come nel progetto studio55. Per inviare ai soci serve verificare il dominio del club in Resend e impostare `RESEND_FROM_EMAIL` (o `EMAIL_FROM`).
+- **Verifica**: da registrare dopo CI, deploy e configurazione della chiave in Render.
+
 ## Rinnovo del tesseramento dalla scheda socio (2026-12-25)
 
 - **Funzione pura**: nuovo `src/lib/membership-renewal.ts` con `latestMembershipForRenewal` (stagione più recente del socio) e `buildMembershipRenewal`: compone la stagione successiva all'ultima copiando tipo, federazione e quota, con stato `attiva`, pagamento `da_pagare`, `issuedOn` di oggi, validità dal 1° gennaio al 31 dicembre dell'anno scelto e campi tessera/pagamento/note vuoti; segnala l'assenza di tesseramenti e il duplicato se esiste già un tesseramento per la stagione richiesta; legge anche i campi legacy in grafia snake_case. Nessun accesso a Firestore.

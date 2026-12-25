@@ -60,6 +60,7 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     storageMissing: storageConfiguration.missing,
     hasSendGridKey: Boolean(process.env.SENDGRID_API_KEY),
     hasBrevoKey: Boolean(process.env.BREVO_API_KEY),
+    hasResendKey: Boolean(process.env.RESEND_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
     telegramWebhookSecret: String(current?.telegram_webhook_secret || current?.telegramWebhookSecret || ""),

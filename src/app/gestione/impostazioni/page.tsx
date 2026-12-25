@@ -123,7 +123,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {[
             ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
             ["Archivio file (S3)", storageConfigured, storageConfigured ? "Credenziali e bucket configurati" : "Configura S3_* nell'hosting"],
-            ["Email (SendGrid/Brevo)", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY o BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
+            ["Email (SendGrid/Brevo/Resend)", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY, BREVO_API_KEY o RESEND_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
           ].map(([label, good, hint]) => (
@@ -492,7 +492,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div>
                 <label htmlFor="f-from-email" className="label">Email mittente *</label>
                 <input id="f-from-email" name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
-                <p className="hint">Deve essere verificata su SendGrid (mittente o dominio).</p>
+                <p className="hint">Deve essere verificata nel provider email (SendGrid, Brevo o dominio Resend). Senza dominio Resend verificato si usa onboarding@resend.dev verso l'indirizzo dell'account.</p>
               </div>
               <div>
                 <label htmlFor="f-from-name" className="label">Nome mittente</label>

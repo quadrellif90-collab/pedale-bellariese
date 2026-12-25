@@ -31,6 +31,8 @@ export type SetupEnv = {
   hasSendGridKey: boolean;
   /** Chiave API Brevo presente (alternativa a SendGrid per le email). */
   hasBrevoKey?: boolean;
+  /** Chiave API Resend presente (alternativa a SendGrid/Brevo per le email). */
+  hasResendKey?: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
   telegramWebhookSecret: string;
@@ -227,11 +229,17 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     });
   }
 
-  const emailKey = env.hasSendGridKey ? "SENDGRID_API_KEY" : env.hasBrevoKey ? "BREVO_API_KEY" : "";
+  const emailKey = env.hasSendGridKey
+    ? "SENDGRID_API_KEY"
+    : env.hasBrevoKey
+      ? "BREVO_API_KEY"
+      : env.hasResendKey
+        ? "RESEND_API_KEY"
+        : "";
   items.push({
     id: "brevo",
     step: 1,
-    title: "Email transazionali (SendGrid/Brevo)",
+    title: "Email transazionali (SendGrid/Brevo/Resend)",
     state: emailKey && env.fromEmail ? "ok" : "warn",
     detail: emailKey && env.fromEmail
       ? `${emailKey} presente · mittente ${env.fromEmail}`
@@ -244,7 +252,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       ? undefined
       : env.hasTelegramToken && !emailKey
         ? undefined
-        : "Senza SendGrid/Brevo o Telegram il gestionale funziona, ma inviti, ricevute e comunicazioni restano in coda. Aggiungi SENDGRID_API_KEY oppure BREVO_API_KEY all'hosting.",
+        : "Senza SendGrid/Brevo/Resend o Telegram il gestionale funziona, ma inviti, ricevute e comunicazioni restano in coda. Aggiungi SENDGRID_API_KEY, BREVO_API_KEY oppure RESEND_API_KEY all'hosting.",
     href: "/gestione/impostazioni#email",
   });
 
