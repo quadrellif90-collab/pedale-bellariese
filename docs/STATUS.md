@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Duplicazione di un evento (2026-12-25)
+
+- **Funzioni pure**: nuovo `src/lib/event-duplicate.ts` con `duplicateEventTitle` (titolo dell'evento seguito da «(copia)», riserva «Evento» se manca) e `buildEventDuplicate` (slug dal nuovo titolo, univoco rispetto agli slug esistenti con suffissi `-2`, `-3`…; copia tipo, descrizione, luogo, indirizzo, orari e giornata intera, finestra iscrizioni, posti massimi, lista d'attesa, quota, note pagamento, campi personalizzati e copertina; imposta `status: draft` e `publishedAt: null`, senza iscrizioni).
+- **Azione**: nuova `duplicateEventAction` in `src/app/actions.ts` (permesso `events.manage`): carica l'evento e gli slug esistenti, crea la bozza con `buildEventDuplicate`, invalida la cache degli eventi, scrive la voce di audit `evento.duplica` e apre la nuova bozza in `/gestione/eventi/[id]?ok=duplicato`; in caso di errore torna all'evento con il messaggio.
+- **Scheda evento**: in `/gestione/eventi/[id]` (`src/app/gestione/eventi/[id]/page.tsx`) nuovo pulsante «Duplica evento» nell'intestazione accanto a «Check-in presenze».
+- **Test**: nuovo `tests/event-duplicate.test.ts` (titolo con «(copia)», copia completa dei dati in bozza, slug univoco con suffissi progressivi, valori di riserva e lista d'attesa/quota a zero).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Ricevute di pagamento nell'area soci (2026-12-25)
 
 - **Controllo di appartenenza**: nuova funzione pura `paymentBelongsToMember(payment, memberId)` in `src/lib/payment-receipt.ts` (confronta il `memberId` del pagamento, anche legacy `member_id`, con il socio collegato all'account; falso se manca uno dei due). Test in `tests/payment-receipt.test.ts`.

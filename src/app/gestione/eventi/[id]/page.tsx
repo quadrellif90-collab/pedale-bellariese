@@ -5,7 +5,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 // tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
-import { adminRecordPaymentAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
+import { adminRecordPaymentAction, duplicateEventAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
@@ -144,6 +144,10 @@ export default async function AdminEventDetailPage({
         actions={
           <>
             <Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>
+            <form action={duplicateEventAction}>
+              <input type="hidden" name="event_id" value={event.id} />
+              <button type="submit" className="btn-outline btn-sm"><Icon name="calendar" /> Duplica evento</button>
+            </form>
             <Link href={`/gestione/check-in?evento=${event.id}`} className="btn-primary btn-sm"><Icon name="check" /> Check-in presenze</Link>
             <ActionsMenu label="Stampe ed export">
               <Link href={`/gestione/eventi/${event.id}/iscritti`} className="actions-menu-item"><Icon name="file" /> Lista iscritti</Link>

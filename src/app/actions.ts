@@ -64,6 +64,7 @@ import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
 import { buildMembershipReminder } from "@/lib/membership-reminder";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
+import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
   buildBulkReminderSummary,
@@ -2372,6 +2373,48 @@ export async function saveEventAction(fd: FormData) {
   revalidatePath("/gestione/eventi");
   revalidatePath("/eventi");
   redirect(error ? withQuery("/gestione/eventi", { errore: error }) : withQuery("/gestione/eventi", { ok: "evento" }));
+}
+
+/**
+ * Duplica un evento in una bozza: copia descrizione, luogo, quota, lista
+ * d'attesa, campi personalizzati e copertina, con titolo «(copia)» e slug
+ * univoco; non copia le iscrizioni.
+ */
+export async function duplicateEventAction(fd: FormData) {
+  const eventId = str(fd, "event_id")
+  let error = ""
+  let newEventId = ""
+  try {
+    const session = await requirePermission("events.manage")
+    if (!eventId) throw new Error("Evento mancante.")
+    const event = await getDoc(COLLECTIONS.events, eventId)
+    if (!event) throw new Error("Evento non trovato.")
+    const existing = await listAllDocs(COLLECTIONS.events, [], null, 5000)
+    const duplicate = buildEventDuplicate({
+      event,
+      existingSlugs: existing.map((row) => String(row.slug || "")).filter(Boolean),
+    })
+    newEventId = await createDoc(COLLECTIONS.events, duplicate.data)
+    invalidateContent(["events"])
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "evento.duplica",
+      entityType: "event",
+      entityId: newEventId,
+      summary: `Duplicato l'evento ${event.title || eventId}: ${duplicate.title} (${duplicate.slug})`,
+    })
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath("/gestione/eventi")
+  revalidatePath("/eventi")
+  if (error) {
+    revalidatePath(`/gestione/eventi/${eventId}`)
+    redirect(withQuery(`/gestione/eventi/${eventId}`, { errore: error }))
+  }
+  revalidatePath(`/gestione/eventi/${newEventId}`)
+  redirect(withQuery(`/gestione/eventi/${newEventId}`, { ok: "duplicato" }))
 }
 
 export async function updateRegistrationAdminAction(fd: FormData) {
