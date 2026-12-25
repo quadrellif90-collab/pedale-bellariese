@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Filtri del registro attività (2026-12-25)
+
+- **Funzioni pure**: nuovo `src/lib/audit-filters.ts` con `normalizeAuditFilters` (date valide `YYYY-MM-DD`, testi senza spazi esterni), `hasAuditFilters` e `filterAuditEntries`: filtro per intervallo di date `dal`/`al` inteso come giorni di calendario a Roma (estremi inclusi, le righe senza data restano fuori solo quando è attivo un filtro data), per azione e per operatore senza distinguere maiuscole e minuscole; l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
+- **Pagina Registro attività**: in `/gestione/audit` (`src/app/gestione/audit/page.tsx`, permesso `audit.read` invariato) nuovo modulo di filtro con i campi Dal, Al, Azione e Operatore (restano compilati dopo l'invio leggendo i parametri `dal`, `al`, `azione`, `operatore`), pulsante «Filtra» e pulsante «Azzera filtri» che torna a `/gestione/audit`. I filtri si applicano alle righe caricate dopo l'ordinamento dalla più recente; l'intestazione mostra il numero di risultati e l'elenco vuoto distingue «Nessun evento corrisponde ai filtri.» da «Nessuna attività registrata finora.».
+- **Test**: nuovo `tests/audit-filters.test.ts` (normalizzazione di date e testi, date non valide scartate, filtro per giorno italiano con estremi inclusi e fusi orari, azione, operatore con riserva «Sistema», filtri combinati, ordine invariato, righe senza data, elenco vuoto).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Solleciti in blocco per le quote da incassare (2026-12-25)
 
 - **Funzioni pure**: nuovo `src/lib/membership-reminder-bulk.ts` con `planBulkMembershipReminders` (considera solo i tesseramenti non pagati né esenti della stagione corrente; salta chi ha già un invio di oggi in `reminder_dispatches` con `ruleKey: membership_payment_reminder`, `entityType: membership` e `dueKey` di oggi, e chi non ha né email né account collegato o non ha la scheda socio) e `buildBulkReminderSummary` (conteggi inviati, già inviati oggi, saltati, totale e messaggio leggibile).

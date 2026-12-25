@@ -3,14 +3,26 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { exportUrl } from "@/lib/exports";
 import { sortAuditEntries } from "@/lib/audit-export";
+import { filterAuditEntries, hasAuditFilters, normalizeAuditFilters } from "@/lib/audit-filters";
 import { formatDateTime, getErrorMessage, truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Registro attività" };
 
-export default async function AuditPage() {
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
   await requireStaffPage("audit.read");
+  const filters = normalizeAuditFilters({
+    dal: typeof sp.dal === "string" ? sp.dal : "",
+    al: typeof sp.al === "string" ? sp.al : "",
+    azione: typeof sp.azione === "string" ? sp.azione : "",
+    operatore: typeof sp.operatore === "string" ? sp.operatore : "",
+  });
   let rows: any[] = [];
   let loadError = "";
   try {
@@ -19,6 +31,8 @@ export default async function AuditPage() {
     loadError = getErrorMessage(error);
   }
   rows = sortAuditEntries(rows);
+  const filtered = filterAuditEntries(rows, filters);
+  const hasFilters = hasAuditFilters(filters);
   return (
     <div>
       <PageHeader
@@ -27,16 +41,40 @@ export default async function AuditPage() {
         intro="Le operazioni sensibili del gestionale: accessi ai file, verifiche dei certificati, modifiche a ruoli, pagamenti, importazioni e comunicazioni."
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
+
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[150px_150px_1fr_1fr_auto]">
+        <div>
+          <label className="label" htmlFor="audit-from">Dal</label>
+          <input id="audit-from" name="dal" type="date" defaultValue={filters.from} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="audit-to">Al</label>
+          <input id="audit-to" name="al" type="date" defaultValue={filters.to} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="audit-action">Azione</label>
+          <input id="audit-action" name="azione" defaultValue={filters.action} className="input" placeholder="Es. documento.download" />
+        </div>
+        <div>
+          <label className="label" htmlFor="audit-actor">Operatore</label>
+          <input id="audit-actor" name="operatore" defaultValue={filters.actor} className="input" placeholder="Nome operatore" />
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/audit" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Attività registrate</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{rows.length} eventi</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
             <a href={exportUrl("audit", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
             <a href={exportUrl("audit", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
           </div>
         </div>
-        {rows.length ? (
+        {filtered.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -49,7 +87,7 @@ export default async function AuditPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.slice(0, 300).map((r) => (
+                {filtered.slice(0, 300).map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap text-xs text-nero/65">{formatDateTime(r.createdAt)}</td>
                     <td className="text-sm font-semibold">{r.actorName || "Sistema"}</td>
@@ -60,10 +98,12 @@ export default async function AuditPage() {
                 ))}
               </tbody>
             </table>
-            {rows.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati gli ultimi 300 eventi.</p> : null}
+            {filtered.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati gli ultimi 300 eventi.</p> : null}
           </div>
         ) : (
-          <p className="text-sm text-nero/65">Nessuna attività registrata finora.</p>
+          <p className="text-sm text-nero/65">
+            {hasFilters ? "Nessun evento corrisponde ai filtri." : "Nessuna attività registrata finora."}
+          </p>
         )}
       </div>
     </div>
