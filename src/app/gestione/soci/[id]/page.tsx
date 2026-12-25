@@ -15,6 +15,7 @@ import {
   adminAddMembershipAction,
   adminAnonymizeMemberAction,
   adminRecordPaymentAction,
+  adminRenewMembershipAction,
   adminSaveMemberAction,
   adminSetMemberStatusAction,
   adminUploadCertificateAction,
@@ -23,6 +24,7 @@ import {
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
+import { buildMembershipRenewal } from "@/lib/membership-renewal";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +59,8 @@ export default async function MemberDetailPage({
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const year = Number(todayInRome().slice(0, 4));
+  const renewal = buildMembershipRenewal({ memberId: member.id, memberships });
+  const renewalSeason = renewal.status === "ok" ? renewal.seasonYear : 0;
   const pendingMembership = memberships.find((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
 
   return (
@@ -89,7 +93,7 @@ export default async function MemberDetailPage({
         }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {ok === "sollecito" && msg ? (
+      {["sollecito", "rinnovo"].includes(ok) && msg ? (
         <Notice tone="ok" className="mb-6">{msg}</Notice>
       ) : ok ? (
         <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice>
@@ -340,9 +344,18 @@ export default async function MemberDetailPage({
 
         <div className="space-y-6">
           <section className="card">
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Tesseramenti</h2>
-              <Badge tone="neutral">{memberships.length}</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                {canMembership && renewalSeason ? (
+                  <form action={adminRenewMembershipAction}>
+                    <input type="hidden" name="member_id" value={member.id} />
+                    <input type="hidden" name="season_year" value={renewalSeason} />
+                    <button type="submit" className="btn-outline btn-sm"><Icon name="calendar" /> Rinnova per {renewalSeason}</button>
+                  </form>
+                ) : null}
+                <Badge tone="neutral">{memberships.length}</Badge>
+              </div>
             </div>
             {memberships.length ? (
               <div className="space-y-2.5">

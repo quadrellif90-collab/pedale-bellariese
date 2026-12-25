@@ -63,6 +63,7 @@ import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/i
 import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
 import { buildMembershipReminder } from "@/lib/membership-reminder";
+import { buildMembershipRenewal } from "@/lib/membership-renewal";
 import {
   MEMBERSHIP_REMINDER_RULE,
   buildBulkReminderSummary,
@@ -94,6 +95,7 @@ import {
   getErrorMessage,
   fullName,
   isValidEmail,
+  euro,
   localInputToIso,
   markdownToText,
   normalizeEmail,
@@ -1319,6 +1321,49 @@ export async function adminAddMembershipAction(fd: FormData) {
   revalidatePath(back)
   revalidatePath("/gestione/tesseramenti")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "tesseramento" }))
+}
+
+/**
+ * Rinnova il tesseramento del socio: crea la stagione successiva all'ultimo
+ * tesseramento copiando tipo, federazione e quota, senza duplicati.
+ */
+export async function adminRenewMembershipAction(fd: FormData) {
+  const memberId = str(fd, "member_id")
+  const back = `/gestione/soci/${memberId}`
+  let error = ""
+  let msg = ""
+  try {
+    const session = await requirePermission("memberships.manage")
+    if (!memberId) throw new Error("Socio mancante.")
+    const member = await getDoc(COLLECTIONS.members, memberId)
+    if (!member) throw new Error("Socio non trovato.")
+    const memberships = await listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", memberId)], null, 500)
+    const requestedSeason = Number.parseInt(str(fd, "season_year"), 10)
+    const plan = buildMembershipRenewal({
+      memberId,
+      memberships,
+      seasonYear: Number.isFinite(requestedSeason) && requestedSeason > 0 ? requestedSeason : undefined,
+      today: todayInRome(),
+    })
+    if (plan.status === "no_memberships") throw new Error("Il socio non ha tesseramenti da rinnovare.")
+    if (plan.status === "duplicate") throw new Error(`Esiste già un tesseramento per la stagione ${plan.seasonYear}.`)
+    if (!plan.data) throw new Error("Impossibile comporre il rinnovo.")
+    const membershipId = await createDoc(COLLECTIONS.memberships, plan.data)
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "tesseramento.rinnovo",
+      entityType: "membership",
+      entityId: membershipId,
+      summary: `Rinnovato il tesseramento ${plan.seasonYear} per ${fullName(member)} (da stagione ${plan.sourceSeasonYear})`,
+    })
+    msg = `Tesseramento ${plan.seasonYear} rinnovato: ${plan.data.membershipTypeName}${plan.data.federation ? ` · ${plan.data.federation}` : ""}, quota ${euro(plan.data.feeCents)} da pagare.`
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath(back)
+  revalidatePath("/gestione/tesseramenti")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "rinnovo", msg }))
 }
 
 export async function adminRecordPaymentAction(fd: FormData) {
