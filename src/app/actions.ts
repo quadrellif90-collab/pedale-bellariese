@@ -64,6 +64,11 @@ import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
 import { buildMembershipReminder } from "@/lib/membership-reminder";
 import {
+  MEMBERSHIP_REMINDER_RULE,
+  buildBulkReminderSummary,
+  planBulkMembershipReminders,
+} from "@/lib/membership-reminder-bulk";
+import {
   dispatchCampaign,
   emailLayout,
   getEmailConfig,
@@ -71,6 +76,7 @@ import {
   getVapidKeys,
   isTelegramConfigured,
   queueBulkMessage,
+  processQueue,
   sendEmailNow,
   sendMailingConfirmation,
   sendTestEmail,
@@ -1367,6 +1373,37 @@ export async function adminRecordPaymentAction(fd: FormData) {
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "pagamento" }))
 }
 
+/** Accoda il sollecito di pagamento per un socio dalla coda notifiche (email e notifica in-app). */
+async function queueMembershipReminder(input: {
+  membership: any
+  member: any
+  session: any
+  processNow?: boolean
+}) {
+  const { membership, member, session } = input
+  const reminder = buildMembershipReminder({ member, membership })
+  return queueBulkMessage({
+    title: reminder.title,
+    subject: reminder.subject,
+    bodyMd: reminder.bodyMd,
+    category: "servizio",
+    channels: ["inapp", "email"],
+    recipients: [
+      {
+        type: "member",
+        id: member.id,
+        name: fullName(member),
+        email: member.email || "",
+        userId: member.userId || undefined,
+        prefs: mergePrefs(member.prefs),
+      },
+    ],
+    audience: { kind: "member", memberId: member.id, membershipId: membership.id },
+    createdBy: session.uid,
+    processNow: input.processNow,
+  })
+}
+
 /**
  * Sollecito di pagamento per una quota non incassata: accoda email e notifica
  * in-app dalla coda notifiche, registra l'invio in reminder_dispatches per non
@@ -1387,7 +1424,7 @@ export async function sendMembershipReminderAction(fd: FormData) {
     }
     const member = await getDoc(COLLECTIONS.members, String(ms.memberId || ""))
     if (!member) throw new Error("Socio non trovato.")
-    const ruleKey = "membership_payment_reminder"
+    const ruleKey = MEMBERSHIP_REMINDER_RULE
     const today = todayInRome()
     const dispatches = await listDocs(
       COLLECTIONS.reminderDispatches,
@@ -1401,27 +1438,7 @@ export async function sendMembershipReminderAction(fd: FormData) {
     if (!member.email && !member.userId) {
       throw new Error("Il socio non ha né email né account collegato: impossibile inviare il sollecito.")
     }
-    const reminder = buildMembershipReminder({ member, membership: ms })
-    const res = await queueBulkMessage({
-      title: reminder.title,
-      subject: reminder.subject,
-      bodyMd: reminder.bodyMd,
-      category: "servizio",
-      channels: ["inapp", "email"],
-      recipients: [
-        {
-          type: "member",
-          id: member.id,
-          name: fullName(member),
-          email: member.email || "",
-          userId: member.userId || undefined,
-          prefs: mergePrefs(member.prefs),
-        },
-      ],
-      audience: { kind: "member", memberId: member.id, membershipId },
-      createdBy: session.uid,
-      processNow: true,
-    })
+    const res = await queueMembershipReminder({ membership: ms, member, session, processNow: true })
     if (!res.queued) {
       throw new Error("Nessun canale disponibile per il sollecito: controlla email, account collegato e preferenze del socio.")
     }
@@ -1448,6 +1465,78 @@ export async function sendMembershipReminderAction(fd: FormData) {
   }
   revalidatePath("/gestione/tesseramenti")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "sollecito", msg }))
+}
+
+/**
+ * Solleciti in blocco per le quote non incassate della stagione corrente:
+ * salta chi ha già ricevuto il sollecito oggi e chi non ha né email né account,
+ * registra ogni invio in reminder_dispatches, mostra il riepilogo e scrive la
+ * voce di audit dell'operazione.
+ */
+export async function sendBulkMembershipRemindersAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/tesseramenti")
+  let error = ""
+  let msg = ""
+  try {
+    const session = await requirePermission("memberships.manage")
+    const today = todayInRome()
+    const year = Number(today.slice(0, 4))
+    const [memberships, members, dispatches] = await Promise.all([
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.reminderDispatches, [where("ruleKey", "==", MEMBERSHIP_REMINDER_RULE)], null, 5000).catch(() => []),
+    ])
+    const plan = planBulkMembershipReminders({ memberships, members, dispatches, today, year })
+    let sent = 0
+    let skipped = plan.skipped.length
+    for (const item of plan.toSend) {
+      try {
+        const res = await queueMembershipReminder({
+          membership: item.membership,
+          member: item.member,
+          session,
+          processNow: false,
+        })
+        if (!res.queued) {
+          skipped++
+          continue
+        }
+        await createDoc(COLLECTIONS.reminderDispatches, {
+          ruleKey: MEMBERSHIP_REMINDER_RULE,
+          entityType: "membership",
+          entityId: String(item.membership.id),
+          dueKey: today,
+          sentAt: new Date().toISOString(),
+        })
+        sent++
+      } catch (e) {
+        console.warn("[solleciti] invio:", getErrorMessage(e))
+        skipped++
+      }
+    }
+    if (sent > 0) {
+      await processQueue(500).catch((e) => console.warn("[solleciti] coda:", getErrorMessage(e)))
+    }
+    const summary = buildBulkReminderSummary({
+      year,
+      sent,
+      alreadySent: plan.alreadySent.length,
+      skipped,
+    })
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "tesseramento.solleciti",
+      entityType: "membership",
+      entityId: String(year),
+      summary: summary.message,
+    })
+    msg = summary.message
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath("/gestione/tesseramenti")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "solleciti", msg }))
 }
 
 /* ---------------------- Azioni ripristinate (Firebase) ---------------------- */
