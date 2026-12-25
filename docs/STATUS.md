@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Filtri ed export dei tesseramenti (2026-12-25)
+
+- **Funzioni pure**: nuovo `src/lib/membership-filters.ts` con `normalizeMembershipFilters` (stagione di quattro cifre, tipo senza spazi esterni, stato del pagamento tra quelli noti), `hasMembershipFilters` e `filterMembershipsForList`: filtro per stagione, tipo di tesseramento (nome o id, senza distinguere maiuscole e minuscole) e stato del pagamento (i tesseramenti senza stato valgono «da_pagare»); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
+- **Pagina Tesseramenti**: in `/gestione/tesseramenti` (`src/app/gestione/tesseramenti/page.tsx`, permesso `memberships.manage` invariato) nuovo modulo di filtro con Stagione, Tipo di tesseramento e Stato del pagamento (campi compilati dopo l'invio leggendo i parametri `stagione`, `tipo`, `pagamento`), pulsante «Filtra» e «Azzera filtri». I filtri si applicano alle righe caricate dopo l'ordinamento per stagione; l'elenco mostra il numero di risultati e un messaggio dedicato quando nessun tesseramento corrisponde ai filtri. I pulsanti CSV e XLSX portano con sé gli stessi filtri.
+- **Export**: `buildMembershipsExport` in `src/lib/exports.ts` accetta i filtri e li applica con la stessa funzione della pagina; la rotta `/api/export/[lista]` (`src/app/api/export/[lista]/route.ts`) legge `stagione`, `tipo` e `pagamento` per l'elenco `tesseramenti`.
+- **Test**: nuovo `tests/membership-filters.test.ts` (normalizzazione, filtro per stagione, tipo per nome o id, stato del pagamento compreso quello mancante, filtri combinati, ordine, elenco vuoto, export filtrato, link CSV/XLSX con i parametri).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Filtri del registro attività (2026-12-25)
 
 - **Funzioni pure**: nuovo `src/lib/audit-filters.ts` con `normalizeAuditFilters` (date valide `YYYY-MM-DD`, testi senza spazi esterni), `hasAuditFilters` e `filterAuditEntries`: filtro per intervallo di date `dal`/`al` inteso come giorni di calendario a Roma (estremi inclusi, le righe senza data restano fuori solo quando è attivo un filtro data), per azione e per operatore senza distinguere maiuscole e minuscole; l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.

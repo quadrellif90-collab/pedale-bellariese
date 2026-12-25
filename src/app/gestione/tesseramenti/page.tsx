@@ -7,6 +7,12 @@ import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendBulkMembershipRemindersAction, sendMembershipReminderAction } from "@/app/actions";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl, sortMembershipsForList } from "@/lib/exports";
+import {
+  MEMBERSHIP_PAYMENT_STATUSES,
+  filterMembershipsForList,
+  hasMembershipFilters,
+  normalizeMembershipFilters,
+} from "@/lib/membership-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +25,11 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const canPay = hasPermission(session, "payments.manage");
+  const filters = normalizeMembershipFilters({
+    stagione: typeof sp.stagione === "string" ? sp.stagione : "",
+    tipo: typeof sp.tipo === "string" ? sp.tipo : "",
+    pagamento: typeof sp.pagamento === "string" ? sp.pagamento : "",
+  });
   let memberships: any[] = [];
   let members: any[] = [];
   let types: any[] = [];
@@ -42,6 +53,25 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const due = current.filter((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
   const totalDue = due.reduce((sum, m) => sum + Number(m.feeCents || 0), 0);
   const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.memberId === m.id));
+  const filtered = filterMembershipsForList(memberships, filters);
+  const hasFilters = hasMembershipFilters(filters);
+  const exportFilters = { stagione: filters.season, tipo: filters.type, pagamento: filters.payment };
+  const seasonOptions = Array.from(
+    new Set([
+      String(year),
+      ...(filters.season ? [filters.season] : []),
+      ...memberships.map((m) => String(m.seasonYear ?? "").trim()).filter((y) => /^\d{4}$/.test(y)),
+    ]),
+  )
+    .sort()
+    .reverse();
+  const typeOptions = Array.from(
+    new Set([
+      ...types.map((t) => String(t.name || "").trim()),
+      ...memberships.map((m) => String(m.membershipTypeName || "").trim()),
+      ...(filters.type ? [filters.type] : []),
+    ].filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
 
   return (
     <div>
@@ -76,16 +106,50 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
         <StatCard label="Soci attivi senza tessera" value={String(unpaidMembers.length)} hint="Da verificare con la segreteria" />
       </div>
 
-      <div className="card mt-8">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[150px_1fr_190px_auto]">
+        <div>
+          <label className="label" htmlFor="ms-season">Stagione</label>
+          <select id="ms-season" name="stagione" defaultValue={filters.season} className="select">
+            <option value="">Tutte</option>
+            {seasonOptions.map((season) => (
+              <option key={season} value={season}>{season}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ms-type">Tipo di tesseramento</label>
+          <select id="ms-type" name="tipo" defaultValue={filters.type} className="select">
+            <option value="">Tutti</option>
+            {typeOptions.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ms-payment">Stato del pagamento</label>
+          <select id="ms-payment" name="pagamento" defaultValue={filters.payment} className="select">
+            <option value="">Tutti</option>
+            {MEMBERSHIP_PAYMENT_STATUSES.map((status) => (
+              <option key={status.value} value={status.value}>{status.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/tesseramenti" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
+      <div className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco tesseramenti</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{memberships.length} registrazioni</span>
-            <a href={exportUrl("tesseramenti", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
-            <a href={exportUrl("tesseramenti", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+            <a href={exportUrl("tesseramenti", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("tesseramenti", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
           </div>
         </div>
-        {memberships.length ? (
+        {filtered.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -100,7 +164,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                 </tr>
               </thead>
               <tbody>
-                {memberships.slice(0, 300).map((ms) => {
+                {filtered.slice(0, 300).map((ms) => {
                   const member = membersById[ms.memberId];
                   const unpaid = !["pagato", "esente"].includes(ms.paymentStatus);
                   return (
@@ -184,11 +248,13 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                 })}
               </tbody>
             </table>
-            {memberships.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati i primi 300 tesseramenti.</p> : null}
+            {filtered.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati i primi 300 tesseramenti.</p> : null}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
-            Nessun tesseramento registrato. Apri la scheda di un socio per aggiungerne uno.
+            {hasFilters
+              ? "Nessun tesseramento corrisponde ai filtri."
+              : "Nessun tesseramento registrato. Apri la scheda di un socio per aggiungerne uno."}
           </div>
         )}
       </div>
