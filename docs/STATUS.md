@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Lettera di benvenuto del socio (2026-12-25)
+
+- **Funzione pura**: nuovo `src/lib/welcome-letter.ts` (`buildWelcomeLetter`) compone i dati della lettera: nome del club (predefinito «Pedale Bellariese»), dicitura «Lettera di benvenuto», sede del club (indirizzo e città se distinti), email e telefono, data e luogo in alto a destra (data di oggi a Roma in formato gg/mm/aaaa e città del club), destinatario con nome e indirizzo del socio (via, CAP, città, provincia e nazione estera; niente righe se manca l'indirizzo), saluto, testo di benvenuto, due istruzioni (completare la scheda nell'area soci con l'email della segreteria se presente e caricare il certificato medico), righe «Codice socio» e «Socio dal» solo se presenti, coordinate per i pagamenti (IBAN e intestatario quando c'è l'IBAN, istruzioni e nota associativa se compilate), firma «Il consiglio direttivo» con il nome del club. Campi legacy in grafia snake_case letti come nel resto del progetto; nessun accesso a Firestore.
+- **Pagina di stampa**: nuova rotta `/gestione/soci/[id]/lettera` (`src/app/gestione/soci/[id]/lettera/page.tsx`, permesso `members.read`, `force-dynamic`, 404 se il socio non esiste) con foglio A4 verticale bianco e nero: intestazione con logo e nome del club, data e luogo in alto a destra, destinatario a sinistra, eventuale riquadro codice socio/data, testo e istruzioni numerate, riquadro quote e pagamenti se compilato, firma del club in basso e contatti del club; pulsante «Stampa lettera» (`PrintButton`) e link di ritorno alla scheda socio; menu e pulsanti nascosti in stampa.
+- **Collegamento**: pulsante «Lettera di benvenuto» nell'intestazione della scheda socio (`/gestione/soci/[id]`), accanto alla tendina «Esporta».
+- **Stile dedicato**: classi `.welcome-letter*` in `src/app/globals.css` (foglio bianco e nero a schermo) e regole `@media print` con `@page welcome-letter` A4 verticale, margini 18 mm, logo in scala di grigi e fondo bianco.
+- **Test**: nuovo `tests/welcome-letter.test.ts` (lettera completa con dati socio, indirizzo, istruzioni, IBAN e firma; campi mancanti senza «undefined» e senza riquadri vuoti; campi legacy snake_case e nazione estera; socio assente; solo istruzioni di pagamento senza IBAN).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Palette coerente e menu a tendina al posto delle schede scorrevoli (2026-12-25)
 
 - **Palette**: il testo su fondo chiaro usa `--cyano-dark` (anche `cyano-dark` in `tailwind.config.ts`) portato da `#0066B3` (blu di Igea) a `#0a7a88`, stessa famiglia del turchese ufficiale `#1DBECF` del logo PB; `--cyano-soft` aggiornato a `#e2f9fc`. Così «Pedale / Bellariese» in `BrandMark`, le etichette `.kicker`, i link e gli accenti sono della stessa tinta del logo. Aggiornato anche il link «Disiscriviti» nelle email (`src/lib/notifications.ts`, prima `#0066B3`).
