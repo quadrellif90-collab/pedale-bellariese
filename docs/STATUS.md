@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Coda notifiche: consegne in coda senza indice composto (2026-12-25)
+
+- **Causa**: `claimDueDeliveries` in `src/lib/notifications.ts` interrogava `message_deliveries` con `status == in_coda` e `orderBy createdAt`, che richiede un indice composto non presente: `processQueue` registrava `[queue] lettura coda: 9 FAILED_PRECONDITION…` e non consegnava nulla (nessuna notifica in-app, email ferme in coda).
+- **Correzione**: la query legge le consegne `in_coda` con il solo filtro su `status` (indice a campo singolo) e le ordina in memoria per `createdAt` prima di prenderle in carico con la transazione esistente; nessun cambio allo schema dati né agli indici.
+- **Verifica (2026-12-25)**: build Docker `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+
 ## Solleciti per le quote da incassare (2026-12-25)
 
 - **Testo puro**: nuovo `src/lib/membership-reminder.ts` (`buildMembershipReminder`) compone titolo («Sollecito quota <stagione>»), oggetto con il nome del club e corpo con stagione, tipo tessera, importo (`euro`) e scadenza (`formatDate`, «non indicata» se assente); valori di riserva per tipo mancante («Tesseramento») e importo mancante («—»).
