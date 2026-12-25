@@ -818,7 +818,18 @@ async function releaseStaleClaims(): Promise<number> {
 /** Prende in carico le consegne in coda in un'unica transazione: due processi
  *  concorrenti non possono inviare la stessa consegna due volte. */
 async function claimDueDeliveries(limit: number): Promise<any[]> {
-  const due = await listDocs<any>(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")], orderBy("createdAt", "asc"), limit);
+  // La query con status + orderBy createdAt richiederebbe un indice composto:
+  // si leggono le consegne in coda con il solo filtro su status e si ordinano
+  // in memoria, così la coda parte anche senza quell'indice.
+  const pending = await listDocs<any>(
+    COLLECTIONS.messageDeliveries,
+    [where("status", "==", "in_coda")],
+    null,
+    Math.max(limit * 5, 200),
+  );
+  const due = [...pending]
+    .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, limit);
   if (!due.length) return [];
   const claimedAt = new Date().toISOString();
   const claimId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
