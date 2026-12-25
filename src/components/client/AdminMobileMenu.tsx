@@ -31,8 +31,10 @@ function MenuIcon({ open }: { open: boolean }) {
  */
 export function AdminMobileMenu({
   items,
+  footer,
 }: {
   items: Array<{ href: string; label: string; icon: ReactNode }>;
+  footer?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -88,6 +90,7 @@ export function AdminMobileMenu({
               </NavLink>
             ))}
           </nav>
+          {footer ? <div className="mt-1 border-t border-nero/10 pt-2">{footer}</div> : null}
         </div>
       ) : null}
     </div>
