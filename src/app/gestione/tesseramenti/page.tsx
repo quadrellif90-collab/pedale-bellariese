@@ -4,7 +4,7 @@ import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
-import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendMembershipReminderAction } from "@/app/actions";
+import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendBulkMembershipRemindersAction, sendMembershipReminderAction } from "@/app/actions";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 
@@ -51,6 +51,10 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
         intro="Gestisci tesseramenti associativi e federali, quote e incassi registrati manualmente. Le scadenze vengono ricordate automaticamente ai soci."
         actions={
           <>
+            <form action={sendBulkMembershipRemindersAction}>
+              <input type="hidden" name="back" value="/gestione/tesseramenti" />
+              <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia solleciti ai non pagati</button>
+            </form>
             <a href="#nuovo-tipo" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo tipo</a>
             <ActionsMenu label="Altro">
               <Link href="/gestione/soci" className="actions-menu-item"><Icon name="users" /> Soci</Link>
@@ -62,6 +66,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "pagamento" ? <Notice tone="ok" className="mb-6">Pagamento registrato e stato aggiornato.</Notice> : null}
       {ok === "sollecito" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
+      {ok === "solleciti" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
       {ok === "tipo" ? <Notice tone="ok" className="mb-6">Nuovo tipo di tesseramento aggiunto.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

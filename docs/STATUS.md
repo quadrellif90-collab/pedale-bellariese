@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Solleciti in blocco per le quote da incassare (2026-12-25)
+
+- **Funzioni pure**: nuovo `src/lib/membership-reminder-bulk.ts` con `planBulkMembershipReminders` (considera solo i tesseramenti non pagati né esenti della stagione corrente; salta chi ha già un invio di oggi in `reminder_dispatches` con `ruleKey: membership_payment_reminder`, `entityType: membership` e `dueKey` di oggi, e chi non ha né email né account collegato o non ha la scheda socio) e `buildBulkReminderSummary` (conteggi inviati, già inviati oggi, saltati, totale e messaggio leggibile).
+- **Azione**: nuova `sendBulkMembershipRemindersAction` in `src/app/actions.ts` (permesso `memberships.manage`): carica tesseramenti, soci e invii di oggi, esegue il piano, accoda ogni sollecito con la stessa logica di `sendMembershipReminderAction` (helper condiviso `queueMembershipReminder`: testo da `buildMembershipReminder`, email e notifica in-app dalla coda notifiche), registra ogni invio in `reminder_dispatches` con `dueKey` di oggi, processa la coda una volta a fine giro, compone il riepilogo e scrive la voce di audit `tesseramento.solleciti` con il riepilogo dell'operazione.
+- **Pagina Tesseramenti**: in `/gestione/tesseramenti` nuovo pulsante «Invia solleciti ai non pagati» nell'intestazione (form verso l'azione con ritorno alla pagina); l'esito compare nell'avviso verde con il riepilogo (`ok=solleciti`).
+- **Test**: nuovo `tests/membership-reminder-bulk.test.ts` (selezione dei soli non pagati della stagione corrente, salto di chi ha già ricevuto il sollecito oggi, salto di chi non ha né email né account o scheda socio, accettazione di stagioni numeriche o stringa, riepilogo con inviati/già inviati/saltati e casi vuoti o non validi).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Export del registro attività in CSV/XLSX (2026-12-25)
 
 - **Modulo dedicato**: nuovo `src/lib/audit-export.ts` con `AUDIT_COLUMNS` (Data e ora, Operatore, Azione, Oggetto, Dettaglio), `sortAuditEntries` (dalla più recente, come la pagina) e `buildAuditExportRows` (formatta la data con `formatDateTime`, usa «Sistema», «—» e i valori di riserva anche per i campi mancanti, oggetto come `entityType · entityId` completo). Funzione pura senza accesso a Firestore.
