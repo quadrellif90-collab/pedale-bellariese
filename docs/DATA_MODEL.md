@@ -63,7 +63,7 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 | `telegram_links` | Collegamento utente ↔ chat Telegram (una riga per `userId`): `chatId`, `telegramUsername`, `active`, `linkCode` temporaneo con `codeExpiresAt`. |
 | `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
 | `notifications` | Centro notifiche interno per utente. |
-| `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). |
+| `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). I solleciti manuali delle quote usano `ruleKey: membership_payment_reminder`, `entityType: membership` e `dueKey` uguale al giorno a Roma (`YYYY-MM-DD`) per non ripeterli nello stesso giorno. |
 | `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (chiavi `documents/` private, rimossi alla conferma o dalla pulizia programmata). |
 
 ## File nell'archivio (API S3)

@@ -18,6 +18,7 @@ import {
   adminSetMemberStatusAction,
   adminUploadCertificateAction,
   adminUploadDocumentAction,
+  sendMembershipReminderAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
@@ -53,6 +54,7 @@ export default async function MemberDetailPage({
   const canPay = hasPermission(session, "payments.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const year = Number(todayInRome().slice(0, 4));
   const pendingMembership = memberships.find((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
 
@@ -81,7 +83,11 @@ export default async function MemberDetailPage({
         }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {ok ? <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice> : null}
+      {ok === "sollecito" && msg ? (
+        <Notice tone="ok" className="mb-6">{msg}</Notice>
+      ) : ok ? (
+        <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-6">
@@ -347,6 +353,13 @@ export default async function MemberDetailPage({
                       </div>
                     </div>
                     <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.feeCents)}</div>
+                    {canMembership && !["pagato", "esente"].includes(ms.paymentStatus) ? (
+                      <form action={sendMembershipReminderAction} className="mt-2">
+                        <input type="hidden" name="membership_id" value={ms.id} />
+                        <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                        <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
+                      </form>
+                    ) : null}
                     {canPay && !["pagato", "esente"].includes(ms.paymentStatus) ? (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra pagamento</summary>

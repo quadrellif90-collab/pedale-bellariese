@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Solleciti per le quote da incassare (2026-12-25)
+
+- **Testo puro**: nuovo `src/lib/membership-reminder.ts` (`buildMembershipReminder`) compone titolo («Sollecito quota <stagione>»), oggetto con il nome del club e corpo con stagione, tipo tessera, importo (`euro`) e scadenza (`formatDate`, «non indicata» se assente); valori di riserva per tipo mancante («Tesseramento») e importo mancante («—»).
+- **Azione**: nuova `sendMembershipReminderAction` in `src/app/actions.ts` (permesso `memberships.manage`): verifica che il tesseramento esista e non sia pagato o esente, che il socio esista e abbia email o account collegato, controlla in `reminder_dispatches` (`ruleKey: membership_payment_reminder`, `entityType: membership`, `entityId: <tesseramento>`, `dueKey: <giorno a Roma>`) che non sia già stato inviato oggi, accoda email e notifica in-app con `queueBulkMessage` (`category: servizio`, canali `inapp` ed `email`, `processNow: true`), registra il dispatch, scrive la voce di audit `tesseramento.sollecito` e torna alla pagina con l'esito (`ok=sollecito&msg=…` con il numero di consegne; errore se già inviato oggi o se non c'è nessun canale).
+- **Interfaccia**: pulsante «Invia sollecito» per ogni tesseramento non pagato nella pagina Tesseramenti (`/gestione/tesseramenti`) e nella scheda socio (`/gestione/soci/[id]`, solo con permesso `memberships.manage`); l'esito compare in un avviso verde e gli errori in rosso.
+- **Test**: nuovo `tests/membership-reminder.test.ts` (testo completo con stagione, tipo, importo e scadenza; riserve per campi mancanti; socio e importo mancanti senza «undefined»).
+- **Verifica (2026-12-25)**: build Docker `publish_preview` passato; verifica CI e dal vivo in aggiornamento.
+- **Non verificato qui**: l'invio reale dell'email (mancano le chiavi SendGrid/Brevo in Render), l'arrivo della notifica in-app su un account socio reale e il blocco del secondo invio nello stesso giorno (coperti da azione e test unitari, da provare dal vivo con un tesseramento temporaneo).
+
 ## Export delle presenze agli eventi in CSV/XLSX (2026-12-25)
 
 - **Export**: nuovo elenco `presenze` in `src/lib/exports.ts` (permesso `events.manage`, file `presenze-<evento>-<data>.csv|xlsx`, foglio «Presenze») con colonne Socio, Email, Stato iscrizione, Ora check-in e Aggiunto a mano (`ATTENDANCE_COLUMNS`, `buildAttendanceExport`). Righe: tutte le iscrizioni dell'evento (confermate, lista d'attesa e annullate, nello stesso ordine della scheda evento), ora di check-in nel fuso Europe/Rome vuota se assente, «Sì»/«No» per l'aggiunta a mano e «Socio non trovato» quando la scheda manca.
