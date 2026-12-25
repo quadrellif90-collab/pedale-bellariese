@@ -10,6 +10,7 @@ import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRom
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { EventCustomFieldsEditor } from "@/components/client/EventCustomFieldsEditor";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -144,11 +145,14 @@ export default async function AdminEventDetailPage({
           <>
             <Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>
             <Link href={`/gestione/check-in?evento=${event.id}`} className="btn-primary btn-sm"><Icon name="check" /> Check-in presenze</Link>
-            <Link href={`/gestione/eventi/${event.id}/emergenza`} className="btn-outline btn-sm"><Icon name="file" /> Foglio di emergenza</Link>
-            <a href={exportUrl("iscrizioni", "csv", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV iscritti</a>
-            <a href={exportUrl("iscrizioni", "xlsx", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX iscritti</a>
-            <a href={exportUrl("presenze", "csv", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV presenze</a>
-            <a href={exportUrl("presenze", "xlsx", { evento: event.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX presenze</a>
+            <ActionsMenu label="Stampe ed export">
+              <Link href={`/gestione/eventi/${event.id}/iscritti`} className="actions-menu-item"><Icon name="file" /> Lista iscritti</Link>
+              <Link href={`/gestione/eventi/${event.id}/emergenza`} className="actions-menu-item"><Icon name="file" /> Foglio di emergenza</Link>
+              <a href={exportUrl("iscrizioni", "csv", { evento: event.id })} className="actions-menu-item"><Icon name="download" /> CSV iscritti</a>
+              <a href={exportUrl("iscrizioni", "xlsx", { evento: event.id })} className="actions-menu-item"><Icon name="download" /> XLSX iscritti</a>
+              <a href={exportUrl("presenze", "csv", { evento: event.id })} className="actions-menu-item"><Icon name="download" /> CSV presenze</a>
+              <a href={exportUrl("presenze", "xlsx", { evento: event.id })} className="actions-menu-item"><Icon name="download" /> XLSX presenze</a>
+            </ActionsMenu>
           </>
         }
       />

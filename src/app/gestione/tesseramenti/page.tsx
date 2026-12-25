@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
@@ -50,8 +51,10 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
         intro="Gestisci tesseramenti associativi e federali, quote e incassi registrati manualmente. Le scadenze vengono ricordate automaticamente ai soci."
         actions={
           <>
-            <Link href="/gestione/soci" className="btn-outline btn-sm">Soci</Link>
             <a href="#nuovo-tipo" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo tipo</a>
+            <ActionsMenu label="Altro">
+              <Link href="/gestione/soci" className="actions-menu-item"><Icon name="users" /> Soci</Link>
+            </ActionsMenu>
           </>
         }
       />

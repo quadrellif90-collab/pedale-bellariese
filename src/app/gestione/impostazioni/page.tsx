@@ -23,6 +23,7 @@ import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
 import { getStorageConfiguration } from "@/lib/storage-config";
 import { getBaseUrl } from "@/lib/utils";
 import { BackupRestoreWizard } from "@/components/client/BackupRestoreWizard";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { BACKUP_EXCLUDED, BACKUP_INCLUDED, normalizeBackupFrequency } from "@/lib/backup";
 
 export const dynamic = "force-dynamic";
@@ -95,8 +96,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         intro="Testi e contatti del sito, mittente email, Telegram, promemoria e stato del sistema. Ogni sezione si salva in modo indipendente."
         actions={
           <>
-            <a href="#sistema" className="btn-outline btn-sm">Sistema</a>
             <a href="#promemoria" className="btn-primary btn-sm">Promemoria</a>
+            <ActionsMenu label="Vai a">
+              <a href="#sistema" className="actions-menu-item">Sistema</a>
+              <a href="#promemoria" className="actions-menu-item">Promemoria</a>
+            </ActionsMenu>
           </>
         }
       />

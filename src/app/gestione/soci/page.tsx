@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { adminCreateMemberAction } from "@/app/actions";
@@ -37,8 +38,10 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         intro="Tutte le schede socio, lo stato del certificato e l'accesso rapido a tesseramenti, documenti e ordini."
         actions={
           <>
-            <a href="/gestione/importa" className="btn-outline btn-sm"><Icon name="upload" /> Importa</a>
             <a href="#nuovo-socio" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo socio</a>
+            <ActionsMenu label="Altro">
+              <a href="/gestione/importa" className="actions-menu-item"><Icon name="upload" /> Importa</a>
+            </ActionsMenu>
           </>
         }
       />
