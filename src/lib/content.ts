@@ -209,3 +209,8 @@ export async function getMemberMemberships(memberId: string): Promise<any[]> {
   const rows = await listDocs<any>(COLLECTIONS.memberships, [where("memberId", "==", memberId)], null, 100);
   return rows.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
 }
+
+export async function getMemberPayments(memberId: string): Promise<any[]> {
+  const rows = await listDocs<any>(COLLECTIONS.payments, [where("memberId", "==", memberId)], null, 200);
+  return rows.sort((a, b) => String(b.paidOn || b.createdAt || "").localeCompare(String(a.paidOn || a.createdAt || "")));
+}
