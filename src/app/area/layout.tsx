@@ -4,6 +4,7 @@ import { BrandMark, Badge, Icon, Notice } from "@/components/ui";
 import { getSessionUser, isStaff } from "@/lib/auth";
 import { logoutAction, resendVerificationAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -49,12 +50,22 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
       </header>
 
       <div className="border-b border-nero/10 bg-white/60 backdrop-blur-xl backdrop-saturate-150 print:hidden">
-        <div className="container-pb flex items-center gap-3 overflow-x-auto py-3">
+        <div className="container-pb hidden items-center gap-3 overflow-x-auto py-3 lg:flex">
           {TABS.map((t) => (
             <NavLink key={t.href} href={t.href} exact={t.href === "/area"} className="tab-link shrink-0">
               {t.label}
             </NavLink>
           ))}
+        </div>
+        <div className="container-pb flex items-center justify-between gap-3 py-3 lg:hidden">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-nero/60">Area soci</span>
+          <ActionsMenu label="Sezioni">
+            {TABS.map((t) => (
+              <NavLink key={t.href} href={t.href} exact={t.href === "/area"} className="actions-menu-item">
+                {t.label}
+              </NavLink>
+            ))}
+          </ActionsMenu>
         </div>
       </div>
 

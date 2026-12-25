@@ -135,7 +135,7 @@ export type EmailLayoutOptions = {
 export function emailContent(opts: EmailLayoutOptions): string {
   const content = renderMarkdown(opts.bodyMd, { baseUrl: opts.baseUrl });
   const unsub = opts.unsubscribeUrl
-    ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#4c5a61">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#0066B3">Disiscriviti</a>.</p>`
+    ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#4c5a61">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#0a7a88">Disiscriviti</a>.</p>`
     : "";
   return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f7f7;padding:24px 12px;border-collapse:collapse">
     <tr><td align="center">

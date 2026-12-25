@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
 import {
@@ -70,8 +71,6 @@ export default async function MemberDetailPage({
         actions={
           <>
             <Badge tone={member.status === "attivo" ? "ok" : member.status === "in_attesa" ? "warn" : "neutral"}>{member.status || "—"}</Badge>
-            <a href={exportUrl("socio", "csv", { id: member.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
-            <a href={exportUrl("socio", "xlsx", { id: member.id })} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
             {canWrite && member.status !== "attivo" ? (
               <form action={adminSetMemberStatusAction}>
                 <input type="hidden" name="member_id" value={member.id} />
@@ -79,6 +78,10 @@ export default async function MemberDetailPage({
                 <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
               </form>
             ) : null}
+            <ActionsMenu label="Esporta">
+              <a href={exportUrl("socio", "csv", { id: member.id })} className="actions-menu-item"><Icon name="download" /> CSV</a>
+              <a href={exportUrl("socio", "xlsx", { id: member.id })} className="actions-menu-item"><Icon name="download" /> XLSX</a>
+            </ActionsMenu>
           </>
         }
       />

@@ -16,10 +16,12 @@
   --grigio-pb: #545456;
   --rosso: #c0392b;
 
-  /* Palette del sito: neutri più freddi per far risaltare il vetro */
+  /* Palette del sito: il turchese ufficiale resta l'unico accento del club.
+     Su fondo chiaro i testi usano la stessa tinta scurita (--cyano-dark),
+     non un blu diverso: così «Bellariese» e il logo PB hanno lo stesso colore. */
   --cyano: #1DBECF;
-  --cyano-dark: #0066B3;
-  --cyano-soft: #e0f7fe;
+  --cyano-dark: #0a7a88;
+  --cyano-soft: #e2f9fc;
   --ink: #001319;
   --paper: #eef3f5;
   --cream: #f7fafb;
@@ -352,6 +354,36 @@ body {
   .tab-link[aria-current="page"] {
     @apply border-nero bg-nero text-bianco hover:border-nero hover:text-bianco;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Menu a tendina: sostituisce le file di pulsanti che scorrevano in orizzontale. */
+  .actions-menu {
+    @apply relative inline-block text-left;
+  }
+  .actions-menu-panel {
+    @apply absolute right-0 top-[calc(100%+8px)] z-40 flex w-[240px] flex-col gap-1 rounded-2xl p-2;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  }
+  .actions-menu-hint {
+    @apply px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-nero/50;
+  }
+  .actions-menu-item,
+  .menu-item {
+    @apply flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold uppercase tracking-[0.07em] text-nero/75 transition-colors hover:bg-nero/[0.06] hover:text-nero;
+  }
+  .actions-menu-item[aria-current="page"],
+  .menu-item[aria-current="page"] {
+    @apply bg-nero/[0.07] text-nero;
+  }
+  .menu-item {
+    @apply text-sm font-semibold normal-case tracking-normal;
+  }
+  .menu-item svg {
+    @apply h-[17px] w-[17px] shrink-0;
   }
 
   .stat-card {
@@ -975,4 +1007,173 @@ body {
   display: block;
   height: 100%;
   background: #001319;
+}
+
+
+
+/* ------------------------- Lista iscritti con i pettorali ------------------------- */
+
+.registrants-list {
+  width: 100%;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 20px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.registrants-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #000000;
+}
+.registrants-list-club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.registrants-list-logo {
+  flex: none;
+  width: 34px;
+  height: auto;
+  filter: grayscale(1) brightness(0.45);
+}
+.registrants-list-club-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.registrants-list-kicker {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.registrants-list-count {
+  flex: none;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 10px;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.registrants-list-count strong {
+  display: block;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+}
+.registrants-list-event {
+  margin: 12px 0;
+}
+.registrants-list-event-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.registrants-list-event-detail {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.registrants-list-scroll {
+  overflow-x: auto;
+}
+.registrants-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.registrants-list-table th,
+.registrants-list-table td {
+  border: 1px solid #000000;
+  padding: 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+.registrants-list-table th {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.registrants-list-col-number {
+  width: 34px;
+  text-align: center !important;
+  white-space: nowrap;
+}
+.registrants-list-col-bib {
+  width: 78px;
+  text-align: center !important;
+  white-space: nowrap;
+}
+.registrants-list-col-fee {
+  width: 92px;
+  white-space: nowrap;
+}
+.registrants-list-col-sign {
+  width: 130px;
+}
+.registrants-list-empty {
+  border: 1px dashed #000000;
+  padding: 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Stampa della lista: solo il foglio A4 verticale, in bianco e nero. */
+@media print {
+  @page registrants-list {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .registrants-list {
+    page: registrants-list;
+    max-width: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 10pt;
+  }
+  .registrants-list,
+  .registrants-list * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .registrants-list-logo {
+    filter: grayscale(1) brightness(0.4) !important;
+  }
+  .registrants-list-scroll {
+    overflow: visible !important;
+  }
+  .registrants-list-table {
+    font-size: 9.5pt;
+  }
+  .registrants-list-table th,
+  .registrants-list-table td {
+    border: 1px solid #000000 !important;
+    padding: 4px 5px !important;
+  }
+  .registrants-list-table thead {
+    display: table-header-group;
+  }
+  .registrants-list-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    height: 9mm;
+  }
 }

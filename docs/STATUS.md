@@ -1,5 +1,22 @@
 # Stato del progetto
 
+## Palette coerente e menu a tendina al posto delle schede scorrevoli (2026-12-25)
+
+- **Palette**: il testo su fondo chiaro usa `--cyano-dark` (anche `cyano-dark` in `tailwind.config.ts`) portato da `#0066B3` (blu di Igea) a `#0a7a88`, stessa famiglia del turchese ufficiale `#1DBECF` del logo PB; `--cyano-soft` aggiornato a `#e2f9fc`. Così «Pedale / Bellariese» in `BrandMark`, le etichette `.kicker`, i link e gli accenti sono della stessa tinta del logo. Aggiornato anche il link «Disiscriviti» nelle email (`src/lib/notifications.ts`, prima `#0066B3`).
+- **Menu a tendina**: nuovo `src/components/client/ActionsMenu.tsx` (pulsante che apre un pannello verso il basso con le voci già renderizzate dal server; si chiude con Esc, con un tocco fuori e scegliendo una voce; `aria-expanded`, `aria-controls`, `aria-haspopup`) e `src/components/client/AdminMobileMenu.tsx` (menu delle sezioni del gestionale sui telefoni).
+- **Dove**: nel gestionale su mobile la fila di schede che scorreva in orizzontale è sostituita dal menu a tendina in `src/app/gestione/layout.tsx`; nell'area soci sotto `lg` una tendina «Sezioni» al posto delle schede (`src/app/area/layout.tsx`, tab normali da `lg` in su). Nella scheda evento le azioni secondarie stanno nella tendina «Stampe ed export» (lista iscritti, foglio di emergenza, CSV/XLSX iscritti e presenze) accanto a «Check-in presenze»; nella scheda socio la tendina «Esporta» (CSV, XLSX); in Impostazioni «Vai a» (Sistema, Promemoria); in Soci, Tesseramenti e Vestiario le voci secondarie stanno in «Altro».
+- **Stile**: classi `.actions-menu`, `.actions-menu-panel`, `.actions-menu-hint`, `.actions-menu-item`, `.menu-item` in `src/app/globals.css`.
+- **Verifica**: da completare (CI, build e prova dal vivo dopo il deploy).
+
+## Lista iscritti con i pettorali (2026-12-25)
+
+- **Funzione pura**: nuovo `src/lib/registrants-list.ts` (`buildRegistrantsListRows`) compone le righe del foglio: solo le iscrizioni `confermata` dell'evento, una per socio (la prima in ordine di iscrizione), numerate da 1 dopo l'ordinamento per cognome e nome, con pettorale (`bibNumber`, letto anche come `bib_number`; vuoto quando è ancora da assegnare), socio, email e stato della quota dell'iscrizione (`paymentStatusLabel`). Chi non ha più la scheda socio resta in fondo come «Socio non trovato», senza email.
+- **Pagina di stampa**: nuova rotta `/gestione/eventi/[id]/iscritti` (`src/app/gestione/eventi/[id]/iscritti/page.tsx`, permesso `events.manage`, `force-dynamic`, 404 se l'evento non esiste) con foglio A4 verticale bianco e nero: intestazione del club (logo e nome, dalle impostazioni del sito) con il conteggio degli iscritti confermati, riga dell'evento (titolo, data lunga a Roma, luogo e indirizzo), tabella a righe con colonne N., Pettorale, Socio, Email, Quota e Firma (celle vuote per la firma), pulsante «Stampa lista» (`PrintButton`) e link di ritorno all'evento.
+- **Collegamento**: pulsante «Lista iscritti» nella scheda evento (`/gestione/eventi/[id]`), accanto a «Foglio di emergenza».
+- **Stile dedicato**: classi `.registrants-list*` in `src/app/globals.css` (foglio bianco e nero a schermo) e regole `@media print` con `@page registrants-list` A4 verticale, margini 12 mm, logo in scala di grigi, intestazione di tabella ripetuta e righe alte 9 mm per la firma.
+- **Test**: nuovo `tests/registrants-list.test.ts` (solo confermate dell'evento, ordinamento per cognome con numerazione, pettorale presente o vuoto, email e stato quota, una riga per socio, iscritto senza scheda socio in fondo, campi legacy snake_case, elenco vuoto).
+- **Verifica**: da completare (CI, build e prova dal vivo dopo il deploy).
+
 ## Coda notifiche: consegne in coda senza indice composto (2026-12-25)
 
 - **Causa**: `claimDueDeliveries` in `src/lib/notifications.ts` interrogava `message_deliveries` con `status == in_coda` e `orderBy createdAt`, che richiede un indice composto non presente: `processQueue` registrava `[queue] lettura coda: 9 FAILED_PRECONDITION…` e non consegnava nulla (nessuna notifica in-app, email ferme in coda).

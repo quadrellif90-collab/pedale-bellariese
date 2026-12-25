@@ -4,6 +4,7 @@ import { BrandMark, Icon } from "@/components/ui";
 import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
+import { AdminMobileMenu } from "@/components/client/AdminMobileMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -68,21 +69,23 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden print:hidden">
-          <div className="flex items-center justify-between px-5 py-3">
+          <div className="flex items-center justify-between gap-3 px-5 py-3">
             <Link href="/gestione"><BrandMark /></Link>
-            <div className="flex items-center gap-2">
-              <Link href="/" className="btn-outline btn-sm">Sito</Link>
-              <form action={logoutAction}>
-                <button type="submit" className="btn-ghost btn-sm"><Icon name="logout" /> Esci</button>
-              </form>
-            </div>
-          </div>
-          <div className="flex gap-2 overflow-x-auto px-5 pb-3">
-            {items.map((item) => (
-              <NavLink key={item.href} href={item.href} exact={item.href === "/gestione"} className="tab-link shrink-0">
-                <Icon name={item.icon} /> {item.label}
-              </NavLink>
-            ))}
+            <AdminMobileMenu
+              items={items.map((item) => ({
+                href: item.href,
+                label: item.label,
+                icon: <Icon name={item.icon} />,
+              }))}
+              footer={
+                <div className="flex flex-col gap-1">
+                  <Link href="/" className="menu-item">Vai al sito</Link>
+                  <form action={logoutAction}>
+                    <button type="submit" className="menu-item w-full"><Icon name="logout" /> Esci</button>
+                  </form>
+                </div>
+              }
+            />
           </div>
         </header>
         <main id="contenuto" className="px-5 py-7 sm:px-8 sm:py-9 xl:px-12">{children}</main>

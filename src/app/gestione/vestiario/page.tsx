@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
@@ -61,7 +62,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         actions={
           <>
             <a href="#nuova-campagna" className="btn-primary btn-sm"><Icon name="plus" /> Nuova campagna</a>
-            <a href="#nuovo-capo" className="btn-outline btn-sm"><Icon name="plus" /> Nuovo capo</a>
+            <ActionsMenu label="Altro">
+              <a href="#nuovo-capo" className="actions-menu-item"><Icon name="plus" /> Nuovo capo</a>
+            </ActionsMenu>
           </>
         }
       />
