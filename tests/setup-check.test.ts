@@ -338,4 +338,14 @@ describe("utility", () => {
     expect(email.state).toBe("ok");
     expect(email.detail).toContain("BREVO_API_KEY");
   });
+
+  it("riconosce RESEND_API_KEY come alternativa email a SendGrid e Brevo", () => {
+    const items = buildSetupChecklist(
+      { ...FULL_ENV, hasSendGridKey: false, hasBrevoKey: false, hasResendKey: true },
+      OK_LIVE,
+    );
+    const email = byId(items, "brevo");
+    expect(email.state).toBe("ok");
+    expect(email.detail).toContain("RESEND_API_KEY");
+  });
 });

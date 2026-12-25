@@ -1,10 +1,10 @@
 /**
- * Payload delle email transazionali per i provider supportati (SendGrid
- * principale, Brevo come alternativa). Funzioni pure: niente rete né segreti,
- * così il contenuto delle richieste è coperto dai test unitari.
+ * Payload delle email transazionali per i provider supportati (SendGrid,
+ * Brevo e Resend). Funzioni pure: niente rete né segreti, così il contenuto
+ * delle richieste è coperto dai test unitari.
  */
 
-export type EmailProvider = "sendgrid" | "brevo" | "";
+export type EmailProvider = "sendgrid" | "brevo" | "resend" | "";
 
 export type OutgoingEmail = {
   to: string;
@@ -21,10 +21,11 @@ export type OutgoingEmail = {
 
 export type EmailSender = { email: string; name: string };
 
-/** Provider attivo in base alle chiavi presenti: SendGrid, poi Brevo. */
+/** Provider attivo in base alle chiavi presenti: SendGrid, poi Brevo, poi Resend. */
 export function emailProviderFromEnv(env: Record<string, string | undefined> = process.env): EmailProvider {
   if (String(env.SENDGRID_API_KEY || "").trim()) return "sendgrid";
   if (String(env.BREVO_API_KEY || "").trim()) return "brevo";
+  if (String(env.RESEND_API_KEY || "").trim()) return "resend";
   return "";
 }
 
@@ -66,6 +67,22 @@ export function brevoEmailPayload(opts: OutgoingEmail, from: EmailSender): Recor
     textContent: opts.text,
   };
   if (opts.replyTo) body.replyTo = { email: opts.replyTo, name: from.name };
+  const headers = listUnsubscribeHeaders(opts);
+  if (Object.keys(headers).length) body.headers = headers;
+  return body;
+}
+
+/** Corpo della richiesta Resend POST /emails. */
+export function resendEmailPayload(opts: OutgoingEmail, from: EmailSender): Record<string, any> {
+  const name = String(from.name || "").trim();
+  const body: Record<string, any> = {
+    from: name ? `${name} <${from.email}>` : from.email,
+    to: [opts.to],
+    subject: opts.subject,
+    html: opts.html,
+    text: opts.text,
+  };
+  if (opts.replyTo) body.reply_to = opts.replyTo;
   const headers = listUnsubscribeHeaders(opts);
   if (Object.keys(headers).length) body.headers = headers;
   return body;

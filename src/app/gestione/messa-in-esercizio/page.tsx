@@ -208,7 +208,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <h2 className="panel-title mb-3">Come funziona la verifica</h2>
         <ul className="space-y-2 text-sm leading-relaxed text-nero/60">
           <li>
-            <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, SendGrid e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
+            <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, provider email (SendGrid/Brevo/Resend) e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
             <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
