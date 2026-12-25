@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Rinnovo del tesseramento dalla scheda socio (2026-12-25)
+
+- **Funzione pura**: nuovo `src/lib/membership-renewal.ts` con `latestMembershipForRenewal` (stagione più recente del socio) e `buildMembershipRenewal`: compone la stagione successiva all'ultima copiando tipo, federazione e quota, con stato `attiva`, pagamento `da_pagare`, `issuedOn` di oggi, validità dal 1° gennaio al 31 dicembre dell'anno scelto e campi tessera/pagamento/note vuoti; segnala l'assenza di tesseramenti e il duplicato se esiste già un tesseramento per la stagione richiesta; legge anche i campi legacy in grafia snake_case. Nessun accesso a Firestore.
+- **Azione**: nuova `adminRenewMembershipAction` in `src/app/actions.ts` (permesso `memberships.manage`): verifica il socio, carica i suoi tesseramenti, esegue `buildMembershipRenewal` con la stagione passata dal pulsante (o la successiva all'ultima), non crea duplicati, salva il nuovo tesseramento, scrive la voce di audit `tesseramento.rinnovo` e torna alla scheda socio con `ok=rinnovo` e il messaggio dell'esito.
+- **Scheda socio**: in `/gestione/soci/[id]` (`src/app/gestione/soci/[id]/page.tsx`) pulsante «Rinnova per <anno>» nell'intestazione della sezione Tesseramenti, visibile solo con permesso `memberships.manage` e se il socio ha almeno un tesseramento; l'esito compare nell'avviso verde della pagina.
+- **Test**: nuovo `tests/membership-renewal.test.ts` (scelta dell'ultimo tesseramento, stagione successiva con dati copiati e validità dell'anno, nessun tesseramento, duplicato per stagione già presente, valori di riserva, campi legacy snake_case).
+- **Verifica**: da registrare dopo CI, deploy Render e prova dal vivo.
+
 ## Filtri ed export dei tesseramenti (2026-12-25)
 
 - **Funzioni pure**: nuovo `src/lib/membership-filters.ts` con `normalizeMembershipFilters` (stagione di quattro cifre, tipo senza spazi esterni, stato del pagamento tra quelli noti), `hasMembershipFilters` e `filterMembershipsForList`: filtro per stagione, tipo di tesseramento (nome o id, senza distinguere maiuscole e minuscole) e stato del pagamento (i tesseramenti senza stato valgono «da_pagare»); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
