@@ -3,7 +3,7 @@ import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
-import { adminRecordPaymentAction, adminSaveMembershipTypeAction } from "@/app/actions";
+import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendMembershipReminderAction } from "@/app/actions";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 
@@ -16,6 +16,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const session = await requireStaffPage("memberships.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const canPay = hasPermission(session, "payments.manage");
   let memberships: any[] = [];
   let members: any[] = [];
@@ -57,6 +58,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "pagamento" ? <Notice tone="ok" className="mb-6">Pagamento registrato e stato aggiornato.</Notice> : null}
+      {ok === "sollecito" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
       {ok === "tipo" ? <Notice tone="ok" className="mb-6">Nuovo tipo di tesseramento aggiunto.</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -115,47 +117,56 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                         {ms.paidOn ? <div className="mt-1 text-[11px] text-nero/65">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div> : null}
                       </td>
                       <td>
-                        {canPay && unpaid ? (
-                          <details>
-                            <summary className="btn-dark btn-sm cursor-pointer list-none">Incassa</summary>
-                            <div className="mt-2 w-[300px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
-                              <form action={adminRecordPaymentAction} className="grid gap-3">
-                                <input type="hidden" name="member_id" value={ms.memberId} />
-                                <input type="hidden" name="target_type" value="membership" />
-                                <input type="hidden" name="target_id" value={ms.id} />
-                                <input type="hidden" name="back" value="/gestione/tesseramenti" />
-                                <div className="grid grid-cols-2 gap-3">
-                                  <div>
-                                    <label htmlFor="f-amount" className="label">Importo €</label>
-                                    <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
-                                  </div>
-                                  <div>
-                                    <label htmlFor="f-method" className="label">Metodo</label>
-                                    <select id="f-method" name="method" className="select">
-                                      <option value="bonifico">Bonifico</option>
-                                      <option value="contanti">Contanti</option>
-                                      <option value="pos">POS</option>
-                                      <option value="altro">Altro</option>
-                                    </select>
-                                  </div>
-                                  <div>
-                                    <label htmlFor="f-paid-on" className="label">Data</label>
-                                    <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
-                                  </div>
-                                  <div>
-                                    <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
-                                    <input id="f-receipt-no" name="receipt_no" className="input" />
-                                  </div>
+                        {unpaid ? (
+                          <div className="flex flex-wrap items-start gap-2">
+                            <form action={sendMembershipReminderAction}>
+                              <input type="hidden" name="membership_id" value={ms.id} />
+                              <input type="hidden" name="back" value="/gestione/tesseramenti" />
+                              <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
+                            </form>
+                            {canPay ? (
+                              <details>
+                                <summary className="btn-dark btn-sm cursor-pointer list-none">Incassa</summary>
+                                <div className="mt-2 w-[300px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
+                                  <form action={adminRecordPaymentAction} className="grid gap-3">
+                                    <input type="hidden" name="member_id" value={ms.memberId} />
+                                    <input type="hidden" name="target_type" value="membership" />
+                                    <input type="hidden" name="target_id" value={ms.id} />
+                                    <input type="hidden" name="back" value="/gestione/tesseramenti" />
+                                    <div className="grid grid-cols-2 gap-3">
+                                      <div>
+                                        <label htmlFor="f-amount" className="label">Importo €</label>
+                                        <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                      </div>
+                                      <div>
+                                        <label htmlFor="f-method" className="label">Metodo</label>
+                                        <select id="f-method" name="method" className="select">
+                                          <option value="bonifico">Bonifico</option>
+                                          <option value="contanti">Contanti</option>
+                                          <option value="pos">POS</option>
+                                          <option value="altro">Altro</option>
+                                        </select>
+                                      </div>
+                                      <div>
+                                        <label htmlFor="f-paid-on" className="label">Data</label>
+                                        <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
+                                      </div>
+                                      <div>
+                                        <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                                        <input id="f-receipt-no" name="receipt_no" className="input" />
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <label htmlFor="f-reference" className="label">Riferimento</label>
+                                      <input id="f-reference" name="reference" className="input" placeholder="CRO, note…" />
+                                    </div>
+                                    <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
+                                    <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
+                                  </form>
                                 </div>
-                                <div>
-                                  <label htmlFor="f-reference" className="label">Riferimento</label>
-                                  <input id="f-reference" name="reference" className="input" placeholder="CRO, note…" />
-                                </div>
-                                <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
-                                <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
-                              </form>
-                            </div>
-                          </details>
+                              </details>
+                            ) : null}
+                          </div>
                         ) : (
                           <span className="text-xs text-nero/35">—</span>
                         )}

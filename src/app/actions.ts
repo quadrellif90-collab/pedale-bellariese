@@ -62,6 +62,7 @@ import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "
 import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
 import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
+import { buildMembershipReminder } from "@/lib/membership-reminder";
 import {
   dispatchCampaign,
   emailLayout,
@@ -69,6 +70,7 @@ import {
   getSystemConfig,
   getVapidKeys,
   isTelegramConfigured,
+  queueBulkMessage,
   sendEmailNow,
   sendMailingConfirmation,
   sendTestEmail,
@@ -1363,6 +1365,89 @@ export async function adminRecordPaymentAction(fd: FormData) {
   revalidatePath("/gestione/vestiario")
   revalidatePath("/gestione/eventi")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "pagamento" }))
+}
+
+/**
+ * Sollecito di pagamento per una quota non incassata: accoda email e notifica
+ * in-app dalla coda notifiche, registra l'invio in reminder_dispatches per non
+ * ripeterlo nello stesso giorno e scrive la voce di audit.
+ */
+export async function sendMembershipReminderAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/tesseramenti")
+  let error = ""
+  let msg = ""
+  try {
+    const session = await requirePermission("memberships.manage")
+    const membershipId = str(fd, "membership_id")
+    if (!membershipId) throw new Error("Tesseramento mancante.")
+    const ms = await getDoc(COLLECTIONS.memberships, membershipId)
+    if (!ms) throw new Error("Tesseramento non trovato.")
+    if (["pagato", "esente"].includes(String(ms.paymentStatus || ""))) {
+      throw new Error("Il tesseramento risulta già pagato o esente.")
+    }
+    const member = await getDoc(COLLECTIONS.members, String(ms.memberId || ""))
+    if (!member) throw new Error("Socio non trovato.")
+    const ruleKey = "membership_payment_reminder"
+    const today = todayInRome()
+    const dispatches = await listDocs(
+      COLLECTIONS.reminderDispatches,
+      [where("entityId", "==", membershipId)],
+      null,
+      50,
+    ).catch(() => [])
+    if (dispatches.some((r) => r.ruleKey === ruleKey && r.entityType === "membership" && r.dueKey === today)) {
+      throw new Error("Sollecito già inviato oggi per questo tesseramento.")
+    }
+    if (!member.email && !member.userId) {
+      throw new Error("Il socio non ha né email né account collegato: impossibile inviare il sollecito.")
+    }
+    const reminder = buildMembershipReminder({ member, membership: ms })
+    const res = await queueBulkMessage({
+      title: reminder.title,
+      subject: reminder.subject,
+      bodyMd: reminder.bodyMd,
+      category: "servizio",
+      channels: ["inapp", "email"],
+      recipients: [
+        {
+          type: "member",
+          id: member.id,
+          name: fullName(member),
+          email: member.email || "",
+          userId: member.userId || undefined,
+          prefs: mergePrefs(member.prefs),
+        },
+      ],
+      audience: { kind: "member", memberId: member.id, membershipId },
+      createdBy: session.uid,
+      processNow: true,
+    })
+    if (!res.queued) {
+      throw new Error("Nessun canale disponibile per il sollecito: controlla email, account collegato e preferenze del socio.")
+    }
+    await createDoc(COLLECTIONS.reminderDispatches, {
+      ruleKey,
+      entityType: "membership",
+      entityId: membershipId,
+      dueKey: today,
+      sentAt: new Date().toISOString(),
+    })
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "tesseramento.sollecito",
+      entityType: "membership",
+      entityId: membershipId,
+      summary: `Sollecito quota ${ms.seasonYear || ""} inviato a ${fullName(member)}`,
+    })
+    msg = res.queued >= 2
+      ? `Sollecito accodato per ${fullName(member)}: email e notifica in-app.`
+      : `Sollecito accodato per ${fullName(member)}: 1 consegna in coda.`
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath("/gestione/tesseramenti")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "sollecito", msg }))
 }
 
 /* ---------------------- Azioni ripristinate (Firebase) ---------------------- */
