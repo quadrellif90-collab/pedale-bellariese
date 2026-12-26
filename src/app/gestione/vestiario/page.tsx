@@ -16,6 +16,12 @@ import {
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
+import {
+  ORDER_STATUS_OPTIONS,
+  filterOrdersForList,
+  hasOrderFilters,
+  normalizeOrderFilters,
+} from "@/lib/order-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +33,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   const canPay = hasPermission(session, "payments.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const filters = normalizeOrderFilters({
+    campagna: typeof sp.campagna === "string" ? sp.campagna : "",
+    stato: typeof sp.stato === "string" ? sp.stato : "",
+  });
   let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [];
   let loadError = "";
   try {
@@ -49,6 +59,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   for (const c of campaigns) campaignsById[c.id] = c;
   campaigns.sort((a, b) => String(b.opensAt || "").localeCompare(String(a.opensAt || "")));
   orders = sortOrdersForList(orders);
+  const filteredOrders = filterOrdersForList(orders, filters);
+  const hasFilters = hasOrderFilters(filters);
+  const exportFilters = { campagna: filters.campaign, stato: filters.status };
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
   const workingOrders = orders.filter((o) => isOpenOrder(o));
   const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
@@ -347,16 +360,41 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </section>
       </div>
 
-      <section className="card mt-8">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
+        <div>
+          <label className="label" htmlFor="ord-campaign">Campagna ordini</label>
+          <select id="ord-campaign" name="campagna" defaultValue={filters.campaign} className="select">
+            <option value="">Tutte</option>
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>{c.name || "Campagna"}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ord-status">Stato dell&apos;ordine</label>
+          <select id="ord-status" name="stato" defaultValue={filters.status} className="select">
+            <option value="">Tutti</option>
+            {ORDER_STATUS_OPTIONS.map((status) => (
+              <option key={status.value} value={status.value}>{status.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/vestiario" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
+      <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Ordini dei soci</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{orders.length} ordini</span>
-            <a href={exportUrl("ordini", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
-            <a href={exportUrl("ordini", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredOrders.length} risultati</span>
+            <a href={exportUrl("ordini", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
+            <a href={exportUrl("ordini", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
           </div>
         </div>
-        {orders.length ? (
+        {filteredOrders.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -372,7 +410,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                 </tr>
               </thead>
               <tbody>
-                {orders.slice(0, 200).map((o) => (
+                {filteredOrders.slice(0, 200).map((o) => (
                   <tr key={o.id}>
                     <td className="font-mono text-xs font-bold">{o.orderNumber}</td>
                     <td className="font-semibold">
@@ -473,7 +511,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/65">Nessun ordine ricevuto.</p>}
+        ) : <p className="text-sm text-nero/65">{hasFilters ? "Nessun ordine corrisponde ai filtri." : "Nessun ordine ricevuto."}</p>}
       </section>
     </div>
   );
