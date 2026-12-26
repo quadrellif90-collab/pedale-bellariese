@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Filtri dei messaggi dal sito (2026-12-26)
+
+- **Funzioni pure**: nuovo `src/lib/message-filters.ts` con `normalizeContactMessageFilters` (testo senza spazi esterni, stato tra nuovo/letto/archiviato), `hasContactMessageFilters` e `filterContactMessages`: cerca il testo in nome, email, oggetto e messaggio senza distinguere maiuscole e minuscole e filtra per stato, considerando i messaggi senza stato come «nuovo»; l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
+- **Pagina Messaggi dal sito**: in `/gestione/messaggi` (`src/app/gestione/messaggi/page.tsx`, permesso `content.manage` invariato) nuovo modulo di filtro con Cerca e Stato (campi compilati dopo l'invio leggendo i parametri `testo` e `stato`), pulsante «Filtra» e link «Azzera filtri» verso `/gestione/messaggi`. I filtri si applicano ai messaggi caricati dopo l'ordinamento dal più recente; l'intestazione mostra il numero di risultati e l'elenco vuoto distingue «Nessun messaggio corrisponde ai filtri.» da quello senza messaggi; i contatori in alto restano sul totale dei messaggi.
+- **Test**: nuovo `tests/message-filters.test.ts` (normalizzazione, ricerca in nome/email/oggetto/messaggio, stato compreso quello mancante, filtri combinati, ordine invariato, elenco vuoto).
+- **Verifica (2026-12-26)**: CI verde su `aaa3ec4` (PR #115, merge `d90b8c3`) e su `d90b8c3`; build `publish_preview` passato; deploy Render live `dep-dcnp26eq1p3s73c700fg` (`d90b8c3`). Dal vivo: `/gestione/messaggi?stato=nuovo&testo=info` senza sessione reindirizza a `/login?next=/gestione`; `/api/health` risponde 200.
+- **Non verificato qui**: il modulo di filtro con una sessione staff reale (campi mantenuti, risultati conteggiati, «Azzera filtri»), perché la sessione staff condivisa è scaduta (serve un nuovo accesso al gestionale); normalizzazione, ricerca, stato, combinazioni e ordine sono coperti da `tests/message-filters.test.ts`.
+
 ## Ping per tenere sveglio il sito (2026-12-26)
 
 - **Rotta di ping**: nuova `GET /api/ping` (`src/app/api/ping/route.ts`, `force-dynamic`, pubblica, nessun accesso a Firestore o all'archivio) che risponde `{ ok: true, service: "pedale-bellariese", at: … }` con `Cache-Control: no-store`.
