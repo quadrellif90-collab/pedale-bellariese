@@ -112,6 +112,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <input id="p-guardian" name="guardian_name" defaultValue={m.guardianName || ""} className="input" />
             </div>
             <div>
+              <label className="label" htmlFor="p-g-cf">Codice fiscale tutore</label>
+              <input id="p-g-cf" name="guardian_fiscal_code" defaultValue={m.guardianFiscalCode || ""} className="input uppercase" />
+            </div>
+            <div>
               <label className="label" htmlFor="p-guardian-phone">Telefono tutore</label>
               <input id="p-g-phone" name="guardian_phone" defaultValue={m.guardianPhone || ""} className="input" />
             </div>

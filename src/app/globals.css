@@ -992,6 +992,168 @@ body {
 
 
 
+/* ------------------------- Certificazione 730 ------------------------- */
+
+.tax-certificate {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 240mm;
+  margin: 0 auto 24px;
+  padding: 28px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tax-certificate-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #000000;
+}
+.tax-certificate-club {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tax-certificate-logo {
+  flex: none;
+  width: 44px;
+  height: auto;
+  filter: grayscale(1) brightness(0.45);
+}
+.tax-certificate-club-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.tax-certificate-club-kicker {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tax-certificate-year {
+  flex: none;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.tax-certificate-title {
+  margin: 0;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.tax-certificate-member {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 18px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 11px;
+}
+.tax-certificate-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tax-certificate-detail-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tax-certificate-detail span:last-child {
+  font-weight: 600;
+}
+.tax-certificate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.tax-certificate-table th,
+.tax-certificate-table td {
+  border: 1px solid #000000;
+  padding: 8px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.tax-certificate-table th {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tax-certificate-table tfoot td {
+  font-weight: 800;
+}
+.tax-certificate-note {
+  margin: auto 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Stampa della certificazione: un foglio A4 verticale per socio, in bianco e nero. */
+@media print {
+  @page tax-certificate {
+    size: A4 portrait;
+    margin: 16mm;
+  }
+  .tax-certificate {
+    page: tax-certificate;
+    min-height: 245mm;
+    max-width: none;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 10pt;
+    break-after: page;
+    page-break-after: always;
+  }
+  .tax-certificate:last-of-type {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .tax-certificate,
+  .tax-certificate * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .tax-certificate-logo {
+    filter: grayscale(1) brightness(0.4) !important;
+  }
+  .tax-certificate-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 /* ------------------------- Riepilogo incassi ------------------------- */
 
 .summary-bar {

@@ -213,6 +213,10 @@ export default async function MemberDetailPage({
                 <input id="f-guardian-name" name="guardian_name" defaultValue={member.guardianName || ""} disabled={!canWrite} className="input" />
               </div>
               <div>
+                <label htmlFor="f-guardian-fiscal-code" className="label">Codice fiscale tutore</label>
+                <input id="f-guardian-fiscal-code" name="guardian_fiscal_code" defaultValue={member.guardianFiscalCode || ""} disabled={!canWrite} className="input uppercase" />
+              </div>
+              <div>
                 <label htmlFor="f-guardian-phone" className="label">Telefono tutore</label>
                 <input id="f-guardian-phone" name="guardian_phone" defaultValue={member.guardianPhone || ""} disabled={!canWrite} className="input" />
               </div>
