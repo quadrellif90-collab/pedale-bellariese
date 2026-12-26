@@ -26,6 +26,11 @@ import {
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { AUDIT_COLUMNS, buildAuditExportRows } from "@/lib/audit-export";
 import {
+  CERTIFICATE_730_COLUMNS,
+  buildTaxCertificate,
+  buildTaxCertificateExportRows,
+} from "@/lib/tax-certificate";
+import {
   PAYMENT_SUMMARY_COLUMNS,
   buildPaymentSummary,
   buildPaymentSummaryExportRows,
@@ -66,6 +71,18 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         tipo: query.get("tipo") || "",
         metodo: query.get("metodo") || "",
       }),
+    };
+  }
+  if (list === "certificazione730") {
+    const [payments, members] = await Promise.all([
+      listAllDocs(COLLECTIONS.payments, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+    ]);
+    const certificate = buildTaxCertificate({ payments, members, year: query.get("anno") || "" });
+    return {
+      columns: CERTIFICATE_730_COLUMNS,
+      rows: buildTaxCertificateExportRows(certificate),
+      suffix: certificate.year,
     };
   }
   if (list === "soci") {

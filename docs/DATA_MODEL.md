@@ -18,7 +18,7 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 
 | Tabella | Contenuto |
 | --- | --- |
-| `members` | Anagrafica completa: stato (`in_attesa`, `attivo`, `sospeso`, `cessato`), dati personali, residenza, tutore, contatto emergenza, taglia, tag, note, `prefs` JSON (canali), `user_id` collegato all'account Auth. |
+| `members` | Anagrafica completa: stato (`in_attesa`, `attivo`, `sospeso`, `cessato`), dati personali, residenza, tutore (`guardianName`, `guardianFiscalCode`, `guardianPhone`, `guardianEmail`), contatto emergenza, taglia, tag, note, `prefs` JSON (canali), `user_id` collegato all'account Auth. |
 | `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, chiave privata nell'archivio, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
 | `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), chiavi private nell'archivio. |
 | `membership_types` | Tipi di tesseramento con quota di default. |
