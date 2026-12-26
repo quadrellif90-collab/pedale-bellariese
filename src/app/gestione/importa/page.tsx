@@ -3,6 +3,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs } from "@/lib/firebase";
 import { runImportAction } from "@/app/actions";
+import { IMPORT_PRESET_OPTIONS } from "@/lib/import-presets";
 import { formatDate, formatDateTime, getErrorMessage, parseJson } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       <PageHeader
         kicker="Migrazione dati"
         title="Importa soci e documenti."
-        intro="Carica anagrafiche da CSV o Excel e, se vuoi, i certificati e i documenti PDF in un archivio ZIP. Prima dell'import definitivo puoi eseguire l'analisi di anteprima."
+        intro="Carica anagrafiche da CSV o Excel (anche esportate da Golee, AssoFacile o TeamSystem) e, se vuoi, i certificati e i documenti PDF in un archivio ZIP. Prima dell'import definitivo puoi eseguire l'analisi di anteprima."
         actions={
           <>
             <a href="/api/import/template" className="btn-outline btn-sm"><Icon name="download" /> Scarica template Excel</a>
@@ -45,7 +46,16 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         <form action={runImportAction} className="card space-y-5">
           <div>
             <h2 className="panel-title">Nuovo lotto</h2>
-            <p className="mt-2 text-sm leading-relaxed text-nero/60">Scarica il template, compila i dati dei soci e salva il file come XLSX o CSV. Metti i file PDF/immagine in uno ZIP con gli stessi nomi indicati nelle colonne <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">certificato_file</code> e <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">documento_file</code>.</p>
+            <p className="mt-2 text-sm leading-relaxed text-nero/60">Scegli il formato di provenienza e carica il file CSV o XLSX dei soci. Con «Riconoscimento automatico» le intestazioni vengono abbinate da sole a nome, cognome, codice fiscale, data di nascita, email, telefono, tutore, scadenza certificato, numero tessera, gruppo o stagione. Per i documenti puoi allegare un archivio ZIP con i nomi indicati nelle colonne <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">certificato_file</code> e <code className="rounded bg-nero/[0.06] px-1.5 py-0.5">documento_file</code>.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="imp-preset">Formato di provenienza *</label>
+            <select id="imp-preset" name="preset" defaultValue="auto" className="select">
+              {IMPORT_PRESET_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
+            </select>
+            <p className="hint">Se il file non viene riconosciuto automaticamente, scegli il formato di origine (Golee, AssoFacile, TeamSystem) oppure CSV/XLSX generico.</p>
           </div>
           <div>
             <label className="label" htmlFor="imp-file">File soci (CSV o XLSX) *</label>
@@ -73,10 +83,10 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
           <section className="card">
             <h2 className="panel-title mb-3">Come preparare i file</h2>
             <ol className="space-y-3 text-sm leading-relaxed text-nero/65">
-              <li><strong>1.</strong> Scarica il template Excel e compila una riga per socio: nome e cognome sono obbligatori; gli altri campi sono facoltativi ma utili.</li>
-              <li><strong>2.</strong> Per i certificati compila tipo, date e il nome del file PDF (es. <code className="rounded bg-nero/[0.06] px-1.5 py-0.5 text-xs">RSSMRA85M01H294X_certificato.pdf</code>).</li>
-              <li><strong>3.</strong> Metti tutti i PDF e le immagini in uno ZIP con gli stessi nomi di file. Puoi caricare anche solo un PDF senza ZIP, se il foglio lo referenzia.</li>
-              <li><strong>4.</strong> Esegui prima l'analisi, correggi eventuali errori, poi rilancia senza la spunta «Solo analisi».</li>
+              <li><strong>1.</strong> Scegli il formato di provenienza: Golee, AssoFacile, TeamSystem, CSV/XLSX generico oppure «Riconoscimento automatico» dalle intestazioni.</li>
+              <li><strong>2.</strong> Carica il file dei soci: nome e cognome sono obbligatori; le altre colonne riconosciute (codice fiscale, data di nascita, email, telefono, tutore, scadenza certificato, numero tessera, gruppo o stagione) vengono importate o riportate negli avvisi.</li>
+              <li><strong>3.</strong> Per i certificati compila tipo, date e il nome del file PDF (es. <code className="rounded bg-nero/[0.06] px-1.5 py-0.5 text-xs">RSSMRA85M01H294X_certificato.pdf</code>) e metti i PDF o le immagini in uno ZIP con gli stessi nomi di file. Puoi caricare anche solo un PDF senza ZIP, se il foglio lo referenzia.</li>
+              <li><strong>4.</strong> Esegui prima l&apos;analisi: l&apos;anteprima mostra quanti soci verrebbero creati, aggiornati o saltati, gli avvisi e le colonne riconosciute. Poi conferma dalla pagina del lotto o rilancia senza la spunta «Solo analisi».</li>
             </ol>
             <div className="mt-4 rounded-xl border border-cyano-dark/20 bg-cyano-dark/[0.06] px-4 py-3 text-xs leading-relaxed text-nero">
               I certificati importati vengono salvati nel bucket privato e marcati <strong>in attesa</strong>: la verifica resta sempre a un operatore. Le date vengono prese dal foglio; non estraiamo dati sanitari automaticamente dai PDF.
@@ -93,6 +103,23 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                 </div>
                 <Badge tone={result.dryRun ? "info" : "ok"}>{result.dryRun ? "Analisi" : "Import completato"}</Badge>
               </div>
+              {result.presetLabel ? (
+                <div className="mb-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 text-xs leading-relaxed text-nero/70">
+                  <div className="font-bold uppercase tracking-[0.08em] text-nero/80">
+                    Formato: {result.presetLabel}
+                    {result.presetDetected ? " · riconosciuto automaticamente" : result.presetRequested === "auto" ? " · generico" : " · scelto manualmente"}
+                  </div>
+                  {result.mappedColumns?.length ? (
+                    <div className="mt-1">
+                      Colonne riconosciute:{" "}
+                      {result.mappedColumns.map((column: any) => `${column.header} → ${column.label}`).join(", ")}
+                    </div>
+                  ) : null}
+                  {result.unmappedColumns?.length ? (
+                    <div className="mt-1 text-amber-800">Colonne non riconosciute: {result.unmappedColumns.join(", ")}</div>
+                  ) : null}
+                </div>
+              ) : null}
               {result.dryRun ? (
                 batch.files ? (
                   <div className="mb-4 rounded-xl border border-cyano/25 bg-cyano/[0.06] p-4">
@@ -108,16 +135,17 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                   <Notice tone="info" className="mb-4">Questa è solo un'anteprima: nessun dato è stato scritto. Per confermare, ricarica gli stessi file e togli la spunta «Solo analisi» (oppure rilancia l'analisi per conservare i file temporanei).</Notice>
                 )
               ) : null}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[
                   ["Righe", result.totalRows],
                   ["Valide", result.validRows],
-                  ["Soci creati", result.importedMembers],
-                  ["Aggiornati", result.updatedMembers],
-                  ["Saltati", result.skippedMembers],
+                  [result.dryRun ? "Soci da creare" : "Soci creati", result.importedMembers],
+                  [result.dryRun ? "Da aggiornare" : "Aggiornati", result.updatedMembers],
+                  [result.dryRun ? "Da saltare" : "Saltati", result.skippedMembers],
                   ["Certificati", result.certificates],
                   ["Documenti", result.documents],
                   ["Errori", result.errors?.length || 0],
+                  ["Avvisi", result.warnings?.length || 0],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
                     <div className="font-display text-2xl font-bold leading-none">{value as any}</div>
@@ -143,17 +171,21 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               ) : null}
               {result.preview?.length ? (
                 <div className="table-wrap mt-4">
-                  <table className="table-pb min-w-[560px]">
+                  <table className="table-pb min-w-[640px]">
                     <thead>
-                      <tr><th>Riga</th><th>Socio</th><th>Email</th><th>Certificato</th><th>Esito</th></tr>
+                      <tr><th>Riga</th><th>Socio</th><th>Email</th><th>Certificato</th><th>Tessera / Gruppo</th><th>Esito</th></tr>
                     </thead>
                     <tbody>
                       {result.preview.slice(0, 12).map((r: any, i: number) => (
                         <tr key={i}>
                           <td className="text-xs text-nero/65">{r.row}</td>
-                          <td className="font-semibold">{r.name}</td>
+                          <td>
+                            <div className="font-semibold">{r.name}</div>
+                            {r.guardianName ? <div className="text-[11px] text-nero/60">Tutore: {r.guardianName}</div> : null}
+                          </td>
                           <td className="text-xs">{r.email || "—"}</td>
                           <td className="text-xs">{r.certExpires ? formatDate(r.certExpires) : "—"}</td>
+                          <td className="text-xs">{[r.cardNumber, r.group, r.season].filter(Boolean).join(" · ") || "—"}</td>
                           <td>{r.errors?.length ? <Badge tone="danger">Errore</Badge> : r.warnings?.length ? <Badge tone="warn">Avviso</Badge> : <Badge tone="ok">OK</Badge>}</td>
                         </tr>
                       ))}
