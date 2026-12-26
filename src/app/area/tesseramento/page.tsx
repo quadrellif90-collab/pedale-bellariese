@@ -114,6 +114,7 @@ export default async function MembershipPage() {
                       <div className="text-xs text-nero/65">
                         {payment.paidOn ? formatDate(payment.paidOn) : "—"}
                         {payment.method ? ` · ${paymentMethodLabel(payment.method)}` : ""}
+                        {payment.receiptNo ? ` · ricevuta ${payment.receiptNo}` : ""}
                       </div>
                       <div className="mt-1 text-sm font-semibold">{euro(payment.amountCents)}</div>
                     </div>

@@ -72,6 +72,12 @@ import {
   membershipInstallments,
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
+import {
+  nextReceiptNumber,
+  normalizeReceiptNumbering,
+  parseReceiptSequence,
+  receiptNumberBase,
+} from "@/lib/receipt-numbering";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
@@ -118,7 +124,9 @@ import {
   truncate,
 } from "@/lib/utils";
 import {
+  col,
   createDoc,
+  docRef,
   updateDoc,
   deleteDoc,
   getDoc,
@@ -172,6 +180,81 @@ function withQuery(path: string, params: Record<string, string | undefined | nul
 function safeBack(input: any, fallback: string): string {
   const value = String(input || "");
   return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+}
+
+/**
+ * Crea il pagamento in una transazione: se manca il numero ricevuta assegna il
+ * prossimo progressivo dell'anno (prefisso, numero iniziale e azzeramento
+ * annuale da settings/receipts), aggiornando settings/receipt_counter.
+ */
+async function createPaymentWithReceiptNumber(data: Record<string, any>): Promise<{
+  id: string;
+  receiptNo: string;
+  assigned: boolean;
+}> {
+  const paidOn = parseDateFlexible(data.paidOn) || todayInRome();
+  const year = paidOn.slice(0, 4) || todayInRome().slice(0, 4);
+  const provided = String(data.receiptNo || "").trim();
+  const paymentRef = docRef(COLLECTIONS.payments);
+  const configRef = docRef("settings", "receipts");
+  const counterRef = docRef("settings", "receipt_counter");
+  let receiptNo = provided;
+  let assigned = false;
+  await runTransaction(async (tx) => {
+    const configSnap = await tx.get(configRef);
+    const rawConfig = configSnap.exists ? configSnap.data()?.value || {} : {};
+    const settings = normalizeReceiptNumbering(rawConfig);
+    const counterSnap = await tx.get(counterRef);
+    const counterValue = counterSnap.exists ? counterSnap.data()?.value || {} : {};
+    const byYear: Record<string, number> =
+      counterValue.byYear && typeof counterValue.byYear === "object" ? { ...counterValue.byYear } : {};
+    const currentLast = settings.yearlyReset
+      ? Number(byYear[year] || 0)
+      : Number(counterValue.globalLast || 0);
+    let nextCounter: Record<string, any> | null = null;
+    if (provided) {
+      receiptNo = provided;
+      const sequence = parseReceiptSequence(provided, settings, year);
+      if (sequence && sequence > currentLast) {
+        if (settings.yearlyReset) byYear[year] = sequence;
+        const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : sequence;
+        nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
+      }
+    } else {
+      const base = receiptNumberBase(settings, year);
+      const existingNumbers: string[] = [];
+      const snapshot = await tx.get(
+        col(COLLECTIONS.payments)
+          .where("receiptNo", ">=", base)
+          .where("receiptNo", "<", `${base}\uf8ff`)
+          .orderBy("receiptNo", "desc")
+          .limit(100),
+      );
+      for (const doc of snapshot.docs) {
+        const number = String(doc.data()?.receiptNo || "").trim();
+        if (number) existingNumbers.push(number);
+      }
+      const next = nextReceiptNumber({
+        ...settings,
+        year,
+        lastNumbers: [...existingNumbers, currentLast],
+      });
+      if (next.ok === false) throw new Error(next.error);
+      receiptNo = next.receiptNo;
+      assigned = true;
+      if (settings.yearlyReset) byYear[year] = next.number;
+      const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : next.number;
+      nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
+    }
+    if (nextCounter) tx.set(counterRef, { value: nextCounter });
+    tx.set(paymentRef, {
+      ...data,
+      receiptNo,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return { id: paymentRef.id, receiptNo, assigned };
 }
 function friendlyAuthError(error: any): string {
   const type = error?.code || error?.type || "";
@@ -1394,13 +1477,14 @@ export async function adminRecordPaymentAction(fd: FormData) {
         throw new Error("Questo tesseramento è diviso in rate: incassa le rate dalla scheda socio.")
       }
     }
-    const payment = await createDoc(COLLECTIONS.payments, {
+    const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
+    const { id: payment, receiptNo, assigned } = await createPaymentWithReceiptNumber({
       memberId,
       targetType,
       targetId,
       amountCents: amount,
       method: str(fd, "method"),
-      paidOn: parseDateFlexible(fd.get("paid_on")) || todayInRome(),
+      paidOn,
       reference: str(fd, "reference"),
       receiptNo: str(fd, "receipt_no"),
       notes: str(fd, "notes"),
@@ -1409,9 +1493,9 @@ export async function adminRecordPaymentAction(fd: FormData) {
     if (targetType === "membership") {
       await updateDoc(COLLECTIONS.memberships, targetId, {
         paymentStatus: "pagato",
-        paidOn: parseDateFlexible(fd.get("paid_on")) || todayInRome(),
+        paidOn,
         paymentMethod: str(fd, "method"),
-        receiptNo: str(fd, "receipt_no"),
+        receiptNo,
       })
     } else if (targetType === "clothing_order") {
       await updateDoc(COLLECTIONS.clothingOrders, targetId, { paymentStatus: "pagato" })
@@ -1426,6 +1510,16 @@ export async function adminRecordPaymentAction(fd: FormData) {
       entityId: payment,
       summary: `Pagamento €${(amount / 100).toFixed(2)} per ${targetType} ${targetId}`,
     })
+    if (assigned) {
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "pagamento.ricevuta-numero",
+        entityType: "payment",
+        entityId: payment,
+        summary: `Numero ricevuta ${receiptNo} assegnato automaticamente (€${(amount / 100).toFixed(2)})`,
+      })
+    }
   } catch (e) {
     error = getErrorMessage(e)
   }
@@ -1517,9 +1611,8 @@ export async function recordMembershipInstallmentAction(fd: FormData) {
     if (target.amountCents <= 0) throw new Error("Importo della rata non valido.")
     const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
     const method = str(fd, "method")
-    const receiptNo = str(fd, "receipt_no")
     const reason = installmentPaymentReason(membership.seasonYear, number)
-    const paymentId = await createDoc(COLLECTIONS.payments, {
+    const created = await createPaymentWithReceiptNumber({
       memberId,
       targetType: "membership",
       targetId: membershipId,
@@ -1527,12 +1620,14 @@ export async function recordMembershipInstallmentAction(fd: FormData) {
       method,
       paidOn,
       reference: str(fd, "reference"),
-      receiptNo,
+      receiptNo: str(fd, "receipt_no"),
       notes: str(fd, "notes"),
       reason,
       installmentNumber: number,
       recordedBy: session.uid,
     })
+    const paymentId = created.id
+    const receiptNo = created.receiptNo
     const updated = markInstallmentPaid(rows, number, { paidOn, paymentId, method, receiptNo })
     const summary = summarizeMembershipInstallments({ ...membership, installments: updated }, paidOn)
     const patch: Record<string, any> = {
@@ -1553,6 +1648,16 @@ export async function recordMembershipInstallmentAction(fd: FormData) {
       entityId: paymentId,
       summary: `Incasso rata ${number} (${reason}) €${(target.amountCents / 100).toFixed(2)} per tesseramento ${membershipId}`,
     })
+    if (created.assigned) {
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "pagamento.ricevuta-numero",
+        entityType: "payment",
+        entityId: paymentId,
+        summary: `Numero ricevuta ${receiptNo} assegnato automaticamente (€${(target.amountCents / 100).toFixed(2)})`,
+      })
+    }
     msg = summary.paymentStatus === "pagato"
       ? `Rata ${number} incassata: quota completamente saldata.`
       : `Rata ${number} incassata: saldo residuo ${euro(summary.remainingCents)}.`
@@ -3169,6 +3274,16 @@ export async function saveSettingsAction(fd: FormData) {
     } else if (section === "backup") {
       const { normalizeBackupFrequency } = await import("@/lib/backup");
       await setSetting("backup", { frequency: normalizeBackupFrequency(str(fd, "frequency")) });
+    } else if (section === "receipts") {
+      const { normalizeReceiptNumbering } = await import("@/lib/receipt-numbering");
+      await setSetting(
+        "receipts",
+        normalizeReceiptNumbering({
+          prefix: str(fd, "prefix"),
+          startNumber: str(fd, "start_number"),
+          yearlyReset: bool(fd, "yearly_reset"),
+        }),
+      );
     } else {
       throw new Error("Sezione impostazioni non valida.");
     }
