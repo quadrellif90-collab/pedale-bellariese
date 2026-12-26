@@ -37,10 +37,10 @@ describe("numerazione automatica delle ricevute", () => {
     expect(parseReceiptSequence("PB-2025-0042", annual, 2026)).toBeNull();
     expect(parseReceiptSequence("PB-2026-ABC", annual, 2026)).toBeNull();
 
-    const continuous = { prefix: "Ricevuta ", startNumber: 10, yearlyReset: false };
-    expect(receiptNumberBase(continuous, 2026)).toBe("Ricevuta ");
-    expect(formatReceiptNumber(continuous, 2026, 10)).toBe("Ricevuta 0010");
-    expect(parseReceiptSequence("Ricevuta 0010", continuous, 2026)).toBe(10);
+    const continuous = { prefix: "RR-", startNumber: 10, yearlyReset: false };
+    expect(receiptNumberBase(continuous, 2026)).toBe("RR-");
+    expect(formatReceiptNumber(continuous, 2026, 10)).toBe("RR-0010");
+    expect(parseReceiptSequence("RR-0010", continuous, 2026)).toBe(10);
   });
 
   it("calcola il prossimo numero dall'ultimo esistente e dal numero iniziale", () => {
