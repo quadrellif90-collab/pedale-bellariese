@@ -71,6 +71,7 @@ import {
 import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
 import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
+import { normalizeImportPreset } from "@/lib/import-presets";
 import { buildMembershipReminder } from "@/lib/membership-reminder";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
 import {
@@ -3067,6 +3068,7 @@ export async function runImportAction(fd: FormData) {
         archiveName,
         dryRun: false,
         updateExisting: manifest.updateExisting !== false,
+        preset: normalizeImportPreset(manifest.preset),
         actor,
         batchId: existing.id,
       });
@@ -3088,6 +3090,7 @@ export async function runImportAction(fd: FormData) {
       if (archiveFile && archiveFile.size > 25 * 1024 * 1024) throw new Error("L'archivio allegati supera 25 MB.");
       const dryRun = bool(fd, "dry_run");
       const updateExisting = bool(fd, "update_existing");
+      const preset = normalizeImportPreset(fd.get("preset"));
       const sheetBuffer = Buffer.from(await file.arrayBuffer());
       const archiveBuffer = archiveFile ? Buffer.from(await archiveFile.arrayBuffer()) : null;
       const result = await importMembersAndDocuments({
@@ -3097,6 +3100,7 @@ export async function runImportAction(fd: FormData) {
         archiveName: archiveFile?.name,
         dryRun,
         updateExisting,
+        preset,
         actor,
       });
       let targetBatchId = "";
@@ -3106,7 +3110,7 @@ export async function runImportAction(fd: FormData) {
         try {
           const uploadedSheet = await uploadPrivateDocument(sheetBuffer, file.name);
           storedSheet = { fileId: uploadedSheet.fileId, name: uploadedSheet.name };
-          const manifest: Record<string, any> = { sheet: storedSheet, archive: null, updateExisting };
+          const manifest: Record<string, any> = { sheet: storedSheet, archive: null, updateExisting, preset };
           if (archiveBuffer && archiveFile) {
             const uploadedArchive = await uploadPrivateDocument(archiveBuffer, archiveFile.name);
             manifest.archive = { fileId: uploadedArchive.fileId, name: uploadedArchive.name };

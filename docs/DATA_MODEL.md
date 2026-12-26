@@ -74,7 +74,7 @@ L'invio pubblico valida anagrafica, codice fiscale, data di nascita, tutore per 
 | `push_subscriptions` | Sottoscrizioni Web Push: `userId`, `endpoint`, `p256dh`, `auth`, `userAgent`, `active`, `createdAt`/`lastSeenAt`. |
 | `notifications` | Centro notifiche interno per utente. |
 | `reminder_dispatches` | Deduplica promemoria inviati (`ruleKey`, `entityType`/`entityId`, `dueKey`, `sentAt`). I solleciti manuali delle quote usano `ruleKey: membership_payment_reminder`, `entityType: membership` e `dueKey` uguale al giorno a Roma (`YYYY-MM-DD`) per non ripeterli nello stesso giorno. |
-| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (chiavi `documents/` private, rimossi alla conferma o dalla pulizia programmata). |
+| `import_batches` | Lotti di importazione, risultato JSON e manifest `files` JSON con i file temporanei dell'analisi (chiavi `documents/` private, rimossi alla conferma o dalla pulizia programmata). Il risultato JSON include il formato di provenienza (`preset`, `presetLabel`, `presetDetected`), le colonne riconosciute e non riconosciute (`mappedColumns`, `unmappedColumns`) e i conteggi di creati, aggiornati, saltati e avvisi; il manifest conserva `sheet`, `archive`, `updateExisting` e `preset` per confermare l'analisi con lo stesso formato. |
 
 ## File nell'archivio (API S3)
 

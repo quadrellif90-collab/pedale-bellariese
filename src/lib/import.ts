@@ -11,7 +11,16 @@ import {
 } from "@/lib/firebase/firestore";
 import { uploadPrivateFile, deleteStoredFile } from "@/lib/storage";
 import { logAudit } from "./audit";
-import { extractFiles, mapHeaders, pickFile } from "./import-parse";
+import { extractFiles, pickFile } from "./import-parse";
+import {
+  normalizeImportPreset,
+  resolveImportHeaders,
+  simulateImportCounts,
+  type ImportCountRow,
+  type ImportMappedColumn,
+  type ImportPresetId,
+  type ImportSourcePresetId,
+} from "./import-presets";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "./defaults";
 import {
   formatDate,
@@ -31,6 +40,13 @@ type ParsedRow = {
   gender: string;
   email: string;
   phone: string;
+  guardian_name: string;
+  guardian_fiscal_code: string;
+  guardian_email: string;
+  guardian_phone: string;
+  card_number: string;
+  group: string;
+  season: string;
   address: string;
   city: string;
   province: string;
@@ -61,6 +77,10 @@ export type ImportPreviewRow = {
   certExpires: string;
   certFile: string;
   docFile: string;
+  guardianName: string;
+  cardNumber: string;
+  group: string;
+  season: string;
   warnings: string[];
   errors: string[];
 };
@@ -69,6 +89,12 @@ export type ImportResult = {
   ok: boolean;
   dryRun: boolean;
   fileName: string;
+  preset: ImportSourcePresetId;
+  presetRequested: ImportPresetId;
+  presetLabel: string;
+  presetDetected: boolean;
+  mappedColumns: ImportMappedColumn[];
+  unmappedColumns: string[];
   totalRows: number;
   validRows: number;
   importedMembers: number;
@@ -158,6 +184,9 @@ export async function importMembersAndDocuments(opts: {
   archiveName?: string;
   dryRun: boolean;
   updateExisting: boolean;
+  preset?: ImportPresetId;
+  /** Soci già presenti passati dalla chiamata (usato dai test per l'anteprima). */
+  existingMembers?: ImportCountRow[];
   actor: { userId: string; name: string };
   batchId?: string;
 }): Promise<ImportResult> {
@@ -165,6 +194,12 @@ export async function importMembersAndDocuments(opts: {
     ok: false,
     dryRun: opts.dryRun,
     fileName: opts.fileName,
+    preset: "generic",
+    presetRequested: normalizeImportPreset(opts.preset),
+    presetLabel: "CSV/XLSX generico",
+    presetDetected: false,
+    mappedColumns: [],
+    unmappedColumns: [],
     totalRows: 0,
     validRows: 0,
     importedMembers: 0,
@@ -240,9 +275,24 @@ export async function importMembersAndDocuments(opts: {
   result.totalRows = rawRows.length;
 
   const headers = Object.keys(rawRows[0] || {});
-  const map = mapHeaders(headers);
+  const resolution = resolveImportHeaders(headers, opts.preset || "auto");
+  result.preset = resolution.preset;
+  result.presetRequested = resolution.requested;
+  result.presetLabel = resolution.label;
+  result.presetDetected = resolution.detected;
+  result.mappedColumns = resolution.mappedHeaders;
+  result.unmappedColumns = resolution.unmappedHeaders;
+  const map = resolution.map;
   if (!map.first_name && !map.last_name) {
-    throw new Error("Colonne non riconosciute: servono almeno 'nome' e 'cognome'. Scarica il template per un formato valido.");
+    throw new Error(
+      `Colonne non riconosciute per il formato «${resolution.label}»: servono almeno 'nome' e 'cognome'. Scegli il formato di provenienza o scarica il template per un formato valido.`,
+    );
+  }
+  if (result.unmappedColumns.length) {
+    result.warnings.push({
+      row: 1,
+      message: `Colonne non riconosciute: ${result.unmappedColumns.slice(0, 12).join(", ")}${result.unmappedColumns.length > 12 ? "…" : ""}`,
+    });
   }
 
   let files = new Map<string, { name: string; data: Buffer }>();
@@ -267,6 +317,17 @@ export async function importMembersAndDocuments(opts: {
 
     const email = normalizeEmail(valueOf(raw, map, "email"));
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push(`Email non valida: ${email}`);
+
+    const guardian_name = text(valueOf(raw, map, "guardian_name"));
+    const guardian_fiscal_code = normalizeFiscalCode(valueOf(raw, map, "guardian_fiscal_code"));
+    const guardian_email = normalizeEmail(valueOf(raw, map, "guardian_email"));
+    if (guardian_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardian_email)) {
+      warnings.push(`Email tutore non valida: ${guardian_email}`);
+    }
+    const guardian_phone = text(valueOf(raw, map, "guardian_phone"));
+    const card_number = text(valueOf(raw, map, "card_number"));
+    const group = text(valueOf(raw, map, "group"));
+    const season = text(valueOf(raw, map, "season"));
 
     const joinedRaw = valueOf(raw, map, "joined_on");
     const joined_on = joinedRaw ? parseDateFlexible(joinedRaw) : "";
@@ -293,6 +354,13 @@ export async function importMembersAndDocuments(opts: {
     const tags = tagsRaw
       ? tagsRaw.split(/[;,]/).map((t) => t.trim()).filter(Boolean)
       : [];
+    const baseNotes = text(valueOf(raw, map, "notes"));
+    const presetNotes = [
+      group ? `Gruppo: ${group}` : "",
+      season ? `Stagione: ${season}` : "",
+      card_number ? `Tessera: ${card_number}` : "",
+    ].filter(Boolean).join(" · ");
+    const notes = [baseNotes, presetNotes].filter(Boolean).join(" · ");
 
     parsed.push({
       rowNumber,
@@ -303,6 +371,13 @@ export async function importMembersAndDocuments(opts: {
       gender: text(valueOf(raw, map, "gender")),
       email,
       phone: text(valueOf(raw, map, "phone")),
+      guardian_name,
+      guardian_fiscal_code,
+      guardian_email,
+      guardian_phone,
+      card_number,
+      group,
+      season,
       address: text(valueOf(raw, map, "address")),
       city: text(valueOf(raw, map, "city")),
       province: text(valueOf(raw, map, "province")).toUpperCase(),
@@ -310,7 +385,7 @@ export async function importMembersAndDocuments(opts: {
       country: text(valueOf(raw, map, "country")) || "Italia",
       jersey_size: text(valueOf(raw, map, "jersey_size")),
       tags,
-      notes: text(valueOf(raw, map, "notes")),
+      notes,
       joined_on,
       cert_type: text(valueOf(raw, map, "cert_type")) || "agonistico",
       cert_issued,
@@ -340,11 +415,24 @@ export async function importMembersAndDocuments(opts: {
     certExpires: p.cert_expires,
     certFile: p.cert_file,
     docFile: p.doc_file,
+    guardianName: p.guardian_name,
+    cardNumber: p.card_number,
+    group: p.group,
+    season: p.season,
     warnings: p.warnings,
     errors: p.errors,
   }));
 
   if (opts.dryRun) {
+    const existingMembers = opts.existingMembers ?? (await listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []));
+    const counts = simulateImportCounts(
+      valid.map((p) => ({ fiscalCode: p.fiscal_code, email: p.email })),
+      existingMembers.map((m: any) => ({ fiscalCode: m.fiscalCode, fiscal_code: m.fiscal_code, email: m.email })),
+      opts.updateExisting,
+    );
+    result.importedMembers = counts.created;
+    result.updatedMembers = counts.updated;
+    result.skippedMembers = counts.skipped;
     result.ok = true;
     return result;
   }
@@ -405,6 +493,10 @@ export async function importMembersAndDocuments(opts: {
           if (p.fiscal_code) patch.fiscalCode = p.fiscal_code;
           if (p.email) patch.email = p.email;
           if (p.birth_date) patch.birthDate = p.birth_date;
+          if (p.guardian_name) patch.guardianName = p.guardian_name;
+          if (p.guardian_fiscal_code) patch.guardianFiscalCode = p.guardian_fiscal_code;
+          if (p.guardian_email) patch.guardianEmail = p.guardian_email;
+          if (p.guardian_phone) patch.guardianPhone = p.guardian_phone;
           if (p.notes) patch.notes = p.notes;
           if (p.tags.length) patch.tags = p.tags;
           await updateDoc(COLLECTIONS.members, existing.id, patch);
@@ -423,6 +515,10 @@ export async function importMembersAndDocuments(opts: {
           gender: p.gender,
           email: p.email,
           phone: p.phone,
+          guardianName: p.guardian_name,
+          guardianFiscalCode: p.guardian_fiscal_code,
+          guardianEmail: p.guardian_email,
+          guardianPhone: p.guardian_phone,
           address: p.address,
           city: p.city,
           province: p.province,
