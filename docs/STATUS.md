@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Ping per tenere sveglio il sito (2026-12-26)
+
+- **Rotta di ping**: nuova `GET /api/ping` (`src/app/api/ping/route.ts`, `force-dynamic`, pubblica, nessun accesso a Firestore o all'archivio) che risponde `{ ok: true, service: "pedale-bellariese", at: … }` con `Cache-Control: no-store`.
+- **Workflow**: nuovo `.github/workflows/keepalive.yml` che chiama `GET {APP_URL}/api/ping` ogni 5 minuti (`*/5 * * * *`, più avvio manuale da «Run workflow») usando la variable GitHub `APP_URL` già presente per il cron: nessuna registrazione, API key o nuovo secret da aggiungere. Tiene sveglio il servizio Render Free, che si spegne dopo 15 minuti senza richieste.
+- **Documentazione**: in `docs/OPERATIONS.md` (sezione Cron) aggiunta la nota sul workflow e sul consumo delle 750 ore macchina mensili gratuite dello spazio di lavoro Render, condivise tra i servizi free; GitHub può ritardare la partenza e mette in pausa le pianificazioni dopo 60 giorni senza attività nel repository (un commit che cambia il workflow la riattiva).
+- **Verifica (2026-12-26)**: CI verde su `31dbffc` (PR #113, merge `e20d719`) e su `e20d719`; build `publish_preview` passato; deploy Render live `dep-dcnoko3bc2fs73fgi9q0` (`e20d719`). Dal vivo: `GET /api/ping` risponde 200 con `{"ok":true,"service":"pedale-bellariese","at":…}`.
+- **Non verificato qui**: la prima esecuzione pianificata del workflow dopo l'unione e la conferma che il servizio resti sveglio tra un ping e l'altro; il workflow parte dal ramo `main` appena unito e non si può avviare a mano da qui.
+
 ## Filtri ed export degli ordini del vestiario (2026-12-26)
 
 - **Funzioni pure**: nuovo `src/lib/order-filters.ts` con `normalizeOrderFilters` (campagna senza spazi esterni, stato tra ordinato/pronto per il ritiro/consegnato/annullato), `hasOrderFilters` e `filterOrdersForList`: filtro per campagna (id della campagna ordini) e stato dell'ordine con `orderStage`, che comprende i valori legacy (`annullata` e `consegnata`); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
