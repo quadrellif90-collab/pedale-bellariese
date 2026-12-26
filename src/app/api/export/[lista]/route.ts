@@ -101,7 +101,13 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
       listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
     ]);
-    return { columns: ORDER_COLUMNS, rows: buildOrdersExport(orders, orderItems) };
+    return {
+      columns: ORDER_COLUMNS,
+      rows: buildOrdersExport(orders, orderItems, {
+        campagna: query.get("campagna") || "",
+        stato: query.get("stato") || "",
+      }),
+    };
   }
   const eventId = (query.get("evento") || "").trim();
   if (!eventId) return new NextResponse("Evento mancante", { status: 400 });

@@ -10,6 +10,7 @@ import {
 import { formatDate, formatDateTime, formatTime, fullName, todayInRome } from "./utils";
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 import { filterMembershipsForList, type MembershipFilters } from "./membership-filters";
+import { filterOrdersForList, type OrderFilters } from "./order-filters";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
 export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit";
@@ -198,15 +199,15 @@ export const ORDER_COLUMNS: ExportColumn[] = [
   { header: "Stato", key: "status", width: 14 },
 ];
 
-/** Righe dell'export ordini: una riga per capo ordinato, nell'ordine della pagina. */
-export function buildOrdersExport(orders: any[], orderItems: any[]): ExportRow[] {
+/** Righe dell'export ordini: una riga per capo ordinato, nell'ordine e con i filtri della pagina. */
+export function buildOrdersExport(orders: any[], orderItems: any[], filters: OrderFilters = {}): ExportRow[] {
   const itemsByOrder: Record<string, any[]> = {};
   for (const item of orderItems) {
     if (!item.orderId) continue;
     (itemsByOrder[item.orderId] = itemsByOrder[item.orderId] || []).push(item);
   }
   const rows: ExportRow[] = [];
-  for (const order of sortOrdersForList(orders)) {
+  for (const order of filterOrdersForList(sortOrdersForList(orders), filters)) {
     for (const item of itemsByOrder[order.id] || []) {
       rows.push({
         orderNumber: String(order.orderNumber || ""),
