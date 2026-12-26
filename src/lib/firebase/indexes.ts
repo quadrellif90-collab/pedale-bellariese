@@ -56,6 +56,13 @@ export const FIRESTORE_INDEXES = [
   { collection: "event_registrations", fields: [{ field: "eventId", order: "ASCENDING" }, { field: "status", order: "ASCENDING" }] },
   { collection: "event_registrations", fields: [{ field: "memberId", order: "ASCENDING" }, { field: "status", order: "ASCENDING" }] },
 
+  { collection: "enrollment_forms", fields: [{ field: "slug", order: "ASCENDING" }] },
+  { collection: "enrollment_submissions", fields: [{ field: "formId", order: "ASCENDING" }] },
+  { collection: "enrollment_submissions", fields: [{ field: "memberId", order: "ASCENDING" }] },
+  { collection: "enrollment_submissions", fields: [{ field: "createdAt", order: "DESCENDING" }] },
+  { collection: "consent_logs", fields: [{ field: "memberId", order: "ASCENDING" }] },
+  { collection: "consent_logs", fields: [{ field: "submissionId", order: "ASCENDING" }] },
+
   { collection: "news_posts", fields: [{ field: "slug", order: "ASCENDING" }] },
   { collection: "news_posts", fields: [{ field: "status", order: "ASCENDING" }] },
   { collection: "news_posts", fields: [{ field: "publishedAt", order: "DESCENDING" }] },
@@ -118,6 +125,9 @@ export const COLLECTIONS = {
   orderItems: "order_items",
   events: "events",
   eventRegistrations: "event_registrations",
+  enrollmentForms: "enrollment_forms",
+  enrollmentSubmissions: "enrollment_submissions",
+  consentLogs: "consent_logs",
   newsPosts: "news_posts",
   sitePages: "site_pages",
   sponsors: "sponsors",

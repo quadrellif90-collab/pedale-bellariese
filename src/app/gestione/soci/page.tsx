@@ -3,7 +3,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
-import { adminCreateMemberAction } from "@/app/actions";
+import { adminCreateMemberAction, adminSetMemberStatusAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
@@ -29,6 +29,9 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const latest = latestCertificateByMember(certs);
   const filtered = filterMembersForList(members, { q, stato });
   const canWrite = hasPermission(session, "members.write");
+  const pending = members
+    .filter((m) => m.status === "in_attesa")
+    .sort((a, b) => String(b.joinedOn || b.createdAt || "").localeCompare(String(a.joinedOn || a.createdAt || "")));
 
   return (
     <div>
@@ -47,6 +50,47 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+
+      {pending.length ? (
+        <section className="card mb-6 border-cyano/25">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="eyebrow mb-1">Coda di approvazione</div>
+              <h2 className="panel-title">Richieste di iscrizione in attesa</h2>
+            </div>
+            <Badge tone="warn">{pending.length} in attesa</Badge>
+          </div>
+          <div className="space-y-2.5">
+            {pending.slice(0, 50).map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="font-semibold">
+                    <Link href={`/gestione/soci/${m.id}`} className="hover:text-nero">{fullName(m)}</Link>
+                    {m.enrollmentRequestNumber ? (
+                      <span className="ml-2 font-mono text-xs font-semibold text-nero/60">{m.enrollmentRequestNumber}</span>
+                    ) : null}
+                  </div>
+                  <div className="text-xs text-nero/65">
+                    {m.email || "—"}{m.joinedOn ? ` · richiesta del ${formatDate(m.joinedOn)}` : ""}
+                    {m.source === "modulo-iscrizione" && m.enrollmentFormTitle ? ` · modulo «${m.enrollmentFormTitle}»` : ""}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canWrite ? (
+                    <form action={adminSetMemberStatusAction}>
+                      <input type="hidden" name="member_id" value={m.id} />
+                      <input type="hidden" name="status" value="attivo" />
+                      <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
+                    </form>
+                  ) : null}
+                  <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link>
+                </div>
+              </div>
+            ))}
+          </div>
+          {pending.length > 50 ? <p className="mt-3 text-xs text-nero/65">Mostrate le 50 richieste più recenti su {pending.length}.</p> : null}
+        </section>
+      ) : null}
 
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
         <div>

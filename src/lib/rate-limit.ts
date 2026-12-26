@@ -99,16 +99,19 @@ export async function purgeExpiredRateLimits(): Promise<number> {
   }
 }
 
-export async function clientKey(prefix: string): Promise<string> {
+export async function clientIp(): Promise<string> {
   try {
     const { headers } = await import("next/headers");
     const h = await headers();
     const forwarded = h.get("x-forwarded-for") || "";
-    const ip = forwarded.split(",")[0]?.trim() || h.get("x-real-ip") || h.get("cf-connecting-ip") || "unknown";
-    return `${prefix}:${ip}`;
+    return forwarded.split(",")[0]?.trim() || h.get("x-real-ip") || h.get("cf-connecting-ip") || "unknown";
   } catch {
-    return `${prefix}:unknown`;
+    return "unknown";
   }
+}
+
+export async function clientKey(prefix: string): Promise<string> {
+  return `${prefix}:${await clientIp()}`;
 }
 
 export const RATE_LIMITS = {
@@ -118,6 +121,7 @@ export const RATE_LIMITS = {
   forgot: { limit: 5, windowMs: 60 * 60 * 1000 },
   contact: { limit: 5, windowMs: 30 * 60 * 1000 },
   mailing: { limit: 5, windowMs: 60 * 60 * 1000 },
+  enrollment: { limit: 5, windowMs: 60 * 60 * 1000 },
 } as const;
 
 export function rateLimitMessage(result: RateLimitResult): string {

@@ -38,7 +38,7 @@ import {
   verifyAndConsumeRecoveryCode,
   verifyTotpCode,
 } from "@/lib/mfa";
-import { RATE_LIMITS, clientKey, rateLimit, rateLimitMessage } from "@/lib/rate-limit";
+import { RATE_LIMITS, clientIp, clientKey, rateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import {
   campaignEffectiveStatus,
   eventRegistrationState,
@@ -59,6 +59,15 @@ import {
 } from "@/lib/communication-images";
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
+import {
+  buildConsentLogRows,
+  buildEnrollmentForm,
+  enrollmentRequestNumber,
+  normalizeEnrollmentSlug,
+  parseEnrollmentConsents,
+  uniqueEnrollmentSlug,
+  validateEnrollmentSubmission,
+} from "@/lib/enrollment-forms";
 import { ICS_IMPORT_MAX_BYTES, markIcsDuplicates, parseIcsEvents } from "@/lib/ics-import";
 import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
@@ -136,6 +145,7 @@ import {
   countDocs,
   where,
   orderBy,
+  getSetting,
   getBatch,
   runTransaction,
   FieldValue,
@@ -145,6 +155,7 @@ import {
 import {
   uploadMedia,
   uploadPrivateDocument,
+  uploadPrivateFile,
   downloadPrivateFile,
   deleteStoredFile,
 } from "@/lib/storage";
@@ -3610,4 +3621,300 @@ export async function storageRuntimeTestAction() {
   }
   revalidatePath("/gestione/messa-in-esercizio");
   redirect(ok ? withQuery("/gestione/messa-in-esercizio", { ok: "prova", msg: message }) : withQuery("/gestione/messa-in-esercizio", { errore: message }));
+}
+
+/* --------------------------- Moduli iscrizione pubblica -------------------------- */
+
+/** Alloca il prossimo numero di richiesta in transazione su settings/enrollment_counter. */
+async function allocateEnrollmentRequestNumber(year: string): Promise<string> {
+  const counterRef = docRef("settings", "enrollment_counter");
+  let sequence = 1;
+  await runTransaction(async (tx) => {
+    const snap = await tx.get(counterRef);
+    const current = snap.exists ? snap.data()?.value || {} : {};
+    sequence = Math.max(0, Number(current.lastSeq || 0)) + 1;
+    tx.set(counterRef, { value: { lastSeq: sequence, updatedAt: new Date().toISOString() } });
+  });
+  return enrollmentRequestNumber(year, sequence);
+}
+
+export async function saveEnrollmentFormAction(fd: FormData) {
+  const id = str(fd, "form_id");
+  const back = id ? `/gestione/iscrizioni/${id}` : "/gestione/iscrizioni/nuova";
+  let error = "";
+  let savedId = id;
+  try {
+    const session = await requirePermission("members.write");
+    const existing = id ? await getDoc(COLLECTIONS.enrollmentForms, id) : null;
+    const eventId = str(fd, "event_id");
+    let eventTitle = "";
+    if (eventId) {
+      const event = await getDoc(COLLECTIONS.events, eventId);
+      if (!event) throw new Error("Evento selezionato non trovato.");
+      eventTitle = String(event.title || "");
+    }
+    const built = buildEnrollmentForm({
+      title: fd.get("title"),
+      slug: fd.get("slug") || existing?.slug || "",
+      description: fd.get("description"),
+      seasonYear: fd.get("season_year"),
+      eventId,
+      eventTitle,
+      consents: fd.get("consents_json"),
+      customFields: fd.get("custom_fields_json"),
+      active: bool(fd, "active"),
+      defaultSeasonYear: Number(existing?.seasonYear || 0) || undefined,
+    });
+    if (built.ok === false) throw new Error(built.error);
+    const forms = await listAllDocs(COLLECTIONS.enrollmentForms, [], null, 1000);
+    const otherSlugs = forms
+      .filter((row) => row.id !== id)
+      .map((row) => String(row.slug || ""))
+      .filter(Boolean);
+    const slug = uniqueEnrollmentSlug(built.data.slug, otherSlugs);
+    const now = new Date().toISOString();
+    const record = {
+      ...built.data,
+      slug,
+      createdBy: existing?.createdBy || session.uid,
+      createdByName: existing?.createdByName || session.displayName || session.email || "",
+      updatedBy: session.uid,
+      updatedAt: now,
+    };
+    if (id) {
+      await updateDoc(COLLECTIONS.enrollmentForms, id, record);
+    } else {
+      savedId = await createDoc(COLLECTIONS.enrollmentForms, { ...record, createdAt: now });
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "iscrizione.modulo-salva",
+      entityType: "enrollment_form",
+      entityId: savedId,
+      summary: `${existing ? "Modificato" : "Creato"} modulo di iscrizione ${built.data.title} (/iscrizione/${slug})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/iscrizioni");
+  if (savedId) revalidatePath(`/gestione/iscrizioni/${savedId}`);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(`/gestione/iscrizioni/${savedId}`, { ok: "salvato" }));
+}
+
+export async function deleteEnrollmentFormAction(fd: FormData) {
+  const id = str(fd, "form_id");
+  const back = `/gestione/iscrizioni/${id}`;
+  let error = "";
+  try {
+    const session = await requirePermission("members.write");
+    if (!id) throw new Error("Modulo mancante.");
+    const form = await getDoc(COLLECTIONS.enrollmentForms, id);
+    if (!form) throw new Error("Modulo non trovato.");
+    await deleteDoc(COLLECTIONS.enrollmentForms, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "iscrizione.modulo-elimina",
+      entityType: "enrollment_form",
+      entityId: id,
+      summary: `Eliminato modulo di iscrizione ${form.title || id} (/iscrizione/${form.slug || ""})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/iscrizioni");
+  if (id) revalidatePath(`/gestione/iscrizioni/${id}`);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery("/gestione/iscrizioni", { ok: "eliminato" }));
+}
+
+/**
+ * Invio pubblico del modulo di iscrizione: valida i dati e i consensi, salva la
+ * firma in `documents/`, crea il socio in stato `in_attesa`, registra richiesta e
+ * consensi con data, ora e IP e accoda l'email di conferma.
+ */
+export async function submitEnrollmentAction(fd: FormData) {
+  const slug = normalizeEnrollmentSlug(fd.get("form_slug"));
+  const back = `/iscrizione/${slug}`;
+  if (str(fd, "website")) redirect(back);
+  const limit = await rateLimit(await clientKey("iscrizione"), RATE_LIMITS.enrollment.limit, RATE_LIMITS.enrollment.windowMs);
+  if (!limit.allowed) redirect(withQuery(back, { errore: rateLimitMessage(limit) }));
+  let error = "";
+  let requestNumber = "";
+  let storedFileId = "";
+  let createdMemberId = "";
+  let createdSubmissionId = "";
+  const createdConsentIds: string[] = [];
+  try {
+    const form = (await listDocs(COLLECTIONS.enrollmentForms, [where("slug", "==", slug)], null, 1))[0];
+    if (!form) throw new Error("Modulo di iscrizione non trovato.");
+    if (form.active === false) throw new Error("Le iscrizioni per questo modulo sono chiuse.");
+    const consents = parseEnrollmentConsents(form.consents);
+    const customFields = parseCustomFields(form.customFields);
+    const collectedConsents: Record<string, string> = {};
+    for (const consent of consents) {
+      const value = fd.get(`consent_${consent.id}`);
+      if (value != null) collectedConsents[consent.id] = String(value);
+    }
+    const rawAnswers: Record<string, unknown> = {};
+    for (const field of customFields) rawAnswers[field.id] = fd.get(`cf_${field.id}`);
+    const referenceDate = todayInRome();
+    const check = validateEnrollmentSubmission({
+      consents,
+      customFields,
+      referenceDate,
+      data: {
+        firstName: fd.get("first_name"),
+        lastName: fd.get("last_name"),
+        email: fd.get("email"),
+        phone: fd.get("phone"),
+        fiscalCode: fd.get("fiscal_code"),
+        birthDate: fd.get("birth_date"),
+        gender: fd.get("gender"),
+        address: fd.get("address"),
+        city: fd.get("city"),
+        province: fd.get("province"),
+        postalCode: fd.get("postal_code"),
+        country: fd.get("country"),
+        guardianName: fd.get("guardian_name"),
+        guardianFiscalCode: fd.get("guardian_fiscal_code"),
+        guardianPhone: fd.get("guardian_phone"),
+        guardianEmail: fd.get("guardian_email"),
+        emergencyName: fd.get("emergency_name"),
+        emergencyPhone: fd.get("emergency_phone"),
+        consents: collectedConsents,
+        answers: rawAnswers,
+        signature: fd.get("signature_png"),
+      },
+    });
+    if (check.ok === false) throw new Error(check.error);
+    const value = check.value;
+    const dupFiscal = await listDocs(COLLECTIONS.members, [where("fiscalCode", "==", value.fiscalCode)], null, 1);
+    if (dupFiscal[0]) throw new Error("Esiste già un socio o una richiesta con questo codice fiscale: scrivi alla segreteria.");
+    const dupEmail = await listDocs(COLLECTIONS.members, [where("email", "==", value.email)], null, 1);
+    if (dupEmail[0]) throw new Error("Esiste già un socio o una richiesta con questa email: scrivi alla segreteria.");
+    const ip = await clientIp();
+    const acceptedAt = new Date().toISOString();
+    requestNumber = await allocateEnrollmentRequestNumber(referenceDate.slice(0, 4));
+    const uploaded = await uploadPrivateFile(Buffer.from(value.signature.bytes), `firma-iscrizione-${requestNumber}.png`, "image/png");
+    storedFileId = uploaded.fileId;
+    const memberName = `${value.firstName} ${value.lastName}`;
+    createdMemberId = await createDoc(COLLECTIONS.members, {
+      status: "in_attesa",
+      firstName: value.firstName,
+      lastName: value.lastName,
+      email: value.email,
+      phone: value.phone,
+      fiscalCode: value.fiscalCode,
+      birthDate: value.birthDate,
+      gender: value.gender,
+      address: value.address,
+      city: value.city,
+      province: value.province,
+      postalCode: value.postalCode,
+      country: value.country,
+      guardianName: value.guardianName,
+      guardianFiscalCode: value.guardianFiscalCode,
+      guardianPhone: value.guardianPhone,
+      guardianEmail: value.guardianEmail,
+      emergencyName: value.emergencyName,
+      emergencyPhone: value.emergencyPhone,
+      joinedOn: referenceDate,
+      prefs: JSON.stringify(DEFAULT_MEMBER_PREFS),
+      notes: `Richiesta di iscrizione dal modulo pubblico «${form.title || slug}» (${requestNumber})`,
+      source: "modulo-iscrizione",
+      enrollmentFormId: form.id,
+      enrollmentFormSlug: form.slug || slug,
+      enrollmentFormTitle: form.title || "",
+      enrollmentSeasonYear: Number(form.seasonYear || 0),
+      enrollmentEventId: form.eventId || "",
+      enrollmentEventTitle: form.eventTitle || "",
+      enrollmentRequestNumber: requestNumber,
+    });
+    createdSubmissionId = await createDoc(COLLECTIONS.enrollmentSubmissions, {
+      requestNumber,
+      formId: form.id,
+      formSlug: form.slug || slug,
+      formTitle: form.title || "",
+      seasonYear: Number(form.seasonYear || 0),
+      eventId: form.eventId || "",
+      eventTitle: form.eventTitle || "",
+      memberId: createdMemberId,
+      memberName,
+      email: value.email,
+      isMinor: value.isMinor,
+      answers: JSON.stringify(value.answers),
+      signatureFileId: uploaded.fileId,
+      signatureName: uploaded.name,
+      consents: value.consents,
+      ip,
+      status: "in_attesa",
+      createdAt: acceptedAt,
+    });
+    const consentRows = buildConsentLogRows({
+      responses: value.consents,
+      memberId: createdMemberId,
+      submissionId: createdSubmissionId,
+      formId: form.id,
+      formSlug: form.slug || slug,
+      ip,
+      acceptedAt,
+    });
+    for (const row of consentRows) {
+      const rowId = await createDoc(COLLECTIONS.consentLogs, row);
+      createdConsentIds.push(rowId);
+    }
+    invalidateContent(["members"]);
+    try {
+      const site = await getSetting<any>("site", {});
+      const club = String(site?.club_name || "Pedale Bellariese");
+      const seasonText = Number(form.seasonYear || 0) ? ` per la stagione ${form.seasonYear}` : "";
+      const bodyMd = `Ciao ${value.firstName},
+
+abbiamo ricevuto la tua richiesta di iscrizione a ${club}${seasonText}.
+
+**Numero richiesta: ${requestNumber}**
+
+Conserva questo numero per qualsiasi comunicazione con la segreteria. La segreteria verificherà i dati e attiverà la tua iscrizione: riceverai un'altra email quando sarà attiva.`;
+      await queueBulkMessage({
+        title: `Richiesta di iscrizione ricevuta – ${requestNumber}`,
+        subject: `Iscrizione ${club}: richiesta ${requestNumber} ricevuta`,
+        bodyMd,
+        category: "servizio",
+        channels: ["email"],
+        recipients: [
+          {
+            type: "member",
+            id: createdMemberId,
+            name: memberName,
+            email: value.email,
+            prefs: mergePrefs(JSON.stringify(DEFAULT_MEMBER_PREFS)),
+          },
+        ],
+        audience: { kind: "enrollment", formId: form.id, submissionId: createdSubmissionId, memberId: createdMemberId },
+        createdBy: "modulo-iscrizione",
+        processNow: true,
+      });
+    } catch (mailError) {
+      console.warn("[iscrizione] email di conferma:", getErrorMessage(mailError));
+    }
+    await logAudit({
+      actorName: memberName,
+      action: "iscrizione.richiesta",
+      entityType: "enrollment_submission",
+      entityId: createdSubmissionId,
+      summary: `Richiesta ${requestNumber} dal modulo ${form.title || slug} (${value.email})`,
+      metadata: { formId: form.id, memberId: createdMemberId, ip },
+    });
+  } catch (e) {
+    if (storedFileId) await deleteStoredFile(storedFileId).catch(() => undefined);
+    for (const rowId of createdConsentIds) await deleteDoc(COLLECTIONS.consentLogs, rowId).catch(() => undefined);
+    if (createdSubmissionId) await deleteDoc(COLLECTIONS.enrollmentSubmissions, createdSubmissionId).catch(() => undefined);
+    if (createdMemberId) await deleteDoc(COLLECTIONS.members, createdMemberId).catch(() => undefined);
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/soci");
+  revalidatePath("/gestione/iscrizioni");
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { inviata: requestNumber }));
 }

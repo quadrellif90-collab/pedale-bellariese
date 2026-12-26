@@ -35,7 +35,17 @@ function toRows(fields: EventCustomField[]): EditorRow[] {
  * etichetta, tipo (testo breve, testo lungo, sì/no, scelta singola), obbligatorietà,
  * ordine e opzioni. Lo schema viaggia al salvataggio nel campo nascosto JSON.
  */
-export function EventCustomFieldsEditor({ initial }: { initial: EventCustomField[] }) {
+export function EventCustomFieldsEditor({
+  initial,
+  title = "Campi personalizzati dell'iscrizione",
+  hint = "Testo breve, testo lungo, sì/no o scelta singola: chi si iscrive dall'area soci li compila e le risposte compaiono nell'elenco iscritti e nell'export.",
+  emptyText = "Nessun campo personalizzato: l'iscrizione chiede solo la conferma.",
+}: {
+  initial: EventCustomField[];
+  title?: string;
+  hint?: string;
+  emptyText?: string;
+}) {
   const [rows, setRows] = useState<EditorRow[]>(() => toRows(initial));
 
   function update(index: number, patch: Partial<EditorRow>) {
@@ -67,11 +77,8 @@ export function EventCustomFieldsEditor({ initial }: { initial: EventCustomField
     <div className="rounded-xl border border-nero/10 bg-paper/60 p-4 sm:col-span-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="label mb-0">Campi personalizzati dell&apos;iscrizione</div>
-          <p className="hint mt-1">
-            Testo breve, testo lungo, sì/no o scelta singola: chi si iscrive dall&apos;area soci li compila e le risposte
-            compaiono nell&apos;elenco iscritti e nell&apos;export.
-          </p>
+          <div className="label mb-0">{title}</div>
+          <p className="hint mt-1">{hint}</p>
         </div>
         <button type="button" onClick={addRow} className="btn-outline btn-sm">
           Aggiungi campo
@@ -148,7 +155,7 @@ export function EventCustomFieldsEditor({ initial }: { initial: EventCustomField
           ))}
         </div>
       ) : (
-        <p className="mt-3 text-xs text-nero/65">Nessun campo personalizzato: l&apos;iscrizione chiede solo la conferma.</p>
+        <p className="mt-3 text-xs text-nero/65">{emptyText}</p>
       )}
 
       <input type="hidden" name="custom_fields_json" value={JSON.stringify(payload)} />
