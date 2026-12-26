@@ -100,3 +100,13 @@ export function buildMembershipCard(input: MembershipCardInput): MembershipCardD
     warnings,
   };
 }
+
+/**
+ * Tessera del socio per il gestionale: restituisce null se il socio non esiste
+ * o non ha un id, così la pagina di stampa risponde 404.
+ */
+export function buildStaffMembershipCard(input: MembershipCardInput): MembershipCardData | null {
+  const member = input?.member;
+  if (!member || typeof member !== "object" || !String(member.id || "").trim()) return null;
+  return buildMembershipCard(input);
+}

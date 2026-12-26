@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMembershipCard, currentSeasonYear } from "../src/lib/membership-card";
+import { buildMembershipCard, buildStaffMembershipCard, currentSeasonYear } from "../src/lib/membership-card";
 
 const TODAY = "2026-12-24";
 const MEMBER = { id: "m1", firstName: "Mario", lastName: "Rossi", status: "attivo" };
@@ -98,5 +98,39 @@ describe("tessera socio", () => {
   it("calcola la stagione dall'anno in Italia", () => {
     expect(currentSeasonYear("2026-12-24")).toBe(2026);
     expect(currentSeasonYear("")).toBe(new Date().getFullYear());
+  });
+
+  it("per il gestionale restituisce null se il socio non esiste", () => {
+    expect(buildStaffMembershipCard({ member: null, today: TODAY })).toBeNull();
+    expect(buildStaffMembershipCard({ member: {}, today: TODAY })).toBeNull();
+    expect(buildStaffMembershipCard({ member: { id: "  " }, today: TODAY })).toBeNull();
+  });
+
+  it("per il gestionale compone la tessera del socio esistente con QR, dati e avvisi", () => {
+    const card = buildStaffMembershipCard({
+      member: MEMBER,
+      certificates: [{ memberId: "m1", reviewStatus: "approvato", expiresOn: "2027-06-30" }],
+      memberships: [{ seasonYear: 2026, cardNumber: "12345", federation: "FCI", membershipTypeName: "Senior", validUntil: "2026-12-31" }],
+      year: 2026,
+      today: TODAY,
+      qrLink: "https://esempio.it/gestione/check-in?socio=m1.abc",
+      clubName: "Pedale Bellariese",
+    });
+    expect(card).not.toBeNull();
+    expect(card?.fullName).toBe("Mario Rossi");
+    expect(card?.season).toBe("2026");
+    expect(card?.cardNumberLabel).toBe("Tessera FCI 12345");
+    expect(card?.certificate.label).toBe("Valido");
+    expect(card?.qrLink).toBe("https://esempio.it/gestione/check-in?socio=m1.abc");
+    expect(card?.warnings).toEqual([]);
+
+    const expired = buildStaffMembershipCard({
+      member: { ...MEMBER, status: "sospeso" },
+      certificates: [{ memberId: "m1", reviewStatus: "approvato", expiresOn: "2026-01-31" }],
+      today: TODAY,
+      year: 2026,
+    });
+    expect(expired?.warnings.length).toBe(2);
+    expect(expired?.warnings.some((w) => w.tone === "error")).toBe(true);
   });
 });
