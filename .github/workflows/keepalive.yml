@@ -1,0 +1,46 @@
+name: Ping del sito
+
+# Tiene sveglio il servizio Render (piano Free, che si spegne dopo 15 minuti
+# senza richieste) con una chiamata pubblica a GET /api/ping ogni 5 minuti:
+# nessuna registrazione, nessuna API key e nessun nuovo secret da aggiungere.
+# Usa la variable APP_URL già presente nel repository, la stessa del cron.
+#
+# Note: GitHub non garantisce il minuto esatto (può partire in ritardo) e mette
+# in pausa le pianificazioni dopo 60 giorni senza attività nel repository; un
+# commit che cambia questo file la riattiva.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ping-sito
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Chiama /api/ping
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_URL:-}" ]; then
+            echo "::warning::Manca la variable GitHub APP_URL (es. https://pedale-bellariese.onrender.com): aggiungila in Settings → Secrets and variables → Actions → Variables."
+            exit 0
+          fi
+          url="${APP_URL%/}/api/ping"
+          code=$(curl -sS --max-time 90 -o response.json -w '%{http_code}' "$url")
+          echo "HTTP $code"
+          head -c 300 response.json || true
+          echo
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            echo "::error::Il ping è fallito (HTTP $code)."
+            exit 1
+          fi
