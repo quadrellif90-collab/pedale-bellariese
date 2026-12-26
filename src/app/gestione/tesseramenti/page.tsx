@@ -13,6 +13,10 @@ import {
   hasMembershipFilters,
   normalizeMembershipFilters,
 } from "@/lib/membership-filters";
+import {
+  effectiveMembershipPaymentStatus,
+  summarizeMembershipInstallments,
+} from "@/lib/membership-installments";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +50,16 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
   memberships = sortMembershipsForList(memberships);
-  const year = Number(todayInRome().slice(0, 4));
+  const today = todayInRome();
+  const year = Number(today.slice(0, 4));
   const current = memberships.filter((m) => Number(m.seasonYear) === year);
   const active = current.filter((m) => m.status === "attiva");
-  const paid = current.filter((m) => m.paymentStatus === "pagato" || m.paymentStatus === "esente");
-  const due = current.filter((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
-  const totalDue = due.reduce((sum, m) => sum + Number(m.feeCents || 0), 0);
+  const paid = current.filter((m) => ["pagato", "esente"].includes(effectiveMembershipPaymentStatus(m, today)));
+  const due = current.filter((m) => !["pagato", "esente"].includes(effectiveMembershipPaymentStatus(m, today)));
+  const totalDue = due.reduce((sum, m) => {
+    const plan = summarizeMembershipInstallments(m, today);
+    return sum + (plan.hasPlan ? plan.remainingCents : Number(m.feeCents || 0));
+  }, 0);
   const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.memberId === m.id));
   const filtered = filterMembershipsForList(memberships, filters);
   const hasFilters = hasMembershipFilters(filters);
@@ -166,7 +174,9 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
               <tbody>
                 {filtered.slice(0, 300).map((ms) => {
                   const member = membersById[ms.memberId];
-                  const unpaid = !["pagato", "esente"].includes(ms.paymentStatus);
+                  const paymentStatus = effectiveMembershipPaymentStatus(ms, today);
+                  const unpaid = !["pagato", "esente"].includes(paymentStatus);
+                  const plan = summarizeMembershipInstallments(ms, today);
                   return (
                     <tr key={ms.id}>
                       <td>
@@ -185,8 +195,12 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                       <td className="font-semibold">{euro(ms.feeCents)}</td>
                       <td><Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge></td>
                       <td>
-                        <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
-                        {ms.paidOn ? <div className="mt-1 text-[11px] text-nero/65">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div> : null}
+                        <Badge tone={unpaid ? "warn" : "ok"}>{paymentStatusLabel(paymentStatus)}</Badge>
+                        {plan.hasPlan ? (
+                          <div className="mt-1 text-[11px] text-nero/65">{plan.paidCount}/{plan.totalCount} rate · saldo {euro(plan.remainingCents)}</div>
+                        ) : ms.paidOn ? (
+                          <div className="mt-1 text-[11px] text-nero/65">{formatDate(ms.paidOn)}{ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}</div>
+                        ) : null}
                       </td>
                       <td>
                         {unpaid ? (
@@ -196,7 +210,10 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                               <input type="hidden" name="back" value="/gestione/tesseramenti" />
                               <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
                             </form>
-                            {canPay ? (
+                            {canPay && plan.hasPlan ? (
+                              <Link href={`/gestione/soci/${ms.memberId}`} className="btn-dark btn-sm">Gestisci rate</Link>
+                            ) : null}
+                            {canPay && !plan.hasPlan ? (
                               <details>
                                 <summary className="btn-dark btn-sm cursor-pointer list-none">Incassa</summary>
                                 <div className="mt-2 w-[300px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">

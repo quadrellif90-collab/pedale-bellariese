@@ -125,7 +125,7 @@ describe("export elenchi del gestionale", () => {
   it("scrive il CSV con separatore punto e virgola, virgola decimale e virgolette", () => {
     const csv = toCsv(MEMBERSHIP_COLUMNS, buildMembershipsExport(MEMBERSHIPS, MEMBERS));
     const lines = csv.split("\r\n");
-    expect(lines[0]).toBe("Socio;Email;Stagione;Tipo;Federazione;Tessera;Dal;Al;Quota;Stato;Pagamento;Pagato il;Metodo");
+    expect(lines[0]).toBe("Socio;Email;Stagione;Tipo;Federazione;Tessera;Dal;Al;Quota;Stato;Pagamento;Pagato il;Metodo;Rate;Saldo");
     expect(lines[1]).toContain("Mario Rossi;mario@example.it;2026;Senior;FCI;123;01/01/2026;31/12/2026;50,00;Attiva;Pagato");
     expect(csv.endsWith("\r\n")).toBe(true);
 

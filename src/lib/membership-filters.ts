@@ -4,6 +4,8 @@
  * Nessun accesso a Firestore.
  */
 
+import { effectiveMembershipPaymentStatus } from "./membership-installments";
+
 export const MEMBERSHIP_PAYMENT_STATUSES = [
   { value: "da_pagare", label: "Da pagare" },
   { value: "pagato", label: "Pagato" },
@@ -65,7 +67,7 @@ export function filterMembershipsForList(memberships: any[], filters: Membership
       if (typeId !== typeNeedle && typeName !== typeNeedle) return false;
     }
     if (normalized.payment) {
-      const status = String(ms.paymentStatus || "da_pagare").trim().toLowerCase() || "da_pagare";
+      const status = effectiveMembershipPaymentStatus(ms).trim().toLowerCase() || "da_pagare";
       if (status !== normalized.payment) return false;
     }
     return true;

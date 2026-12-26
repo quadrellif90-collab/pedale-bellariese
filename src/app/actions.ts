@@ -64,6 +64,14 @@ import { invalidateContent } from "@/lib/content-cache";
 import { importMembersAndDocuments } from "@/lib/import";
 import { buildMembershipReminder } from "@/lib/membership-reminder";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
+import {
+  buildInstallmentPlan,
+  installmentPaymentReason,
+  markInstallmentPaid,
+  membershipHasUnpaidBalance,
+  membershipInstallments,
+  summarizeMembershipInstallments,
+} from "@/lib/membership-installments";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
@@ -1378,6 +1386,14 @@ export async function adminRecordPaymentAction(fd: FormData) {
     const amount = cents(fd, "amount")
     if (!memberId || !targetType || !targetId) throw new Error("Dati pagamento incompleti.")
     if (amount <= 0) throw new Error("Inserisci un importo valido.")
+    if (targetType === "membership") {
+      const membership = await getDoc(COLLECTIONS.memberships, targetId)
+      if (!membership) throw new Error("Tesseramento non trovato.")
+      const plan = membershipInstallments(membership)
+      if (plan.length > 0 && summarizeMembershipInstallments(membership).remainingCents > 0) {
+        throw new Error("Questo tesseramento è diviso in rate: incassa le rate dalla scheda socio.")
+      }
+    }
     const payment = await createDoc(COLLECTIONS.payments, {
       memberId,
       targetType,
@@ -1417,6 +1433,137 @@ export async function adminRecordPaymentAction(fd: FormData) {
   revalidatePath("/gestione/vestiario")
   revalidatePath("/gestione/eventi")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "pagamento" }))
+}
+
+/**
+ * Divide la quota del tesseramento in rate mensili (numero rate e prima
+ * scadenza): il piano si può creare o ricalcolare finché nessuna rata è pagata.
+ */
+export async function saveMembershipInstallmentsAction(fd: FormData) {
+  const membershipId = str(fd, "membership_id")
+  const memberId = str(fd, "member_id")
+  const back = safeBack(fd.get("back"), memberId ? `/gestione/soci/${memberId}` : "/gestione/tesseramenti")
+  let error = ""
+  let msg = ""
+  try {
+    const session = await requirePermission("memberships.manage")
+    if (!membershipId) throw new Error("Tesseramento mancante.")
+    const membership = await getDoc(COLLECTIONS.memberships, membershipId)
+    if (!membership) throw new Error("Tesseramento non trovato.")
+    if (!String(membership.memberId || memberId || "").trim()) throw new Error("Socio mancante.")
+    const existing = membershipInstallments(membership)
+    if (existing.some((row) => row.paidOn || row.paymentId)) {
+      throw new Error("Ci sono già rate pagate: il piano rate non si può ricalcolare.")
+    }
+    if (String(membership.paymentStatus || "").trim().toLowerCase() === "esente") {
+      throw new Error("Il tesseramento è esente: non ci sono rate da dividere.")
+    }
+    if (existing.length === 0 && String(membership.paymentStatus || "").trim().toLowerCase() === "pagato") {
+      throw new Error("Il tesseramento risulta già pagato: non ci sono rate da creare.")
+    }
+    const plan = buildInstallmentPlan({
+      totalCents: Number(membership.feeCents || 0),
+      count: Number.parseInt(str(fd, "installment_count"), 10),
+      firstDueDate: parseDateFlexible(fd.get("first_due_date")),
+    })
+    if (plan.ok === false) throw new Error(plan.error)
+    await updateDoc(COLLECTIONS.memberships, membershipId, {
+      installments: plan.installments,
+      paymentStatus: "da_pagare",
+      paidOn: "",
+      paymentMethod: "",
+      receiptNo: "",
+    })
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "tesseramento.rate",
+      entityType: "membership",
+      entityId: membershipId,
+      summary: `Piano rate ${membership.seasonYear || ""}: ${plan.count} rate da ${euro(plan.totalCents)}`,
+    })
+    msg = `Piano rate creato: ${plan.count} rate mensili per ${euro(plan.totalCents)}.`
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath(back)
+  revalidatePath("/gestione/tesseramenti")
+  revalidatePath("/area")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "rate", msg }))
+}
+
+/**
+ * Incassa una rata del piano: crea il pagamento in payments con causale
+ * «Quota <stagione> – rata <n>», segna la rata come pagata e aggiorna
+ * paymentStatus del tesseramento (parziale o pagato).
+ */
+export async function recordMembershipInstallmentAction(fd: FormData) {
+  const membershipId = str(fd, "membership_id")
+  const memberId = str(fd, "member_id")
+  const number = Number.parseInt(str(fd, "installment_number"), 10)
+  const back = safeBack(fd.get("back"), memberId ? `/gestione/soci/${memberId}` : "/gestione/tesseramenti")
+  let error = ""
+  let msg = ""
+  try {
+    const session = await requirePermission("payments.manage")
+    if (!membershipId || !memberId) throw new Error("Dati pagamento incompleti.")
+    const membership = await getDoc(COLLECTIONS.memberships, membershipId)
+    if (!membership) throw new Error("Tesseramento non trovato.")
+    if (String(membership.memberId || "") !== memberId) throw new Error("Il tesseramento non appartiene al socio indicato.")
+    const rows = membershipInstallments(membership)
+    const target = rows.find((row) => row.number === number)
+    if (!target) throw new Error("Rata non trovata nel piano rate.")
+    if (target.paidOn || target.paymentId) throw new Error(`La rata ${number} risulta già pagata.`)
+    if (target.amountCents <= 0) throw new Error("Importo della rata non valido.")
+    const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
+    const method = str(fd, "method")
+    const receiptNo = str(fd, "receipt_no")
+    const reason = installmentPaymentReason(membership.seasonYear, number)
+    const paymentId = await createDoc(COLLECTIONS.payments, {
+      memberId,
+      targetType: "membership",
+      targetId: membershipId,
+      amountCents: target.amountCents,
+      method,
+      paidOn,
+      reference: str(fd, "reference"),
+      receiptNo,
+      notes: str(fd, "notes"),
+      reason,
+      installmentNumber: number,
+      recordedBy: session.uid,
+    })
+    const updated = markInstallmentPaid(rows, number, { paidOn, paymentId, method, receiptNo })
+    const summary = summarizeMembershipInstallments({ ...membership, installments: updated }, paidOn)
+    const patch: Record<string, any> = {
+      installments: updated,
+      paymentStatus: summary.paymentStatus,
+    }
+    if (summary.paymentStatus === "pagato") {
+      patch.paidOn = paidOn
+      patch.paymentMethod = method
+      patch.receiptNo = receiptNo || String(membership.receiptNo || "")
+    }
+    await updateDoc(COLLECTIONS.memberships, membershipId, patch)
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "pagamento.registra",
+      entityType: "payment",
+      entityId: paymentId,
+      summary: `Incasso rata ${number} (${reason}) €${(target.amountCents / 100).toFixed(2)} per tesseramento ${membershipId}`,
+    })
+    msg = summary.paymentStatus === "pagato"
+      ? `Rata ${number} incassata: quota completamente saldata.`
+      : `Rata ${number} incassata: saldo residuo ${euro(summary.remainingCents)}.`
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath(back)
+  revalidatePath("/gestione/tesseramenti")
+  revalidatePath("/gestione/pagamenti")
+  revalidatePath("/area")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "rata", msg }))
 }
 
 /** Accoda il sollecito di pagamento per un socio dalla coda notifiche (email e notifica in-app). */
@@ -1465,7 +1612,7 @@ export async function sendMembershipReminderAction(fd: FormData) {
     if (!membershipId) throw new Error("Tesseramento mancante.")
     const ms = await getDoc(COLLECTIONS.memberships, membershipId)
     if (!ms) throw new Error("Tesseramento non trovato.")
-    if (["pagato", "esente"].includes(String(ms.paymentStatus || ""))) {
+    if (!membershipHasUnpaidBalance(ms)) {
       throw new Error("Il tesseramento risulta già pagato o esente.")
     }
     const member = await getDoc(COLLECTIONS.members, String(ms.memberId || ""))

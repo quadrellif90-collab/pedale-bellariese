@@ -22,8 +22,8 @@ Fonte di verità: `src/lib/firebase/indexes.ts` (elenco collezioni `COLLECTIONS`
 | `medical_certificates` | Certificati: tipo, emissione, scadenza, medico, chiave privata nell'archivio, `review_status` (`in_attesa`, `approvato`, `rifiutato`), motivo rifiuto, uploader/verificatore. Lo stato “scaduto/in scadenza” è calcolato. |
 | `member_documents` | Documenti generici del socio (identità, modulistica, liberatorie), chiavi private nell'archivio. |
 | `membership_types` | Tipi di tesseramento con quota di default. |
-| `memberships` | Tesseramenti per stagione: tipo, federazione, tessera, validità, quota, stato, pagamento, note. |
-| `payments` | Incassi manuali (contanti/bonifico/POS) collegati a `membership`, `clothing_order` o `event_registration`. |
+| `memberships` | Tesseramenti per stagione: tipo, federazione, tessera, validità, quota, stato, pagamento, note. `installments` (opzionale) è il piano rate: array di `{ number, amountCents, dueDate, paidOn, paymentId, method, receiptNo }`; lo stato di ogni rata (da pagare, pagata, scaduta), il saldo residuo e `paymentStatus` (`da_pagare`, `parziale`, `pagato`) si calcolano con `src/lib/membership-installments.ts`. |
+| `payments` | Incassi manuali (contanti/bonifico/POS) collegati a `membership`, `clothing_order` o `event_registration`. Per le rate: `reason` con la causale esplicita «Quota <stagione> – rata <n>» e `installmentNumber`; `targetType: "membership"`, `targetId` del tesseramento. |
 
 ## Vestiario
 

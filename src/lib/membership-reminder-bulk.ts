@@ -6,6 +6,7 @@
  */
 
 import { todayInRome } from "./utils";
+import { membershipHasUnpaidBalance } from "./membership-installments";
 
 export const MEMBERSHIP_REMINDER_RULE = "membership_payment_reminder";
 
@@ -47,8 +48,7 @@ export function planBulkMembershipReminders(input: BulkReminderPlanInput = {}): 
   for (const membership of input?.memberships || []) {
     if (!membership) continue;
     if (String(membership.seasonYear ?? "").trim() !== year) continue;
-    const paymentStatus = String(membership.paymentStatus || "");
-    if (paymentStatus === "pagato" || paymentStatus === "esente") continue;
+    if (!membershipHasUnpaidBalance(membership, today)) continue;
     const membershipId = String(membership.id || "").trim();
     if (!membershipId) {
       plan.skipped.push(membership);
