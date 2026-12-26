@@ -4,6 +4,14 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { importIcsEventsAction, saveEventAction } from "@/app/actions";
 import { formatDate, formatTime, getErrorMessage } from "@/lib/utils";
+import {
+  EVENT_PERIODS,
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  filterEventsForList,
+  hasEventFilters,
+  normalizeEventFilters,
+} from "@/lib/event-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +25,12 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const icsCreati = Number(typeof sp.creati === "string" ? sp.creati : 0) || 0;
   const icsDuplicati = Number(typeof sp.duplicati === "string" ? sp.duplicati : 0) || 0;
   const icsTrovati = Number(typeof sp.trovati === "string" ? sp.trovati : 0) || 0;
+  const filters = normalizeEventFilters({
+    testo: typeof sp.testo === "string" ? sp.testo : "",
+    tipo: typeof sp.tipo === "string" ? sp.tipo : "",
+    stato: typeof sp.stato === "string" ? sp.stato : "",
+    periodo: typeof sp.periodo === "string" ? sp.periodo : "",
+  });
   let events: any[] = [], registrations: any[] = [];
   let loadError = "";
   try {
@@ -32,6 +46,8 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
     else if (r.status === "lista_attesa") byEvent[r.eventId].waitlist++;
   }
   const now = new Date().toISOString();
+  const filtered = filterEventsForList(events, filters, now);
+  const hasFilters = hasEventFilters(filters);
 
   return (
     <div>
@@ -52,12 +68,49 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
         </Notice>
       ) : null}
 
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_165px_165px_165px_auto]">
+        <div>
+          <label className="label" htmlFor="ev-q">Cerca</label>
+          <input id="ev-q" name="testo" defaultValue={filters.q} className="input" placeholder="Titolo, luogo, descrizione" />
+        </div>
+        <div>
+          <label className="label" htmlFor="ev-type">Tipo</label>
+          <select id="ev-type" name="tipo" defaultValue={filters.type} className="select">
+            <option value="">Tutti</option>
+            {EVENT_TYPES.map((type) => (
+              <option key={type.value} value={type.value}>{type.label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ev-status">Stato</label>
+          <select id="ev-status" name="stato" defaultValue={filters.status} className="select">
+            <option value="">Tutti</option>
+            {EVENT_STATUSES.map((status) => (
+              <option key={status.value} value={status.value}>{status.label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ev-period">Periodo</label>
+          <select id="ev-period" name="periodo" defaultValue={filters.period} className="select">
+            {EVENT_PERIODS.map((period) => (
+              <option key={period.value} value={period.value}>{period.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/eventi" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco eventi</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{events.length} eventi</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
         </div>
-        {events.length ? (
+        {filtered.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -71,7 +124,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                 </tr>
               </thead>
               <tbody>
-                {events.map((e) => {
+                {filtered.map((e) => {
                   const counts = byEvent[e.id] || { confirmed: 0, waitlist: 0 };
                   const isPast = e.startAt && e.startAt < now;
                   return (
@@ -95,7 +148,9 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             </table>
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">Nessun evento creato. Usa il modulo qui sotto per il primo appuntamento.</div>
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
+            {hasFilters ? "Nessun evento corrisponde ai filtri." : "Nessun evento creato. Usa il modulo qui sotto per il primo appuntamento."}
+          </div>
         )}
       </div>
 
