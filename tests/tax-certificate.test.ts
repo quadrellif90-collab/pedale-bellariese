@@ -26,7 +26,7 @@ const MEMBERS = [
 
 const PAYMENTS = [
   { id: "p1", memberId: "m1", paidOn: "2026-03-01", method: "bonifico", amountCents: 5000, receiptNo: "PB-2026-0001", reason: "Quota 2026 – rata 1" },
-  { id: "p2", memberId: "m1", paidOn: "2026-04-01", method: "pos", amountCents: 3000, receiptNo: "PB-2026-0002" },
+  { id: "p2", memberId: "m1", targetType: "membership", paidOn: "2026-04-01", method: "pos", amountCents: 3000, receiptNo: "PB-2026-0002" },
   { id: "p3", memberId: "m2", paidOn: "2026-05-01", method: "carta", amountCents: 4000, receiptNo: "PB-2026-0003", reason: "Quota 2026 – rata 1" },
   { id: "p4", memberId: "m2", paidOn: "2026-02-01", method: "assegno", amountCents: 2500, receiptNo: "PB-2026-0004" },
   { id: "p5", memberId: "m1", paidOn: "2026-06-01", method: "contanti", amountCents: 7000, receiptNo: "PB-2026-0005" },
