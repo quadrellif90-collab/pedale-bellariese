@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> = [
   { href: "/gestione", label: "Dashboard", icon: "chart" },
   { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
+  { href: "/gestione/iscrizioni", label: "Iscrizioni", icon: "edit", perm: "members.write" },
   { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },
   { href: "/gestione/tesseramenti", label: "Tesseramenti", icon: "shield", perm: "memberships.manage" },
   { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "payments.manage" },
