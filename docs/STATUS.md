@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Filtri ed export degli ordini del vestiario (2026-12-26)
+
+- **Funzioni pure**: nuovo `src/lib/order-filters.ts` con `normalizeOrderFilters` (campagna senza spazi esterni, stato tra ordinato/pronto per il ritiro/consegnato/annullato), `hasOrderFilters` e `filterOrdersForList`: filtro per campagna (id della campagna ordini) e stato dell'ordine con `orderStage`, che comprende i valori legacy (`annullata` e `consegnata`); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
+- **Pagina Vestiario**: in `/gestione/vestiario` (`src/app/gestione/vestiario/page.tsx`, permesso `clothing.manage` invariato) nuovo modulo di filtro sopra l'elenco «Ordini dei soci» con Campagna ordini e Stato dell'ordine (campi compilati dopo l'invio leggendo i parametri `campagna` e `stato`), pulsante «Filtra» e link «Azzera filtri» verso `/gestione/vestiario`. I filtri si applicano all'elenco caricato dopo l'ordinamento dal più recente; l'intestazione mostra il numero di risultati, l'elenco vuoto distingue «Nessun ordine corrisponde ai filtri.» da «Nessun ordine ricevuto.» e i pulsanti CSV/XLSX portano gli stessi filtri.
+- **Export**: `buildOrdersExport` in `src/lib/exports.ts` accetta i filtri e li applica con la stessa funzione della pagina; la rotta `/api/export/[lista]` (`src/app/api/export/[lista]/route.ts`) legge `campagna` e `stato` per l'elenco `ordini`.
+- **Test**: nuovo `tests/order-filters.test.ts` (normalizzazione, filtro per campagna, stato compresi i valori legacy, filtri combinati, ordine invariato, elenco vuoto, export filtrato, link CSV/XLSX con i parametri).
+- **Verifica (2026-12-26)**: CI verde su `1ae73db` (PR #111, merge `0213eda`) e su `0213eda`; build `publish_preview` passato; deploy Render live `dep-dcno3tm1egvs73amaja0` (`0213eda`). Dal vivo: `/gestione/vestiario?campagna=test&stato=pronto_ritiro` senza sessione reindirizza a `/login?next=/gestione`; `/api/export/ordini?formato=csv&campagna=test&stato=ordinato` senza sessione risponde 401 «Accesso richiesto».
+- **Non verificato qui**: il modulo di filtro con una sessione staff reale (campi mantenuti, risultati conteggiati, «Azzera filtri») e i download CSV/XLSX filtrati con dati reali, perché la sessione staff condivisa è scaduta (serve un nuovo accesso al gestionale); normalizzazione, filtri, combinazioni, ordine ed export filtrato sono coperti da `tests/order-filters.test.ts`.
+
 ## Tessera del socio dal gestionale (2026-12-26)
 
 - **Funzione pura**: in `src/lib/membership-card.ts` nuova `buildStaffMembershipCard`: restituisce `null` se il socio non esiste o non ha un id (così la pagina di stampa risponde 404), altrimenti compone i dati della tessera con `buildMembershipCard` (nome e cognome, stagione, numero tessera o codice socio, stato del certificato, QR del check-in, avvisi). Test aggiunti in `tests/membership-card.test.ts` sul socio mancante o senza id e sulla tessera del socio esistente con QR e avvisi.
