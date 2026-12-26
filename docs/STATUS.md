@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Ricerca e filtri dell'elenco eventi (2026-12-26)
+
+- **Funzioni pure**: nuovo `src/lib/event-filters.ts` con `normalizeEventFilters` (testo senza spazi esterni, tipo tra quelli del modulo eventi, stato tra bozza/pubblicato/annullato, periodo `futuri`/`passati`), `hasEventFilters` e `filterEventsForList`: cerca il testo in titolo, luogo e descrizione senza distinguere maiuscole e minuscole, filtra per tipo (gli eventi senza tipo valgono «evento»), stato (i senza stato valgono «draft») e periodo (futuri dall'istante indicato in poi, passati prima; gli eventi senza data restano fuori solo quando è attivo un filtro periodo); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
+- **Pagina Eventi**: in `/gestione/eventi` (`src/app/gestione/eventi/page.tsx`, permesso `events.manage` invariato) nuovo modulo di ricerca e filtro con Cerca, Tipo, Stato e Periodo (campi compilati dopo l'invio leggendo i parametri `testo`, `tipo`, `stato`, `periodo`), pulsante «Filtra» e link «Azzera filtri» verso `/gestione/eventi`. I filtri si applicano all'elenco caricato dopo l'ordinamento per data; l'intestazione mostra il numero di risultati e l'elenco vuoto distingue «Nessun evento corrisponde ai filtri.» da quello senza eventi.
+- **Test**: nuovo `tests/event-filters.test.ts` (normalizzazione, ricerca in titolo/luogo/descrizione, tipo e stato con riserve, periodo con evento di confine, filtri combinati, ordine invariato, elenco vuoto).
+- **Verifica (2026-12-26)**: CI verde su `c2aa210` (PR #107, merge `80018de`) e su `80018de`; build `publish_preview` passato; deploy Render live `dep-dcnga9942hec73c6ps00` (`80018de`). Dal vivo: `/gestione/eventi?testo=giro&tipo=uscita&stato=published&periodo=futuri` senza sessione reindirizza a `/login?next=/gestione`; home e `/api/health` rispondono 200.
+- **Non verificato qui**: il modulo di filtro con una sessione staff reale (campi che restano compilati, risultati conteggiati, «Azzera filtri»), perché la sessione staff condivisa è scaduta (serve un nuovo accesso al gestionale); normalizzazione, ricerca, tipo, stato, periodo, combinazioni e ordine sono coperti da `tests/event-filters.test.ts`.
+
 ## Duplicazione di un evento (2026-12-25)
 
 - **Funzioni pure**: nuovo `src/lib/event-duplicate.ts` con `duplicateEventTitle` (titolo dell'evento seguito da «(copia)», riserva «Evento» se manca) e `buildEventDuplicate` (slug dal nuovo titolo, univoco rispetto agli slug esistenti con suffissi `-2`, `-3`…; copia tipo, descrizione, luogo, indirizzo, orari e giornata intera, finestra iscrizioni, posti massimi, lista d'attesa, quota, note pagamento, campi personalizzati e copertina; imposta `status: draft` e `publishedAt: null`, senza iscrizioni).
