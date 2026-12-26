@@ -16,7 +16,8 @@ import {
   setupTelegramAction,
   syncServicesAction,
 } from "@/app/actions";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, todayInRome } from "@/lib/utils";
+import { formatReceiptNumber, normalizeReceiptNumbering } from "@/lib/receipt-numbering";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { collectServicesReport, type ServicesReport } from "@/lib/services-sync";
 import { SERVICE_STATE_LABEL, type ServiceItem } from "@/lib/services-check";
@@ -44,18 +45,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg : "";
-  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, system] = await Promise.all([
+  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, receiptsRaw, system] = await Promise.all([
     getSetting<any>("site", {}),
     getSetting<any>("email", {}),
     getSetting<any>("telegram", {}),
     getSetting<any>("reminders", {}),
     getSetting<any>("backup", {}),
+    getSetting<any>("receipts", {}),
     getSystemConfig().catch(() => ({})),
   ]);
   const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
   const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
+  const receipts = normalizeReceiptNumbering(receiptsRaw || {});
+  const receiptExample = formatReceiptNumber(receipts, todayInRome().slice(0, 4), receipts.startNumber);
   const appUrl = (process.env.APP_URL || (await getBaseUrl())).replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
@@ -528,6 +532,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l'ID (puoi ottenere l'ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell'app.</p>
+          </section>
+
+          <section id="ricevute" className="card">
+            <div className="mb-5">
+              <div className="kicker mb-1">Pagamenti</div>
+              <h2 className="panel-title">Numerazione ricevute</h2>
+            </div>
+            <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="section" value="receipts" />
+              <div>
+                <label htmlFor="f-receipt-prefix" className="label">Prefisso ricevute</label>
+                <input id="f-receipt-prefix" name="prefix" defaultValue={receipts.prefix} className="input" placeholder="Es. PB-" />
+              </div>
+              <div>
+                <label htmlFor="f-receipt-start" className="label">Numero iniziale</label>
+                <input id="f-receipt-start" name="start_number" type="number" min={1} defaultValue={receipts.startNumber} className="input" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="yearly_reset" defaultChecked={receipts.yearlyReset} className="checkbox" /> Azzera la numerazione ogni anno</label>
+              </div>
+              <p className="text-xs leading-relaxed text-nero/65 sm:col-span-2">
+                Quando registri un pagamento senza numero ricevuta, l&apos;app assegna il prossimo progressivo dell&apos;anno in una transazione (es. <strong>{receiptExample}</strong>). I pagamenti già registrati restano con il loro numero.
+              </p>
+              <div className="sm:col-span-2">
+                <button type="submit" className="btn-primary btn-sm">Salva numerazione ricevute <Icon name="check" /></button>
+              </div>
+            </form>
           </section>
 
           <section id="promemoria" className="card">
