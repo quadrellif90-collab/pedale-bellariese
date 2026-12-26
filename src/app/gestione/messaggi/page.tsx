@@ -3,6 +3,12 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
+import {
+  CONTACT_MESSAGE_STATUSES,
+  filterContactMessages,
+  hasContactMessageFilters,
+  normalizeContactMessageFilters,
+} from "@/lib/message-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +25,10 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
   await requireStaffPage("content.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const filters = normalizeContactMessageFilters({
+    testo: typeof sp.testo === "string" ? sp.testo : "",
+    stato: typeof sp.stato === "string" ? sp.stato : "",
+  });
   let messages: any[] = [];
   let loadError = "";
   try {
@@ -27,6 +37,8 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
     loadError = getErrorMessage(error);
   }
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const filtered = filterContactMessages(messages, filters);
+  const hasFilters = hasContactMessageFilters(filters);
   const counts = {
     nuovo: messages.filter((m) => (m.status || "nuovo") === "nuovo").length,
     letto: messages.filter((m) => m.status === "letto").length,
@@ -50,14 +62,34 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
         <StatCard label="Archiviati" value={String(counts.archiviato)} hint={`${messages.length} messaggi totali`} />
       </div>
 
-      <section className="card mt-8">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
+        <div>
+          <label className="label" htmlFor="msg-q">Cerca</label>
+          <input id="msg-q" name="testo" defaultValue={filters.q} className="input" placeholder="Nome, email, oggetto, messaggio" />
+        </div>
+        <div>
+          <label className="label" htmlFor="msg-status">Stato</label>
+          <select id="msg-status" name="stato" defaultValue={filters.status} className="select">
+            <option value="">Tutti</option>
+            {CONTACT_MESSAGE_STATUSES.map((status) => (
+              <option key={status.value} value={status.value}>{status.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/messaggi" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
+      <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Messaggi ricevuti</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{messages.length} messaggi</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
         </div>
-        {messages.length ? (
+        {filtered.length ? (
           <div className="space-y-3">
-            {messages.map((m) => {
+            {filtered.map((m) => {
               const status = m.status || "nuovo";
               return (
                 <article key={m.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">
@@ -90,7 +122,9 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
             })}
           </div>
         ) : (
-          <p className="text-sm text-nero/65">Nessun messaggio ricevuto dal modulo contatti.</p>
+          <p className="text-sm text-nero/65">
+            {hasFilters ? "Nessun messaggio corrisponde ai filtri." : "Nessun messaggio ricevuto dal modulo contatti."}
+          </p>
         )}
       </section>
     </div>
