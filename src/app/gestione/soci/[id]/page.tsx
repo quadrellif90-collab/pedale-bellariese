@@ -20,11 +20,18 @@ import {
   adminSetMemberStatusAction,
   adminUploadCertificateAction,
   adminUploadDocumentAction,
+  recordMembershipInstallmentAction,
+  saveMembershipInstallmentsAction,
   sendMembershipReminderAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
+import {
+  effectiveMembershipPaymentStatus,
+  membershipHasUnpaidBalance,
+  summarizeMembershipInstallments,
+} from "@/lib/membership-installments";
 
 export const dynamic = "force-dynamic";
 
@@ -59,9 +66,10 @@ export default async function MemberDetailPage({
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const year = Number(todayInRome().slice(0, 4));
+  const today = todayInRome();
   const renewal = buildMembershipRenewal({ memberId: member.id, memberships });
   const renewalSeason = renewal.status === "ok" ? renewal.seasonYear : 0;
-  const pendingMembership = memberships.find((m) => m.paymentStatus !== "pagato" && m.paymentStatus !== "esente");
+  const pendingMembership = memberships.find((m) => membershipHasUnpaidBalance(m, today));
 
   return (
     <div>
@@ -96,7 +104,7 @@ export default async function MemberDetailPage({
         }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {["sollecito", "rinnovo"].includes(ok) && msg ? (
+      {["sollecito", "rinnovo", "rate", "rata"].includes(ok) && msg ? (
         <Notice tone="ok" className="mb-6">{msg}</Notice>
       ) : ok ? (
         <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice>
@@ -362,64 +370,152 @@ export default async function MemberDetailPage({
             </div>
             {memberships.length ? (
               <div className="space-y-2.5">
-                {memberships.map((ms) => (
-                  <div key={ms.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="text-sm font-semibold">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"}</div>
-                        <div className="text-xs text-nero/65">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
+                {memberships.map((ms) => {
+                  const plan = summarizeMembershipInstallments(ms, today);
+                  const paymentStatus = effectiveMembershipPaymentStatus(ms, today);
+                  const unpaid = paymentStatus !== "pagato" && paymentStatus !== "esente";
+                  return (
+                    <div key={ms.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-semibold">{ms.seasonYear} · {ms.membershipTypeName || "Tesseramento"}</div>
+                          <div className="text-xs text-nero/65">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}{ms.federation ? ` · ${ms.federation}` : ""}{ms.cardNumber ? ` · ${ms.cardNumber}` : ""}</div>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
+                          <Badge tone={paymentStatus === "pagato" || paymentStatus === "esente" ? "ok" : paymentStatus === "parziale" ? "info" : "warn"}>{paymentStatusLabel(paymentStatus)}</Badge>
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge tone={ms.status === "attiva" ? "ok" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
-                        <Badge tone={ms.paymentStatus === "pagato" || ms.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
-                      </div>
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.feeCents)}</div>
-                    {canMembership && !["pagato", "esente"].includes(ms.paymentStatus) ? (
-                      <form action={sendMembershipReminderAction} className="mt-2">
-                        <input type="hidden" name="membership_id" value={ms.id} />
-                        <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
-                        <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
-                      </form>
-                    ) : null}
-                    {canPay && !["pagato", "esente"].includes(ms.paymentStatus) ? (
-                      <details className="mt-2">
-                        <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra pagamento</summary>
-                        <form action={adminRecordPaymentAction} className="mt-3 grid gap-2 rounded-xl bg-white/70 p-3">
-                          <input type="hidden" name="member_id" value={member.id} />
-                          <input type="hidden" name="target_type" value="membership" />
-                          <input type="hidden" name="target_id" value={ms.id} />
-                          <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label htmlFor="f-amount" className="label">Importo €</label>
-                              <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
-                            </div>
-                            <div>
-                              <label htmlFor="f-method" className="label">Metodo</label>
-                              <select id="f-method" name="method" className="select">
-                                <option value="bonifico">Bonifico</option>
-                                <option value="contanti">Contanti</option>
-                                <option value="pos">POS</option>
-                                <option value="altro">Altro</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label htmlFor="f-paid-on" className="label">Data</label>
-                              <input id="f-paid-on" name="paid_on" type="date" defaultValue={todayInRome()} className="input" />
-                            </div>
-                            <div>
-                              <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
-                              <input id="f-receipt-no" name="receipt_no" className="input" />
-                            </div>
+                      <div className="mt-1 text-xs font-semibold text-nero/60">{euro(ms.feeCents)}</div>
+                      {plan.hasPlan ? (
+                        <div className="mt-3 rounded-xl border border-nero/10 bg-white/70 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-bold uppercase tracking-[0.08em] text-nero/70">Piano rate</span>
+                            <span className="font-semibold text-nero/65">
+                              {plan.paidCount}/{plan.totalCount} pagate{plan.overdueCount ? ` · ${plan.overdueCount} scadute` : ""} · Saldo {euro(plan.remainingCents)}
+                            </span>
                           </div>
-                          <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
-                          <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                          <div className="mt-2 space-y-1.5">
+                            {plan.installments.map((row) => (
+                              <div key={row.number} className="rounded-lg border border-nero/10 bg-paper/60 px-3 py-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <span className="font-semibold">
+                                    Rata {row.number} · scadenza {row.dueDate ? formatDate(row.dueDate) : "—"} · {euro(row.amountCents)}
+                                  </span>
+                                  <Badge tone={row.status === "pagata" ? "ok" : row.status === "scaduta" ? "danger" : "warn"}>{row.statusLabel}</Badge>
+                                </div>
+                                {row.isPaid ? (
+                                  <div className="mt-1 text-[11px] text-nero/60">
+                                    Pagata{row.paidOn ? ` il ${formatDate(row.paidOn)}` : ""}{row.method ? ` · ${row.method}` : ""}{row.receiptNo ? ` · ricevuta ${row.receiptNo}` : ""}
+                                  </div>
+                                ) : canPay ? (
+                                  <details className="mt-2">
+                                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra incasso rata {row.number}</summary>
+                                    <form action={recordMembershipInstallmentAction} className="mt-2 grid gap-2 sm:grid-cols-2">
+                                      <input type="hidden" name="member_id" value={member.id} />
+                                      <input type="hidden" name="membership_id" value={ms.id} />
+                                      <input type="hidden" name="installment_number" value={row.number} />
+                                      <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                                      <div>
+                                        <label htmlFor={`rata-${ms.id}-${row.number}-method`} className="label">Metodo</label>
+                                        <select id={`rata-${ms.id}-${row.number}-method`} name="method" className="select">
+                                          <option value="bonifico">Bonifico</option>
+                                          <option value="contanti">Contanti</option>
+                                          <option value="pos">POS</option>
+                                          <option value="altro">Altro</option>
+                                        </select>
+                                      </div>
+                                      <div>
+                                        <label htmlFor={`rata-${ms.id}-${row.number}-date`} className="label">Data</label>
+                                        <input id={`rata-${ms.id}-${row.number}-date`} name="paid_on" type="date" defaultValue={today} className="input" />
+                                      </div>
+                                      <div>
+                                        <label htmlFor={`rata-${ms.id}-${row.number}-receipt`} className="label">Ricevuta</label>
+                                        <input id={`rata-${ms.id}-${row.number}-receipt`} name="receipt_no" className="input" />
+                                      </div>
+                                      <div>
+                                        <label htmlFor={`rata-${ms.id}-${row.number}-reference`} className="label">Riferimento</label>
+                                        <input id={`rata-${ms.id}-${row.number}-reference`} name="reference" className="input" />
+                                      </div>
+                                      <div className="sm:col-span-2">
+                                        <button type="submit" className="btn-primary btn-sm">Registra rata {row.number} · {euro(row.amountCents)}</button>
+                                      </div>
+                                    </form>
+                                  </details>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                      {canMembership && Number(ms.feeCents || 0) > 0 && String(ms.paymentStatus || "").toLowerCase() !== "esente" && plan.paidCount === 0 && (plan.hasPlan || String(ms.paymentStatus || "").toLowerCase() !== "pagato") ? (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">{plan.hasPlan ? "Ricalcola piano rate" : "Dividi la quota in rate"}</summary>
+                          <form action={saveMembershipInstallmentsAction} className="mt-2 grid gap-2 rounded-xl bg-white/70 p-3 sm:grid-cols-2">
+                            <input type="hidden" name="member_id" value={member.id} />
+                            <input type="hidden" name="membership_id" value={ms.id} />
+                            <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                            <div>
+                              <label htmlFor={`rate-${ms.id}-count`} className="label">Numero rate (2-12)</label>
+                              <input id={`rate-${ms.id}-count`} name="installment_count" type="number" min={2} max={12} defaultValue={plan.hasPlan ? plan.totalCount : 2} className="input" />
+                            </div>
+                            <div>
+                              <label htmlFor={`rate-${ms.id}-first`} className="label">Prima scadenza</label>
+                              <input id={`rate-${ms.id}-first`} name="first_due_date" type="date" defaultValue={plan.hasPlan ? plan.installments[0]?.dueDate || today : today} className="input" />
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-nero/60 sm:col-span-2">Le rate sono mensili dalla prima scadenza; l&apos;ultima rata assorbe l&apos;arrotondamento. Finché nessuna rata è pagata il piano si può ricalcolare.</p>
+                            <div className="sm:col-span-2">
+                              <button type="submit" className="btn-outline btn-sm">Salva piano rate</button>
+                            </div>
+                          </form>
+                        </details>
+                      ) : null}
+                      {canMembership && unpaid ? (
+                        <form action={sendMembershipReminderAction} className="mt-2">
+                          <input type="hidden" name="membership_id" value={ms.id} />
+                          <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                          <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
                         </form>
-                      </details>
-                    ) : null}
-                  </div>
-                ))}
+                      ) : null}
+                      {canPay && unpaid && !plan.hasPlan ? (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Registra pagamento</summary>
+                          <form action={adminRecordPaymentAction} className="mt-3 grid gap-2 rounded-xl bg-white/70 p-3">
+                            <input type="hidden" name="member_id" value={member.id} />
+                            <input type="hidden" name="target_type" value="membership" />
+                            <input type="hidden" name="target_id" value={ms.id} />
+                            <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label htmlFor="f-amount" className="label">Importo €</label>
+                                <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                              </div>
+                              <div>
+                                <label htmlFor="f-method" className="label">Metodo</label>
+                                <select id="f-method" name="method" className="select">
+                                  <option value="bonifico">Bonifico</option>
+                                  <option value="contanti">Contanti</option>
+                                  <option value="pos">POS</option>
+                                  <option value="altro">Altro</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label htmlFor="f-paid-on" className="label">Data</label>
+                                <input id="f-paid-on" name="paid_on" type="date" defaultValue={today} className="input" />
+                              </div>
+                              <div>
+                                <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
+                                <input id="f-receipt-no" name="receipt_no" className="input" />
+                              </div>
+                            </div>
+                            <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
+                            <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                          </form>
+                        </details>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <p className="text-sm text-nero/65">Nessun tesseramento registrato.</p>

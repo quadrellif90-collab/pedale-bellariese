@@ -5,7 +5,8 @@ import { getMemberMemberships, getMemberPayments, getSiteSettings } from "@/lib/
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { paymentReasonLabel } from "@/lib/exports";
 import { paymentMethodLabel } from "@/lib/payment-receipt";
-import { euro, formatDate } from "@/lib/utils";
+import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "@/lib/membership-installments";
+import { euro, formatDate, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function MembershipPage() {
     getMemberPayments(session.memberId).catch(() => []),
   ]);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
+  const today = todayInRome();
   return (
     <div>
       <PageHeader
@@ -34,40 +36,63 @@ export default async function MembershipPage() {
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <section className="space-y-4">
           {memberships.length ? (
-            memberships.map((ms) => (
-              <div key={ms.id} className="card">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <div className="eyebrow">Stagione {ms.seasonYear}</div>
-                    <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{ms.membershipTypeName || "Tesseramento"}</h2>
-                    {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.cardNumber ? ` · Tessera ${ms.cardNumber}` : ""}</div> : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge tone={ms.status === "attiva" ? "ok" : ms.status === "in_attesa" ? "warn" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
-                    <Badge tone={ms.paymentStatus === "pagato" || ms.paymentStatus === "esente" ? "ok" : "danger"}>{paymentStatusLabel(ms.paymentStatus)}</Badge>
-                  </div>
-                </div>
-                <div className="mt-5 grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-3">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Validità</div>
-                    <div className="mt-1 text-sm font-semibold">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Quota</div>
-                    <div className="mt-1 text-sm font-semibold">{euro(ms.feeCents)}</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Pagamento</div>
-                    <div className="mt-1 text-sm font-semibold">
-                      {ms.paymentStatus === "pagato" || ms.paymentStatus === "esente"
-                        ? `${paymentStatusLabel(ms.paymentStatus)}${ms.paidOn ? ` il ${formatDate(ms.paidOn)}` : ""}${ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}`
-                        : "In attesa di pagamento"}
+            memberships.map((ms) => {
+              const plan = summarizeMembershipInstallments(ms, today);
+              const paymentStatus = effectiveMembershipPaymentStatus(ms, today);
+              return (
+                <div key={ms.id} className="card">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <div className="eyebrow">Stagione {ms.seasonYear}</div>
+                      <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{ms.membershipTypeName || "Tesseramento"}</h2>
+                      {ms.federation ? <div className="mt-2 text-sm text-nero/60">Federazione: {ms.federation}{ms.cardNumber ? ` · Tessera ${ms.cardNumber}` : ""}</div> : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone={ms.status === "attiva" ? "ok" : ms.status === "in_attesa" ? "warn" : "neutral"}>{membershipStatusLabel(ms.status)}</Badge>
+                      <Badge tone={paymentStatus === "pagato" || paymentStatus === "esente" ? "ok" : paymentStatus === "parziale" ? "info" : "danger"}>{paymentStatusLabel(paymentStatus)}</Badge>
                     </div>
                   </div>
+                  <div className="mt-5 grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-3">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Validità</div>
+                      <div className="mt-1 text-sm font-semibold">{formatDate(ms.validFrom)} → {formatDate(ms.validUntil)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Quota</div>
+                      <div className="mt-1 text-sm font-semibold">{euro(ms.feeCents)}</div>
+                      {plan.hasPlan ? <div className="mt-1 text-xs text-nero/65">Saldo residuo: {euro(plan.remainingCents)}</div> : null}
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">Pagamento</div>
+                      <div className="mt-1 text-sm font-semibold">
+                        {paymentStatus === "pagato" || paymentStatus === "esente"
+                          ? `${paymentStatusLabel(paymentStatus)}${ms.paidOn ? ` il ${formatDate(ms.paidOn)}` : ""}${ms.paymentMethod ? ` · ${ms.paymentMethod}` : ""}`
+                          : paymentStatus === "parziale"
+                            ? `Parziale · ${plan.paidCount}/${plan.totalCount} rate pagate`
+                            : "In attesa di pagamento"}
+                      </div>
+                    </div>
+                  </div>
+                  {plan.hasPlan ? (
+                    <div className="mt-4 border-t border-nero/10 pt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-nero/65">
+                        <span>Piano rate</span>
+                        <span>{plan.paidCount}/{plan.totalCount} pagate{plan.overdueCount ? ` · ${plan.overdueCount} scadute` : ""} · Saldo {euro(plan.remainingCents)}</span>
+                      </div>
+                      <div className="mt-2 space-y-1.5">
+                        {plan.installments.map((row) => (
+                          <div key={row.number} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-nero/10 bg-paper/60 px-3 py-2 text-sm">
+                            <span className="font-semibold">Rata {row.number} · scadenza {row.dueDate ? formatDate(row.dueDate) : "—"} · {euro(row.amountCents)}</span>
+                            <Badge tone={row.status === "pagata" ? "ok" : row.status === "scaduta" ? "danger" : "warn"}>{row.statusLabel}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {ms.notes ? <p className="mt-3 rounded-xl bg-paper/70 px-4 py-3 text-xs leading-relaxed text-nero/60">{ms.notes}</p> : null}
                 </div>
-                {ms.notes ? <p className="mt-3 rounded-xl bg-paper/70 px-4 py-3 text-xs leading-relaxed text-nero/60">{ms.notes}</p> : null}
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className="card text-sm leading-relaxed text-nero/60">
               <div className="eyebrow mb-2">Come funziona</div>

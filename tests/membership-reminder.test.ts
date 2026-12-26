@@ -47,4 +47,28 @@ describe("sollecito quota tesseramento", () => {
     expect(reminder.amountLabel).toContain("0,00");
     expect(reminder.bodyMd).not.toContain("undefined");
   });
+
+  it("tiene conto delle rate non pagate: saldo residuo, rate e prossima scadenza", () => {
+    const reminder = buildMembershipReminder({
+      member,
+      membership: {
+        seasonYear: 2026,
+        membershipTypeName: "Senior",
+        feeCents: 15000,
+        validUntil: "2026-12-31",
+        paymentStatus: "parziale",
+        installments: [
+          { number: 1, amountCents: 5000, dueDate: "2026-02-01", paidOn: "2026-02-03", paymentId: "p1" },
+          { number: 2, amountCents: 5000, dueDate: "2026-03-01" },
+          { number: 3, amountCents: 5000, dueDate: "2026-04-01" },
+        ],
+      },
+      today: "2026-03-15",
+    });
+    expect(reminder.amountLabel).toContain("100,00");
+    expect(reminder.dueDateLabel).toBe("01/03/2026");
+    expect(reminder.bodyMd).toContain("Saldo residuo**: 100,00");
+    expect(reminder.bodyMd).toContain("Rate**: 1/3 pagate, 2 da pagare (1 scadute)");
+    expect(reminder.bodyMd).toContain("Prossima scadenza**: 01/03/2026");
+  });
 });

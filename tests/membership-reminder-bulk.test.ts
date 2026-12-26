@@ -64,6 +64,45 @@ describe("solleciti in blocco per le quote", () => {
     expect(plan.toSend[0].membership.id).toBe("s1");
   });
 
+  it("include i tesseramenti con rate non pagate e salta quelli con tutte le rate saldate", () => {
+    const plan = planBulkMembershipReminders({
+      memberships: [
+        {
+          id: "rate1",
+          memberId: "m1",
+          seasonYear: 2026,
+          paymentStatus: "parziale",
+          installments: [
+            { number: 1, amountCents: 5000, dueDate: "2026-01-01", paidOn: "2026-01-05", paymentId: "p1" },
+            { number: 2, amountCents: 5000, dueDate: "2026-02-01" },
+          ],
+        },
+        {
+          id: "rate2",
+          memberId: "m2",
+          seasonYear: 2026,
+          paymentStatus: "da_pagare",
+          installments: [
+            { number: 1, amountCents: 5000, dueDate: "2026-01-01", paidOn: "2026-01-05", paymentId: "p2" },
+          ],
+        },
+        {
+          id: "rate3",
+          memberId: "m1",
+          seasonYear: 2026,
+          paymentStatus: "pagato",
+          installments: [
+            { number: 1, amountCents: 5000, dueDate: "2026-01-01", paidOn: "2026-01-05", paymentId: "p3" },
+            { number: 2, amountCents: 5000, dueDate: "2026-02-01" },
+          ],
+        },
+      ],
+      members: MEMBERS,
+      today: TODAY,
+    });
+    expect(plan.toSend.map((item) => item.membership.id)).toEqual(["rate1", "rate3"]);
+  });
+
   it("compone il riepilogo con inviati, già inviati e saltati", () => {
     const summary = buildBulkReminderSummary({ year: 2026, sent: 3, alreadySent: 1, skipped: 2 });
     expect(summary).toEqual({

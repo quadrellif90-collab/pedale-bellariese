@@ -11,6 +11,7 @@ import { formatDate, formatDateTime, formatTime, fullName, todayInRome } from ".
 import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custom-fields";
 import { filterMembershipsForList, type MembershipFilters } from "./membership-filters";
 import { filterOrdersForList, type OrderFilters } from "./order-filters";
+import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "./membership-installments";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
 export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit";
@@ -159,6 +160,8 @@ export const MEMBERSHIP_COLUMNS: ExportColumn[] = [
   { header: "Pagamento", key: "payment", width: 14 },
   { header: "Pagato il", key: "paidOn", width: 12 },
   { header: "Metodo", key: "method", width: 14 },
+  { header: "Rate", key: "installments", width: 16 },
+  { header: "Saldo", key: "balance", width: 12, money: true },
 ];
 
 /** Righe dell'export tesseramenti e quote: stessi filtri e ordinamento della pagina. */
@@ -171,6 +174,7 @@ export function buildMembershipsExport(
   for (const m of members) membersById[m.id] = m;
   return filterMembershipsForList(sortMembershipsForList(memberships), filters).map((ms) => {
     const member = membersById[ms.memberId];
+    const installments = summarizeMembershipInstallments(ms);
     return {
       member: member ? fullName(member) : "Socio non trovato",
       email: String(member?.email || ""),
@@ -182,9 +186,11 @@ export function buildMembershipsExport(
       validUntil: ms.validUntil ? formatDate(ms.validUntil) : "",
       fee: Number(ms.feeCents || 0) / 100,
       status: membershipStatusLabel(ms.status),
-      payment: paymentStatusLabel(ms.paymentStatus),
+      payment: paymentStatusLabel(effectiveMembershipPaymentStatus(ms)),
       paidOn: ms.paidOn ? formatDate(ms.paidOn) : "",
       method: String(ms.paymentMethod || ""),
+      installments: installments.hasPlan ? `${installments.paidCount}/${installments.totalCount} pagate` : "",
+      balance: installments.hasPlan ? installments.remainingCents / 100 : 0,
     };
   });
 }
