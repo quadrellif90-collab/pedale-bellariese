@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Tessera del socio dal gestionale (2026-12-26)
+
+- **Funzione pura**: in `src/lib/membership-card.ts` nuova `buildStaffMembershipCard`: restituisce `null` se il socio non esiste o non ha un id (così la pagina di stampa risponde 404), altrimenti compone i dati della tessera con `buildMembershipCard` (nome e cognome, stagione, numero tessera o codice socio, stato del certificato, QR del check-in, avvisi). Test aggiunti in `tests/membership-card.test.ts` sul socio mancante o senza id e sulla tessera del socio esistente con QR e avvisi.
+- **Pagina di stampa**: nuova rotta `/gestione/soci/[id]/tessera` (`src/app/gestione/soci/[id]/tessera/page.tsx`, `requireStaffPage("members.read")`, `force-dynamic`, 404 se il socio non esiste) con link di ritorno alla scheda socio, intestazione con nome del socio, avvisi della tessera, pulsante «Stampa tessera» nascosto in stampa e la tessera 85,6×54 mm dell'area soci (fondo nero #001319, filetto cyano in alto, logo PB a sinistra, nome in Barlow Condensed maiuscolo, QR personale del check-in in un riquadro bianco a destra, fascia verde-pb con stagione e numero tessera) in alto sul foglio A4; il QR è lo stesso dell'area soci (`checkinLink` con il segreto di sistema).
+- **Componente condiviso**: estratto `src/components/MembershipCardSheet.tsx` con il markup della tessera, usato sia da `/area/tessera` sia dalla nuova pagina del gestionale.
+- **Scheda socio**: in `/gestione/soci/[id]` nuovo pulsante «Tessera» accanto a «Lettera di benvenuto».
+- **Verifica (2026-12-26)**: CI verde su `85f9779` (PR #109, merge `f3040e5`) e su `f3040e5`; build `publish_preview` passato; deploy Render live `dep-dcnnfm0m7kps738g7no0` (`f3040e5`). Dal vivo: `/gestione/soci/test/tessera` senza sessione reindirizza a `/login?next=/gestione`; `/api/health` risponde 200.
+- **Non verificato qui**: il pulsante «Tessera», la pagina con un socio reale (dati, QR, avvisi) e il dialogo di stampa con una sessione staff reale, e la pagina `/area/tessera` dopo l'estrazione del componente con una sessione socio reale, perché la sessione condivisa è scaduta (serve un nuovo accesso); controllo del socio e dati della tessera sono coperti da `tests/membership-card.test.ts`.
+
 ## Ricerca e filtri dell'elenco eventi (2026-12-26)
 
 - **Funzioni pure**: nuovo `src/lib/event-filters.ts` con `normalizeEventFilters` (testo senza spazi esterni, tipo tra quelli del modulo eventi, stato tra bozza/pubblicato/annullato, periodo `futuri`/`passati`), `hasEventFilters` e `filterEventsForList`: cerca il testo in titolo, luogo e descrizione senza distinguere maiuscole e minuscole, filtra per tipo (gli eventi senza tipo valgono «evento»), stato (i senza stato valgono «draft») e periodo (futuri dall'istante indicato in poi, passati prima; gli eventi senza data restano fuori solo quando è attivo un filtro periodo); l'ordine delle righe ricevute resta invariato. Nessun accesso a Firestore.
