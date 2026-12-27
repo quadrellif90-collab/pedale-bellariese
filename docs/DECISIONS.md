@@ -1,97 +1,99 @@
 # Decisioni tecniche (ADR sintetici)
 
-## 1. Appwrite Cloud come backend unico
+Documento aggiornato al **2026-12-27** in coerenza con `docs/ARCHITECTURE.md`. Le decisioni storiche della fase Appwrite sono superate dalla migrazione descritta in `docs/STATUS.md` e nel registro Git.
 
-**Scelta**: Appwrite Cloud (TablesDB, Auth, Storage, Functions) in regione UE.
-**Perché**: scelta dell'utente; offre in un solo prodotto database relazionale a tabelle, autenticazione, storage e cron. Rispetto a Oracle (solo infrastruttura) riduce di molto il lavoro operativo. Il progetto Supabase già collegato (usato da altri progetti) non viene toccato.
-**Conseguenze**: il piano Free basta al club, con i vincoli descritti in `docs/MIGRATION.md` (un bucket, cron minimo 60 minuti, pausa dopo una settimana di inattività, niente backup automatici); il piano Start serve solo per backup nativi, SMTP personalizzato o più bucket. Lo schema è gestito dal bootstrap applicativo, non da migrazioni SQL.
+## 1. Firebase per autenticazione, Firestore e scheduler; S3 per i file
 
-## 2. Next.js server app invece di client SDK nel browser
+**Scelta**: Firebase Authentication (email/password), Cloud Firestore e API Cloud Scheduler per lo scheduler; archivio oggetti compatibile S3 (provider corrente Supabase Storage, bucket privato in regione UE) per media, documenti e backup.
+**Perché**: autenticazione e database gestiti con SDK maturi e regole deny-by-default, storage indipendente dal provider e senza legare l'app a Firebase Storage; Supabase Storage offre un piano gratuito senza carta ed è raggiungibile con AWS SDK.
+**Conseguenze**: i file Firebase Storage preesistenti non sono migrati automaticamente e non sono serviti dal proxy; il cambio di provider S3 o progetto Firebase si fa da variabili d'ambiente. Cloud Scheduler richiede fatturazione Google Cloud, quindi resta disponibile il cron GitHub Actions.
 
-**Scelta**: tutte le operazioni su Appwrite passano dal server Next.js con API key; il browser non usa l'SDK Appwrite.
-**Perché**: protegge le chiavi, centralizza RBAC e regole di business, evita di esporre permessi granulari Appwrite e semplifica l'audit. Le sessioni sono cookie HttpOnly.
-**Conseguenze**: più carico sul server e una API key con scope ampi (da trattare come segreto critico). Le tabelle restano senza permessi: qualsiasi accesso client diretto fallisce.
+## 2. Tutto il traffico dati passa dal server Next.js
 
-## 3. Autenticazione e ruoli applicativi
+**Scelta**: pagine e Server Actions leggono/scrivono Firestore solo con Firebase Admin SDK; il browser non usa Firestore direttamente. Le regole Firestore negano ogni accesso client (`allow read, write: if false`).
+**Perché**: protegge le credenziali, centralizza RBAC e regole di business, evita di duplicare policy a livello di documento e rende obbligatorio l'audit server-side.
+**Conseguenze**: più carico sul server e chiave privata Firebase da trattare come segreto critico; ogni accesso client diretto a Firestore fallisce finché non si cambiano le regole.
 
-**Scelta**: Appwrite Auth per account e sessioni; ruoli/permessi in tabelle applicative (`roles`, `role_permissions`, `user_roles`) con matrice configurabile.
-**Perché**: i team Appwrite non offrono la matrice di permessi granulare richiesta; il modello a ruoli applicativi è più semplice da spiegare e modificare agli operatori.
-**Conseguenze**: i controlli vanno ripetuti in ogni pagina/azione (helper `requireStaffPage`/`requirePermission`).
+## 3. Sessione con cookie HttpOnly e RBAC applicativo fail-closed
 
-## 4. Pagamenti manuali
+**Scelta**: login con Identity Toolkit REST lato server, conversione dell'idToken in session cookie `fb_session` HttpOnly/SameSite Lax tramite Admin SDK; ruoli e permessi in `roles`, `role_permissions`, `user_roles`, risolti a ogni richiesta con preset solo come fallback; errore o timeout nella lettura nega i permessi protetti.
+**Perché**: il browser non conserva token in memoria e le decisioni di autorizzazione restano in un unico punto; la revoca dei permessi è efficace senza ricreare sessioni.
+**Conseguenze**: ogni pagina/azione deve usare `requireStaffPage`/`requirePermission`; l'email verificata non è più requisito per il primo admin o per la MFA, mentre i domini del sito vanno aggiunti ai domini autorizzati Firebase.
 
-**Scelta**: registro `payments` con contanti, bonifico, POS; nessun PSP.
-**Perché**: richiesta dell'utente per la prima versione; il club gestisce quote e ordini con incassi tradizionali.
-**Conseguenze**: la riconciliazione è manuale; lo stato pagamento viene aggiornato dall'operatore.
+## 4. Primo amministratore e MFA TOTP applicativa
 
-## 5. Comunicazioni: Brevo + Bot API + Web Push VAPID
+**Scelta**: il ruolo `admin` viene assegnato una sola volta all'email in `BOOTSTRAP_ADMIN_EMAIL` se non esistono altri admin, già alla registrazione. MFA TOTP e codici di recupero sono gestiti dall'app (`src/lib/mfa.ts`) e salvati in `users/{uid}.mfa`, con sfida `/mfa` e rate limit.
+**Perché**: non dipende da servizi esterni di MFA e consente di attivare la MFA anche senza email verificata; i codici di recupero restano sotto controllo del club.
+**Conseguenze**: il segreto TOTP e i codici di recupero sono dati sensibili in Firestore; l'email resta un canale di notifica, non un secondo fattore obbligatorio.
 
-**Scelta**: Brevo per email, Bot API per Telegram, Web Push standard con VAPID per il push; Appwrite Push non usato per il background.
-**Perché**: Appwrite Messaging non copre Telegram e, sul web, Appwrite Push notifica solo con scheda aperta; Brevo è EU, economico e adatto anche alla mailing list; Web Push standard è l'unico modo per notificare una PWA in background (iOS 16.4+ installata).
-**Conseguenze**: tre integrazioni esterne da configurare; la coda e i log consegne sono nostri.
+## 5. Schema Firestore nel codice e deploy degli indici dall'app
 
-## 6. Scheduler tramite Function Appwrite
+**Scelta**: `src/lib/firebase/indexes.ts` e `docs/DATA_MODEL.md` sono la fonte di verità; `firestore.rules` e `firestore.indexes.json` sono versionati. Regole e indici mancanti si distribuiscono dall'app con le credenziali Admin (API Firebase Rules/Firestore) oppure dal workflow manuale `deploy-rules.yml`.
+**Perché**: evita credenziali GitHub obbligatorie e rende replicabile la configurazione del progetto; Firestore crea automaticamente le collezioni al primo documento e gli indici a campo singolo.
+**Conseguenze**: al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin; le modifiche distruttive a campi/collezioni richiedono backup e procedura esplicita.
 
-**Scelta**: Function `tick` con schedule letto da `CRON_SCHEDULE` (default `0 * * * *`, il minimo del piano Free) che chiama `/api/cron/run`; logica nel server Next.js.
-**Perché**: Appwrite Functions è incluso nel backend scelto e offre lo scheduler; tenere la logica nel server evita duplicazione. Lo schedule configurabile permette di passare a `*/10 * * * *` su piani superiori senza toccare il codice.
-**Conseguenze**: serve `APP_URL` pubblico e un segreto condiviso; deploy della Function fatto dal bootstrap via Server SDK. In caso di errore si può lanciare il ciclo manualmente.
+## 6. Pagamenti manuali atomici e Stripe opzionale
 
-## 7. Schema nel codice e bootstrap idempotente
+**Scelta**: gli incassi manuali calcolano il residuo autorevole sul server, aggiornano pagamento e destinazione in un'unica transazione Firestore, usano idempotenza (`admin_<chiaveRichiesta>`) e numerazione ricevute con vincolo persistente `receipt_claims` e retry su collisione. Stripe Checkout è un'opzione lato server (API REST) con webhook firmato e idempotente.
+**Perché**: evita doppi incassi, importi inventati dal client, ricevute duplicate e dipendenze da un PSP quando il club incassa ancora con bonifico/POS/contanti.
+**Conseguenze**: Stripe resta spento finché non ci sono chiavi e `settings/stripe.enabled`; le ricevute sono stampe HTML/CSS A4, non PDF generati; le ricevute già emesse non vengono rinominate.
 
-**Scelta**: `schema.ts` come fonte di verità; bootstrap crea tabelle/colonne/indici/bucket; nessuna migrazione SQL.
-**Perché**: niente terminale/CLI nel flusso di pubblicazione; il bootstrap rende il progetto replicabile e CI-friendly. Il repository resta la fonte di verità per agenti.
-**Conseguenze**: modifiche distruttive richiedono procedure manuali/backup; le colonne sono tutte opzionali e validate dall'app.
+## 7. Comunicazioni in coda con provider email alternativi
 
-## 8. Import con anteprima
+**Scelta**: tutte le comunicazioni passano da `src/lib/notifications.ts` e dalla coda Firestore `messages`/`message_deliveries`; provider email in ordine SendGrid → Brevo → Resend; Telegram Bot API (bot personale e canale) e Web Push VAPID standard; centro notifiche in-app. Il marketing è solo email con consenso e link di disiscrizione firmato.
+**Perché**: un'unica coda con claim atomici e retry evita invii duplicati, separa il contenuto dal provider e permette di cambiare provider con variabili d'ambiente.
+**Conseguenze**: servono chiavi e mittente verificato per consegnare ai soci; Telegram e webhook email richiedono configurazione/allineamento; il push iOS richiede PWA installata.
 
-**Scelta**: CSV/XLSX con mapping euristica di intestazioni italiane + ZIP di PDF; prima analisi, poi import; certificati importati `in_attesa`.
-**Perché**: l'utente deve importare anche certificati e documenti PDF; non fidarsi dell'estrazione automatica di dati sanitari.
-**Conseguenze**: l'anteprima non conserva i file: per confermare bisogna ricaricarli. I PDF non vengono analizzati nel contenuto.
+## 8. Scheduler gratuito con GitHub Actions e Cloud Scheduler opzionale
 
-## 9. Rate limiting applicativo condiviso
+**Scelta**: un unico endpoint `POST /api/cron/run` protetto da `x-cron-secret` esegue il ciclo completo (messaggi programmati, promemoria, coda, pulizie, backup pianificato). Lo chiamano il workflow GitHub Actions `cron.yml` e, se disponibile, un job Cloud Scheduler creato via API; `keepalive.yml` chiama `/api/ping`.
+**Perché**: GitHub Actions è gratuito sul repository e non richiede fatturazione Google; Cloud Scheduler resta pronto per chi attiva il piano con fatturazione.
+**Conseguenze**: GitHub può ritardare/sospendere le pianificazioni e il keepalive consuma ore macchina del piano Free dell'hosting; il ciclo è eseguibile a mano da Impostazioni → Sistema.
 
-**Scelta**: contatori per IP (e IP+email sul login) in un modulo server (`src/lib/rate-limit.ts`), salvati nella tabella `rate_limits` con id = hash della chiave e incremento atomico (`incrementRowColumn`); ripiego su una mappa in memoria se Appwrite non risponde. Le righe scadute da oltre un giorno le rimuove il cron. Appwrite applica comunque i propri limiti su API e auth.
-**Perché**: protezione su login e moduli pubblici valida anche con più istanze del server, senza dipendenze esterne; la chiave è un hash, così email e IP non finiscono in chiaro nel database.
-**Conseguenze**: serve la tabella `rate_limits` (creata dal bootstrap); se Appwrite non risponde il limite torna per istanza; il conteggio è una finestra fissa, non scorrevole.
+## 9. Backup applicativo completo e ripristino guidato
 
-## 10. GDPR: export JSON e anonimizzazione irreversibile
+**Scelta**: backup ZIP con `manifest.json`, `data.ndjson` di tutte le collezioni (segreti oscurati) e file `media/`/`documents/`; pianificazione dal cron in `backups/` con ritenzione ultimi 7; ripristino guidato con conferma `RIPRISTINA` che preserva i segreti correnti. Resta anche l'export completo NDJSON.
+**Perché**: il piano gratuito non garantisce backup automatici gestiti e il club deve poter scaricare e ripristinare dati e file con una procedura controllata.
+**Conseguenze**: gli account Firebase Authentication non sono inclusi e vanno ricreati/migrati a parte; i file legacy Firebase Storage non sono inclusi; il ripristino va provato in ambiente isolato prima di usarlo su dati reali.
 
-**Scelta**: export JSON da area soci e da gestione; anonimizzazione da scheda socio che elimina file, account e dati anagrafici, conservando i soli movimenti contabili non identificativi.
-**Perché**: soddisfare accesso e cancellazione senza perdere la riconciliazione di quote e pagamenti.
-**Conseguenze**: l'azione di anonimizzazione non è annullabile, richiede conferma digitata e non può essere eseguita sul proprio account; i file vengono rimossi dal bucket privato.
+## 10. Rate limiting condiviso su Firestore
 
-## 11. MFA TOTP con Appwrite Auth
+**Scelta**: contatori per chiave hash in `rate_limits`, aggiornati in transazione, con ripiego in memoria per istanza se Firestore non risponde; pulizia delle righe scadute nel cron.
+**Perché**: protegge login, registrazione, recupero password, moduli pubblici e webhook anche con più istanze, senza dipendenze esterne e senza salvare email/IP in chiaro.
+**Conseguenze**: se Firestore non è raggiungibile il limite torna per istanza; la finestra è fissa, non scorrevole.
 
-**Scelta**: usare gli endpoint MFA di Appwrite Account (TOTP, challenge, codici di recupero); attivazione per operatori da Gestione → Sicurezza MFA; challenge di login su `/mfa`.
-**Perché**: Appwrite Auth gestisce già segreti TOTP, verifica e recovery code; evitare una seconda libreria TOTP e una tabella di segreti.
-**Conseguenze**: serve email verificata come primo fattore (Appwrite richiede più di un fattore per attivare MFA); il segreto di setup e i codici di recupero restano solo in cookie HttpOnly temporanei e non nel database; un solo autenticatore TOTP per account.
+## 11. GDPR: export, anonimizzazione e documenti sanitari privati
 
-## 12. Messa in esercizio guidata (Fase 0)
+**Scelta**: export JSON dei dati del socio e anonimizzazione irreversibile dalla scheda socio (elimina file, certificati, documenti e account Auth, disiscrive la mailing list, conserva solo movimenti contabili non identificativi). Certificati e documenti stanno solo in `documents/` privato e si scaricano via `/api/documenti` con controllo proprietario/permesso e audit.
+**Perché**: soddisfa accesso e cancellazione senza perdere la riconciliazione contabile e senza esporre dati sanitari.
+**Conseguenze**: l'anonimizzazione richiede conferma digitata e non è annullabile; i file legacy Firebase Storage non sono raggiungibili dal proxy.
 
-**Scelta**: una pagina Gestione → Messa in esercizio con controlli automatici (variabili d'ambiente, tabelle e bucket Appwrite, amministratori, soci, certificati in attesa, quote, Function cron, bot Telegram) e verifiche manuali (backup, operatori/MFA), separate nel conteggio. I controlli dal vivo partono solo con «Esegui verifica» e non modificano dati; la logica pura è in `src/lib/setup-check.ts`, con test unitari.
-**Perché**: la Fase 0 è fatta di passaggi operativi che si sbagliano facilmente (chiavi mancanti, dominio non tra le Web platform, cron non distribuita); meglio uno stato leggibile che una checklist a memoria.
-**Conseguenze**: lo stato di Appwrite si legge solo su richiesta (una chiamata in più quando si preme «Esegui verifica»); backup e MFA operatori restano verifiche a mano e non entrano nel conteggio automatico; ogni verifica lascia una voce nel registro attività.
+## 12. Sicurezza HTTP con CSP a nonce e header di base
 
-## 13. Content-Security-Policy con nonce per request
+**Scelta**: `src/proxy.ts` genera un nonce per richiesta e l'header CSP (`CSP_MODE=report-only` di default, `enforce` per bloccare), con collector `/api/csp-report`; `next.config.ts` imposta X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy e HSTS.
+**Perché**: `script-src` stretto senza `'unsafe-inline'`; il doppio stadio permette di osservare violazioni reali prima di bloccare.
+**Conseguenze**: la CSP richiede rendering dinamico; il passaggio a `enforce` va fatto solo dopo una finestra senza violazioni; il collector accetta report non autenticati con rate limit e log troncato.
 
-**Scelta**: CSP generata a ogni richiesta in `src/proxy.ts` (la convenzione Next 16 che sostituisce `middleware.ts`), con nonce casuale scritto negli header `x-nonce` e `Content-Security-Policy` della request: Next lo applica da sé agli script inline che inietta. Nessun `'unsafe-inline'` in `script-src`, che usa `'strict-dynamic'`. La logica pura sta in `src/lib/csp.ts` (solo Web Crypto: il proxy può girare su edge). Due stadi con `CSP_MODE`: `report-only` (default, header `Content-Security-Policy-Report-Only` + collector `/api/csp-report`) e `enforce`. La CSP non è duplicata in `next.config.ts`: due header si intersecano e rendono illeggibili i debug.
-**Perché**: il nonce è l'unico modo per tenere `script-src` stretto senza `'unsafe-inline'`; Next inietta script inline propri, quindi la allowlist statica non basta. Il doppio stadio permette di raccogliere le violazioni reali (media Appwrite, service worker, push) prima di bloccare qualcosa in produzione.
-**Conseguenze**: la CSP richiede rendering dinamico, che il progetto ha già ovunque (`export const dynamic = "force-dynamic"`); le API e gli asset statici sono esclusi dal matcher; `'unsafe-eval'` compare solo in sviluppo. Il collector non richiede autenticazione (i report arrivano dal browser), ha rate limit e scrive solo un log troncato, senza dati personali.
+## 13. Segreti interni generati e ruotabili
 
-## 14. Rotazione dei segreti con segreto di disiscrizione separato
+**Scelta**: i segreti interni vivono in `settings/system` e vengono generati al bootstrap (`cron_secret`, `unsubscribe_secret`, `checkin_secret`, `email_secret`, webhook Telegram/email, chiavi VAPID). La UI di Impostazioni → Sistema permette di rigenerarli con conferma digitata `RIGENERA` e registra l'audit; le chiavi VAPID sono in sola lettura; la firma di disiscrizione è separata dal cron.
+**Perché**: evita copia-incolla tra pannelli, rende sicura la rotazione del cron e non invalida i link di disiscrizione già spediti.
+**Conseguenze**: la rotazione del webhook email aggiorna l'URL presso il provider; VAPID si rigenera solo su progetto nuovo perché invalida tutte le sottoscrizioni push.
 
-**Scelta**: i segreti interni restano in `settings/system` ma si rigenerano da Impostazioni → «Segreti di sistema» con conferma digitata `RIGENERA`: `cron_secret` (che ridistribuisce la Function, perché il segreto entra nell'hash del deployment), `telegram_webhook_secret` (con `setWebhook` rieseguito se il bot è configurato) e `brevo_webhook_secret` (URL aggiornato via API Brevo). La firma dei link di disiscrizione usa un `unsubscribe_secret` dedicato e la verifica accetta anche il vecchio token derivato da `cron_secret`. Le chiavi VAPID restano in sola lettura.
-**Perché**: prima la firma di disiscrizione era `${cron_secret}::unsub`: ruotare il cron avrebbe invalidato tutti i link già spediti. Separare i due segreti rende la rotazione sicura senza rompere i link in circolazione. VAPID non si ruota da UI perché ogni riga `push_subscriptions` è legata alla chiave del server: cambiarla invaliderebbe tutte le sottoscrizioni.
-**Conseguenze**: dopo la rotazione Brevo il vecchio URL smette subito di funzionare; con `BREVO_API_KEY` valida l'app aggiorna il webhook da sé (fallback manuale solo se la chiave manca o l'API fallisce); ogni rotazione è registrata nel registro attività con `metadata.secret` e la data finisce in `secrets_rotated_at`. I token di disiscrizione più vecchi restano validi finché la verifica legacy è mantenuta.
+## 14. Allineamento automatico dei servizi collegati
 
-## 15. Allineamento automatico dei servizi collegati
+**Scelta**: `src/lib/services-sync.ts` confronta lo stato reale di segreti, cron, webhook Telegram e webhook email; `syncAllServices` riallinea i servizi mancanti e scrive l'audit; all'avvio `src/instrumentation.ts` esegue un allineamento con throttle di 6 ore.
+**Perché**: riduce configurazioni divergenti tra app e provider esterni e rende visibile lo stato in Impostazioni → Sistema e nella Messa in esercizio.
+**Conseguenze**: se una chiave manca o l'API del provider rifiuta la richiesta, lo stato diventa da allineare/errore con il motivo mostrato in UI; il cron GitHub recente può considerarsi allineato in assenza di Cloud Scheduler.
 
-**Scelta**: una sola azione, «Allinea tutti i servizi» (Impostazioni → Sistema → `#allineamento`, conferma `RIGENERA`), porta tutti i servizi allo stato del sito: genera i segreti `settings/system` mancanti, ridistribuisce la Function cron (`deployTickFunction({ force: true })`), riesegue `setWebhook` di Telegram e crea/aggiorna il webhook transazionale Brevo via API v3 (`GET /v3/webhooks?type=transactional`, `PUT /v3/webhooks/{id}`, `POST /v3/webhooks`). Lo stato per servizio (`allineato`, `da_allineare`, `non_configurato`, `errore`) viene calcolato da dati reali (`getWebhookInfo`, elenco webhook Brevo, stato deployment) da funzioni pure in `src/lib/services-check.ts`; l'orchestrazione sta in `src/lib/services-sync.ts` e l'accesso HTTP a Brevo in `src/lib/brevo.ts`.
-**Perché**: l'utente ha chiesto che la configurazione resti «sempre allineata a tutti i servizi collegati», senza copia-incolla di URL fra pannelli. Il webhook Brevo è l'unico punto che prima richiedeva un passaggio manuale obbligatorio: con l'API si elimina l'errore umano e la rotazione del segreto resta sicura. Mettere la logica di confronto fuori dalla rete la rende testabile.
-**Conseguenze**: il riallineamento è idempotente (eventi già sottoscritti conservati, nessun webhook estraneo toccato) e registrato nel registro attività (`sistema.servizi-allineati`). Se `BREVO_API_KEY` manca, la chiave non ha permessi sui webhook o l'API risponde con errore, lo stato diventa `da_allineare`/`errore` e la UI mostra il fallback manuale; il resto dei servizi viene comunque allineato. La verifica (`?verifica=1`) è di sola lettura e non consuma la conferma.
+## 15. Portabilità e stack gratuito
 
-## 16. Stack gratuito e portabilità totale
+**Scelta**: tutto ciò che dipende dall'infrastruttura è in variabili d'ambiente (Firebase, S3, provider email, Stripe, `APP_URL`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY`); valori pubblici di default in `src/lib/project-defaults.ts`; immagine Docker `standalone` non-root; export/backup per migrare i dati.
+**Perché**: il club non deve dipendere da un hosting o progetto specifico e deve poter partire con servizi gratuiti.
+**Conseguenze**: il servizio Free dell'hosting va svegliato o tenuto caldo; la migrazione reale a un altro progetto/host va provata con un backup e un ambiente QA, non solo con il build.
 
-**Scelta**: usare solo servizi gratuiti (Appwrite Cloud Free, Appwrite Sites, Brevo Free, Telegram Bot, Web Push standard) e tenere tutto ciò che dipende dall'infrastruttura in variabili d'ambiente: endpoint, project ID, database, bucket, id della Function, `APP_URL`, `CRON_SCHEDULE`, `DEPLOY_TARGET`. Un solo bucket (`files`) con permessi per singolo file; build `standalone` in un `Dockerfile` multi-stage con utente non-root e healthcheck; export completo del database in NDJSON (`/api/export/completo`, permesso `settings.manage`, segreti oscurati). Nessun URL o nome di hosting è cablato nel codice.
-**Perché**: l'utente ha chiesto espressamente che non ci siano costi ricorrenti e che sito, progetto e database si possano spostare altrove senza riscrivere l'app. Il piano Free di Appwrite impone un solo bucket e un cron minimo di 60 minuti: invece di aggirarli con servizi a pagamento, l'app si adatta (bucket unico con permessi per file, cron orario di default) e resta pronta a usare più bucket e cron più frequenti se il club passa a un piano superiore.
-**Conseguenze**: sul piano Free non ci sono backup automatici (si usa l'export NDJSON e il download dei file), il progetto va «svegliato» dopo una settimana di inattività e le email di autenticazione usano il mittente Appwrite. La portabilità è verificata solo con typecheck/test/build: il passaggio reale a un altro progetto Appwrite va provato con le chiavi del club (vedi `docs/MIGRATION.md`).
+## 16. Scaffold Supabase dati non usato per il club
+
+**Scelta**: mantenere per ora dipendenze e rotta diagnostica Supabase (`src/lib/supabase/`, `/api/supabase/check`, `/auth/callback`, `supabase/`) senza usarle per i dati del club; l'unico uso attivo di Supabase è Storage tramite API S3.
+**Perché**: il collegamento è stato preparato in una fase precedente e la rotta di verifica è utile in sola lettura; non c'è stata una decisione di migrare i dati da Firestore.
+**Conseguenze**: il codice e la documentazione devono dire chiaramente che Postgres/Auth/Realtime/Edge Functions sono uno scaffold opzionale; l'eventuale rimozione o adozione è un lavoro futuro separato, non un cambio provider di questa fase.

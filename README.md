@@ -2,14 +2,16 @@
 
 Sito pubblico e suite gestionale per l'ASD Pedale Bellariese di Bellaria-Igea Marina: anagrafiche soci, certificati medici, tesseramenti, pagamenti manuali, vestiario, eventi, comunicazioni (email, Telegram, notifiche interne, push web), mailing list, importazione dati e documenti.
 
-Repository: [quadrellif90-collab/pedale-bellariese](https://github.com/quadrellif90-collab/pedale-bellariese) (privata). Per chi continua il lavoro: [AGENTS.md](AGENTS.md) (regole e workflow GitHub), [docs/ROADMAP.md](docs/ROADMAP.md) (cosa fare e in che ordine), [docs/STATUS.md](docs/STATUS.md) (cosa è fatto e cosa manca). La CI in `.github/workflows/ci.yml` esegue typecheck, test e build a ogni push.
+Repository GitHub: `quadrellif90-collab/pedale-bellariese` (privata). Per chi continua il lavoro: [AGENTS.md](AGENTS.md) (regole e workflow GitHub), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (servizi e flussi reali), [docs/ROADMAP.md](docs/ROADMAP.md) (cosa fare e in che ordine), [docs/STATUS.md](docs/STATUS.md) (cosa è fatto, cosa manca e verifiche manuali aperte). La CI in `.github/workflows/ci.yml` esegue typecheck, test e build a ogni push.
 
 ## Stack
 
-- **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker `standalone` eseguibile su un host compatibile.
-- **Firebase** per Authentication e Firestore; **Cloud Scheduler** per i processi periodici.
-- **Archivio file su API S3** (Supabase Storage, bucket privato in regione UE): solo i media generati dal server sono esposti dal proxy same-origin `/api/media`, mentre documenti e certificati restano privati.
-- **SendGrid** per le email transazionali, **Telegram Bot API** e **Web Push VAPID** con PWA e service worker.
+- **Next.js 16** (App Router, TypeScript, Server Components, Server Actions) + **Tailwind CSS**; immagine Docker `standalone` eseguibile su un host compatibile (servizio web configurato in `render.yaml`).
+- **Firebase** per Authentication (sessione server-side con cookie `fb_session`) e **Cloud Firestore** (accesso solo Admin SDK, regole deny-by-default); **Cloud Scheduler** via API per il cron, con **GitHub Actions** (`cron.yml`, `keepalive.yml`) come alternativa gratuita attiva.
+- **Archivio file su API S3** (Supabase Storage, bucket privato in regione UE): solo i media generati dal server sono esposti dal proxy same-origin `/api/media`, mentre documenti e certificati restano privati su `/api/documenti`; Firebase Storage non è usato.
+- **Email** SendGrid, con Brevo e Resend come provider alternativi; **Telegram Bot API** (opzionale) e **Web Push VAPID** con PWA e service worker.
+- **Pagamenti**: incassi manuali atomici con ricevute numerate e protette da vincolo di unicità; **Stripe Checkout** opzionale quando configurato.
+- **Backup** integrato: ZIP completo di dati Firestore e file del bucket, pianificabile dal cron e ripristinabile dalla procedura guidata.
 - **PWA** installabile (manifest + service worker), notifiche push su Android/desktop e su iPhone/iPad solo con sito aggiunto alla schermata Home (iOS 16.4+).
 
 La configurazione dell'app è in variabili d'ambiente (vedi `.env.example` e `docs/OPERATIONS.md`).
@@ -25,21 +27,22 @@ L'accesso a Firebase e all'archivio file avviene dal server: il browser non rice
    - `FIREBASE_ADMIN_PRIVATE_KEY` (dal JSON della chiave di servizio; in alternativa incolla l'intero JSON. `FIREBASE_ADMIN_PROJECT_ID` e `FIREBASE_ADMIN_CLIENT_EMAIL` hanno già i default in `src/lib/project-defaults.ts`)
    - `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (archivio compatibile S3; endpoint, regione e bucket hanno già i default in `src/lib/project-defaults.ts`)
    - `BOOTSTRAP_ADMIN_EMAIL` (serve alla prima registrazione dell'amministratore, una sola volta)
-   - `SENDGRID_API_KEY` (oppure `BREVO_API_KEY`; facoltative finché non attivi le email; il mittente ha già un default, sovrascrivibile con `SENDGRID_FROM_EMAIL`)
+   - `SENDGRID_API_KEY` (oppure `BREVO_API_KEY` o `RESEND_API_KEY`; facoltative finché non attivi le email; il mittente ha già un default, sovrascrivibile con `SENDGRID_FROM_EMAIL`/`RESEND_FROM_EMAIL`)
    - `TELEGRAM_BOT_TOKEN` (facoltativa; `TELEGRAM_BOT_USERNAME` è un'opzione utile per il link diretto al bot)
-   - `CRON_SCHEDULE` (opzionale; default `0 * * * *`, ogni ora: minimo del piano Free)
+   - `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` (facoltative, solo se attivi i pagamenti online)
+   - `CRON_SCHEDULE` (opzionale; default `0 * * * *`, ogni ora)
    - Le chiavi web Firebase (`NEXT_PUBLIC_FIREBASE_*`) hanno già i valori pubblici in `src/lib/project-defaults.ts`; le chiavi VAPID sono generate al primo avvio in `settings/system`.
 4. **Domini autorizzati**: in Firebase → Authentication → Authorized domains aggiungi i domini del sito (dominio pubblico ed eventuali preview), altrimenti verifica email e recupero password non funzionano.
-5. **Primo avvio**: apri il sito. Al primo avvio l'app crea le 34 collezioni Firestore previste dallo schema, gli indici, i segreti interni in `settings/system` e le chiavi VAPID per il push. Controlla l'esito in Gestione → **Messa in esercizio** o in Gestione → Impostazioni → Sistema.
+5. **Primo avvio**: apri il sito. Al primo avvio con credenziali Admin valide l'app genera i segreti interni in `settings/system` e i ruoli predefiniti; le 41 collezioni Firestore previste dallo schema si popolano con i dati del club e gli indici si distribuiscono da Impostazioni → Sistema. Controlla l'esito in Gestione → **Messa in esercizio** o in Gestione → Impostazioni → Sistema.
 6. **Primo amministratore**: vai su `/registrati` con l'email indicata in `BOOTSTRAP_ADMIN_EMAIL`: il ruolo Amministratore viene assegnato una sola volta già alla registrazione e l'accesso è automatico.
 7. **Regole e indici Firestore**: in Gestione → Impostazioni → Sistema premi «Distribuisci regole e indici»: invia `firestore.rules` e gli indici mancanti con le credenziali Admin. Al service account servono i ruoli **Firebase Rules Admin** e **Cloud Datastore Index Admin** (o **Firebase Admin**) in Google Cloud → IAM. L'archivio file non usa regole Firebase Storage.
-8. **Email**: crea un account SendGrid, verifica il mittente o il dominio, inserisci `SENDGRID_API_KEY` e `SENDGRID_FROM_EMAIL`, imposta il mittente in Gestione → Impostazioni → Email.
+8. **Email**: crea un account SendGrid, Brevo o Resend, verifica il mittente o il dominio, inserisci la chiave e imposta il mittente in Gestione → Impostazioni → Email.
 9. **Telegram** (opzionale): crea il bot con @BotFather, inserisci `TELEGRAM_BOT_TOKEN`, imposta il canale in Impostazioni → Telegram e premi «Attiva / verifica webhook Telegram».
-10. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema. L'app crea il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run`.
-11. **Backup**: salva periodicamente l'**export completo** da `/api/export/completo` (NDJSON, permesso `settings.manage`; segreti oscurati) e gli oggetti del bucket in un backup separato; procedura in `docs/OPERATIONS.md`.
+10. **Cron**: imposta `APP_URL` e premi «Distribuisci / aggiorna cron» in Impostazioni → Sistema per creare il job `pedale-cron` su Cloud Scheduler (richiede fatturazione Google Cloud); in alternativa usa il workflow GitHub Actions `.github/workflows/cron.yml` con secret `CRON_SECRET` e variable `APP_URL`.
+11. **Backup**: in Gestione → Impostazioni → Backup scarica lo ZIP completo (dati NDJSON, file `media/`/`documents/` e manifest), attiva la pianificazione dal cron (gli ultimi 7 archivi restano in `backups/`) o ripristina da ZIP con la procedura guidata; procedura in `docs/OPERATIONS.md`.
 12. **Sicurezza operatori**: ogni operatore attiva la MFA TOTP da Gestione → Sicurezza MFA e salva i codici di recupero mostrati una sola volta. Al login successivo serviranno password e codice a 6 cifre.
 
-Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono create le collezioni e i segreti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
+Il primo avvio dopo l'inserimento delle chiavi può richiedere qualche decina di secondi mentre vengono generati i segreti interni e i ruoli predefiniti: se la prima pagina non risponde subito, ricarica. Puoi sempre rilanciare il bootstrap da Impostazioni → Sistema.
 
 Senza chiavi il sito pubblico funziona con i contenuti di default; area soci e gestione richiedono Firebase configurato.
 
@@ -78,20 +81,20 @@ Variabili locali utili: vedi `.env.example`. In locale il bootstrap può essere 
 - `src/app/area` — area soci.
 - `src/app/gestione` — suite amministratori (soci, certificati, tesseramenti, vestiario, eventi, comunicazioni, mailing, contenuti, sponsor, messaggi dal sito, import, utenti, impostazioni, messa in esercizio, audit).
 - `src/app/actions.ts` — tutte le Server Actions (pubbliche, socio, gestione).
-- `src/app/api` — cron, webhook Telegram e Brevo, push, documenti, export dati socio, export completo database, conferma mailing, template import, health.
+- `src/app/api` — health, ping, sessione, cron, webhook Telegram/Brevo/Stripe, push, documenti, media, backup e ripristino, export dati socio/elenchi/completo, conferma mailing, template import, diagnostica Supabase.
 - `src/lib/deploy-config.ts` — configurazione Firebase/Cloud Scheduler e URL.
 - `src/lib/firebase/indexes.ts`, `firestore.indexes.json`, `firestore.rules` — schema, indici e regole Firestore.
-- `src/lib/object-storage.ts` — archivio file compatibile S3 e namespace media/documenti.
-- `src/lib` — auth, permessi, dominio, notifiche, promemoria, importazione, GDPR (`gdpr.ts`) e rate limiting (`rate-limit.ts`).
-- `docs/` — architettura, modello dati, operazioni, decisioni, stato.
+- `src/lib/object-storage.ts` — archivio file compatibile S3 e namespace media/documenti/backup.
+- `src/lib` — auth, permessi, dominio, pagamenti, notifiche, promemoria, backup, importazione, GDPR (`gdpr.ts`) e rate limiting (`rate-limit.ts`).
+- `docs/` — architettura, modello dati, operazioni, decisioni, stato, roadmap.
 - `AGENTS.md` / `CLAUDE.md` — guida per agenti AI.
 
 ## Limiti noti di questa versione
 
-- Pagamenti solo manuali (bonifico, contanti, POS), senza PSP online; gli incassi si registrano da tesseramenti, ordini vestiario e iscrizioni eventi.
+- Pagamenti manuali (bonifico, contanti, POS) completi; Stripe Checkout è implementato ma opzionale e richiede chiavi e webhook configurati.
 - MFA TOTP disponibile per gli operatori da Gestione → Sicurezza MFA; l'email verificata non è richiesta.
-- Rate limiting condiviso tramite Firestore; il webhook email va configurato in SendGrid con l'URL mostrato in Impostazioni → Sistema.
+- Rate limiting condiviso tramite Firestore; il webhook email va configurato in SendGrid con l'URL mostrato in Impostazioni → Sistema (oppure via API con «Allinea tutti i servizi»).
 - Interfaccia solo in italiano.
 - Il push web su iPhone/iPad richiede l'aggiunta alla schermata Home.
-- La funzione cron viene creata via Server SDK; se la distribuzione fallisce, lo stato è visibile in Impostazioni → Sistema e il ciclo si può lanciare a mano.
-- Non sono presenti analytics o tracciamento di terze parti.
+- Il job Cloud Scheduler viene creato via API e richiede fatturazione Google Cloud; in alternativa il cron gratuito è in GitHub Actions.
+- Non sono presenti analytics o tracciamento di terze parti; Sentry e uptime esterno non sono configurati.

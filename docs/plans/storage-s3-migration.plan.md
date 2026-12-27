@@ -1,5 +1,7 @@
 # Migrazione dei file da Firebase Storage a un archivio compatibile S3
 
+> **Documento storico di piano**; lo stato corrente è in `docs/ARCHITECTURE.md` e `docs/STATUS.md`.
+
 ## Obiettivo
 Rimuovere la dipendenza da Firebase Storage/Blaze mantenendo Firebase Auth, Firestore e Cloud Scheduler. Tutti gli oggetti restano in un bucket privato di un archivio compatibile S3 (provider consigliato Supabase Storage, progetto in regione UE, piano gratuito senza carta); solo chiavi `media/` generate dal server sono leggibili pubblicamente tramite una rotta proxy dedicata. Certificati e documenti sanitari restano protetti da `/api/documenti`, autorizzazione per proprietario/permesso e audit.
 
