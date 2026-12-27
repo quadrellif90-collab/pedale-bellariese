@@ -10,13 +10,14 @@ import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 import {
   MEMBERSHIP_PAYMENT_STATUSES,
   filterMembershipsForList,
-  hasMembershipFilters,
   normalizeMembershipFilters,
 } from "@/lib/membership-filters";
 import {
   effectiveMembershipPaymentStatus,
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
+import { membershipTypesForSeason } from "@/lib/seasons";
+import { getSeasonSettings } from "@/lib/seasons-server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,14 @@ export const metadata = { title: "Tesseramenti" };
 export default async function MembershipsAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireStaffPage("memberships.manage");
+  const activeSeason = await getSeasonSettings();
+  const activeYear = activeSeason.activeYear;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const canPay = hasPermission(session, "payments.manage");
   const filters = normalizeMembershipFilters({
-    stagione: typeof sp.stagione === "string" ? sp.stagione : "",
+    stagione: typeof sp.stagione === "string" ? sp.stagione : String(activeYear),
     tipo: typeof sp.tipo === "string" ? sp.tipo : "",
     pagamento: typeof sp.pagamento === "string" ? sp.pagamento : "",
   });
@@ -51,7 +54,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   for (const m of members) membersById[m.id] = m;
   memberships = sortMembershipsForList(memberships);
   const today = todayInRome();
-  const year = Number(today.slice(0, 4));
+  const year = activeYear;
   const current = memberships.filter((m) => Number(m.seasonYear) === year);
   const active = current.filter((m) => m.status === "attiva");
   const paid = current.filter((m) => ["pagato", "esente"].includes(effectiveMembershipPaymentStatus(m, today)));
@@ -62,17 +65,18 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   }, 0);
   const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.memberId === m.id));
   const filtered = filterMembershipsForList(memberships, filters);
-  const hasFilters = hasMembershipFilters(filters);
+  const hasFilters = Boolean(filters.type || filters.payment || (filters.season && filters.season !== String(activeYear)));
   const exportFilters = { stagione: filters.season, tipo: filters.type, pagamento: filters.payment };
   const seasonOptions = Array.from(
     new Set([
-      String(year),
+      String(activeYear),
       ...(filters.season ? [filters.season] : []),
       ...memberships.map((m) => String(m.seasonYear ?? "").trim()).filter((y) => /^\d{4}$/.test(y)),
     ]),
   )
     .sort()
     .reverse();
+  const typesForSeason = membershipTypesForSeason(types, activeYear);
   const typeOptions = Array.from(
     new Set([
       ...types.map((t) => String(t.name || "").trim()),
@@ -289,15 +293,17 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <section className="card">
-          <h2 className="panel-title mb-4">Tipi di tesseramento</h2>
+          <h2 className="panel-title mb-2">Tipi di tesseramento · stagione {activeYear}</h2>
+          <p className="mb-4 text-xs leading-relaxed text-nero/65">I tipi senza stagione restano disponibili come predefiniti del club; quelli creati da qui appartengono alla stagione attiva.</p>
           <div className="flex flex-wrap gap-2">
-            {types.map((t) => (
+            {typesForSeason.map((t) => (
               <div key={t.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5 text-sm">
                 <span className="font-semibold">{t.name}</span>
                 <span className="ml-2 text-xs text-nero/65">{euro(t.defaultFeeCents)}{t.active === false ? " · disattivo" : ""}</span>
               </div>
             ))}
           </div>
+          {!typesForSeason.length ? <p className="text-sm text-nero/65">Nessun tipo di tesseramento configurato.</p> : null}
         </section>
         <details id="nuovo-tipo" className="card">
           <summary className="cursor-pointer list-none">

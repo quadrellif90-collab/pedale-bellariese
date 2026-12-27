@@ -92,6 +92,8 @@ import {
 } from "@/lib/stripe";
 import { createPaymentWithReceiptNumber } from "@/lib/payment-recording";
 import { createStripeCheckoutSession, loadStripePaymentState } from "@/lib/stripe-server";
+import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
+import { getSeasonSettings } from "@/lib/seasons-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
@@ -150,6 +152,7 @@ import {
   where,
   orderBy,
   getSetting,
+  setSetting,
   getBatch,
   runTransaction,
   FieldValue,
@@ -1318,7 +1321,11 @@ export async function adminAddMembershipAction(fd: FormData) {
   let error = ""
   try {
     const session = await requirePermission("memberships.manage")
-    const season = Number.parseInt(str(fd, "season_year"), 10) || Number(todayInRome().slice(0, 4))
+    const parsedSeason = Number.parseInt(str(fd, "season_year"), 10)
+    const season =
+      Number.isInteger(parsedSeason) && parsedSeason >= 2000 && parsedSeason <= 2100
+        ? parsedSeason
+        : (await getSeasonSettings()).activeYear
     const typeId = str(fd, "membership_type_id")
     const type = typeId ? await getDoc(COLLECTIONS.membershipTypes, typeId) : null
     const fee = cents(fd, "fee")
@@ -2225,12 +2232,14 @@ export async function adminSaveMembershipTypeAction(fd: FormData) {
     const session = await requirePermission("memberships.manage");
     const name = str(fd, "name");
     if (!name) throw new Error("Nome tipo mancante.");
+    const season = await getSeasonSettings();
     await createDoc(COLLECTIONS.membershipTypes, {
       name,
       code: slugify(name) || `tipo-${Date.now()}`,
       defaultFeeCents: cents(fd, "default_fee"),
       active: true,
       sortOrder: 50,
+      seasonYear: season.activeYear,
     });
     await logAudit({
       actorUserId: session.uid,
@@ -2356,10 +2365,11 @@ export async function saveCampaignAction(fd: FormData) {
     const opensAt = localInputToIso(fd.get("opens_at"));
     const closesAt = localInputToIso(fd.get("closes_at"));
     if (opensAt && closesAt && closesAt <= opensAt) throw new Error("La chiusura deve essere successiva all'apertura.");
+    const season = str(fd, "season") || String((await getSeasonSettings()).activeYear);
     const data: Record<string, any> = {
       name,
       slug: slugify(str(fd, "slug") || name) || `campagna-${Date.now()}`,
-      season: str(fd, "season"),
+      season,
       description: str(fd, "description"),
       opensAt: opensAt || null,
       closesAt: closesAt || null,
@@ -3331,6 +3341,81 @@ export async function saveSettingsAction(fd: FormData) {
   redirect(error ? withQuery("/gestione/impostazioni", { errore: error }) : "/gestione/impostazioni?ok=salvato");
 }
 
+/**
+ * Apre una nuova stagione: imposta l'anno attivo in `settings/seasons`, lo
+ * aggiunge alla cronologia e, se richiesto, copia i tipi di tesseramento
+ * dalla stagione precedente. I tesseramenti già esistenti restano invariati.
+ */
+export async function openNewSeasonAction(fd: FormData) {
+  let error = "";
+  let msg = "";
+  try {
+    const session = await requirePermission("settings.manage");
+    const current = await getSeasonSettings();
+    const year = Number.parseInt(str(fd, "season_year"), 10);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      throw new Error("Indica un anno valido per la nuova stagione (2000-2100).");
+    }
+    if (year <= current.activeYear) {
+      throw new Error(`La nuova stagione deve essere successiva alla stagione attiva ${current.activeYear}.`);
+    }
+    const copyTypes = bool(fd, "copy_types");
+    let copied = 0;
+    if (copyTypes) {
+      const types = await listAllDocs(COLLECTIONS.membershipTypes, [], null, 500);
+      const plan = planSeasonTypeCopies({ types, fromYear: current.activeYear, toYear: year });
+      for (const copy of plan.copies) {
+        await createDoc(COLLECTIONS.membershipTypes, copy);
+        copied += 1;
+      }
+    }
+    const now = new Date().toISOString();
+    const existingEntry = current.seasons.find((entry) => entry.year === year);
+    const seasons = [
+      ...current.seasons
+        .filter((entry) => entry.year !== year)
+        .map((entry) => ({
+          year: entry.year,
+          openedAt: entry.openedAt,
+          openedBy: entry.openedBy,
+          openedByName: entry.openedByName,
+        })),
+      {
+        year,
+        openedAt: existingEntry?.openedAt || now,
+        openedBy: existingEntry?.openedBy || session.uid,
+        openedByName: existingEntry?.openedByName || session.displayName || session.email || "",
+      },
+    ];
+    await setSetting("seasons", normalizeSeasonSettings({ activeYear: year, seasons }, year));
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "stagione.apri",
+      entityType: "settings",
+      entityId: "seasons",
+      summary: `Aperta la stagione ${year} (da ${current.activeYear})${copied ? ` · ${copied} tipi di tesseramento copiati` : ""}`,
+      metadata: { previousYear: current.activeYear, year, copiedTypes: copied },
+    });
+    if (copyTypes && copied === 0) {
+      msg = `Stagione ${year} aperta. Nessun nuovo tipo di tesseramento da copiare.`;
+    } else if (copied > 0) {
+      msg = `Stagione ${year} aperta. Copiati ${copied} tipi di tesseramento dalla stagione ${current.activeYear}.`;
+    } else {
+      msg = `Stagione ${year} aperta. I tesseramenti esistenti restano invariati.`;
+    }
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/stagioni");
+  revalidatePath("/gestione/tesseramenti");
+  revalidatePath("/gestione/soci");
+  revalidatePath("/gestione");
+  revalidatePath("/gestione/iscrizioni");
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/stagioni", { errore: error }) : withQuery("/gestione/stagioni", { ok: "stagione", msg }));
+}
+
 export async function setupTelegramAction() {
   let ok = false;
   let message = "";
@@ -3679,7 +3764,7 @@ export async function saveEnrollmentFormAction(fd: FormData) {
       consents: fd.get("consents_json"),
       customFields: fd.get("custom_fields_json"),
       active: bool(fd, "active"),
-      defaultSeasonYear: Number(existing?.seasonYear || 0) || undefined,
+      defaultSeasonYear: Number(existing?.seasonYear || 0) || (await getSeasonSettings()).activeYear,
     });
     if (built.ok === false) throw new Error(built.error);
     const forms = await listAllDocs(COLLECTIONS.enrollmentForms, [], null, 1000);

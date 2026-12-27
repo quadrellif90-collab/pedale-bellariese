@@ -22,6 +22,7 @@ import {
   hasOrderFilters,
   normalizeOrderFilters,
 } from "@/lib/order-filters";
+import { getSeasonSettings } from "@/lib/seasons-server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export const metadata = { title: "Vestiario" };
 export default async function AdminClothingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireStaffPage("clothing.manage");
+  const activeSeason = (await getSeasonSettings()).activeYear;
   const canPay = hasPermission(session, "payments.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
@@ -160,7 +162,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       </div>
                       <div>
                         <label htmlFor="f-season" className="label">Stagione</label>
-                        <input id="f-season" name="season" defaultValue={c.season || ""} className="input" />
+                        <input id="f-season" name="season" defaultValue={c.season || String(activeSeason)} className="input" />
                       </div>
                       <div>
                         <label htmlFor="f-opens-at" className="label">Apertura</label>
@@ -213,7 +215,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </div>
               <div>
                 <label htmlFor="f-season-2" className="label">Stagione</label>
-                <input id="f-season-2" name="season" className="input" placeholder="Es. 2026" />
+                <input id="f-season-2" name="season" defaultValue={activeSeason} className="input" placeholder="Es. 2026" />
               </div>
               <div>
                 <label htmlFor="f-opens-at-2" className="label">Apertura</label>

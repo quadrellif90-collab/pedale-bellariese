@@ -7,7 +7,8 @@ import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { parseEnrollmentConsents } from "@/lib/enrollment-forms";
 import { deleteEnrollmentFormAction } from "@/app/actions";
-import { formatDate, formatDateTime, getErrorMessage, todayInRome } from "@/lib/utils";
+import { getSeasonSettings } from "@/lib/seasons-server";
+import { formatDate, formatDateTime, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function EnrollmentFormAdminPage({
   if (!isNew && !form) notFound();
   events.sort((a, b) => String(b.startAt || "").localeCompare(String(a.startAt || "")));
   submissions.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  const defaultSeasonYear = Number(todayInRome().slice(0, 4));
+  const defaultSeasonYear = (await getSeasonSettings()).activeYear;
   const consents = parseEnrollmentConsents(form?.consents);
   const customFields = parseCustomFields(form?.customFields);
   const initial: EnrollmentFormEditorInitial = {

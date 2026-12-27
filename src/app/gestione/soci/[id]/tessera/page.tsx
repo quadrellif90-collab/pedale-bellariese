@@ -6,7 +6,8 @@ import { MembershipCardSheet } from "@/components/MembershipCardSheet";
 import { requireStaffPage } from "@/lib/auth";
 import { getMemberCertificates, getMemberMemberships, getSiteSettings } from "@/lib/content";
 import { COLLECTIONS, getDoc, getSetting } from "@/lib/firebase";
-import { buildStaffMembershipCard, currentSeasonYear } from "@/lib/membership-card";
+import { buildStaffMembershipCard } from "@/lib/membership-card";
+import { getSeasonSettings } from "@/lib/seasons-server";
 import { checkinLink, checkinSecret } from "@/lib/checkin";
 import { siteUrl } from "@/lib/seo";
 import { qrDataUrl } from "@/lib/qr";
@@ -21,11 +22,12 @@ export default async function AdminMemberCardPage({ params }: { params: Promise<
   await requireStaffPage("members.read");
   const member = await getDoc(COLLECTIONS.members, id).catch(() => null);
   if (!member) notFound();
-  const [certificates, memberships, settings, system] = await Promise.all([
+  const [certificates, memberships, settings, system, seasonSettings] = await Promise.all([
     getMemberCertificates(member.id),
     getMemberMemberships(member.id),
     getSiteSettings(),
     getSetting<any>("system", {}).catch(() => ({})),
+    getSeasonSettings(),
   ]);
   const today = todayInRome();
   const qrLink = checkinLink(siteUrl(), member.id, checkinSecret(system));
@@ -33,7 +35,7 @@ export default async function AdminMemberCardPage({ params }: { params: Promise<
     member,
     certificates,
     memberships,
-    year: currentSeasonYear(today),
+    year: seasonSettings.activeYear,
     today,
     qrLink,
     clubName: settings.club_name || "Pedale Bellariese",
