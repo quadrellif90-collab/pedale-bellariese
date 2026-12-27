@@ -35,6 +35,8 @@ import {
 } from "@/lib/membership-installments";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
+import { membershipTypesForSeason } from "@/lib/seasons";
+import { getSeasonSettings } from "@/lib/seasons-server";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +52,7 @@ export default async function MemberDetailPage({
   const session = await requireStaffPage("members.read");
   const member = await getDoc(COLLECTIONS.members, id).catch(() => null);
   if (!member) notFound();
-  const [certs, docs, memberships, payments, orders, types, stripeState] = await Promise.all([
+  const [certs, docs, memberships, payments, orders, types, stripeState, seasonSettings] = await Promise.all([
     listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", id)], null, 500).catch(() => []),
     listAllDocs(COLLECTIONS.memberDocuments, [where("memberId", "==", id)], null, 500).catch(() => []),
     listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", id)], null, 500).catch(() => []),
@@ -58,6 +60,7 @@ export default async function MemberDetailPage({
     listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", id)], null, 100).catch(() => []),
     listAllDocs(COLLECTIONS.membershipTypes, [], null, 100).catch(() => []),
     loadStripePaymentState(),
+    getSeasonSettings(),
   ]);
   certs.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
   memberships.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
@@ -69,10 +72,17 @@ export default async function MemberDetailPage({
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
-  const year = Number(todayInRome().slice(0, 4));
+  const year = seasonSettings.activeYear;
   const today = todayInRome();
-  const renewal = buildMembershipRenewal({ memberId: member.id, memberships });
+  const hasActiveSeasonMembership = memberships.some((ms) => Number(ms.seasonYear) === year);
+  const renewal = buildMembershipRenewal({
+    memberId: member.id,
+    memberships,
+    seasonYear: hasActiveSeasonMembership ? undefined : year,
+    today,
+  });
   const renewalSeason = renewal.status === "ok" ? renewal.seasonYear : 0;
+  const seasonTypes = membershipTypesForSeason(types, year);
   const pendingMembership = memberships.find((m) => membershipHasUnpaidBalance(m, today));
 
   return (
@@ -546,7 +556,7 @@ export default async function MemberDetailPage({
                     <label htmlFor="f-membership-type-id" className="label">Tipo</label>
                     <select id="f-membership-type-id" name="membership_type_id" className="select">
                       <option value="">—</option>
-                      {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      {seasonTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </div>
                   <div>

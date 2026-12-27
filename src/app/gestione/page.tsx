@@ -4,6 +4,7 @@ import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/firebase";
 import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
+import { getSeasonSettings } from "@/lib/seasons-server";
 import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export const metadata = { title: "Dashboard gestione" };
 export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireStaffPage();
+  const activeSeason = await getSeasonSettings();
   let loadError = "";
   let members: any[] = [];
   let certs: any[] = [];
@@ -48,7 +50,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     .map((m) => ({ member: m, cert: latestCerts[m.id] || null, status: certificateStatus(latestCerts[m.id] || null) }))
     .filter((x) => ["scaduto", "in_scadenza", "assente", "rifiutato"].includes(x.status.code))
     .sort((a, b) => (a.status.daysLeft ?? 999) - (b.status.daysLeft ?? 999));
-  const year = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
+  const year = activeSeason.activeYear;
   const unpaidMemberships = memberships.filter((m) => Number(m.seasonYear) === year && !["pagato", "esente"].includes(m.paymentStatus));
   const now = new Date().toISOString();
   const upcomingEvents = events
