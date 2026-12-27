@@ -51,9 +51,13 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
+  min-height: 100dvh;
+  overflow-x: clip;
   background-color: var(--paper);
   background-image:
     radial-gradient(920px 480px at 8% -8%, rgba(29, 190, 207, 0.14), transparent 64%),
@@ -62,6 +66,17 @@ body {
   color: var(--nero);
   font-family: "Manrope Variable", Manrope, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Barra di stato delle PWA installate (iOS/Android edge-to-edge): riempie solo l'area sicura. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: var(--nero);
+  z-index: 100;
+  pointer-events: none;
 }
 
 ::selection {
@@ -196,17 +211,31 @@ body {
   .input,
   .select,
   .textarea {
-    @apply w-full rounded-xl border border-nero/20 px-3.5 py-2.5 text-sm text-nero placeholder:text-nero/60 transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25;
+    @apply w-full min-w-0 max-w-full rounded-xl border border-nero/20 px-3.5 py-2.5 text-base text-nero placeholder:text-nero/60 transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25 sm:text-sm;
     background-color: rgba(255, 255, 255, 0.72);
     box-shadow: inset 0 1px 2px rgba(0, 19, 25, 0.06);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
+  .input,
+  .select {
+    min-height: 44px;
+  }
+  .input[type="date"],
+  .input[type="datetime-local"],
+  .input[type="time"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
   .textarea {
     @apply min-h-[110px] leading-relaxed;
   }
   .select {
-    @apply w-full appearance-none rounded-xl border border-nero/20 px-3.5 py-2.5 pr-9 text-sm text-nero transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25;
+    @apply w-full appearance-none rounded-xl border border-nero/20 px-3.5 py-2.5 pr-9 text-base text-nero transition-colors focus:border-cyano-dark focus:outline-none focus:ring-2 focus:ring-cyano/25 sm:text-sm;
     background-color: rgba(255, 255, 255, 0.72);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23001319' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
@@ -217,7 +246,7 @@ body {
     backdrop-filter: blur(8px);
   }
   .checkbox {
-    @apply h-4 w-4 rounded border-nero/30 accent-cyano;
+    @apply h-[18px] w-[18px] shrink-0 rounded border-nero/30 accent-cyano;
   }
   .hint {
     @apply mt-1 text-xs leading-relaxed text-nero/65;
@@ -268,7 +297,7 @@ body {
   }
 
   .table-wrap {
-    @apply -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0;
+    @apply -mx-5 overflow-x-auto overscroll-x-contain px-5 sm:mx-0 sm:px-0;
   }
   .table-pb {
     @apply w-full min-w-[640px] border-collapse text-left text-sm;
@@ -361,8 +390,8 @@ body {
     @apply relative inline-block text-left;
   }
   .actions-menu-panel {
-    @apply absolute right-0 top-[calc(100%+8px)] z-40 flex w-[240px] flex-col gap-1 rounded-2xl p-2;
-    background-color: rgba(255, 255, 255, 0.92);
+    @apply fixed z-50 flex w-[240px] max-w-[calc(100vw-1.5rem)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-2xl p-2;
+    background-color: rgba(255, 255, 255, 0.96);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
@@ -405,6 +434,24 @@ body {
   .form-error {
     @apply text-sm font-semibold text-danger;
   }
+}
+
+/* --------------------------- Aree sicure PWA ------------------------------- */
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.pt-safe-bar {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+}
+.pb-safe {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+.pb-safe-lg {
+  padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+}
+.pb-safe-footer {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
 /* --------------------------- Superfici di pagina --------------------------- */
@@ -656,6 +703,9 @@ body {
 
 /* Stampa: isola la tessera sul foglio, una per pagina, e nasconde il resto. */
 @media print {
+  body::before {
+    display: none;
+  }
   html,
   body {
     background: #ffffff !important;

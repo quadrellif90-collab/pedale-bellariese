@@ -45,12 +45,16 @@ export const metadata: Metadata = {
     title: "Pedale Bellariese",
     statusBarStyle: "black-translucent",
   },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#001319",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const dynamic = "force-dynamic";

@@ -17,7 +17,7 @@ const NAV = [
 
 export function SiteHeader({ settings }: { settings: SiteSettings }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-nero/85 text-paper backdrop-blur-xl backdrop-saturate-150">
+    <header className="pt-safe sticky top-0 z-40 border-b border-white/10 bg-nero/95 text-paper shadow-[0_10px_30px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl backdrop-saturate-150">
       <div className="container-pb flex h-[70px] items-center justify-between gap-4">
         <Link href="/" aria-label={`${settings.club_name} — home`} className="shrink-0">
           <BrandMark onDark />
@@ -48,7 +48,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
   ].filter((s) => Boolean(s.href));
 
   return (
-    <footer className="surface-dark mt-24 text-paper">
+    <footer className="surface-dark mt-16 text-paper sm:mt-24">
       <div className="route-rule" />
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>
@@ -136,7 +136,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
       <div className="border-t border-paper/10">
-        <div className="container-pb flex flex-col gap-2 py-5 text-[11px] uppercase tracking-[0.12em] text-paper/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-pb pb-safe-footer flex flex-col gap-2 pt-5 text-[11px] uppercase tracking-[0.12em] text-paper/60 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} ASD Pedale Bellariese · {settings.city}</span>
           <span>Costruito su strada, con cura.</span>
         </div>

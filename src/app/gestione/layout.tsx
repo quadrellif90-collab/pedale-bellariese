@@ -38,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session) redirect("/login?next=/gestione");
   if (session.permissionsError) {
     return (
-      <div className="surface-light flex min-h-screen items-center justify-center px-5 py-10">
+      <div className="surface-light min-h-dvh flex items-center justify-center px-5 pt-safe pb-safe">
         <div className="card max-w-lg text-center">
           <BrandMark />
           <h1 className="display mt-6 text-3xl text-nero">Permessi non verificabili.</h1>
@@ -57,9 +57,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = NAV.filter((n) => !n.perm || hasPermission(session, n.perm));
 
   return (
-    <div className="surface-light min-h-screen lg:grid lg:grid-cols-[252px_1fr] print:block">
+    <div className="surface-light min-h-dvh lg:grid lg:grid-cols-[252px_1fr] print:block">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
-      <aside className="surface-dark hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:border-r lg:border-white/10 print:hidden">
+      <aside className="surface-dark pt-safe pb-safe hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-white/10 print:hidden">
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
           <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
@@ -92,8 +92,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-nero/10 bg-paper/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden print:hidden">
-          <div className="flex items-center justify-between gap-3 px-5 py-3">
+        <header className="pt-safe sticky top-0 z-30 border-b border-nero/10 bg-paper/95 backdrop-blur-xl backdrop-saturate-150 lg:hidden print:hidden">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-5">
             <Link href="/gestione"><BrandMark /></Link>
             <AdminMobileMenu
               items={items.map((item) => ({
@@ -113,7 +113,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             />
           </div>
         </header>
-        <main id="contenuto" className="px-5 py-7 sm:px-8 sm:py-9 xl:px-12">{children}</main>
+        <main id="contenuto" className="px-5 pt-7 pb-safe sm:px-8 sm:pt-9 xl:px-12">{children}</main>
       </div>
     </div>
   );

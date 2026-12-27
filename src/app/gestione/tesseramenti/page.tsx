@@ -223,7 +223,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                             {canPay && !plan.hasPlan ? (
                               <details>
                                 <summary className="btn-dark btn-sm cursor-pointer list-none">Incassa</summary>
-                                <div className="mt-2 w-[300px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
+                                <div className="mt-2 w-[min(300px,calc(100vw-2.5rem))] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                                   <form action={adminRecordPaymentAction} className="grid gap-3">
                                     <input type="hidden" name="member_id" value={ms.memberId} />
                                     <input type="hidden" name="target_type" value="membership" />

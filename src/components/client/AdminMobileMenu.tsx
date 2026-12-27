@@ -63,7 +63,7 @@ export function AdminMobileMenu({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative lg:hidden print:hidden">
+    <div ref={rootRef} className="relative flex h-full items-center lg:hidden print:hidden">
       <button
         ref={buttonRef}
         type="button"
@@ -76,7 +76,10 @@ export function AdminMobileMenu({
         <MenuIcon open={open} />
       </button>
       {open ? (
-        <div id={panelId} className="glass absolute right-0 top-[52px] z-40 max-h-[70vh] w-[260px] overflow-y-auto rounded-2xl p-2">
+        <div
+          id={panelId}
+          className="absolute right-0 top-full z-40 mt-2 max-h-[min(70dvh,calc(100dvh-6rem))] w-[min(18rem,calc(100vw-2.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-nero/10 bg-white/95 p-2 shadow-[0_18px_40px_-24px_rgba(0,19,25,0.45)] backdrop-blur-xl"
+        >
           <nav aria-label="Sezioni del gestionale" onClick={() => setOpen(false)} className="flex flex-col">
             {items.map((item) => (
               <NavLink
