@@ -14,7 +14,7 @@ import {
   updateOrderStatusAction,
   updateVariantStockAction,
 } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
 import {
   ORDER_STATUS_OPTIONS,
@@ -23,6 +23,7 @@ import {
   normalizeOrderFilters,
 } from "@/lib/order-filters";
 import { getSeasonSettings } from "@/lib/seasons-server";
+import { remainingCentsForTarget } from "@/lib/payment-balance";
 
 export const dynamic = "force-dynamic";
 
@@ -39,16 +40,17 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
     campagna: typeof sp.campagna === "string" ? sp.campagna : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
   });
-  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [];
+  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [];
   let loadError = "";
   try {
-    [garments, variants, campaigns, items, orders, members] = await Promise.all([
+    [garments, variants, campaigns, items, orders, members, payments] = await Promise.all([
       listAllDocs(COLLECTIONS.garments, [], null, 500),
       listAllDocs(COLLECTIONS.garmentVariants, [], null, 1000),
       listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
       listAllDocs(COLLECTIONS.campaignItems, [], null, 1000),
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.payments, [], null, 5000),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
@@ -466,9 +468,19 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <input type="hidden" name="target_type" value="clothing_order" />
                               <input type="hidden" name="target_id" value={o.id} />
                               <input type="hidden" name="back" value="/gestione/vestiario" />
+                              <input type="hidden" name="payment_request_id" value={randomToken(8)} />
                               <div>
                                 <label htmlFor="f-amount" className="label">Importo €</label>
-                                <input id="f-amount" name="amount" defaultValue={(Number(o.totalCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                <input
+                                  id="f-amount"
+                                  name="amount"
+                                  defaultValue={(
+                                    (remainingCentsForTarget({ targetType: "clothing_order", target: o, payments }) ||
+                                      Number(o.totalCents || 0)) /
+                                    100
+                                  ).toFixed(2).replace(".", ",")}
+                                  className="input"
+                                />
                               </div>
                               <div>
                                 <label htmlFor="f-method" className="label">Metodo</label>
@@ -487,7 +499,6 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
                                 <input id="f-receipt-no" name="receipt_no" className="input" />
                               </div>
-                              <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                               <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
                             </form>
                           ) : null}
