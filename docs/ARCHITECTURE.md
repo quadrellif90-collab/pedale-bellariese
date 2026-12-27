@@ -1,89 +1,217 @@
 # Architettura
 
-## Vista d'insieme
+Documento aggiornato al **2026-12-27** ricostruito direttamente da codice e configurazione del repository (`src/`, `package.json`, `.env.example`, `Dockerfile`, `render.yaml`, `.github/workflows/`, `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `supabase/`).
+Per lo stato delle verifiche e le attività manuali aperte: [`docs/STATUS.md`](STATUS.md). Per il modello dati: [`docs/DATA_MODEL.md`](DATA_MODEL.md). Per le operazioni: [`docs/OPERATIONS.md`](OPERATIONS.md).
 
+## 1. Vista d'insieme
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│ Browser / PWA (iOS, Android, desktop)                                │
+│  HTML, Server Actions, fetch JSON, service worker push               │
+└──────────────────────────────┬───────────────────────────────────────┘
+                               │ HTTPS — cookie di sessione HttpOnly `fb_session`
+                               ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ Next.js 16 — server app (App Router, TypeScript, Tailwind)           │
+│  Server Components · Server Actions (src/app/actions.ts)             │
+│  Route Handlers (src/app/api/**) · CSP con nonce (src/proxy.ts)      │
+│  Accesso ai dati solo lato server; nessun SDK dati nel browser       │
+└───┬───────────────┬──────────────────────┬───────────────────────────┘
+    │               │                      │
+    │ Admin SDK /   │ API S3 (SigV4)       │ REST / API esterne
+    │ REST server   │                      │
+    ▼               ▼                      ▼
+┌──────────────┐ ┌────────────────────┐ ┌──────────────────────────────┐
+│ Firebase     │ │ Archivio oggetti S3 │ │ Email API                    │
+│ • Auth       │ │ privato             │ │  SendGrid → Brevo → Resend   │
+│ • Firestore  │ │  media/             │ │ Telegram Bot API (opzionale) │
+│ • Rules/     │ │  documents/         │ │ Stripe Checkout (opzionale)  │
+│   Indexes    │ │  backups/           │ │ Cloud Scheduler API (opz.)   │
+└──────────────┘ └────────────────────┘ └──────────────────────────────┘
+    ▲
+    │ POST /api/cron/run (x-cron-secret), GET /api/ping
+┌───┴──────────────────────────────────────────────────────────────────┐
+│ GitHub Actions                                                       │
+│  ci.yml (typecheck/test/build) · cron.yml · keepalive.yml ·          │
+│  deploy-rules.yml (manuale)                                          │
+└──────────────────────────────────────────────────────────────────────┘
+
+Hosting dell'app: contenitore Docker `standalone` (Dockerfile), servizio web
+configurato in `render.yaml` (Render, piano Free, `branch: main`, healthcheck
+`/api/health`). Nessun nome di hosting è cablato nel codice.
 ```
-Browser (PWA)
-   │  HTML / Server Actions / fetch JSON (push, cron, webhook)
-   ▼
-Next.js 16 — server app (Docker standalone o Appwrite Sites)
-   │  src/proxy.ts: nonce + Content-Security-Policy per request
-   │  node-appwrite (API key, solo server)
-   ▼
-Appwrite Cloud (regione UE)
-   ├─ TablesDB  — 33 tabelle (schema in src/lib/appwrite/schema.ts)
-   ├─ Auth      — utenti, sessioni, verifica email, recupero password
-   ├─ Storage   — bucket `files`: documenti privati e immagini pubbliche per permesso di file
-   └─ Functions — tick: cron da CRON_SCHEDULE (default ogni ora) → POST /api/cron/run
-   │
-   ├─ Brevo API/SMTP — email servizio e newsletter
-   ├─ Telegram Bot API — notifiche personali e canale
-   └─ Web Push (VAPID) — notifiche PWA
+
+### Confini di sicurezza
+
+- Il browser non parla direttamente con Firestore: le regole `firestore.rules` negano ogni lettura/scrittura client (`allow read, write: if false`). Tutto passa dal server con Firebase Admin SDK.
+- Le chiavi segrete (service account Firebase, credenziali S3, provider email, Telegram, Stripe) restano nelle variabili d'ambiente dell'hosting; il repository contiene solo valori pubblici di default in `src/lib/project-defaults.ts`.
+- I segreti interni applicativi sono generati al primo avvio e salvati in `settings/system`: `cron_secret`, `unsubscribe_secret`, `checkin_secret`, `email_secret`, `telegram_webhook_secret`, `brevo_webhook_secret`/`sendgrid_webhook_secret` e copia VAPID.
+- I permessi sono controllati server-side in ogni pagina e azione (`requireStaffPage`/`requirePermission`); in caso di errore di lettura ruoli/permessi il controllo è fail-closed.
+
+## 2. Servizi effettivamente usati
+
+| Area | Stato | Implementazione nel repository | Note |
+| --- | --- | --- | --- |
+| Web app e hosting | **Attivo** | Next.js 16 App Router, `Dockerfile` multi-stage `standalone` non-root, healthcheck `/api/health`; `render.yaml` definisce il servizio web Docker (`branch: main`, healthcheck, auto-deploy). | Portabile su qualunque host Docker/Node con `PORT`/`HOSTNAME`; Render Free spegne il servizio con l'inattività. |
+| Autenticazione | **Attivo** | Firebase Authentication (email/password). Login e registrazione lato server: Identity Toolkit REST (`src/lib/firebase/rest.ts`) + Admin SDK (`src/lib/firebase/auth.ts`), sessione in cookie HttpOnly `fb_session`; token HMAC per verifica email e reset password; MFA TOTP applicativa in `users/{uid}.mfa` (`src/lib/mfa.ts`). | Le regole Firestore non vengono usate per l'accesso client; il ruolo `admin` e i permessi sono in Firestore. |
+| Ruoli e permessi | **Attivo** | Collezioni `roles`, `role_permissions`, `user_roles`; preset in `src/lib/permissions.ts`; risoluzione fail-closed in `src/lib/role-permissions.ts` e `src/lib/firebase/auth.ts`. | Un errore o timeout nella lettura dei permessi nega l'accesso protetto. |
+| Database | **Attivo** | Cloud Firestore via Firebase Admin SDK (`src/lib/firebase/firestore.ts`). Schema canonico in `src/lib/firebase/indexes.ts` (`COLLECTIONS`, 41 collezioni) e `docs/DATA_MODEL.md`; indici in `firestore.indexes.json` (16 indici composti); regole deny-by-default in `firestore.rules`. | Deploy di regole e indici dall'app (Impostazioni → Sistema) o dal workflow manuale `.github/workflows/deploy-rules.yml`. Campi camelCase; date di calendario `YYYY-MM-DD`. |
+| Storage oggetti | **Attivo** | Archivio compatibile S3 tramite `@aws-sdk/client-s3`: `src/lib/storage-config.ts`, `src/lib/object-storage.ts`. Provider corrente nei default: Supabase Storage, bucket privato in regione UE. Namespace `media/`, `documents/`, `backups/`. | Media pubblici solo tramite `/api/media`; documenti privati solo tramite `/api/documenti` con proprietario/permesso e audit; backup tramite `/api/backup` e cron. Verifica magic-byte e MIME. Firebase Storage non è usato. |
+| Email | **Attivo (provider configurabile)** | Coda `messages`/`message_deliveries` in `src/lib/notifications.ts`; payload puri in `src/lib/email-payload.ts`. Priorità: `SENDGRID_API_KEY` → `BREVO_API_KEY` → `RESEND_API_KEY`. Webhook condiviso `/api/webhooks/brevo`. | Nel deployment corrente è presente una chiave Resend di solo invio, senza dominio verificato (mittente di prova `onboarding@resend.dev`); SendGrid/Brevo sono alternative non configurate. Gli eventi webhook sono gestiti per SendGrid/Brevo. |
+| Telegram | **Opzionale** | Bot API con collegamento soci (`telegram_links`) e canale; webhook `/api/telegram/webhook`; token `TELEGRAM_BOT_TOKEN`. | Si attiva solo se il club configura token, canale e webhook. |
+| Push web | **Attivo nel codice** | Web Push standard con VAPID (`web-push`), chiavi generate in `settings/system`; `public/sw.js`, `public/manifest.webmanifest`, `src/components/client/PushSetup.tsx`, `/api/push/subscribe`. | Non usa Firebase Cloud Messaging; su iOS richiede PWA installata (16.4+). |
+| Pagamenti | **Attivo (manuale) + opzionale (Stripe)** | Incassi manuali in `payments` con transazioni Firestore: residuo calcolato server-side (`src/lib/payment-balance.ts`), numerazione ricevute e vincolo di unicità `receipt_claims` (`src/lib/receipt-uniqueness.ts`, `src/lib/payment-recording.ts`), ricevute stampabili HTML. Stripe Checkout implementato via API REST (`src/lib/stripe.ts`, `src/lib/stripe-server.ts`, webhook `/api/webhooks/stripe`). | Stripe è spento finché non sono presenti `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` e `settings/stripe.enabled`; i pagamenti manuali funzionano senza PSP. |
+| Cron e automazioni | **Attivo via GitHub Actions; Cloud Scheduler opzionale** | Ciclo unico `src/lib/cron-cycle.ts` esposto da `/api/cron/run` (header `x-cron-secret`) e dal pulsante «Esegui ciclo ora». `.github/workflows/cron.yml` chiama l'endpoint ogni ora al minuto 17; `.github/workflows/keepalive.yml` chiama `/api/ping` ogni 5 minuti. `src/lib/firebase/scheduler.ts` crea/aggiorna un job Cloud Scheduler via API se l'account Google ha fatturazione attiva. | Il ciclo esegue messaggi programmati, promemoria, coda notifiche, pulizia import/rate limit e backup pianificato. GitHub Actions può ritardare o sospendere la pianificazione dopo 60 giorni di inattività del repository. |
+| Backup e ripristino | **Attivo** | ZIP completo in `src/lib/backup-server.ts` e `src/lib/backup.ts`: `manifest.json`, `data.ndjson` (tutte le collezioni, segreti oscurati) e `files/` per `media/` e `documents/`. Rotte `/api/backup` (manuale o `?ultimo=1`) e `/api/backup/ripristino`. Il cron salva i backup pianificati in `backups/` e conserva gli ultimi 7. | Il backup non contiene account Firebase Authentication, segreti/chiavi d'ambiente correnti (non sovrascritti al ripristino), regole/indici e file legacy Firebase Storage. Resta anche `/api/export/completo` in NDJSON. |
+| Logging e monitoraggio | **Parziale** | Registro attività applicativo in Firestore `audit_log` (`src/lib/audit.ts`), consultabile e esportabile in `/gestione/audit`. Log tecnici su console dell'hosting (`console.warn/error`). `/api/health` riporta configurazione, probe Firestore e presenza storage; `/api/ping` è un ping leggero. | Non sono installati Sentry né un servizio di uptime esterno: sono voci manuali/pianificate. Nessun analytics o tracciamento di terze parti. |
+| CI/CD | **Attivo** | `.github/workflows/ci.yml`: `npm ci`, `npm run typecheck`, `npm run test`, `npm run build` su push e pull request. `deploy-rules.yml` manuale per regole/indici Firestore. Deploy produzione da `main` secondo `render.yaml`. | La CI non esegue test E2E browser. |
+| Configurazione e portabilità | **Attivo** | Variabili d'ambiente in `.env.example`; default pubblici in `src/lib/project-defaults.ts`; configurazione Firebase/hosting in `src/lib/deploy-config.ts`, storage in `src/lib/storage-config.ts`. `APP_URL` per link, cron e webhook. | Nessun segreto nel repository; valori pubblici sovrascrivibili da ambiente. |
+
+### Legacy, scaffold e configurazioni non attive
+
+| Elemento | Stato reale | Dettagli |
+| --- | --- | --- |
+| Appwrite | **Legacy — rimosso dal runtime** | Non ci sono dipendenze `node-appwrite` né chiamate applicative: autenticazione, database, storage e cron sono su Firebase/S3/GitHub Actions. Restano solo citazioni storiche in alcuni documenti e il suffisso host `*.appwrite.site` nel riconoscimento anteprime. |
+| Firebase Storage | **Legacy — non usato** | I file nuovi vanno nell'archivio S3. Le chiavi Firebase Storage preesistenti non sono migrate automaticamente e non sono servite dal proxy `/api/media` né da `/api/documenti`. Regole Storage non vengono distribuite. |
+| Supabase Postgres/Auth/Realtime/Edge Functions | **Scaffold opzionale — non usato per i dati del club** | Dipendenze `@supabase/supabase-js`, `@supabase/ssr`, CLI `supabase`, configurazione `supabase/config.toml`, client in `src/lib/supabase/`, rotta di verifica `/api/supabase/check` (protetta da `settings.manage`) e `/auth/callback`. Il login e i dati restano Firebase/Firestore; Supabase è usato solo come provider dell'archivio S3 (Storage). |
+| Cloudflare R2 | **Alternativa valutata, non attiva** | Il client S3 è neutro rispetto al provider; R2 richiede attivazione con carta ed è supportato cambiando le variabili `S3_*`. |
+| Firebase Cloud Functions / Hosting | **Configurazione residua** | `firebase.json` conserva blocchi `functions` e `hosting` non usati dal runtime (non esiste una cartella `functions/`); l'app gira come contenitore Docker e il cron usa GitHub Actions o Cloud Scheduler via API. |
+| Cloud Scheduler | **Opzionale, richiede fatturazione Google Cloud** | Il codice crea il job via API; nell'ambiente corrente l'API non è abilitata per mancanza di account di fatturazione, quindi il ciclo gratuito attivo è GitHub Actions. |
+| Anteprima di build | **Ambiente di verifica, non produzione** | La preview usata durante lo sviluppo serve a verificare il build; la produzione è il servizio Docker configurato in `render.yaml`. |
+
+### Dipendenze opzionali e componenti pianificati
+
+- **Opzionali attivabili senza modifiche di codice**: provider email alternativi (SendGrid/Brevo/Resend), Telegram, Stripe Checkout, Cloud Scheduler, dominio proprietario, provider S3 diverso (R2/B2/MinIO), `CSP_MODE=enforce`.
+- **Pianificati / da completare** (dettaglio in `docs/ROADMAP.md`): Sentry e uptime esterni, collaudo QA in ambiente isolato, verifica di ripristino su progetto separato, E2E browser in CI, pulizia di configurazioni/dipendenze legacy non usate, funzionalità future (WhatsApp/SMS, export contabili, i18n, ecc.).
+
+## 3. Flussi principali
+
+### 3.1 Accesso, sessione e autorizzazione
+
+```text
+Browser                         Next.js server                        Firebase
+  │ login email+password ────────► Server Action /login                 │
+  │                              │ identitySignIn (REST Identity Toolkit)─► Auth
+  │                              │◄──────────── idToken ──────────────────┤
+  │                              │ Admin SDK createSessionCookie ────────► Auth
+  │◄── Set-Cookie fb_session ────┤                                        │
+  │ (HttpOnly, SameSite=Lax)     │                                        │
+  │ richiesta protetta ─────────►│ verifySessionCookie ──────────────────► Auth
+  │                              │ legge user_roles, roles, role_permissions
+  │                              │ ───────────────────────────────────────► Firestore
+  │                              │ risolve permessi fail-closed           │
+  │◄── pagina / 403 / redirect ──┤                                        │
 ```
 
-## Perché il server Next.js in mezzo
+- La registrazione e la creazione degli operatori usano Firebase Admin SDK; il primo amministratore viene assegnato una sola volta all'email di `BOOTSTRAP_ADMIN_EMAIL` se non esistono altri admin.
+- Verifica email e reset password usano token HMAC firmati con `settings/system.email_secret` e accodano l'email nella coda notifiche.
+- Ogni pagina di gestione chiama `requireStaffPage(permesso)` e ogni Server Action `requirePermission(permesso)`. Le pagine area soci usano la sessione e il collegamento `members.userId`.
 
-- L'API key Appwrite e le chiavi Brevo/Telegram non raggiungono mai il browser.
-- Le regole di business (finestre ordini, capienze eventi, liste d'attesa, consensi, promo) sono applicate in un unico punto.
-- Le tabelle Appwrite sono create senza permessi: l'accesso avviene solo tramite API key lato server. È una scelta deliberata per avere RBAC applicativo (matrice permessi) senza duplicare policy a livello di riga.
-- Le sessioni sono cookie `HttpOnly` (`a_session_<PROJECT_ID>`) gestiti dalle route/server action; ogni richiesta costruisce un client Appwrite con `setSession`.
+### 3.2 File, media e documenti
 
-## Content-Security-Policy
+```text
+Upload contenuti / certificati / firme iscrizione
+  └─ server (permesso o sessione socio) ─ validazione estensione/MIME/magic byte
+       └─ S3 PutObject (bucket privato)
+            ├─ media/<timestamp>-<uuid>-<nome>       → pubblico solo via GET /api/media?fileId=…
+            └─ documents/<timestamp>-<uuid>-<nome>   → privato via GET /api/documenti?fileId=…
+                 └─ /api/documenti: sessione obbligatoria, controllo proprietario/permesso,
+                    audit `documento.download`, risposta con Cache-Control privato
+```
 
-`src/proxy.ts` (convenzione Next 16 che sostituisce `middleware.ts`) genera a ogni richiesta un nonce e l'header CSP, scrivendoli sia nella request (`x-nonce`, `Content-Security-Policy`) sia nella response: Next applica il nonce agli script che inietta, così `script-src` può usare `'nonce-…'` e `'strict-dynamic'` senza `'unsafe-inline'`. La logica pura è in `src/lib/csp.ts`. La modalità dipende da `CSP_MODE` (`report-only` di default, che invia le violazioni a `/api/csp-report`; `enforce` per bloccare). Il matcher esclude API, asset statici e prefetch.
+- `media/` accetta solo immagini supportate ed è servito dal proxy same-origin con cache lunga.
+- `documents/` contiene certificati, documenti, firme e file temporanei di analisi import; la pulizia dei file temporanei avviene nel ciclo cron.
+- I file legacy Firebase Storage non rientrano in questi namespace e non sono raggiungibili dalle rotte del proxy.
 
-## Bootstrap
+### 3.3 Pagamenti manuali, ricevute e Stripe
 
-`src/instrumentation.ts` avvia `ensureAppReady()` in background all'avvio del server. La stessa promise è attesa dai data helper (`content.ts`, auth). Il bootstrap:
+```text
+Incasso manuale (gestione)
+  └─ adminRecordPaymentAction
+       └─ transazione Firestore unica:
+            legge destinazione (membership / clothing_order / event_registration),
+            pagamenti collegati, settings/receipts, settings/receipt_counter, receipt_claims
+            ├─ valida importo e residuo autorevole (payment-balance.ts)
+            ├─ calcola numero ricevuta e crea vincolo `receipt_claims` (`create`) o riusa
+            │   il numero manuale solo se libero; collisione → retry bounded
+            ├─ scrive `payments` (id `admin_<payment_request_id>` se idempotente)
+            ├─ aggiorna stato destinazione: `parziale` o `pagato`
+            └─ aggiorna `settings/receipt_counter`
+       └─ dopo il commit: audit `pagamento.registra` e `pagamento.ricevuta-numero`
 
-1. crea database `pedale_bellariese` se manca;
-2. crea il bucket dei file: **uno solo** (`files`) quando `APPWRITE_BUCKET_DOCUMENTS` e `APPWRITE_BUCKET_MEDIA` coincidono (piano Free), con `fileSecurity` e permessi vuoti a livello di bucket — documenti privati e immagini pubbliche si distinguono per i permessi del singolo file; se i due id sono diversi crea i due bucket separati come prima;
-3. per ogni tabella dello schema crea tabella, colonne mancanti e indici mancanti (pool di 4 tabelle in parallelo);
-4. semina ruoli, permessi, tipi tesseramento, pagine di default e impostazioni;
-5. genera segreti interni (cron, firma disiscrizioni, webhook Telegram, webhook Brevo, chiavi VAPID) nella riga `settings/system`; i primi quattro si possono rigenerare da Impostazioni → Segreti di sistema;
-6. distribuisce la Function `tick` (tar.gz in memoria) se `APP_URL` è impostata; lo schedule viene letto da `CRON_SCHEDULE` (default `0 * * * *`) e riallineato se il piano lo richiede.
+Stripe Checkout (opzionale)
+  └─ startStripeCheckoutAction → crea sessione Checkout con importo letto dal server
+       └─ webhook POST /api/webhooks/stripe (firma HMAC verificata)
+            └─ transazione idempotente (id `stripe_<sessionId>`): registra pagamento,
+               ricevuta, aggiornamento quota/ordine e audit
+```
 
-È idempotente e sicuro da rilanciare (Impostazioni → Sistema).
+- Il residuo è sempre ricalcolato dal server dai totali persistiti meno i pagamenti collegati; non si fida di importi o stato inviati dal client.
+- Le ricevute hanno un vincolo persistente per numero (`receipt_claims`, id `rcpt_<sha256>`), contatore aggiornato in transazione e retry su collisione; le ricevute già emesse non vengono rinominate.
+- La ricevuta stampabile è HTML/CSS A4 (`@media print`), non un PDF generato dal server.
 
-## Portabilità
+### 3.4 Ciclo periodico, cron e backup
 
-Nessun nome di hosting è cablato: endpoint, progetto, database, bucket, id della Function cron, URL pubblico e schedule arrivano da variabili d'ambiente (`src/lib/deploy-config.ts`, `src/lib/appwrite/schema.ts`). Il sito gira come app Next.js `standalone` (Docker multi-stage, utente non-root, healthcheck `/api/health`) su qualunque host, oppure su Appwrite Sites. Per il passaggio a un altro progetto Appwrite o a un'istanza self-hosted c'è l'export completo del database in NDJSON (`/api/export/completo`); dettagli in `docs/MIGRATION.md`.
+```text
+GitHub Actions cron.yml (ogni ora, minuto 17) ─┐
+GitHub Actions keepalive.yml (/api/ping ogni 5m) ─┼──► hosting Docker (Render)
+Cloud Scheduler API (opzionale, se billing) ───┘          │
+                                                          ▼
+                                         POST /api/cron/run (x-cron-secret)
+                                                          │
+                         runCronCycle (src/lib/cron-cycle.ts)
+                           ├─ releaseScheduledMessages
+                           ├─ runReminders (certificati, tessere, campagne, compleanni)
+                           ├─ processQueue (coda notifiche, fino a 60)
+                           ├─ cleanupStaleImportFiles (7 giorni)
+                           ├─ purgeExpiredRateLimits (1 giorno)
+                           └─ runScheduledBackupIfDue
+                                └─ ZIP in S3 backups/backup-YYYYMMDDTHHMMSSZ.zip
+                                     └─ conserva gli ultimi 7 archivi
 
-## Autenticazione
+Backup manuale / pianificato: manifest.json + data.ndjson + files/{media,documents}
+  └─ ripristino guidato POST /api/backup/ripristino (conferma “RIPRISTINA”):
+       dati Firestore a lotti, settings/system unito ai segreti attuali, file per chiave esatta
+```
 
-- Registrazione atleta: `Users.create` (admin) → sessione → riga `members` in stato `in_attesa` → email di verifica Appwrite.
-- Primo admin: `BOOTSTRAP_ADMIN_EMAIL` + nessun admin esistente → `user_roles(admin)` già alla registrazione (una volta sola), con accesso automatico; l'email verificata non è più richiesta. Poi la regola si disattiva.
-- Operatori: `Users.create` + `account.createRecovery` (email di invito) + `user_roles`.
-- Recupero password: `account.createRecovery` / `account.updateRecovery`.
-- Verifica email: link Appwrite → `/verifica-email` → `updateVerification`.
+### 3.5 Comunicazioni
 
-## RBAC
+```text
+Composer / promemoria / azioni
+  └─ src/lib/notifications.ts: queueDeliveriesForRecipients → `messages` + `message_deliveries`
+       └─ processQueue (azione, cron o invio immediato)
+            ├─ email: SendGrid | Brevo | Resend (payload in src/lib/email-payload.ts)
+            │    └─ eventi webhook → POST /api/webhooks/brevo?token=…
+            ├─ Telegram: bot personale o canale (`telegram_links`, settings/telegram)
+            ├─ Web Push: VAPID + `push_subscriptions` + service worker
+            └─ in-app: collection `notifications`
+```
 
-`roles`, `role_permissions`, `user_roles`. I permessi sono stringhe (`members.write`, `certificates.verify`, …). `getSessionUser` carica ruoli e permessi; `isAdmin` implica tutti i permessi. I ruoli preset sono in `src/lib/permissions.ts`; l'admin può crearne di nuovi e modificarne i permessi.
+- Il marketing usa solo email, consenso esplicito, link di disiscrizione firmato e header `List-Unsubscribe`.
+- Le consegne hanno claim atomico in transazione, limite di tentativi e statistiche aperture/click; dopo 3 errori diventano `fallita`.
 
-## Comunicazioni
+## 4. Dati, configurazione e portabilità
 
-`messages` (campagna) + `message_deliveries` (una riga per destinatario/canale). `dispatchCampaign` risolve l'audience, crea le consegne e per gli invii immediati chiama `processQueue`. Le campagne programmate vengono rilasciate dal cron (`releaseScheduledMessages`). Errori e tentativi sono tracciati; dopo 3 tentativi la consegna diventa `fallita`.
+- **Firestore**: 41 collezioni in `src/lib/firebase/indexes.ts`; schema dettagliato in `docs/DATA_MODEL.md`; campi camelCase; indici composti in `firestore.indexes.json`; regole deny-by-default in `firestore.rules`.
+- **Impostazioni**: documento `settings/{chiave}` con campo `value`; tra cui `system` (segreti generati, stato cron/backup/servizi), `receipts`/`receipt_counter` (numerazione), `seasons`, `stripe`, `backup`, `enrollment_counter`.
+- **Variabili d'ambiente principali** (vedi `.env.example`): `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_*`, `S3_*`, `APP_URL`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_*`/`BREVO_API_KEY`/`RESEND_*`, `TELEGRAM_*`, `STRIPE_*`, `CSP_MODE`, `PORT`/`HOSTNAME`. `NEXT_PUBLIC_SUPABASE_*` e `SUPABASE_SECRET_KEY` servono solo allo scaffold Supabase.
+- **Default pubblici**: `src/lib/project-defaults.ts` contiene configurazione web Firebase, endpoint/regione/bucket S3, URL/chiave pubblicabile Supabase e riferimenti pubblici; nessun segreto. Tutti i valori sono sovrascrivibili da ambiente.
+- **Portabilità**: l'app non dipende da un host specifico; il cambio di progetto Firebase, provider S3 o hosting si fa da variabili d'ambiente e dalla procedura in `docs/MIGRATION.md`. Il backup/ripristino integrato copre Firestore e i file del bucket; gli account Firebase Authentication vanno gestiti separatamente.
 
-Canali:
+## 5. Mappa dei moduli
 
-- **Email** — Brevo API (`/v3/smtp/email`), template HTML brandizzato, `List-Unsubscribe` per il marketing.
-- **Telegram** — bot personale (`telegram_links`, collegamento con codice `/start`) e canale (`telegram_channel`).
-- **Push web** — VAPID + service worker; iscrizioni in `push_subscriptions`; pulizia automatica degli endpoint 404/410.
-- **In-app** — tabella `notifications`.
-
-## Allineamento servizi
-
-`src/lib/services-sync.ts` confronta `settings/system` e le env con i servizi esterni: `collectServicesReport` legge `getWebhookInfo` (Telegram), l'elenco webhook Brevo (`GET /v3/webhooks?type=transactional`) e lo stato della Function cron, e `buildServiceReport` (`src/lib/services-check.ts`, puro) produce uno stato per servizio. `syncAllServices` esegue il riallineamento: segreti mancanti, redeploy della Function, `setWebhook`, creazione/aggiornamento del webhook Brevo (`src/lib/brevo.ts`), con URL ed eventi normalizzati da `src/lib/webhook-sync.ts`. Non c'è stato salvato per servizio: la verifica è live, su richiesta da Impostazioni; all'avvio del server `src/instrumentation.ts` chiama `syncAllServices` con throttle di 6 ore (`services_synced_at`).
-
-## Promemoria
-
-`runReminders()` valuta certificati, tesseramenti, campagne vestiario e digest compleanni; la tabella `reminder_dispatches` evita duplicati per `(regola, entità, scadenza)`. Gira dal cron o manualmente da Impostazioni.
-
-## Import
-
-`src/lib/import.ts`: parsing CSV/XLSX con SheetJS, ZIP con fflate; mappatura colonne italiane, validazione, anteprima; import soci + certificati (stato `in_attesa`) + documenti; lotto tracciato in `import_batches`.
-
-## PWA e push web
-
-`public/manifest.webmanifest`, `public/sw.js`, `PwaRegister` (registrazione SW) e `PushSetup` (permesso + subscribe). Su iOS il push web è disponibile solo da PWA installata (iOS 16.4+). Appwrite Push non è usato perché sul web notifica solo a pagina aperta; il push in background usa Web Push standard.
+| Area | File principali |
+| --- | --- |
+| Bootstrap applicativo | `src/instrumentation.ts`, `src/lib/firebase/bootstrap.ts` |
+| Auth, sessione, permessi | `src/lib/firebase/auth.ts`, `src/lib/firebase/rest.ts`, `src/lib/mfa.ts`, `src/lib/role-permissions.ts`, `src/lib/permissions.ts` |
+| Firestore e schema | `src/lib/firebase/firestore.ts`, `src/lib/firebase/admin.ts`, `src/lib/firebase/indexes.ts`, `firestore.rules`, `firestore.indexes.json` |
+| Regole, indici e scheduler | `src/lib/firebase/rules.ts`, `src/lib/firebase/scheduler.ts`, `src/lib/firebase/google-auth.ts` |
+| Storage S3 | `src/lib/storage-config.ts`, `src/lib/object-storage.ts`, `src/lib/storage-keys.ts`, `src/lib/storage.ts` |
+| Server Actions e API | `src/app/actions.ts`, `src/app/api/**` |
+| Pagamenti e ricevute | `src/lib/payment-balance.ts`, `src/lib/payment-recording.ts`, `src/lib/receipt-uniqueness.ts`, `src/lib/receipt-numbering.ts`, `src/lib/stripe.ts`, `src/lib/stripe-server.ts` |
+| Comunicazioni | `src/lib/notifications.ts`, `src/lib/email-payload.ts`, `src/lib/sendgrid.ts`, `src/lib/brevo.ts`, `src/lib/webhook-sync.ts` |
+| Cron, promemoria, backup | `src/lib/cron-cycle.ts`, `src/lib/reminders.ts`, `src/lib/backup.ts`, `src/lib/backup-server.ts` |
+| Contenuti, export, dominio | `src/lib/content.ts`, `src/lib/content-cache.ts`, `src/lib/exports.ts`, `src/lib/domain.ts`, `src/lib/utils.ts` |
+| Sicurezza HTTP | `src/proxy.ts`, `src/lib/csp.ts`, `src/lib/rate-limit.ts`, `next.config.ts` |
+| Setup e configurazione | `src/lib/setup.ts`, `src/lib/setup-check.ts`, `src/lib/deploy-config.ts`, `src/lib/project-defaults.ts`, `.env.example` |

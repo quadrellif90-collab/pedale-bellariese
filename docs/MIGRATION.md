@@ -1,96 +1,86 @@
 # Migrazione e portabilità
 
-Il progetto non dipende da un hosting specifico. L'unico legame con l'infrastruttura è
-**Appwrite** (database, auth, storage, functions), raggiunto solo dal server con API key.
-Sito e gestionale possono girare su qualunque host che esegua un container Docker/Node.
+Documento aggiornato al **2026-12-27**. L'architettura di riferimento è in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); lo stato delle verifiche è in [`docs/STATUS.md`](STATUS.md).
 
-## Cosa è configurabile (e quindi spostabile)
+## Dipendenze effettive
 
-| Elemento | Variabile | Default | Note |
-| --- | --- | --- | --- |
-| Endpoint Appwrite | `APPWRITE_ENDPOINT` | `https://fra.cloud.appwrite.io/v1` | Anche self-hosted (`https://api.example.com/v1`) |
-| Progetto Appwrite | `APPWRITE_PROJECT_ID` | — | Obbligatoria |
-| API key | `APPWRITE_API_KEY` | — | Segreto; scope TablesDB, Storage, Auth, Functions |
-| Database | `APPWRITE_DATABASE_ID` | `pedale_bellariese` | Il bootstrap crea tabelle e indici |
-| Bucket documenti | `APPWRITE_BUCKET_DOCUMENTS` | `files` | Su piano Free è l'unico bucket |
-| Bucket media | `APPWRITE_BUCKET_MEDIA` | `files` | Uguale ai documenti = modalità «unico» |
-| Function cron | `APPWRITE_TICK_FUNCTION_ID` | `tick` | Nome della Function schedulata |
-| URL pubblico | `APP_URL` | — | Webhook, cron e link nelle email |
-| Cron | `CRON_SCHEDULE` | `0 * * * *` | Piano Free: minimo 60 minuti |
-| Ambiente | `DEPLOY_TARGET` | `appwrite-sites` | Solo etichetta informativa |
-| Server | `PORT`, `HOSTNAME` | `8080`, `0.0.0.0` | Lette dall'immagine Docker |
+L'app non dipende da un hosting specifico. I servizi esterni usati sono:
 
-Le variabili sono lette a runtime (non a compile time) tranne `NEXT_PUBLIC_APP_NAME`:
-si possono cambiare senza ricostruire l'immagine, quando l'hosting lo consente.
+- **Firebase Authentication** per account e sessioni applicative;
+- **Cloud Firestore** per tutti i dati del club (accesso solo server-side con Admin SDK);
+- **archivio compatibile S3** per `media/`, `documents/` e `backups/` (provider corrente: Supabase Storage; endpoint, regione, bucket e credenziali sono variabili d'ambiente);
+- **provider email** SendGrid, Brevo o Resend (se ne usa uno in base alla chiave presente, con priorità SendGrid → Brevo → Resend);
+- **GitHub Actions** per CI, cron orario e keepalive, oppure **Cloud Scheduler** via API se disponibile la fatturazione Google Cloud;
+- **Stripe Checkout** (opzionale) per pagamenti online;
+- **Telegram Bot API** (opzionale) per notifiche;
+- **Web Push VAPID** per le notifiche PWA.
 
-## Spostare il sito (frontend + server Next.js)
+Sito e gestionale girano come app Next.js `standalone` in un contenitore Docker (o su qualsiasi host Node che esegua il `Dockerfile`). Postgres/Auth/Realtime/Edge Functions di Supabase sono uno scaffold diagnostico non usato per i dati del club; Appwrite non è più usato dal runtime.
+
+## Configurazione (variabili d'ambiente)
+
+Tutte le variabili sono documentate in `.env.example`; i valori pubblici di default sono in `src/lib/project-defaults.ts` e si sovrascrivono da ambiente. I segreti non vanno mai nel repository né nei documenti.
+
+| Gruppo | Variabili | Note |
+| --- | --- | --- |
+| Firebase client | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | Configurazione web pubblica; default pubblici in `project-defaults.ts`. |
+| Firebase Admin | `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` | `FIREBASE_ADMIN_PRIVATE_KEY` può contenere il JSON completo del service account o il solo PEM; è un segreto. |
+| Archivio S3 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` | Endpoint/regione/bucket hanno default pubblici; le credenziali sono obbligatorie e segrete. |
+| Applicazione | `APP_URL`, `NEXT_PUBLIC_APP_NAME`, `CSP_MODE`, `PREVIEW_HOST_SUFFIXES` | `APP_URL` serve a link, cron e webhook; in sua assenza i link generati da una richiesta usano l'host reale, mentre cron e webhook richiedono un URL stabile. |
+| Cron | `CRON_SECRET`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY` | `CRON_SCHEDULE` default orario; il cron GitHub usa secret `CRON_SECRET` e variable `APP_URL` nelle impostazioni GitHub Actions. |
+| Primo admin | `BOOTSTRAP_ADMIN_EMAIL` | Assegna il ruolo amministratore una sola volta alla registrazione; nessun default nel codice. |
+| Email | `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`, `SENDGRID_FROM_NAME`, `BREVO_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_FROM_NAME` | Almeno un provider e un mittente verificato; i payload sono in `src/lib/email-payload.ts`. |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opzionale; il webhook viene configurato dall'app. |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Opzionale; abilitazione in Gestione → Impostazioni → Stripe. |
+| Supabase scaffold | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL` | Non usate per i dati del club; `SUPABASE_SECRET_KEY` serve solo alla diagnostica `/api/supabase/check`. |
+| Server | `PORT`, `HOSTNAME` | Lette dall'immagine Docker (default `8080`, `0.0.0.0`). |
+
+I segreti interni dell'app (`cron_secret`, `unsubscribe_secret`, `checkin_secret`, `email_secret`, segreti webhook Telegram/email e chiavi VAPID) vengono generati dal bootstrap in `settings/system` e si gestiscono da Impostazioni → Sistema; per il cron è accettato anche un fallback facoltativo `CRON_SECRET` da ambiente.
+
+## Spostare il sito su un altro hosting
 
 1. Costruisci l'immagine dal `Dockerfile` (build `standalone`, utente non-root, healthcheck `/api/health`).
-2. Imposta le variabili d'ambiente sul nuovo host (vedi `.env.example`).
-3. Avvia il container: espone `PORT` (default 8080). La prima richiesta lancia il bootstrap
-   su Appwrite (tabelle, bucket, ruoli, Function cron).
-4. Imposta `APP_URL` al nuovo dominio e verifica in Gestione → Messa in esercizio.
-5. Aggiungi il nuovo dominio fra le **Web platform** di Appwrite (Auth), altrimenti verifica
-   email e recupero password non funzionano.
+2. Imposta le variabili d'ambiente nell'hosting (vedi tabella e `.env.example`); usa le schede protette per i segreti.
+3. Avvia il contenitore: ascolta su `PORT` (default 8080) e al primo avvio con credenziali Admin valide genera i segreti interni mancanti e i ruoli predefiniti in Firestore.
+4. Imposta `APP_URL` al dominio pubblico e aggiungi il dominio ai **domini autorizzati** di Firebase Authentication (senza, verifica email e reset password non funzionano).
+5. Esegui la verifica in Gestione → Messa in esercizio (Firestore, storage, regole/indici, admin, soci); se usi cron GitHub, aggiorna la variable `APP_URL` del repository e verifica un ciclo manuale.
+6. Se usi un nome di hosting o un dominio nuovo, aggiorna eventuali elenchi di anteprime (`PREVIEW_HOST_SUFFIXES`) e i domini autorizzati Firebase.
 
-Non serve riscrivere codice: nessun path contiene il nome dell'hosting.
+Nessun percorso del codice contiene il nome dell'hosting: il trasferimento richiede solo configurazione e un backup/ripristino se cambia anche il backend dati.
 
-## Spostare il backend (Appwrite)
+## Spostare il backend dati (nuovo progetto Firebase o nuovo bucket S3)
 
-### Stesso progetto, altro hosting
-Non serve fare nulla lato dati: cambia solo dove gira il server Next.js.
+### Stesso progetto, altro hosting o altro bucket
+- **Altro hosting**: cambia solo dove gira il server Next.js; non servono modifiche ai dati.
+- **Altro bucket S3**: crea il bucket privato nel nuovo provider, imposta endpoint/regione/bucket e credenziali, quindi sposta i file con un backup/ripristino o con gli strumenti S3 del provider. I namespace restano `media/`, `documents/` e `backups/`.
 
-### Nuovo progetto Appwrite o self-hosted
-1. Crea il progetto e una API key con gli scope necessari.
-2. Imposta `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY` (e, se vuoi,
-   `APPWRITE_DATABASE_ID`, `APPWRITE_TICK_FUNCTION_ID`).
-3. Avvia l'app: il bootstrap ricrea schema, bucket, ruoli e Function cron da zero.
-4. **Migra i dati** con l'export completo (vedi sotto) o ripristinando un backup Appwrite.
+### Nuovo progetto Firebase
+1. Crea il progetto Firebase in regione UE e abilita Authentication (email/password) e Firestore.
+2. Genera una chiave di servizio e imposta le variabili Firebase Admin/Client; aggiungi il dominio del sito ai domini autorizzati.
+3. Avvia l'app: il bootstrap crea i segreti interni e i ruoli predefiniti; le collezioni Firestore nascono alla prima scrittura.
+4. Distribuisci `firestore.rules` e gli indici mancanti da Impostazioni → Sistema → «Distribuisci regole e indici» (servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin) oppure con il workflow `deploy-rules.yml`.
+5. Configura nuovamente i servizi esterni (provider email, Telegram, Stripe) e i loro webhook con il nuovo `APP_URL`; per il cron GitHub aggiorna `CRON_SECRET`/`APP_URL`.
+6. Migra i dati ripristinando un **backup ZIP** o importando l'export NDJSON; i file vengono ripristinati dal backup o copiati nel nuovo bucket.
 
-Il bucket legacy `documents`/`media` resta leggibile come fallback: i file caricati con la
-vecchia configurazione si scaricano ancora dopo l'unificazione.
+**Attenzione**: il backup ZIP contiene Firestore e i file `media/`/`documents/`, non gli account Firebase Authentication (password, MFA, sessioni). Gli account vanno ricreati o migrati con procedura dedicata; i vecchi pagamenti e le ricevute restano nei documenti Firestore e non vanno rinumerati.
 
-## Export completo del database
+## Export completo NDJSON
 
-`GET /api/export/completo` (richiede il permesso `settings.manage`) scarica **tutto** il
-database in **NDJSON**: una riga JSON per record, preceduta da una riga `meta` e chiusa da
-una riga `end` con i conteggi.
+`GET /api/export/completo` (permesso `settings.manage`) scarica tutte le collezioni in NDJSON, una riga JSON per documento con intestazioni `meta` e `end` e conteggi; i segreti di sistema sono oscurati. È un formato di consultazione/migrazione; per il backup completo di dati e file usare `/api/backup`.
 
-```
-{"type":"meta","database_id":"pedale_bellariese","exported_at":"…","tables":[…],"counts":{}}
-{"type":"row","table":"members","data":{…}}
-{"type":"row","table":"memberships","data":{…}}
-…
-{"type":"end","exported_at":"…","counts":{"members":123,…}}
-```
+## Backup e ripristino
 
-- I segreti di sistema (`cron_secret`, `unsubscribe_secret`, `telegram_webhook_secret`,
-  `brevo_webhook_secret`, `vapid_private_key`) sono **oscurati** nell'export.
-- Le righe in errore producono una riga `{"type":"error",…}` senza interrompere l'export.
-- Va conservato come backup periodico: il piano Free non offre backup automatici.
+- **Manuale**: Gestione → Impostazioni → Backup scarica lo ZIP completo (`manifest.json`, `data.ndjson`, `files/…`) e registra in `settings/system` data, origine, dimensione e esito.
+- **Pianificato**: il cron esegue il backup se dovuto (`off`, `daily`, `weekly`) e lo salva in `backups/` sul bucket S3, conservando gli ultimi 7 archivi; `GET /api/backup?ultimo=1` scarica l'ultimo pianificato.
+- **Ripristino**: `POST /api/backup/ripristino` (permesso `settings.manage`, conferma `RIPRISTINA`, fino a 120 MB) ripristina dati e/o file; `settings/system` viene unito ai segreti correnti del server e le chiavi/collezioni non riconosciute vengono saltate con avvisi.
+- **Esclusioni**: account Firebase Auth, segreti e variabili d'ambiente correnti, regole/indici (versionati nel repository), backup pianificati precedenti e file legacy Firebase Storage.
 
-## Backup e ripristino (piano Free)
+Prima di un'emergenza reale, provare il ripristino su un progetto/bucket isolato e verificare conteggi, file e conservazione dei segreti (vedi `docs/STATUS.md` §4).
 
-Il piano Appwrite Free **non** include backup automatici né esportazione dalla Console.
-Le strade gratuite:
+## Limiti e note di portabilità
 
-1. **Export completo** da `/api/export/completo` (database) — da salvare altrove.
-2. **File**: dal pannello Appwrite → Storage → bucket `files`, scaricare i file dei soci
-   (certificati, documenti, immagini) oppure usare gli script con `node-appwrite`.
-3. Conservare l'export e i file in un posto separato (es. disco locale cifrato o un cloud
-   personale), con una data nel nome.
-
-Il ripristino avviene ricreando il progetto con il bootstrap e reimportando le righe
-(le API `createRow` accettano l'id), oppure su un piano superiore con i backup nativi.
-
-## Limiti del piano Free da tenere presenti
-
-- **Un solo bucket**: documenti e immagini convivono in `files` (permessi per singolo file).
-- **Cron minimo 60 minuti**: `CRON_SCHEDULE=0 * * * *`. Su piani superiori `*/10 * * * *`.
-- **Pausa dopo una settimana di inattività**: il progetto va «svegliato» con un accesso
-  periodico al sito o all'API; il cron orario aiuta finché il progetto resta attivo, ma non
-  basta da solo contro la pausa: serve almeno una visita al mese, oppure un piano superiore.
-- **Niente SMTP personalizzato**: le email di autenticazione usano il mittente Appwrite;
-  le email di servizio/marketing passano da Brevo.
-- **2 GB storage, 500K letture/mese, 250K scritture/mese**: sufficienti per un club; il
-  rate limit applicativo e la coda riducono le scritture inutili.
+- Il piano gratuito dell'hosting può sospendere il servizio con l'inattività; il keepalive GitHub riduce le pause ma consuma ore macchina gratuite.
+- GitHub Actions può ritardare le esecuzioni programmate e le sospende dopo 60 giorni senza attività nel repository.
+- Cloud Scheduler richiede un account di fatturazione Google Cloud; in sua assenza il cron operativo è GitHub Actions.
+- Supabase Postgres/Auth/Realtime/Edge Functions non sono usati per i dati del club: non aspettarsi tabelle o dati applicativi lì.
+- I file Firebase Storage legacy non sono migrati automaticamente e non sono serviti dal proxy; vanno spostati a parte se servono.

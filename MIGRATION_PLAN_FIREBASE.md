@@ -1,5 +1,7 @@
 # Piano Migrazione Appwrite → Firebase
 
+> **Documento storico di piano** (fase di migrazione). Lo stato corrente dell'architettura è in `docs/ARCHITECTURE.md` e le verifiche in `docs/STATUS.md`: nel frattempo lo storage è passato a un archivio compatibile S3 (Firebase Storage non è usato) e il cron usa GitHub Actions o Cloud Scheduler via API, non Firebase Functions.
+
 ## Obiettivo
 Migrazione completa da Appwrite a Firebase (Auth + Firestore + Storage + Functions) mantenendo tutte le funzionalità esistenti, aggiungendo social login, e rimuovendo **tutto** il codice Appwrite.
 
