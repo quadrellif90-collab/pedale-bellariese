@@ -5,6 +5,7 @@ import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
 import { AdminMobileMenu } from "@/components/client/AdminMobileMenu";
+import { PERMISSIONS_UNAVAILABLE_ERROR } from "@/lib/role-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,23 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSessionUser();
   if (!session) redirect("/login?next=/gestione");
+  if (session.permissionsError) {
+    return (
+      <div className="surface-light flex min-h-screen items-center justify-center px-5 py-10">
+        <div className="card max-w-lg text-center">
+          <BrandMark />
+          <h1 className="display mt-6 text-3xl text-nero">Permessi non verificabili.</h1>
+          <p className="mt-3 text-sm leading-relaxed text-nero/65">{PERMISSIONS_UNAVAILABLE_ERROR}</p>
+          <div className="mt-5 flex justify-center gap-3">
+            <Link href="/gestione" className="btn-primary btn-sm">Riprova</Link>
+            <form action={logoutAction}>
+              <button type="submit" className="btn-outline btn-sm">Esci</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!isStaff(session)) redirect("/area");
   const items = NAV.filter((n) => !n.perm || hasPermission(session, n.perm));
 
