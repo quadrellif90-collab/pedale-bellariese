@@ -109,9 +109,9 @@ describe("eventi ricorrenti: generazione delle occorrenze", () => {
       ok: true,
       skipped: 0,
       occurrences: [
-        { startAt: "2026-05-11T07:00:00Z", endAt: "2026-05-11T09:00:00Z", dateKey: "2026-05-11" },
-        { startAt: "2026-05-18T07:00:00Z", endAt: "2026-05-18T09:00:00Z", dateKey: "2026-05-18" },
-        { startAt: "2026-05-25T07:00:00Z", endAt: "2026-05-25T09:00:00Z", dateKey: "2026-05-25" },
+        { startAt: "2026-05-11T07:00:00.000Z", endAt: "2026-05-11T09:00:00.000Z", dateKey: "2026-05-11" },
+        { startAt: "2026-05-18T07:00:00.000Z", endAt: "2026-05-18T09:00:00.000Z", dateKey: "2026-05-18" },
+        { startAt: "2026-05-25T07:00:00.000Z", endAt: "2026-05-25T09:00:00.000Z", dateKey: "2026-05-25" },
       ],
     });
   });
@@ -160,7 +160,7 @@ describe("eventi ricorrenti: generazione delle occorrenze", () => {
     });
     if (shiftedWeekday.ok === false) throw new Error(shiftedWeekday.error);
     expect(shiftedWeekday.occurrences.map((row) => row.dateKey)).toEqual(["2026-05-11", "2026-05-18"]);
-    expect(shiftedWeekday.occurrences[0].startAt).toBe("2026-05-11T07:00:00Z");
+    expect(shiftedWeekday.occurrences[0].startAt).toBe("2026-05-11T07:00:00.000Z");
 
     const dst = buildRecurringOccurrences({
       startAt: "2026-03-23T08:00:00Z", // lunedì 23 marzo, 09:00 CET
@@ -170,7 +170,7 @@ describe("eventi ricorrenti: generazione delle occorrenze", () => {
     });
     if (dst.ok === false) throw new Error(dst.error);
     expect(dst.occurrences).toEqual([
-      { startAt: "2026-03-30T07:00:00Z", endAt: "2026-03-30T09:00:00Z", dateKey: "2026-03-30" },
+      { startAt: "2026-03-30T07:00:00.000Z", endAt: "2026-03-30T09:00:00.000Z", dateKey: "2026-03-30" },
     ]);
   });
 
@@ -183,7 +183,7 @@ describe("eventi ricorrenti: generazione delle occorrenze", () => {
     });
     if (capped.ok === false) throw new Error(capped.error);
     expect(capped.occurrences).toHaveLength(2);
-    expect(capped.occurrences[0]).toMatchObject({ startAt: "2026-05-11T07:00:00Z", endAt: "" });
+    expect(capped.occurrences[0]).toMatchObject({ startAt: "2026-05-11T07:00:00.000Z", endAt: "" });
 
     const sameDay = buildRecurringOccurrences({
       startAt: MONDAY_MAY_4,
@@ -239,8 +239,8 @@ describe("eventi ricorrenti: dati delle occorrenze e modifica della serie", () =
       startAt: "2026-05-11T07:00:00Z",
       endAt: "2026-05-11T09:00:00Z",
       allDay: false,
-      regOpensAt: "2026-05-08T06:00:00Z",
-      regClosesAt: "2026-05-10T20:00:00Z",
+      regOpensAt: "2026-05-08T06:00:00.000Z",
+      regClosesAt: "2026-05-10T20:00:00.000Z",
       maxParticipants: 20,
       waitlistEnabled: true,
       feeCents: 500,
@@ -256,7 +256,7 @@ describe("eventi ricorrenti: dati delle occorrenze e modifica della serie", () =
 
   it("trasla una data della stessa differenza di orologio tra due riferimenti", () => {
     expect(shiftEventDateTime("2026-05-11T07:00:00Z", MONDAY_MAY_4, "2026-05-11T08:00:00Z")).toBe(
-      "2026-05-18T08:00:00Z",
+      "2026-05-18T08:00:00.000Z",
     );
     expect(shiftEventDateTime("", MONDAY_MAY_4, "2026-05-11T08:00:00Z")).toBe("");
     expect(shiftEventDateTime("2026-05-11T07:00:00Z", "", "2026-05-11T08:00:00Z")).toBe("2026-05-11T07:00:00Z");
@@ -280,15 +280,15 @@ describe("eventi ricorrenti: dati delle occorrenze e modifica della serie", () =
     expect(
       shiftSeriesOccurrenceDates(sibling, { startAt: MONDAY_MAY_4, endAt: MONDAY_MAY_4_END }, newMaster),
     ).toEqual({
-      startAt: "2026-05-18T08:00:00Z",
-      endAt: "2026-05-18T10:30:00Z",
-      regOpensAt: "2026-05-15T07:00:00Z",
-      regClosesAt: "2026-05-17T21:00:00Z",
+      startAt: "2026-05-18T08:00:00.000Z",
+      endAt: "2026-05-18T10:30:00.000Z",
+      regOpensAt: "2026-05-15T07:00:00.000Z",
+      regClosesAt: "2026-05-17T21:00:00.000Z",
     });
     expect(
       shiftSeriesOccurrenceDates(sibling, { startAt: MONDAY_MAY_4, endAt: MONDAY_MAY_4_END }, { startAt: "2026-05-11T08:00:00Z" }),
     ).toEqual({
-      startAt: "2026-05-18T08:00:00Z",
+      startAt: "2026-05-18T08:00:00.000Z",
       endAt: null,
       regOpensAt: null,
       regClosesAt: null,
