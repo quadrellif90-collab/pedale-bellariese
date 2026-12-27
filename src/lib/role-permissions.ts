@@ -84,7 +84,7 @@ export function resolveRolePermissions(input: RolePermissionsInput = {}): RolePe
       configuredRoles: [],
     };
   }
-  const parsed = parseRolePermissionRows(input.rows ?? []);
+  const parsed = parseRolePermissionRows(input.rows === undefined ? [] : input.rows);
   if (parsed.ok === false) {
     return {
       permissions: [],
