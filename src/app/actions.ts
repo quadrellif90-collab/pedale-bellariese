@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Transaction } from "firebase-admin/firestore";
 import {
   createSessionCookie,
   setSessionCookieCookie,
@@ -76,18 +77,24 @@ import { buildMembershipReminder } from "@/lib/membership-reminder";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
 import {
   buildInstallmentPlan,
-  installmentPaymentReason,
   markInstallmentPaid,
   membershipHasUnpaidBalance,
   membershipInstallments,
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
 import {
-  nextReceiptNumber,
   normalizeReceiptNumbering,
-  parseReceiptSequence,
+  planReceiptNumber,
   receiptNumberBase,
+  receiptRegistryKey,
 } from "@/lib/receipt-numbering";
+import {
+  isPaymentTargetType,
+  manualPaymentTargetPatch,
+  planInstallmentPayment,
+  planManualPayment,
+  type PaymentTargetType,
+} from "@/lib/payment-ledger";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
@@ -194,79 +201,354 @@ function safeBack(input: any, fallback: string): string {
   return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
-/**
- * Crea il pagamento in una transazione: se manca il numero ricevuta assegna il
- * prossimo progressivo dell'anno (prefisso, numero iniziale e azzeramento
- * annuale da settings/receipts), aggiornando settings/receipt_counter.
- */
-async function createPaymentWithReceiptNumber(data: Record<string, any>): Promise<{
-  id: string;
+type RecordedPaymentOutcome = {
+  paymentId: string;
   receiptNo: string;
   assigned: boolean;
-}> {
-  const paidOn = parseDateFlexible(data.paidOn) || todayInRome();
-  const year = paidOn.slice(0, 4) || todayInRome().slice(0, 4);
-  const provided = String(data.receiptNo || "").trim();
-  const paymentRef = docRef(COLLECTIONS.payments);
+  duplicate: boolean;
+  amountCents: number;
+  nextStatus: string;
+  remainingAfterCents: number;
+};
+
+type PreparedReceiptAllocation = {
+  receiptNo: string;
+  assigned: boolean;
+  year: string;
+  registryRef: ReturnType<typeof docRef>;
+  counterRef: ReturnType<typeof docRef>;
+  nextCounter: Record<string, any> | null;
+};
+
+/** Legge impostazioni, contatore, ultimi numeri e registro univoco senza scrivere nulla. */
+async function prepareReceiptAllocation(
+  tx: Transaction,
+  input: { providedReceiptNo: string; paidOn: string; nowIso: string },
+): Promise<PreparedReceiptAllocation> {
+  const year = input.paidOn.slice(0, 4) || todayInRome().slice(0, 4);
   const configRef = docRef("settings", "receipts");
   const counterRef = docRef("settings", "receipt_counter");
-  let receiptNo = provided;
-  let assigned = false;
-  await runTransaction(async (tx) => {
-    const configSnap = await tx.get(configRef);
-    const rawConfig = configSnap.exists ? configSnap.data()?.value || {} : {};
-    const settings = normalizeReceiptNumbering(rawConfig);
-    const counterSnap = await tx.get(counterRef);
-    const counterValue = counterSnap.exists ? counterSnap.data()?.value || {} : {};
-    const byYear: Record<string, number> =
-      counterValue.byYear && typeof counterValue.byYear === "object" ? { ...counterValue.byYear } : {};
-    const currentLast = settings.yearlyReset
-      ? Number(byYear[year] || 0)
-      : Number(counterValue.globalLast || 0);
-    let nextCounter: Record<string, any> | null = null;
-    if (provided) {
-      receiptNo = provided;
-      const sequence = parseReceiptSequence(provided, settings, year);
-      if (sequence && sequence > currentLast) {
-        if (settings.yearlyReset) byYear[year] = sequence;
-        const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : sequence;
-        nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
-      }
-    } else {
-      const base = receiptNumberBase(settings, year);
-      const existingNumbers: string[] = [];
-      const snapshot = await tx.get(
-        col(COLLECTIONS.payments)
-          .where("receiptNo", ">=", base)
-          .where("receiptNo", "<", `${base}\uf8ff`)
-          .orderBy("receiptNo", "desc")
-          .limit(100),
-      );
-      for (const doc of snapshot.docs) {
-        const number = String(doc.data()?.receiptNo || "").trim();
-        if (number) existingNumbers.push(number);
-      }
-      const next = nextReceiptNumber({
-        ...settings,
-        year,
-        lastNumbers: [...existingNumbers, currentLast],
-      });
-      if (next.ok === false) throw new Error(next.error);
-      receiptNo = next.receiptNo;
-      assigned = true;
-      if (settings.yearlyReset) byYear[year] = next.number;
-      const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : next.number;
-      nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
+  const configSnap = await tx.get(configRef);
+  const rawConfig = configSnap.exists ? configSnap.data()?.value || {} : {};
+  const settings = normalizeReceiptNumbering(rawConfig);
+  const counterSnap = await tx.get(counterRef);
+  const counterValue = counterSnap.exists ? counterSnap.data()?.value || {} : {};
+  const provided = String(input.providedReceiptNo || "").trim();
+  const existingNumbers: string[] = [];
+  if (provided) {
+    const snapshot = await tx.get(col(COLLECTIONS.payments).where("receiptNo", "==", provided).limit(5));
+    for (const doc of snapshot.docs) {
+      const number = String(doc.data()?.receiptNo || "").trim();
+      if (number) existingNumbers.push(number);
     }
-    if (nextCounter) tx.set(counterRef, { value: nextCounter });
+  } else {
+    const base = receiptNumberBase(settings, year);
+    const snapshot = await tx.get(
+      col(COLLECTIONS.payments)
+        .where("receiptNo", ">=", base)
+        .where("receiptNo", "<", `${base}\uf8ff`)
+        .orderBy("receiptNo", "desc")
+        .limit(200),
+    );
+    for (const doc of snapshot.docs) {
+      const number = String(doc.data()?.receiptNo || "").trim();
+      if (number) existingNumbers.push(number);
+    }
+  }
+  const takenNumbers: string[] = [];
+  let planned: { receiptNo: string; assigned: boolean; nextCounter: Record<string, any> | null } | null = null;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const candidate = planReceiptNumber({
+      settings,
+      year,
+      providedReceiptNo: provided,
+      counterValue,
+      existingNumbers,
+      takenNumbers,
+    });
+    if (candidate.ok === false) throw new Error(candidate.error);
+    const registryRef = docRef(COLLECTIONS.receiptNumbers, receiptRegistryKey(candidate.receiptNo));
+    const registrySnap = await tx.get(registryRef);
+    if (provided) {
+      if (registrySnap.exists) throw new Error("Numero ricevuta già assegnato.");
+      planned = candidate;
+      break;
+    }
+    if (!registrySnap.exists) {
+      planned = candidate;
+      break;
+    }
+    const taken = String(registrySnap.data()?.receiptNo || candidate.receiptNo).trim();
+    if (taken && !takenNumbers.includes(taken)) takenNumbers.push(taken);
+    else if (candidate.receiptNo && !takenNumbers.includes(candidate.receiptNo)) takenNumbers.push(candidate.receiptNo);
+  }
+  if (!planned) throw new Error("Impossibile assegnare un numero di ricevuta libero.");
+  return {
+    receiptNo: planned.receiptNo,
+    assigned: planned.assigned,
+    year,
+    registryRef: docRef(COLLECTIONS.receiptNumbers, receiptRegistryKey(planned.receiptNo)),
+    counterRef,
+    nextCounter: planned.nextCounter,
+  };
+}
+
+function idempotentPaymentRef(key: string) {
+  return key ? docRef(COLLECTIONS.payments, `req_${encodeURIComponent(key)}`) : docRef(COLLECTIONS.payments);
+}
+
+function duplicatePaymentOutcome(existingData: Record<string, any>, paymentId: string): RecordedPaymentOutcome {
+  return {
+    paymentId,
+    receiptNo: String(existingData.receiptNo || ""),
+    assigned: false,
+    duplicate: true,
+    amountCents: Number(existingData.amountCents || 0),
+    nextStatus: String(existingData.paymentStatus || ""),
+    remainingAfterCents: 0,
+  };
+}
+
+const PAYMENT_TARGET_COLLECTIONS: Record<PaymentTargetType, string> = {
+  membership: COLLECTIONS.memberships,
+  clothing_order: COLLECTIONS.clothingOrders,
+  event_registration: COLLECTIONS.eventRegistrations,
+};
+
+/**
+ * Registra un incasso manuale in un'unica transazione: verifica la posizione e
+ * il residuo, assegna il numero ricevuta nel registro univoco, crea il pagamento
+ * e aggiorna lo stato della posizione. In caso di errore non resta nulla scritto.
+ */
+async function recordManualPaymentTransaction(input: {
+  memberId: string;
+  targetTypeInput: string;
+  targetId: string;
+  amountCents: number;
+  method: string;
+  paidOn: string;
+  reference: string;
+  receiptNo: string;
+  notes: string;
+  recordedBy: string;
+  idempotencyKey: string;
+}): Promise<RecordedPaymentOutcome> {
+  if (!isPaymentTargetType(input.targetTypeInput)) throw new Error("Tipo di pagamento non riconosciuto.");
+  const targetType = input.targetTypeInput as PaymentTargetType;
+  const targetRef = docRef(PAYMENT_TARGET_COLLECTIONS[targetType], input.targetId);
+  const paymentRef = idempotentPaymentRef(input.idempotencyKey);
+  const nowIso = new Date().toISOString();
+  let outcome: RecordedPaymentOutcome | null = null;
+  await runTransaction(async (tx) => {
+    if (input.idempotencyKey) {
+      const existingSnap = await tx.get(paymentRef);
+      if (existingSnap.exists) {
+        const existingData = (existingSnap.data() as Record<string, any>) || {};
+        if (
+          String(existingData.memberId || "") !== input.memberId ||
+          String(existingData.targetType || "") !== targetType ||
+          String(existingData.targetId || "") !== input.targetId
+        ) {
+          throw new Error("Richiesta di pagamento duplicata con dati diversi.");
+        }
+        outcome = duplicatePaymentOutcome(existingData, paymentRef.id);
+        return;
+      }
+    }
+    const targetSnap = await tx.get(targetRef);
+    if (!targetSnap.exists) {
+      throw new Error(
+        targetType === "membership" ? "Tesseramento non trovato." : targetType === "clothing_order" ? "Ordine non trovato." : "Iscrizione non trovata.",
+      );
+    }
+    const targetData: Record<string, any> = { id: input.targetId, ...((targetSnap.data() as Record<string, any>) || {}) };
+    let dueCents = 0;
+    if (targetType === "membership") dueCents = Number(targetData.feeCents || 0);
+    else if (targetType === "clothing_order") dueCents = Number(targetData.totalCents || 0);
+    else {
+      const eventId = String(targetData.eventId || "");
+      if (eventId) {
+        const eventSnap = await tx.get(docRef(COLLECTIONS.events, eventId));
+        if (eventSnap.exists) dueCents = Number((eventSnap.data() as Record<string, any>)?.feeCents || 0);
+      }
+    }
+    const existingPaymentsSnap = await tx.get(col(COLLECTIONS.payments).where("targetId", "==", input.targetId).limit(500));
+    const existingPayments = existingPaymentsSnap.docs.map((doc) => ({ id: doc.id, ...((doc.data() as Record<string, any>) || {}) }));
+    const plan = planManualPayment({
+      targetType,
+      targetId: input.targetId,
+      memberId: input.memberId,
+      amountCents: input.amountCents,
+      target: { ...targetData, dueCents },
+      existingPayments,
+      idempotencyKey: input.idempotencyKey,
+    });
+    if (plan.ok === false) throw new Error(plan.error);
+    if (plan.idempotent) {
+      outcome = {
+        paymentId: plan.existingPaymentId,
+        receiptNo: "",
+        assigned: false,
+        duplicate: true,
+        amountCents: plan.amountCents,
+        nextStatus: plan.nextStatus,
+        remainingAfterCents: plan.remainingAfterCents,
+      };
+      return;
+    }
+    const prepared = await prepareReceiptAllocation(tx, {
+      providedReceiptNo: input.receiptNo,
+      paidOn: input.paidOn,
+      nowIso,
+    });
+    const targetPatch = manualPaymentTargetPatch({
+      targetType,
+      plan,
+      paidOn: input.paidOn,
+      method: input.method,
+      receiptNo: prepared.receiptNo,
+    });
     tx.set(paymentRef, {
-      ...data,
-      receiptNo,
+      memberId: input.memberId,
+      targetType,
+      targetId: input.targetId,
+      amountCents: plan.amountCents,
+      method: input.method,
+      paidOn: input.paidOn,
+      reference: input.reference,
+      receiptNo: prepared.receiptNo,
+      notes: input.notes,
+      recordedBy: input.recordedBy,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+    tx.set(prepared.registryRef, {
+      receiptNo: prepared.receiptNo,
+      paymentId: paymentRef.id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    if (prepared.nextCounter) tx.set(prepared.counterRef, { value: prepared.nextCounter });
+    tx.set(targetRef, targetPatch, { merge: true });
+    outcome = {
+      paymentId: paymentRef.id,
+      receiptNo: prepared.receiptNo,
+      assigned: prepared.assigned,
+      duplicate: false,
+      amountCents: plan.amountCents,
+      nextStatus: plan.nextStatus,
+      remainingAfterCents: plan.remainingAfterCents,
+    };
   });
-  return { id: paymentRef.id, receiptNo, assigned };
+  if (!outcome) throw new Error("Pagamento non registrato.");
+  return outcome;
+}
+
+/**
+ * Registra l'incasso di una rata in un'unica transazione: verifica la rata dal
+ * piano persistito, assegna la ricevuta, crea il pagamento, segna la rata e
+ * aggiorna paymentStatus del tesseramento.
+ */
+async function recordInstallmentPaymentTransaction(input: {
+  membershipId: string;
+  memberId: string;
+  installmentNumber: number;
+  method: string;
+  paidOn: string;
+  reference: string;
+  receiptNo: string;
+  notes: string;
+  recordedBy: string;
+  idempotencyKey: string;
+}): Promise<RecordedPaymentOutcome> {
+  const membershipRef = docRef(COLLECTIONS.memberships, input.membershipId);
+  const paymentRef = idempotentPaymentRef(input.idempotencyKey);
+  const nowIso = new Date().toISOString();
+  let outcome: RecordedPaymentOutcome | null = null;
+  await runTransaction(async (tx) => {
+    if (input.idempotencyKey) {
+      const existingSnap = await tx.get(paymentRef);
+      if (existingSnap.exists) {
+        const existingData = (existingSnap.data() as Record<string, any>) || {};
+        if (
+          String(existingData.memberId || "") !== input.memberId ||
+          String(existingData.targetType || "") !== "membership" ||
+          String(existingData.targetId || "") !== input.membershipId
+        ) {
+          throw new Error("Richiesta di pagamento duplicata con dati diversi.");
+        }
+        outcome = duplicatePaymentOutcome(existingData, paymentRef.id);
+        return;
+      }
+    }
+    const membershipSnap = await tx.get(membershipRef);
+    if (!membershipSnap.exists) throw new Error("Tesseramento non trovato.");
+    const membership: Record<string, any> = { id: input.membershipId, ...((membershipSnap.data() as Record<string, any>) || {}) };
+    const plan = planInstallmentPayment({
+      membership,
+      installmentNumber: input.installmentNumber,
+      memberId: input.memberId,
+    });
+    if (plan.ok === false) throw new Error(plan.error);
+    const prepared = await prepareReceiptAllocation(tx, {
+      providedReceiptNo: input.receiptNo,
+      paidOn: input.paidOn,
+      nowIso,
+    });
+    const updated = markInstallmentPaid(membershipInstallments(membership), plan.installmentNumber, {
+      paidOn: input.paidOn,
+      paymentId: paymentRef.id,
+      method: input.method,
+      receiptNo: prepared.receiptNo,
+    });
+    const summary = summarizeMembershipInstallments({ ...membership, installments: updated }, input.paidOn);
+    const patch: Record<string, any> = {
+      installments: updated,
+      paymentStatus: summary.paymentStatus,
+    };
+    if (summary.paymentStatus === "pagato") {
+      patch.paidOn = input.paidOn;
+      patch.paymentMethod = input.method;
+      patch.receiptNo = prepared.receiptNo || String(membership.receiptNo || "");
+    }
+    tx.set(paymentRef, {
+      memberId: input.memberId,
+      targetType: "membership",
+      targetId: input.membershipId,
+      amountCents: plan.amountCents,
+      method: input.method,
+      paidOn: input.paidOn,
+      reference: input.reference,
+      receiptNo: prepared.receiptNo,
+      notes: input.notes,
+      reason: plan.reason,
+      installmentNumber: plan.installmentNumber,
+      recordedBy: input.recordedBy,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(prepared.registryRef, {
+      receiptNo: prepared.receiptNo,
+      paymentId: paymentRef.id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    if (prepared.nextCounter) tx.set(prepared.counterRef, { value: prepared.nextCounter });
+    tx.set(membershipRef, patch, { merge: true });
+    outcome = {
+      paymentId: paymentRef.id,
+      receiptNo: prepared.receiptNo,
+      assigned: prepared.assigned,
+      duplicate: false,
+      amountCents: plan.amountCents,
+      nextStatus: summary.paymentStatus,
+      remainingAfterCents: summary.remainingCents,
+    };
+  });
+  if (!outcome) throw new Error("Pagamento non registrato.");
+  return outcome;
 }
 function friendlyAuthError(error: any): string {
   const type = error?.code || error?.type || "";
@@ -1483,56 +1765,42 @@ export async function adminRecordPaymentAction(fd: FormData) {
     const amount = cents(fd, "amount")
     if (!memberId || !targetType || !targetId) throw new Error("Dati pagamento incompleti.")
     if (amount <= 0) throw new Error("Inserisci un importo valido.")
-    if (targetType === "membership") {
-      const membership = await getDoc(COLLECTIONS.memberships, targetId)
-      if (!membership) throw new Error("Tesseramento non trovato.")
-      const plan = membershipInstallments(membership)
-      if (plan.length > 0 && summarizeMembershipInstallments(membership).remainingCents > 0) {
-        throw new Error("Questo tesseramento è diviso in rate: incassa le rate dalla scheda socio.")
-      }
-    }
     const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
-    const { id: payment, receiptNo, assigned } = await createPaymentWithReceiptNumber({
+    const method = str(fd, "method")
+    const requestId = str(fd, "request_id")
+    const idempotencyKey = /^[A-Za-z0-9_-]{6,80}$/.test(requestId) ? requestId : ""
+    const recorded = await recordManualPaymentTransaction({
       memberId,
-      targetType,
+      targetTypeInput: targetType,
       targetId,
       amountCents: amount,
-      method: str(fd, "method"),
+      method,
       paidOn,
       reference: str(fd, "reference"),
       receiptNo: str(fd, "receipt_no"),
       notes: str(fd, "notes"),
       recordedBy: session.uid,
+      idempotencyKey,
     })
-    if (targetType === "membership") {
-      await updateDoc(COLLECTIONS.memberships, targetId, {
-        paymentStatus: "pagato",
-        paidOn,
-        paymentMethod: str(fd, "method"),
-        receiptNo,
-      })
-    } else if (targetType === "clothing_order") {
-      await updateDoc(COLLECTIONS.clothingOrders, targetId, { paymentStatus: "pagato" })
-    } else if (targetType === "event_registration") {
-      await updateDoc(COLLECTIONS.eventRegistrations, targetId, { paymentStatus: "pagato" })
-    }
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email,
-      action: "pagamento.registra",
-      entityType: "payment",
-      entityId: payment,
-      summary: `Pagamento €${(amount / 100).toFixed(2)} per ${targetType} ${targetId}`,
-    })
-    if (assigned) {
+    if (!recorded.duplicate) {
       await logAudit({
         actorUserId: session.uid,
-        actorName: session.displayName || session.email || "",
-        action: "pagamento.ricevuta-numero",
+        actorName: session.displayName || session.email,
+        action: "pagamento.registra",
         entityType: "payment",
-        entityId: payment,
-        summary: `Numero ricevuta ${receiptNo} assegnato automaticamente (€${(amount / 100).toFixed(2)})`,
+        entityId: recorded.paymentId,
+        summary: `Pagamento €${(recorded.amountCents / 100).toFixed(2)} per ${targetType} ${targetId}`,
       })
+      if (recorded.assigned) {
+        await logAudit({
+          actorUserId: session.uid,
+          actorName: session.displayName || session.email || "",
+          action: "pagamento.ricevuta-numero",
+          entityType: "payment",
+          entityId: recorded.paymentId,
+          summary: `Numero ricevuta ${recorded.receiptNo} assegnato automaticamente (€${(recorded.amountCents / 100).toFixed(2)})`,
+        })
+      }
     }
   } catch (e) {
     error = getErrorMessage(e)
@@ -1615,66 +1883,50 @@ export async function recordMembershipInstallmentAction(fd: FormData) {
   try {
     const session = await requirePermission("payments.manage")
     if (!membershipId || !memberId) throw new Error("Dati pagamento incompleti.")
-    const membership = await getDoc(COLLECTIONS.memberships, membershipId)
-    if (!membership) throw new Error("Tesseramento non trovato.")
-    if (String(membership.memberId || "") !== memberId) throw new Error("Il tesseramento non appartiene al socio indicato.")
-    const rows = membershipInstallments(membership)
-    const target = rows.find((row) => row.number === number)
-    if (!target) throw new Error("Rata non trovata nel piano rate.")
-    if (target.paidOn || target.paymentId) throw new Error(`La rata ${number} risulta già pagata.`)
-    if (target.amountCents <= 0) throw new Error("Importo della rata non valido.")
+    if (!Number.isFinite(number) || number < 1) throw new Error("Rata non valida.")
     const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
     const method = str(fd, "method")
-    const reason = installmentPaymentReason(membership.seasonYear, number)
-    const created = await createPaymentWithReceiptNumber({
+    const requestId = str(fd, "request_id")
+    const idempotencyKey = /^[A-Za-z0-9_-]{6,80}$/.test(requestId) ? requestId : ""
+    const recorded = await recordInstallmentPaymentTransaction({
+      membershipId,
       memberId,
-      targetType: "membership",
-      targetId: membershipId,
-      amountCents: target.amountCents,
+      installmentNumber: number,
       method,
       paidOn,
       reference: str(fd, "reference"),
       receiptNo: str(fd, "receipt_no"),
       notes: str(fd, "notes"),
-      reason,
-      installmentNumber: number,
       recordedBy: session.uid,
+      idempotencyKey,
     })
-    const paymentId = created.id
-    const receiptNo = created.receiptNo
-    const updated = markInstallmentPaid(rows, number, { paidOn, paymentId, method, receiptNo })
-    const summary = summarizeMembershipInstallments({ ...membership, installments: updated }, paidOn)
-    const patch: Record<string, any> = {
-      installments: updated,
-      paymentStatus: summary.paymentStatus,
-    }
-    if (summary.paymentStatus === "pagato") {
-      patch.paidOn = paidOn
-      patch.paymentMethod = method
-      patch.receiptNo = receiptNo || String(membership.receiptNo || "")
-    }
-    await updateDoc(COLLECTIONS.memberships, membershipId, patch)
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email || "",
-      action: "pagamento.registra",
-      entityType: "payment",
-      entityId: paymentId,
-      summary: `Incasso rata ${number} (${reason}) €${(target.amountCents / 100).toFixed(2)} per tesseramento ${membershipId}`,
-    })
-    if (created.assigned) {
+    if (!recorded.duplicate) {
       await logAudit({
         actorUserId: session.uid,
         actorName: session.displayName || session.email || "",
-        action: "pagamento.ricevuta-numero",
+        action: "pagamento.registra",
         entityType: "payment",
-        entityId: paymentId,
-        summary: `Numero ricevuta ${receiptNo} assegnato automaticamente (€${(target.amountCents / 100).toFixed(2)})`,
+        entityId: recorded.paymentId,
+        summary: `Incasso rata ${number} €${(recorded.amountCents / 100).toFixed(2)} per tesseramento ${membershipId}`,
       })
+      if (recorded.assigned) {
+        await logAudit({
+          actorUserId: session.uid,
+          actorName: session.displayName || session.email || "",
+          action: "pagamento.ricevuta-numero",
+          entityType: "payment",
+          entityId: recorded.paymentId,
+          summary: `Numero ricevuta ${recorded.receiptNo} assegnato automaticamente (€${(recorded.amountCents / 100).toFixed(2)})`,
+        })
+      }
     }
-    msg = summary.paymentStatus === "pagato"
-      ? `Rata ${number} incassata: quota completamente saldata.`
-      : `Rata ${number} incassata: saldo residuo ${euro(summary.remainingCents)}.`
+    if (recorded.duplicate) {
+      msg = `Rata ${number} già incassata${recorded.receiptNo ? ` (ricevuta ${recorded.receiptNo})` : ""}.`
+    } else if (recorded.nextStatus === "pagato") {
+      msg = `Rata ${number} incassata: quota completamente saldata.`
+    } else {
+      msg = `Rata ${number} incassata: saldo residuo ${euro(recorded.remainingAfterCents)}.`
+    }
   } catch (e) {
     error = getErrorMessage(e)
   }

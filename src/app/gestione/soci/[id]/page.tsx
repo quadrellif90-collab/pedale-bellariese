@@ -24,7 +24,7 @@ import {
   saveMembershipInstallmentsAction,
   sendMembershipReminderAction,
 } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
 import {
@@ -420,6 +420,7 @@ export default async function MemberDetailPage({
                                       <input type="hidden" name="membership_id" value={ms.id} />
                                       <input type="hidden" name="installment_number" value={row.number} />
                                       <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                                      <input type="hidden" name="request_id" value={randomToken(10)} />
                                       <div>
                                         <label htmlFor={`rata-${ms.id}-${row.number}-method`} className="label">Metodo</label>
                                         <select id={`rata-${ms.id}-${row.number}-method`} name="method" className="select">
@@ -489,6 +490,7 @@ export default async function MemberDetailPage({
                             <input type="hidden" name="target_type" value="membership" />
                             <input type="hidden" name="target_id" value={ms.id} />
                             <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                            <input type="hidden" name="request_id" value={randomToken(10)} />
                             <div className="grid grid-cols-2 gap-2">
                               <div>
                                 <label htmlFor="f-amount" className="label">Importo €</label>

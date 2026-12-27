@@ -102,3 +102,80 @@ export function nextReceiptNumber(input: NextReceiptNumberInput = {}): NextRecei
   const number = Math.max(settings.startNumber, maxSequence + 1);
   return { ok: true, number, receiptNo: formatReceiptNumber(settings, year, number), year };
 }
+
+/** Chiave stabile del documento nel registro univoco delle ricevute (`receipt_numbers`). */
+export function receiptRegistryKey(receiptNo: any): string {
+  const raw = String(receiptNo ?? "").trim();
+  if (!raw) return "";
+  return `rcpt_${encodeURIComponent(raw)}`;
+}
+
+export type ReceiptPlanInput = {
+  settings?: any;
+  year?: string | number;
+  providedReceiptNo?: any;
+  counterValue?: any;
+  existingNumbers?: any[];
+  takenNumbers?: any[];
+};
+
+export type ReceiptPlanResult =
+  | { ok: true; receiptNo: string; assigned: boolean; number: number | null; year: string; nextCounter: Record<string, any> | null }
+  | { ok: false; error: string };
+
+/**
+ * Pianifica il numero di ricevuta nella transazione:
+ * - numero manuale: rifiuta se già presente nei pagamenti o nel registro univoco;
+ * - numero automatico: salta i numeri già presi (collisione) e avanza il contatore
+ *   nell'anno (o globale senza azzeramento annuale).
+ */
+export function planReceiptNumber(input: ReceiptPlanInput = {}): ReceiptPlanResult {
+  const settings = normalizeReceiptNumbering(input.settings || {});
+  const year = String(input.year ?? "").trim();
+  if (!/^\d{4}$/.test(year)) return { ok: false, error: "Anno della ricevuta non valido." };
+  const existingNumbers = (input.existingNumbers || [])
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
+  const takenNumbers = (input.takenNumbers || [])
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
+  const takenSet = new Set([...existingNumbers, ...takenNumbers]);
+  const counterValue = input.counterValue && typeof input.counterValue === "object" ? input.counterValue : {};
+  const byYear: Record<string, number> =
+    counterValue.byYear && typeof counterValue.byYear === "object" ? { ...counterValue.byYear } : {};
+  const currentLast = settings.yearlyReset ? Number(byYear[year] || 0) : Number(counterValue.globalLast || 0);
+  const provided = String(input.providedReceiptNo ?? "").trim();
+  if (provided) {
+    if (takenSet.has(provided)) return { ok: false, error: "Numero ricevuta già assegnato." };
+    const sequence = parseReceiptSequence(provided, settings, year);
+    let nextCounter: Record<string, any> | null = null;
+    if (sequence && sequence > currentLast) {
+      if (settings.yearlyReset) byYear[year] = sequence;
+      const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : sequence;
+      nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
+    }
+    return { ok: true, receiptNo: provided, assigned: false, number: sequence, year, nextCounter };
+  }
+  const lastNumbers: any[] = [...existingNumbers, ...takenNumbers, currentLast];
+  let chosen: { number: number; receiptNo: string } | null = null;
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const next = nextReceiptNumber({ ...settings, year, lastNumbers });
+    if (next.ok === false) return { ok: false, error: next.error };
+    if (!takenSet.has(next.receiptNo)) {
+      chosen = { number: next.number, receiptNo: next.receiptNo };
+      break;
+    }
+    lastNumbers.push(next.number);
+  }
+  if (!chosen) return { ok: false, error: "Impossibile assegnare un numero di ricevuta libero." };
+  if (settings.yearlyReset) byYear[year] = chosen.number;
+  const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : chosen.number;
+  return {
+    ok: true,
+    receiptNo: chosen.receiptNo,
+    assigned: true,
+    number: chosen.number,
+    year,
+    nextCounter: { byYear, globalLast, updatedAt: new Date().toISOString() },
+  };
+}
