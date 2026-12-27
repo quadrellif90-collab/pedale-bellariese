@@ -14,7 +14,7 @@ import {
   updateOrderStatusAction,
   updateVariantStockAction,
 } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
 import {
   ORDER_STATUS_OPTIONS,
@@ -464,6 +464,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <input type="hidden" name="target_type" value="clothing_order" />
                               <input type="hidden" name="target_id" value={o.id} />
                               <input type="hidden" name="back" value="/gestione/vestiario" />
+                              <input type="hidden" name="request_id" value={randomToken(10)} />
                               <div>
                                 <label htmlFor="f-amount" className="label">Importo €</label>
                                 <input id="f-amount" name="amount" defaultValue={(Number(o.totalCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />

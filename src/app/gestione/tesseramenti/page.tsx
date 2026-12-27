@@ -5,7 +5,7 @@ import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendBulkMembershipRemindersAction, sendMembershipReminderAction } from "@/app/actions";
-import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
+import { euro, formatDate, fullName, getErrorMessage, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 import {
   MEMBERSHIP_PAYMENT_STATUSES,
@@ -222,6 +222,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                     <input type="hidden" name="target_type" value="membership" />
                                     <input type="hidden" name="target_id" value={ms.id} />
                                     <input type="hidden" name="back" value="/gestione/tesseramenti" />
+                                    <input type="hidden" name="request_id" value={randomToken(10)} />
                                     <div className="grid grid-cols-2 gap-3">
                                       <div>
                                         <label htmlFor="f-amount" className="label">Importo €</label>

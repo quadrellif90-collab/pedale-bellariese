@@ -2,8 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getAdminAuth, getAdminDb, FieldValue } from "./admin";
 import { identitySignIn } from "./rest";
-import { COLLECTIONS, getSetting, listDocs, setSetting, where } from "./firestore";
-import { addDays, generateSystemSecret, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from "@/lib/utils";
+import { COLLECTIONS, getDoc, getSetting, listDocs, setSetting, where } from "./firestore";
+import { addDays, generateSystemSecret, getErrorMessage, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from "@/lib/utils";
+import { ROLE_PERMISSION_DEFAULTS, hasResolvedPermission, isResolvedStaff, resolveRolePermissions } from "@/lib/role-permissions";
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "@/lib/project-defaults";
 import { getMfaRecord } from "../mfa";
 import type { DecodedIdToken } from "firebase-admin/auth";
@@ -65,6 +66,8 @@ export interface SessionUser {
   emailVerified: boolean;
   roles: string[];
   permissions: string[];
+  permissionsUnavailable: boolean;
+  permissionError: string;
   isAdmin: boolean;
   photoURL: string | null;
   user: {
@@ -78,14 +81,7 @@ export interface SessionUser {
   memberId?: string;
 }
 
-const ROLE_PERMISSIONS: Record<string, string[]> = {
-  admin: ["*"],
-  segreteria: ["members.read", "members.write", "certificates.verify", "memberships.manage", "payments.manage", "import.manage", "audit.read", "admin.access"],
-  vestiario: ["members.read", "clothing.manage", "payments.manage", "admin.access"],
-  eventi: ["members.read", "events.manage", "payments.manage", "admin.access"],
-  comunicazioni: ["members.read", "communications.send", "mailing.manage", "content.manage", "admin.access"],
-  atleta: [],
-};
+const ROLE_PERMISSIONS = ROLE_PERMISSION_DEFAULTS;
 
 /** Ruoli dell'utente: un documento `user_roles` per assegnazione (`userId`, `roleId`). */
 export async function loadUserRoles(uid: string): Promise<string[]> {
@@ -114,30 +110,25 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       }
     })(),
   ]);
-  const permissions = new Set<string>();
-  // Fonte unica: se per un ruolo esistono permessi salvati in Gestione → Utenti
-  // e ruoli, valgono solo quelli (la revoca e efficace). I preset sono il
-  // fallback per i ruoli mai seminati/salvati.
-  let savedByRole = new Map<string, string[]>();
+  let resolution = resolveRolePermissions({ roles, rows: [], configuredRoles: [] });
   if (roles.length) {
     try {
-      const saved = await listDocs(COLLECTIONS.rolePermissions, [where("roleId", "in", roles)], null, 500);
-      for (const row of saved) {
-        if (!row.roleId || !row.permission) continue;
-        const list = savedByRole.get(String(row.roleId)) || [];
-        list.push(String(row.permission));
-        savedByRole.set(String(row.roleId), list);
-      }
-    } catch {
-      savedByRole = new Map();
+      const [saved, roleDocs] = await Promise.all([
+        listDocs(COLLECTIONS.rolePermissions, [where("roleId", "in", roles)], null, 500),
+        Promise.all(roles.map((role) => getDoc(COLLECTIONS.roles, role))),
+      ]);
+      resolution = resolveRolePermissions({
+        roles,
+        rows: saved,
+        configuredRoles: roleDocs.filter(Boolean).map((doc) => String(doc?.id || "")),
+      });
+    } catch (error) {
+      resolution = resolveRolePermissions({ roles, readError: getErrorMessage(error) || "Lettura dei permessi non riuscita." });
     }
   }
-  for (const role of roles) {
-    const perms = savedByRole.get(role) ?? ROLE_PERMISSIONS[role] ?? [];
-    for (const p of perms) permissions.add(p);
-  }
+  const permissions = new Set<string>(resolution.permissions);
   const isAdmin = roles.includes("admin");
-  if (isAdmin) permissions.add("admin.access");
+  if (isAdmin && !resolution.unavailable) permissions.add("admin.access");
 
   return {
     uid: decoded.uid,
@@ -148,6 +139,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     member,
     memberId: member?.id,
     permissions: Array.from(permissions),
+    permissionsUnavailable: resolution.unavailable,
+    permissionError: resolution.error,
     isAdmin,
     photoURL: decoded.picture || null,
     user: {
@@ -161,19 +154,17 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 }
 
 export function hasPermission(session: SessionUser | null, permission: string): boolean {
-  if (!session) return false;
-  if (session.isAdmin) return true;
-  return session.permissions.includes(permission) || session.permissions.includes("*");
+  return hasResolvedPermission(session, permission);
 }
 
 export function isStaff(session: SessionUser | null): boolean {
-  if (!session) return false;
-  return session.isAdmin || session.permissions.includes("admin.access");
+  return isResolvedStaff(session);
 }
 
 export async function requirePermission(permission: string): Promise<SessionUser> {
   const session = await getSessionUser();
   if (!session) throw new Error("Devi effettuare l'accesso.");
+  if (session.permissionsUnavailable) throw new Error("Permessi non disponibili: riprova tra qualche istante.");
   if (!hasPermission(session, permission)) throw new Error("Non hai i permessi per questa operazione.");
   return session;
 }
@@ -181,6 +172,7 @@ export async function requirePermission(permission: string): Promise<SessionUser
 export async function requireStaffPage(permission?: string): Promise<SessionUser> {
   const session = await getSessionUser();
   if (!session) throw new Error("REDIRECT:/login?next=/gestione");
+  if (session.permissionsUnavailable) throw new Error("Permessi non disponibili: riprova tra qualche istante.");
   if (!isStaff(session)) throw new Error("REDIRECT:/area");
   if (permission && !hasPermission(session, permission)) throw new Error("REDIRECT:/gestione?errore=accesso-negato");
   return session;

@@ -117,6 +117,7 @@ export const COLLECTIONS = {
   membershipTypes: "membership_types",
   memberships: "memberships",
   payments: "payments",
+  receiptNumbers: "receipt_numbers",
   garments: "garments",
   garmentVariants: "garment_variants",
   orderCampaigns: "order_campaigns",

@@ -6,7 +6,7 @@ import { hasPermission, requireStaffPage } from "@/lib/auth";
 // tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, duplicateEventAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { EventCustomFieldsEditor } from "@/components/client/EventCustomFieldsEditor";
@@ -100,6 +100,7 @@ export default async function AdminEventDetailPage({
               <input type="hidden" name="target_type" value="event_registration" />
               <input type="hidden" name="target_id" value={r.id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
+              <input type="hidden" name="request_id" value={randomToken(10)} />
               <div>
                 <label htmlFor="f-amount" className="label">Importo €</label>
                 <input id="f-amount" name="amount" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />

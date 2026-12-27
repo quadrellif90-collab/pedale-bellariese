@@ -1,5 +1,13 @@
 # Roadmap — Pedale Bellariese
 
+> **Nota di lettura (2026-12-26).** Le sezioni Wave 0-3 e la Fase M conservano la
+> storia delle iterazioni; l'architettura effettiva è descritta in
+> `docs/ARCHITECTURE.md` (Firebase Auth/Firestore/Scheduler, archivio S3 Supabase,
+> hosting Render Docker). Lo stato verificato e le verifiche manuali ancora aperte
+> stanno in `docs/STATUS.md`; i collaudi isolati in `docs/QA-PLAN.md`. Le voci
+> `[x]` indicano codice completato, non una verifica operativa già eseguita sul
+> vivo: per quella si rimanda a STATUS/QA-PLAN.
+
 ## Wave di evoluzione continua (audit 2026-12-22)
 
 Regole: zero drift/downtime, semplificazione prima dell'aggiunta, gate obbligatori
@@ -56,7 +64,7 @@ Il codice è su Firebase e compila (build verde, preview pubblicata). Resta:
 3. **[x] Deploy regole e indici Firestore** — il deploy si fa **dall'app**: Impostazioni → Sistema → «Distribuisci regole e indici» crea il ruleset `cloud.firestore` e gli indici composti mancanti di `firestore.indexes.json` (le voci a campo singolo si saltano: Firestore li crea da solo) con le credenziali Admin (`src/lib/firebase/rules.ts`). Al service account servono **Firebase Rules Admin** e **Cloud Datastore Index Admin**, oppure **Firebase Admin**. Il workflow `.github/workflows/deploy-rules.yml` e `firebase deploy --only firestore:rules,firestore:indexes` sono alternative. Le regole deny-by-default proteggono Firestore; L'archivio file via API S3 è server-side e non usa regole Firebase Storage. **Regole pubblicate il 2026-12-21 dalla Console con la sessione del club**, identiche al file del repository; **i 16 indici composti sono stati creati dalla Console il 2026-12-21** e risultano tutti **Abilitato**.
 4. **[x] Cron e promemoria su Cloud Scheduler** — codice completato (2026-12-19): l'app crea e aggiorna da sola il job `pedale-cron` su Cloud Scheduler verso `/api/cron/run` (Impostazioni → Sistema → «Distribuisci / aggiorna cron»), con schedule da `CRON_SCHEDULE` e il segreto in `settings/system`; «Aggiorna stato Function» legge lo stato reale del job. Promemoria riscritti sui campi camelCase di Firestore (prima non sarebbero mai scattati): certificati, tessere, apertura/chiusura campagne, digest compleanni, con deduplica in `reminder_dispatches`. **Da provare sul vivo con le chiavi del club**: creazione del job, «Esegui ciclo ora», arrivo dei promemoria.
 5. **[x] Webhook email e Telegram** — codice completato (2026-12-19): SendGrid è il provider principale per l'event webhook (URL sulla rotta condivisa `/api/webhooks/brevo?token=…`, che gestisce anche gli eventi Brevo), «Allineamento servizi» lo crea/aggiorna via API; webhook Telegram e push riscritti sui campi camelCase di Firestore. **Da provare sul vivo**: collegamento Telegram, consegne email reali, statistiche consegne.
-6. **[x] Codice archivio file su API S3** — adapter server-side per upload, download e cancellazione, bucket privato, namespace separati `media/` e `documents/`, proxy media same-origin e download privato via `/api/documenti` con controllo proprietario/permesso e audit. Il client disattiva i checksum flessibili che l'SDK AWS aggiunge dal 3.729 e che i provider non implementano. `typecheck`, `test` e `build` verdi in CI; bucket privato `pedale-bellariese-files` creato nel nuovo progetto Supabase `pedale` (`qmfvmntrvnheknutvias`), West EU/Ireland (`eu-west-1`), limite 50 MB e MIME allowlist. **Configurazione S3 e prove runtime non completate**: protocollo S3 non ancora abilitato, nuova coppia di chiavi non generata, accesso `HeadBucket` non verificato sul nuovo progetto; le schede e i default del codice puntano ancora al progetto precedente. I file Firebase preesistenti non vengono migrati automaticamente.
+6. **[x] Codice archivio file su API S3** — adapter server-side per upload, download e cancellazione, bucket privato, namespace separati `media/` e `documents/`, proxy media same-origin e download privato via `/api/documenti` con controllo proprietario/permesso e audit. Il client disattiva i checksum flessibili che l'SDK AWS aggiunge dal 3.729 e che i provider non implementano. `typecheck`, `test` e `build` verdi in CI; bucket privato `pedale-bellariese-files` nel progetto Supabase `pedale` (`eu-west-1`), protocollo S3 attivo e chiavi configurate in Render (`/api/health` riporta `components.storage: "ok"`). **Verifica runtime**: upload/media e documento privato verificati dalla prova archivio del 2026-12-23 (vedi STATUS); i file Firebase Storage preesistenti non vengono migrati automaticamente.
 7. **[x] Handoff e istruzioni per il club** — `HANDOFF.md` riscritto per Firebase (stato, debito camelCase restante, tabella delle azioni del club), `CLAUDE.md` allineato (citava ancora lo schema Appwrite), guida passo-passo del club in `attivazione-firebase.md` e `docs/OPERATIONS.md`.
 
 ## Fase 0 — Mettere in esercizio
@@ -72,15 +80,15 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 
-- [x] **Transazioni per capienze e limiti** (fatto con verifica post-scrittura; vedi STATUS per il limite residuo): usare le transazioni di Appwrite TablesDB (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
+- [x] **Transazioni per capienze e limiti** (fatto con verifica post-scrittura; vedi STATUS per il limite residuo): usare le transazioni di Firestore (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
 - [x] **Rate limiting distribuito**: sostituire la mappa in memoria (`src/lib/rate-limit.ts`) con uno store condiviso (tabella `rate_limits` sul DB, finestre a chiave `key+bucket`) mantenendo la stessa API.
 - [x] **Test end-to-end**: CI su GitHub Actions con `npm ci`, `typecheck`, `test`, `build` a ogni push (`.github/workflows/ci.yml`); i test Playwright su preview restano da aggiungere.
 - [x] **Test di import**: unità sul parser CSV/XLSX (mapping intestazioni, errori, avvisi, `missingFiles`) in `src/lib/import.ts`.
 - [x] **Hardening HTTP**: header di base in `next.config.ts`; Content-Security-Policy con nonce per request in `src/proxy.ts` (`CSP_MODE=report-only` di default, `enforce` per bloccare) e collector `/api/csp-report`. Provata in locale su home e pagine dinamiche; da portare a `enforce` dopo la verifica in preview.
 - [x] **Recupero account MFA**
 - [x] **Gestione segreti di sistema**: card «Segreti di sistema» in Impostazioni con rigenerazione di `cron_secret` (che ridistribuisce la Function), webhook Telegram e webhook Brevo (URL aggiornato via API), conferma digitata `RIGENERA`, data di rotazione e audit; VAPID in sola lettura. Il segreto di firma delle disiscrizioni è separato (`unsubscribe_secret`) e i link già inviati restano validi.
-- [x] **Allineamento servizi**: card «Allineamento servizi» in Impostazioni con stato per Appwrite, Function cron, webhook Telegram, webhook Brevo e chiavi VAPID (verifica live da dati reali), azione «Allinea tutti i servizi» che genera i segreti mancanti, ridistribuisce la Function, reimposta `setWebhook` e crea/aggiorna il webhook Brevo via API v3; logica pura testata (`src/lib/services-check.ts`, `src/lib/webhook-sync.ts`). Da verificare con le chiavi reali in preview.
-- [x] **Stack gratuito e portabilità**: configurazione da variabili d'ambiente (`src/lib/deploy-config.ts`), unico bucket `files` con permessi per file (piano Free), cron configurabile con default orario, `Dockerfile` multi-stage `standalone` non-root con healthcheck, export completo del database in NDJSON (`/api/export/completo`), `docs/MIGRATION.md`. Da verificare il passaggio reale a un altro progetto Appwrite con le chiavi del club.
+- [x] **Allineamento servizi**: card «Allineamento servizi» in Impostazioni con stato per Firebase, job cron/Cloud Scheduler, webhook Telegram, webhook email e chiavi VAPID (verifica live da dati reali), azione «Allinea tutti i servizi» che genera i segreti mancanti, riallinea il cron, reimposta `setWebhook` e crea/aggiorna il webhook Brevo via API v3; logica pura testata (`src/lib/services-check.ts`, `src/lib/webhook-sync.ts`). Da verificare con le chiavi reali in preview.
+- [x] **Stack gratuito e portabilità**: configurazione da variabili d'ambiente (`src/lib/deploy-config.ts`), bucket privato S3 (Supabase Storage) con namespace `media/` e `documents/`, cron configurabile con default orario, `Dockerfile` multi-stage `standalone` non-root con healthcheck, export completo del database in NDJSON (`/api/export/completo`) e backup ZIP completo dell'app. Da verificare il passaggio reale a un altro progetto Firebase/S3 con le chiavi del club.
 
 ## Fase 2 — Lavoro d'ufficio in meno (report e documenti)
 
@@ -111,6 +119,21 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - [ ] **Famiglia e tutori**: più tutei per minorenne, quote familiari, riepilogo per nucleo.
 - [ ] **i18n EN** (interfaccia attualmente solo in italiano): scaffolding delle stringhe del sito pubblico, gestionale resta IT.
 - [ ] **Miglioramenti UX**: aspetto/osservazioni da smoke test reali, dark mode del sito pubblico, dettagli tipografici, empty state e microcopy.
+
+## Piano di consolidamento (2026-12-26)
+
+Priorità decrescente; ogni voce si chiude solo con test e verifica registrati in
+`docs/STATUS.md`. Il collaudo operativo completo è in `docs/QA-PLAN.md`.
+
+| Priorità | Obiettivo | Criterio di accettazione verificabile | Stato |
+| --- | --- | --- | --- |
+| P0 | Permessi personalizzati fail-closed | configurazione assente → default; configurazione valida vuota → revoca; errore/risposta invalida → nessun permesso; test unitari in `tests/role-permissions.test.ts` | codice e test unitari; verifica su ambiente reale in QA |
+| P0 | Pagamento del dovuto residuo atomico | residuo calcolato server-side, rifiuto di importi non validi/oltre il residuo/saldo completo, transazione unica pagamento+posizione+ricevuta, idempotenza; test in `tests/payment-ledger.test.ts` | codice e test unitari; prova transazionale su QA/emulatore aperta |
+| P0 | Unicità numerazione ricevute | registro persistente `receipt_numbers` scritto in transazione, retry su collisione, rifiuto duplicati; test in `tests/receipt-numbering.test.ts` | codice e test unitari; prova concorrente su QA aperta |
+| P1 | Architettura e stato allineati | `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, STATUS e ROADMAP descrivono i servizi reali e separano codice da verifiche manuali | fatto in questo piano; controllo di coerenza periodico |
+| P1 | Procedure operative ripetibili | `docs/OPERATIONS.md` contiene locale/QA, ruoli, pagamento/ricevuta, notifiche, backup, errori/audit con collegamento a codice o test | fatto; le procedure non verificabili sono marcate aperte |
+| P1 | Collaudo QA isolato | piano in `docs/QA-PLAN.md` con ambiente, prerequisiti, passi, risultati attesi/osservati ed evidenze per iscrizione/firma, email, pagamenti, ricevute, export/730, backup/ripristino | piano preparato; esecuzione **da fare** con credenziali/ambiente QA |
+| P2 | Report finale e proposta PR | tabella priorità/rilievo/stato/file/test/esito/rischio residuo e PR senza merge/deploy | preparato in questa consegna |
 
 ## Come procedere (per l'agente)
 

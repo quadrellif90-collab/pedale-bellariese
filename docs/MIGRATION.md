@@ -1,5 +1,11 @@
 # Migrazione e portabilità
 
+> **Documento storico (fase Appwrite → Firebase).** Le variabili `APPWRITE_*` e
+> le procedure Appwrite qui sotto descrivono la migrazione completata nel 2026 e
+> non l'architettura corrente: oggi l'app usa Firebase Authentication/Firestore,
+> un archivio compatibile S3 (Supabase Storage) e hosting Docker. Per lo stato
+> attuale vedi `docs/ARCHITECTURE.md`, `docs/OPERATIONS.md` e `docs/STATUS.md`.
+
 Il progetto non dipende da un hosting specifico. L'unico legame con l'infrastruttura è
 **Appwrite** (database, auth, storage, functions), raggiunto solo dal server con API key.
 Sito e gestionale possono girare su qualunque host che esegua un container Docker/Node.
