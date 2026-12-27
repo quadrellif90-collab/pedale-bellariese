@@ -60,7 +60,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="truncate text-[11px] text-paper/65">{session.email}</div>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">Vai al sito</Link>
+            <div className="flex items-center gap-3">
+              <Link href="/" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">Vai al sito</Link>
+              <Link href="/guida" className="text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">Guida</Link>
+            </div>
             <form action={logoutAction}>
               <button type="submit" className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:text-paper">
                 <Icon name="logout" /> Esci
@@ -83,6 +86,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               footer={
                 <div className="flex flex-col gap-1">
                   <Link href="/" className="menu-item">Vai al sito</Link>
+                  <Link href="/guida" className="menu-item"><Icon name="file" /> Guida</Link>
                   <form action={logoutAction}>
                     <button type="submit" className="menu-item w-full"><Icon name="logout" /> Esci</button>
                   </form>

@@ -36,7 +36,12 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
         kicker="Sito pubblico"
         title="Contenuti."
         intro="Gestisci news, pagine istituzionali e testi del sito. Le modifiche sono visibili subito dopo la pubblicazione."
-        actions={<a href="#nuova-news" className="btn-primary btn-sm"><Icon name="plus" /> Nuova news</a>}
+        actions={
+          <>
+            <Link href="/gestione/guida" className="btn-outline btn-sm"><Icon name="file" /> Guida del gestionale</Link>
+            <a href="#nuova-news" className="btn-primary btn-sm"><Icon name="plus" /> Nuova news</a>
+          </>
+        }
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}

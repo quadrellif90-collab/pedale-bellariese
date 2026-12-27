@@ -87,6 +87,11 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               </li>
             ))}
             <li>
+              <Link href="/guida" className="text-paper/70 transition-colors hover:text-paper">
+                Guida
+              </Link>
+            </li>
+            <li>
               <Link href="/privacy" className="text-paper/70 transition-colors hover:text-paper">
                 Privacy e consensi
               </Link>

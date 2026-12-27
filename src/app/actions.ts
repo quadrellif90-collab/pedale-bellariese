@@ -96,6 +96,7 @@ import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
+import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
   buildRecurringOccurrences,
   buildSeriesOccurrenceData,
@@ -4186,4 +4187,30 @@ export async function saveMeetingMinutesAction(fd: FormData) {
   revalidatePath("/gestione/verbali");
   if (savedId) revalidatePath(`/gestione/verbali/${savedId}`);
   redirect(error ? withQuery(back, { errore: error }) : withQuery(`/gestione/verbali/${savedId}`, { ok: "salvato" }));
+}
+
+/** Salva il Markdown della guida del gestionale: la pagina /guida e /llms.txt leggono lo stesso file. */
+export async function saveGuideAction(fd: FormData) {
+  let error = "";
+  let sections = 0;
+  try {
+    const session = await requirePermission("content.manage");
+    const saved = await saveGuideMarkdown(fd.get("markdown"));
+    if (saved.ok === false) throw new Error(saved.error);
+    sections = saved.document.sections.length;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "guida.salva",
+      entityType: "guide",
+      entityId: "guida",
+      summary: `Aggiornata la guida del gestionale (${sections} sezioni)`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/guida");
+  revalidatePath("/llms.txt");
+  revalidatePath("/gestione/guida");
+  redirect(error ? withQuery("/gestione/guida", { errore: error }) : withQuery("/gestione/guida", { ok: "salvato" }));
 }
