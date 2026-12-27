@@ -6,7 +6,7 @@
 - **Registrazione atomica**: in `src/lib/payment-recording.ts` nuovo `recordAdminPaymentWithReceiptNumber` che esegue in un'unica transazione Firestore `executeAdminPaymentTransaction`, assegnando la ricevuta con `assignReceiptNumberInTransaction`; `adminRecordPaymentAction` in `src/app/actions.ts` non usa più importo o stato fidati dal client ma legge il documento persistito, usa il socio del documento e la chiave `payment_request_id` per l'idempotenza, e registra le voci di audit `pagamento.registra` e `pagamento.ricevuta-numero` solo per un pagamento nuovo.
 - **Moduli**: nelle pagine Tesseramenti, scheda socio, Vestiario e scheda evento i moduli di incasso inviano la chiave `payment_request_id`, propongono come importo il residuo autorevole e non hanno più la casella «Segna come pagato» (lo stato deriva dall'importo rispetto al residuo).
 - **Dati**: riga `payments` di `docs/DATA_MODEL.md` aggiornata con id deterministico `admin_<richiesta>` e comportamento parziale/saldo; nessuna nuova collezione o campo.
-- **Verifica (2026-12-27)**: in corso.
+- **Verifica (2026-12-27)**: CI verde su `88eb2cb` (PR #136); build `publish_preview` passato.
 - **Non verificato qui**: una prova dal vivo di incasso parziale, saldo, doppio invio e richieste concorrenti con una sessione staff reale e dati Firestore veri; regole, idempotenza, concorrenza e rollback sono coperti da `tests/payment-balance.test.ts`.
 
 ## Permessi personalizzati fail-closed (2026-12-27)
