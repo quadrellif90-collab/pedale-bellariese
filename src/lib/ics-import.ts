@@ -46,7 +46,7 @@ function isValidYmd(ymd: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-function addDaysYmd(ymd: string, days: number): string {
+export function addDaysYmd(ymd: string, days: number): string {
   const [y, m, d] = ymd.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + days));
   return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
@@ -69,7 +69,7 @@ function tzOffsetMs(utcMs: number, timeZone: string): number {
 }
 
 /** Converte data e ora "da orologio" nel fuso indicato (default Europe/Rome) in ISO UTC. */
-function zonedToUtcIso(ymd: string, time: string, timeZone: string): string {
+export function zonedToUtcIso(ymd: string, time: string, timeZone: string): string {
   const [y, m, d] = ymd.split("-").map(Number);
   const hh = Number(time.slice(0, 2) || 0);
   const mm = Number(time.slice(2, 4) || 0);

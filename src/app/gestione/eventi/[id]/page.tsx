@@ -11,6 +11,8 @@ import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { EventCustomFieldsEditor } from "@/components/client/EventCustomFieldsEditor";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
+import { EventRecurrenceFields } from "@/components/EventRecurrenceFields";
+import { recurrenceLabel } from "@/lib/event-recurrence";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +29,22 @@ export default async function AdminEventDetailPage({
   const canPay = hasPermission(session, "payments.manage");
   const event = await getDoc(COLLECTIONS.events, id).catch(() => null);
   if (!event) notFound();
-  const [registrations, members] = await Promise.all([
+  const [registrations, members, seriesEvents] = await Promise.all([
     listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", id)], null, 5000).catch(() => []),
     listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
+    event.seriesId
+      ? listAllDocs(COLLECTIONS.events, [where("seriesId", "==", event.seriesId)], null, 5000).catch(() => [])
+      : Promise.resolve([]),
   ]);
+  const seriesRecurrenceSource = seriesEvents.find((row: any) => row.recurrenceFrequency) || null;
+  const seriesRecurrenceLabel = seriesRecurrenceSource
+    ? recurrenceLabel({
+        frequency: seriesRecurrenceSource.recurrenceFrequency,
+        weekday: seriesRecurrenceSource.recurrenceWeekday,
+        interval: seriesRecurrenceSource.recurrenceInterval,
+        until: seriesRecurrenceSource.recurrenceUntil,
+      })
+    : "";
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
   const { confirmed, waitlist, cancelled } = groupEventRegistrations(registrations);
@@ -162,6 +176,26 @@ export default async function AdminEventDetailPage({
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok ? <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice> : null}
+      {event.seriesId ? (
+        <Notice tone="info" className="mb-6">
+          <div className="space-y-1">
+            <div>
+              Questo evento fa parte di una serie ricorrente{seriesEvents.length ? ` di ${seriesEvents.length} occorrenze` : ""}
+              {seriesRecurrenceLabel ? ` (${seriesRecurrenceLabel})` : ""}.
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs font-bold uppercase tracking-[0.08em]">
+              <Link href={`/gestione/eventi?serie=${encodeURIComponent(String(event.seriesId))}`} className="underline">
+                Vedi la serie
+              </Link>
+              {event.seriesMasterId && event.seriesMasterId !== event.id ? (
+                <Link href={`/gestione/eventi/${event.seriesMasterId}`} className="underline">
+                  Prima occorrenza
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </Notice>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="stat-card"><div className="stat-value">{confirmed.length}</div><div className="stat-label">Confermati</div></div>
@@ -240,6 +274,36 @@ export default async function AdminEventDetailPage({
               <label htmlFor="f-cover" className="label">Cambia copertina</label>
               <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
             </div>
+            {event.seriesId ? (
+              <div className="sm:col-span-2 rounded-2xl border border-cyano/20 bg-cyano/[0.04] p-4">
+                <div className="eyebrow mb-2">Modifica della serie</div>
+                <div className="grid gap-2">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="radio" name="edit_scope" value="single" defaultChecked className="checkbox" />
+                    Solo questa occorrenza
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="radio" name="edit_scope" value="series" className="checkbox" />
+                    Tutta la serie ({seriesEvents.length} eventi)
+                  </label>
+                </div>
+                <p className="hint mt-2">
+                  Modificando tutta la serie cambiano titolo, luogo, quota, lista d&apos;attesa, campi personalizzati e
+                  orari di tutte le occorrenze collegate; ogni occorrenza mantiene la propria data.
+                </p>
+              </div>
+            ) : (
+              <div className="sm:col-span-2 rounded-2xl border border-nero/10 bg-paper/60 p-4">
+                <div className="eyebrow mb-3">Ricorrenza</div>
+                <EventRecurrenceFields
+                  idPrefix="rec"
+                  defaultFrequency={event.recurrenceFrequency || ""}
+                  defaultWeekday={event.recurrenceWeekday ? String(event.recurrenceWeekday) : ""}
+                  defaultInterval={Number(event.recurrenceInterval || 1)}
+                  defaultUntil={event.recurrenceUntil || ""}
+                />
+              </div>
+            )}
             <EventCustomFieldsEditor initial={customFields} />
             <div className="sm:col-span-2">
               <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>

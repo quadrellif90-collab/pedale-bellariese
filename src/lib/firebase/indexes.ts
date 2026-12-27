@@ -47,6 +47,7 @@ export const FIRESTORE_INDEXES = [
 
   { collection: "events", fields: [{ field: "slug", order: "ASCENDING" }] },
   { collection: "events", fields: [{ field: "status", order: "ASCENDING" }] },
+  { collection: "events", fields: [{ field: "seriesId", order: "ASCENDING" }] },
   { collection: "events", fields: [{ field: "startAt", order: "ASCENDING" }] },
   { collection: "events", fields: [{ field: "status", order: "ASCENDING" }, { field: "startAt", order: "ASCENDING" }] },
 

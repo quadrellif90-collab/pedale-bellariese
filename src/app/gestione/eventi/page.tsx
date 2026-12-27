@@ -3,6 +3,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { importIcsEventsAction, saveEventAction } from "@/app/actions";
+import { EventRecurrenceFields } from "@/components/EventRecurrenceFields";
 import { formatDate, formatTime, getErrorMessage } from "@/lib/utils";
 import {
   EVENT_PERIODS,
@@ -25,6 +26,9 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const icsCreati = Number(typeof sp.creati === "string" ? sp.creati : 0) || 0;
   const icsDuplicati = Number(typeof sp.duplicati === "string" ? sp.duplicati : 0) || 0;
   const icsTrovati = Number(typeof sp.trovati === "string" ? sp.trovati : 0) || 0;
+  const serieCreati = Number(typeof sp.creati === "string" && ok === "serie" ? sp.creati : 0) || 0;
+  const serieAggiornati = Number(typeof sp.aggiornati === "string" ? sp.aggiornati : 0) || 0;
+  const serie = typeof sp.serie === "string" ? sp.serie.trim() : "";
   const filters = normalizeEventFilters({
     testo: typeof sp.testo === "string" ? sp.testo : "",
     tipo: typeof sp.tipo === "string" ? sp.tipo : "",
@@ -46,7 +50,13 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
     else if (r.status === "lista_attesa") byEvent[r.eventId].waitlist++;
   }
   const now = new Date().toISOString();
-  const filtered = filterEventsForList(events, filters, now);
+  const seriesCounts: Record<string, number> = {};
+  for (const event of events) {
+    const seriesId = String(event.seriesId || "");
+    if (seriesId) seriesCounts[seriesId] = (seriesCounts[seriesId] || 0) + 1;
+  }
+  const eventsForList = serie ? events.filter((e) => String(e.seriesId || "") === serie) : events;
+  const filtered = filterEventsForList(eventsForList, filters, now);
   const hasFilters = hasEventFilters(filters);
 
   return (
@@ -60,6 +70,27 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "evento" ? <Notice tone="ok" className="mb-6">Evento salvato.</Notice> : null}
+      {ok === "serie" && serieCreati > 0 ? (
+        <Notice tone="ok" className="mb-6">
+          Evento salvato: create {serieCreati} occorrenze come bozze collegate alla serie.
+        </Notice>
+      ) : null}
+      {ok === "serie" && serieAggiornati > 0 ? (
+        <Notice tone="ok" className="mb-6">
+          Serie aggiornata: {serieAggiornati} occorrenze modificate.
+        </Notice>
+      ) : null}
+      {ok === "serie" && serieCreati === 0 && serieAggiornati === 0 ? (
+        <Notice tone="ok" className="mb-6">Evento salvato.</Notice>
+      ) : null}
+      {serie ? (
+        <Notice tone="info" className="mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Serie ricorrente: {eventsForList.length} eventi collegati.</span>
+            <Link href="/gestione/eventi" className="font-semibold underline">Mostra tutti gli eventi</Link>
+          </div>
+        </Notice>
+      ) : null}
       {ok === "ics-importati" ? (
         <Notice tone={icsCreati > 0 ? "ok" : "info"} className="mb-6">
           Importazione ICS completata: {icsTrovati} occorrenze nei prossimi 12 mesi, {icsCreati} eventi creati come bozze da controllare
@@ -69,6 +100,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       ) : null}
 
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_165px_165px_165px_auto]">
+        {serie ? <input type="hidden" name="serie" value={serie} /> : null}
         <div>
           <label className="label" htmlFor="ev-q">Cerca</label>
           <input id="ev-q" name="testo" defaultValue={filters.q} className="input" placeholder="Titolo, luogo, descrizione" />
@@ -132,6 +164,14 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                       <td>
                         <div className="font-semibold">{e.title}</div>
                         <div className="text-xs text-nero/65 capitalize">{e.type || "evento"}{e.locationName ? ` · ${e.locationName}` : ""}</div>
+                        {e.seriesId ? (
+                          <Link
+                            href={`/gestione/eventi?serie=${encodeURIComponent(String(e.seriesId))}`}
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-cyano-dark hover:underline"
+                          >
+                            <Icon name="calendar" className="h-3 w-3" /> Serie{seriesCounts[e.seriesId] ? ` · ${seriesCounts[e.seriesId]} eventi` : ""}
+                          </Link>
+                        ) : null}
                       </td>
                       <td className="whitespace-nowrap text-sm">{formatDate(e.startAt)}{e.startAt ? ` · ${formatTime(e.startAt)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
                       <td className="text-sm">
@@ -234,6 +274,10 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           </div>
           <div className="flex items-end">
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="waitlist_enabled" defaultChecked className="checkbox" /> Lista d'attesa se pieno</label>
+          </div>
+          <div className="sm:col-span-2 rounded-2xl border border-nero/10 bg-paper/60 p-4">
+            <div className="eyebrow mb-3">Ricorrenza</div>
+            <EventRecurrenceFields idPrefix="new-rec" />
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="f-description" className="label">Descrizione</label>

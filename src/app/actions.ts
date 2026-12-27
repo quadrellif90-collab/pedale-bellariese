@@ -96,6 +96,13 @@ import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
+  buildRecurringOccurrences,
+  buildSeriesOccurrenceData,
+  shiftSeriesOccurrenceDates,
+  validateEventRecurrence,
+  type EventRecurrence,
+} from "@/lib/event-recurrence";
+import {
   MEMBERSHIP_REMINDER_RULE,
   buildBulkReminderSummary,
   planBulkMembershipReminders,
@@ -2601,11 +2608,15 @@ export async function importIcsEventsAction(fd: FormData) {
 export async function saveEventAction(fd: FormData) {
   let error = "";
   let id = str(fd, "event_id");
+  let createdOccurrences = 0;
+  let updatedSeriesCount = 0;
+  let recurrence: EventRecurrence | null = null;
   try {
     const session = await requirePermission("events.manage");
     const title = str(fd, "title");
     if (!title) throw new Error("Titolo evento mancante.");
     const existing = id ? await getDoc(COLLECTIONS.events, id) : null;
+    if (id && !existing) throw new Error("Evento non trovato.");
     let slug = slugify(str(fd, "slug") || existing?.slug || title) || `evento-${Date.now()}`;
     if (!existing) {
       const dup = await listDocs(COLLECTIONS.events, [where("slug", "==", slug)], null, 1).catch(() => []);
@@ -2615,6 +2626,33 @@ export async function saveEventAction(fd: FormData) {
     const endAt = localInputToIso(fd.get("end_at"));
     if (startAt && endAt && endAt < startAt) throw new Error("La fine non può precedere l'inizio.");
     const status = str(fd, "status") || "draft";
+    const editScope = str(fd, "edit_scope") === "series" && existing?.seriesId ? "series" : "single";
+    let clearRecurrence = false;
+    if (!existing?.seriesId) {
+      const hasRecurrenceFields = ["recurrence_frequency", "recurrence_weekday", "recurrence_interval", "recurrence_until"].some(
+        (key) => fd.has(key),
+      );
+      if (hasRecurrenceFields) {
+        const validated = validateEventRecurrence({
+          startAt,
+          frequency: str(fd, "recurrence_frequency"),
+          weekday: str(fd, "recurrence_weekday"),
+          interval: str(fd, "recurrence_interval"),
+          until: str(fd, "recurrence_until"),
+        });
+        if (validated.ok === false) throw new Error(validated.error);
+        recurrence = validated.recurrence;
+        clearRecurrence =
+          !recurrence &&
+          Boolean(
+            existing &&
+              ("recurrenceFrequency" in existing ||
+                "recurrenceWeekday" in existing ||
+                "recurrenceInterval" in existing ||
+                "recurrenceUntil" in existing),
+          );
+      }
+    }
     const data: Record<string, any> = {
       slug,
       title,
@@ -2636,28 +2674,106 @@ export async function saveEventAction(fd: FormData) {
     if (fd.has("custom_fields_json")) {
       data.customFields = serializeCustomFields(fd.get("custom_fields_json"));
     }
+    if (recurrence) {
+      data.recurrenceFrequency = recurrence.frequency;
+      data.recurrenceWeekday = recurrence.weekday;
+      data.recurrenceInterval = recurrence.interval;
+      data.recurrenceUntil = recurrence.until;
+    } else if (clearRecurrence) {
+      data.recurrenceFrequency = FieldValue.delete();
+      data.recurrenceWeekday = FieldValue.delete();
+      data.recurrenceInterval = FieldValue.delete();
+      data.recurrenceUntil = FieldValue.delete();
+    }
     const cover = getFile(fd, "cover");
     if (cover) {
       const uploaded = await uploadMedia(Buffer.from(await cover.arrayBuffer()), cover.name);
       data.coverFileId = uploaded.fileId;
     }
-    if (id) await updateDoc(COLLECTIONS.events, id, data);
-    else id = await createDoc(COLLECTIONS.events, data);
+    if (editScope === "series" && existing?.seriesId) {
+      const siblings = await listAllDocs(COLLECTIONS.events, [where("seriesId", "==", existing.seriesId)], null, 5000);
+      await updateDoc(COLLECTIONS.events, id, data);
+      updatedSeriesCount = 1;
+      const shared: Record<string, any> = { ...data };
+      delete shared.slug;
+      delete shared.startAt;
+      delete shared.endAt;
+      delete shared.regOpensAt;
+      delete shared.regClosesAt;
+      delete shared.publishedAt;
+      delete shared.status;
+      const dateReference = {
+        startAt,
+        endAt: data.endAt,
+        regOpensAt: data.regOpensAt,
+        regClosesAt: data.regClosesAt,
+      };
+      for (const sibling of siblings) {
+        if (sibling.id === id) continue;
+        const datePatch = shiftSeriesOccurrenceDates(sibling, existing, dateReference);
+        await updateDoc(COLLECTIONS.events, sibling.id, {
+          ...shared,
+          ...datePatch,
+        });
+        updatedSeriesCount += 1;
+      }
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "evento.serie-modifica",
+        entityType: "event",
+        entityId: id,
+        summary: `Modificata la serie di ${title}: ${updatedSeriesCount} occorrenze aggiornate`,
+      });
+    } else {
+      if (id) await updateDoc(COLLECTIONS.events, id, data);
+      else id = await createDoc(COLLECTIONS.events, data);
+      if (recurrence) {
+        const existingEvents = await listAllDocs(COLLECTIONS.events, [], null, 5000).catch(() => []);
+        const built = buildRecurringOccurrences({ startAt, endAt, recurrence, existingEvents });
+        if (built.ok === false) throw new Error(built.error);
+        if (built.occurrences.length) {
+          const seriesId = randomToken(8);
+          await updateDoc(COLLECTIONS.events, id, { seriesId, seriesMasterId: id });
+          const usedSlugs = new Set(existingEvents.map((row) => String(row.slug || "")).filter(Boolean));
+          const master = { ...data, id, seriesId, seriesMasterId: id };
+          for (const occurrence of built.occurrences) {
+            const baseSlug = slugify(`${title}-${occurrence.dateKey}`) || "evento";
+            let occurrenceSlug = baseSlug;
+            let index = 2;
+            while (usedSlugs.has(occurrenceSlug)) {
+              occurrenceSlug = `${baseSlug}-${index}`;
+              index += 1;
+            }
+            usedSlugs.add(occurrenceSlug);
+            await createDoc(
+              COLLECTIONS.events,
+              buildSeriesOccurrenceData(master, occurrence, { seriesId, seriesMasterId: id, slug: occurrenceSlug }),
+            );
+            createdOccurrences += 1;
+          }
+        }
+      }
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "evento.salva",
+        entityType: "event",
+        entityId: id,
+        summary: `${existing ? "Modificato" : "Creato"} evento ${title}${createdOccurrences ? ` (${createdOccurrences} occorrenze create come bozze)` : ""}`,
+      });
+    }
     invalidateContent(["events"]);
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email || "",
-      action: "evento.salva",
-      entityType: "event",
-      entityId: id,
-      summary: `${existing ? "Modificato" : "Creato"} evento ${title}`,
-    });
   } catch (e) {
     error = getErrorMessage(e);
   }
   revalidatePath("/gestione/eventi");
   revalidatePath("/eventi");
-  redirect(error ? withQuery("/gestione/eventi", { errore: error }) : withQuery("/gestione/eventi", { ok: "evento" }));
+  if (error) redirect(withQuery("/gestione/eventi", { errore: error }));
+  if (updatedSeriesCount > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", aggiornati: String(updatedSeriesCount) }));
+  if (createdOccurrences > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", creati: String(createdOccurrences) }));
+  if (recurrence) redirect(withQuery("/gestione/eventi", { ok: "serie" }));
+  redirect(withQuery("/gestione/eventi", { ok: "evento" }));
 }
 
 /**

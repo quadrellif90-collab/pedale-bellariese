@@ -48,6 +48,7 @@
 
     {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "slug", "order": "ASCENDING"}]},
     {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "seriesId", "order": "ASCENDING"}]},
     {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "startAt", "order": "ASCENDING"}]},
     {"collectionGroup": "events", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "startAt", "order": "ASCENDING"}]},
 
