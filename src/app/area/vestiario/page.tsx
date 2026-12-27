@@ -4,6 +4,9 @@ import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { deliveredQtyFor, pickupSummary, remainingToDeliver } from "@/lib/clothing";
+import { startStripeCheckoutAction } from "@/app/actions";
+import { resolveStripePaymentTarget } from "@/lib/stripe";
+import { loadStripePaymentState } from "@/lib/stripe-server";
 import { formatDate, formatDateTime, euro } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +16,10 @@ export const metadata = { title: "Vestiario" };
 export default async function AreaClothingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireMemberPage();
-  const [campaigns, orders] = await Promise.all([
+  const [campaigns, orders, stripeState] = await Promise.all([
     listDocs(COLLECTIONS.orderCampaigns, [], null, 100).catch(() => []),
     listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", session.member.id)], null, 100).catch(() => []),
+    loadStripePaymentState(),
   ]);
   const sortedCampaigns = campaigns
     .filter((c) => c.status !== "draft")
@@ -34,6 +38,10 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
   }
   const pickup = pickupSummary(sortedOrders, orderItems);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const payableForOrder = (order: any) =>
+    stripeState.availability.ready
+      ? resolveStripePaymentTarget({ targetType: "clothing_order", targetId: order.id, order, member: session.member })
+      : null;
   return (
     <div>
       <PageHeader
@@ -43,6 +51,10 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {sp.ok === "ordine-inviato" ? <Notice tone="ok" className="mb-6">Ordine inviato! Trovi il riepilogo qui sotto. La segreteria ti contatterà per pagamento e ritiro.</Notice> : null}
+      {sp.ok === "pagamento-online" ? <Notice tone="ok" className="mb-6">Pagamento completato su Stripe. L&apos;incasso viene registrato automaticamente.</Notice> : null}
+      {stripeState.settings.enabled && !stripeState.availability.ready ? (
+        <Notice tone="warn" className="mb-6">{stripeState.availability.memberMessage}</Notice>
+      ) : null}
       {readyOrders.length ? (
         <Notice tone="ok" className="mb-6">
           {readyOrders.length === 1 ? "Un ordine è pronto per il ritiro." : `${readyOrders.length} ordini sono pronti per il ritiro.`}
@@ -104,21 +116,36 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                 </tr>
               </thead>
               <tbody>
-                {sortedOrders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="font-mono text-xs font-bold">{o.orderNumber || o.id.slice(0, 8)}</td>
-                    <td className="font-semibold">{campaignNames[o.campaignId] || "—"}</td>
-                    <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
-                    <td className="font-semibold">{euro(o.totalCents)}</td>
-                    <td>
-                      <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
-                      {orderStage(o.status) === "consegnato" && o.deliveredAt ? (
-                        <div className="mt-1 text-[11px] text-nero/65">Consegnato il {formatDate(o.deliveredAt)}{o.pickedUpBy ? ` · ${o.pickedUpBy}` : ""}</div>
-                      ) : null}
-                    </td>
-                    <td><Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge></td>
-                  </tr>
-                ))}
+                {sortedOrders.map((o) => {
+                  const payable = payableForOrder(o);
+                  return (
+                    <tr key={o.id}>
+                      <td className="font-mono text-xs font-bold">{o.orderNumber || o.id.slice(0, 8)}</td>
+                      <td className="font-semibold">{campaignNames[o.campaignId] || "—"}</td>
+                      <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
+                      <td className="font-semibold">{euro(o.totalCents)}</td>
+                      <td>
+                        <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
+                        {orderStage(o.status) === "consegnato" && o.deliveredAt ? (
+                          <div className="mt-1 text-[11px] text-nero/65">Consegnato il {formatDate(o.deliveredAt)}{o.pickedUpBy ? ` · ${o.pickedUpBy}` : ""}</div>
+                        ) : null}
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
+                          {payable?.ok ? (
+                            <form action={startStripeCheckoutAction}>
+                              <input type="hidden" name="target_type" value="clothing_order" />
+                              <input type="hidden" name="target_id" value={o.id} />
+                              <input type="hidden" name="back" value="/area/vestiario" />
+                              <button type="submit" className="btn-primary btn-sm">Paga online {euro(payable.amountCents)}</button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

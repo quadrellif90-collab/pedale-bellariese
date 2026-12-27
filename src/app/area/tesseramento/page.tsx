@@ -1,26 +1,38 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberMemberships, getMemberPayments, getSiteSettings } from "@/lib/content";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { paymentReasonLabel } from "@/lib/exports";
 import { paymentMethodLabel } from "@/lib/payment-receipt";
 import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "@/lib/membership-installments";
+import { startStripeCheckoutAction } from "@/app/actions";
+import { resolveStripePaymentTarget } from "@/lib/stripe";
+import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Tesseramento" };
 
-export default async function MembershipPage() {
+export default async function MembershipPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
   const session = await requireMemberPage();
-  const [memberships, settings, payments] = await Promise.all([
+  const [memberships, settings, payments, stripeState] = await Promise.all([
     getMemberMemberships(session.memberId),
     getSiteSettings(),
     getMemberPayments(session.memberId).catch(() => []),
+    loadStripePaymentState(),
   ]);
   const currentYear = Number(new Date().toLocaleString("en-CA", { timeZone: "Europe/Rome", year: "numeric" }).slice(0, 4));
   const today = todayInRome();
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
   return (
     <div>
       <PageHeader
@@ -28,6 +40,15 @@ export default async function MembershipPage() {
         title="Il tuo tesseramento."
         intro="Qui trovi lo stato della tessera associativa e federale, le scadenze e i riferimenti per il pagamento della quota."
       />
+      {ok === "pagamento-online" ? (
+        <Notice tone="ok" className="mb-6">
+          Pagamento completato su Stripe. L&apos;incasso viene registrato automaticamente: trovi la ricevuta qui sotto appena confermato.
+        </Notice>
+      ) : null}
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {stripeState.settings.enabled && !stripeState.availability.ready ? (
+        <Notice tone="warn" className="mb-6">{stripeState.availability.memberMessage}</Notice>
+      ) : null}
       {!memberships.length ? (
         <Notice tone="warn" className="mb-6">
           Non risulta ancora nessun tesseramento per il {currentYear}. La segreteria lo attiva dopo la verifica dei requisiti e il pagamento della quota: se hai bisogno di chiarimenti <Link href="/contatti" className="font-semibold underline">scrivici</Link>.
@@ -39,6 +60,17 @@ export default async function MembershipPage() {
             memberships.map((ms) => {
               const plan = summarizeMembershipInstallments(ms, today);
               const paymentStatus = effectiveMembershipPaymentStatus(ms, today);
+              const unpaid = paymentStatus !== "pagato" && paymentStatus !== "esente";
+              const payable = unpaid && stripeState.availability.ready
+                ? resolveStripePaymentTarget({
+                    targetType: "membership",
+                    targetId: ms.id,
+                    membership: ms,
+                    member: session.member,
+                    today,
+                  })
+                : null;
+              const paymentLink = payable?.ok ? stripePaymentLinkFor(stripeState, "membership", ms.id) : "";
               return (
                 <div key={ms.id} className="card">
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -90,6 +122,22 @@ export default async function MembershipPage() {
                     </div>
                   ) : null}
                   {ms.notes ? <p className="mt-3 rounded-xl bg-paper/70 px-4 py-3 text-xs leading-relaxed text-nero/60">{ms.notes}</p> : null}
+                  {payable?.ok ? (
+                    <div className="mt-4 border-t border-nero/10 pt-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <form action={startStripeCheckoutAction}>
+                          <input type="hidden" name="target_type" value="membership" />
+                          <input type="hidden" name="target_id" value={ms.id} />
+                          <input type="hidden" name="back" value="/area/tesseramento" />
+                          <button type="submit" className="btn-primary btn-sm">
+                            <Icon name="external" /> Paga online {euro(payable.amountCents)}
+                          </button>
+                        </form>
+                        <span className="text-xs text-nero/60">Carta o altri metodi su Stripe Checkout.</span>
+                      </div>
+                      <PaymentLinkBox url={paymentLink} />
+                    </div>
+                  ) : null}
                 </div>
               );
             })

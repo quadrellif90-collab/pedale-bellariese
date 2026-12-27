@@ -9,12 +9,13 @@
 import { paymentReasonLabel, type ExportColumn, type ExportRow } from "./exports";
 import { ageFromBirthDate, euro, formatDate, fullName, todayInRome } from "./utils";
 
-export const TRACEABLE_PAYMENT_METHODS = ["bonifico", "pos", "carta", "assegno"] as const;
+export const TRACEABLE_PAYMENT_METHODS = ["bonifico", "pos", "carta", "stripe", "assegno"] as const;
 
 const TRACEABLE_METHOD_LABELS: Record<string, string> = {
   bonifico: "Bonifico",
   pos: "POS",
   carta: "Carta",
+  stripe: "Stripe",
   assegno: "Assegno",
 };
 

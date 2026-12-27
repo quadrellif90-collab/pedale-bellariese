@@ -126,6 +126,17 @@ Impostazioni → Sistema → **Segreti di sistema**. Per ogni segreto bisogna sc
 
 Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare nel pannello email che l'URL del webhook sia quello nuovo.
 
+## Pagamenti online (Stripe Checkout)
+
+- **Chiavi**: solo variabili d'ambiente dell'hosting, mai nel repository: `STRIPE_SECRET_KEY` (Stripe → Developers → API keys, chiave segreta `sk_live_…` o di test `sk_test_…`) e `STRIPE_WEBHOOK_SECRET` (segreto di firma dell'endpoint webhook, `whsec_…`).
+- **Webhook**: in Stripe → Developers → Webhooks aggiungere l'endpoint `{APP_URL}/api/webhooks/stripe` con gli eventi `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` e `checkout.session.expired`. La firma viene verificata lato server con `STRIPE_WEBHOOK_SECRET` (HMAC-SHA256, tolleranza 300 secondi); senza chiave il webhook risponde 503 con messaggio chiaro.
+- **Abilitazione**: in Gestione → Impostazioni → Stripe si spunta «Abilita i pagamenti online con Stripe» (`settings/stripe.enabled`). La scheda mostra se `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` sono presenti e l'URL da incollare in Stripe; se manca una chiave i pagamenti online restano spenti e la pagina di pagamento lo dice chiaramente (in area soci con un avviso, in Impostazioni con il nome della variabile mancante).
+- **Dove si paga**: dall'area soci (Tesseramento → «Paga online» sulla quota o sulla prossima rata; Vestiario → «Paga online» su un ordine non pagato) oppure da un link firmato `/pagamento?token=…` generato dalla scheda socio o dall'area soci (riquadro «Link di pagamento»). Il token contiene solo tipo e id del tesseramento o dell'ordine ed è firmato con un segreto derivato da `settings/system.checkin_secret`.
+- **Flusso**: il server crea una sessione Stripe Checkout (modalità `payment`, EUR, importo letto dal tesseramento o dall'ordine, mai dal client) e reindirizza a Stripe. Il ritorno positivo o annullato passa da `/pagamento` con messaggio dedicato; pagamento annullato non addebita nulla.
+- **Webhook idempotente**: alla conferma Stripe invia `checkout.session.completed` (o `async_payment_succeeded`). Il webhook registra il pagamento in `payments` con id deterministico `stripe_<sessionId>` (se esiste già risponde 200 senza duplicare), assegna il numero ricevuta nella stessa transazione, aggiorna il tesseramento (quota pagata, rata pagata o saldo) o l'ordine (`paymentStatus: "pagato"`) e scrive `pagamento.stripe` (più `pagamento.ricevuta-numero`) nel registro attività. Gli eventi `checkout.session.async_payment_failed` e `checkout.session.expired` vengono annotati nel registro attività senza modificare lo stato del dovuto.
+- **Metodo e 730**: il pagamento ha `method: "stripe"`, mostrato come «Stripe» nelle ricevute e nei riepiloghi; è considerato tracciabile nella certificazione 730.
+- **Prova**: con le chiavi di test di Stripe (`sk_test_…`, carte di prova 4242…) si può verificare tutto senza addebiti reali. Prima di attivare in produzione impostare le chiavi live e registrare l'URL pubblico del webhook in Stripe.
+
 ## Content-Security-Policy
 
 - La CSP è generata a ogni richiesta in `src/proxy.ts`, con nonce; l'header si chiama `Content-Security-Policy-Report-Only` fino a quando `CSP_MODE` non vale `enforce`.
@@ -162,5 +173,7 @@ Dopo una rotazione: inviare un messaggio di prova al bot Telegram e controllare 
 | Import: file non trovati | nomi file nello ZIP diversi dal foglio | usare gli stessi nomi (case-insensitive) |
 | Import: «file dell'analisi non più disponibili» | file temporanei rimossi o lotto già confermato | ricaricare i file e rilanciare l'analisi |
 | Webhook email 401 | token URL diverso da `settings.system.brevo_webhook_secret` | rigenerare/copiare l'URL da Impostazioni → Sistema |
+| Pagamento online non disponibile | Stripe non abilitato in Impostazioni o manca `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | impostare le variabili nell'hosting e abilitare Stripe in Impostazioni → Stripe |
+| Webhook Stripe 400 | firma non valida o `STRIPE_WEBHOOK_SECRET` diverso da quello dell'endpoint | copiare il signing secret dell'endpoint in `STRIPE_WEBHOOK_SECRET` e ridistribuire |
 | Violazioni CSP in console o in `/api/csp-report` | risorsa non consentita dalla policy | leggere `violated-directive` e `blocked-uri`; usare le immagini del bucket media o spostare lo stile nel CSS. In emergenza si torna a `CSP_MODE=report-only` |
 | Export dati 404 | account senza scheda socio collegata | usare l'export da Gestione → Scheda socio |

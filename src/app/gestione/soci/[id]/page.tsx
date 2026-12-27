@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
+import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
 import {
@@ -32,6 +33,8 @@ import {
   membershipHasUnpaidBalance,
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
+import { resolveStripePaymentTarget } from "@/lib/stripe";
+import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 
 export const dynamic = "force-dynamic";
 
@@ -47,13 +50,14 @@ export default async function MemberDetailPage({
   const session = await requireStaffPage("members.read");
   const member = await getDoc(COLLECTIONS.members, id).catch(() => null);
   if (!member) notFound();
-  const [certs, docs, memberships, payments, orders, types] = await Promise.all([
+  const [certs, docs, memberships, payments, orders, types, stripeState] = await Promise.all([
     listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", id)], null, 500).catch(() => []),
     listAllDocs(COLLECTIONS.memberDocuments, [where("memberId", "==", id)], null, 500).catch(() => []),
     listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", id)], null, 500).catch(() => []),
     listAllDocs(COLLECTIONS.payments, [where("memberId", "==", id)], null, 500).catch(() => []),
     listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", id)], null, 100).catch(() => []),
     listAllDocs(COLLECTIONS.membershipTypes, [], null, 100).catch(() => []),
+    loadStripePaymentState(),
   ]);
   certs.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
   memberships.sort((a, b) => Number(b.seasonYear || 0) - Number(a.seasonYear || 0));
@@ -378,6 +382,10 @@ export default async function MemberDetailPage({
                   const plan = summarizeMembershipInstallments(ms, today);
                   const paymentStatus = effectiveMembershipPaymentStatus(ms, today);
                   const unpaid = paymentStatus !== "pagato" && paymentStatus !== "esente";
+                  const payable = unpaid && stripeState.availability.ready
+                    ? resolveStripePaymentTarget({ targetType: "membership", targetId: ms.id, membership: ms, member, today })
+                    : null;
+                  const paymentLink = payable?.ok ? stripePaymentLinkFor(stripeState, "membership", ms.id) : "";
                   return (
                     <div key={ms.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -517,6 +525,7 @@ export default async function MemberDetailPage({
                           </form>
                         </details>
                       ) : null}
+                      {paymentLink ? <PaymentLinkBox url={paymentLink} label="Link di pagamento online" /> : null}
                     </div>
                   );
                 })}
@@ -649,19 +658,28 @@ export default async function MemberDetailPage({
             </div>
             {orders.length ? (
               <div className="space-y-2">
-                {orders.map((o) => (
-                  <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
-                    <div>
-                      <div className="font-mono text-xs font-bold">{o.orderNumber}</div>
-                      <div className="text-xs text-nero/65">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
-                      {o.deliveredAt ? <div className="text-[11px] text-nero/65">Consegnato il {formatDateTime(o.deliveredAt)}{o.pickedUpBy ? ` · ritirato da ${o.pickedUpBy}` : ""}</div> : null}
+                {orders.map((o) => {
+                  const payable = stripeState.availability.ready
+                    ? resolveStripePaymentTarget({ targetType: "clothing_order", targetId: o.id, order: o, member })
+                    : null;
+                  const paymentLink = payable?.ok ? stripePaymentLinkFor(stripeState, "clothing_order", o.id) : "";
+                  return (
+                  <div key={o.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-mono text-xs font-bold">{o.orderNumber}</div>
+                        <div className="text-xs text-nero/65">{formatDate(o.submittedAt)} · {euro(o.totalCents)}</div>
+                        {o.deliveredAt ? <div className="text-[11px] text-nero/65">Consegnato il {formatDateTime(o.deliveredAt)}{o.pickedUpBy ? ` · ritirato da ${o.pickedUpBy}` : ""}</div> : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
+                        <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
-                      <Badge tone={o.paymentStatus === "pagato" || o.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(o.paymentStatus)}</Badge>
-                    </div>
+                    {paymentLink ? <PaymentLinkBox url={paymentLink} label="Link di pagamento online" /> : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-sm text-nero/65">Nessun ordine.</p>

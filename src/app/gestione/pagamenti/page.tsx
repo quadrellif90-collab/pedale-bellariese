@@ -15,7 +15,7 @@ const TYPES = [
   { value: "event_registration", label: "Iscrizione evento" },
 ];
 
-const METHODS = ["bonifico", "contanti", "pos", "altro"];
+const METHODS = ["bonifico", "contanti", "pos", "carta", "stripe", "altro"];
 
 export default async function AdminPaymentsPage({
   searchParams,
@@ -60,7 +60,7 @@ export default async function AdminPaymentsPage({
       <PageHeader
         kicker="Incassi"
         title="Pagamenti."
-        intro="Quote, ordini di vestiario e iscrizioni incassati manualmente. Filtra l'elenco e scaricalo in CSV o XLSX con gli stessi filtri."
+        intro="Quote, ordini di vestiario e iscrizioni incassati manualmente o con Stripe. Filtra l'elenco e scaricalo in CSV o XLSX con gli stessi filtri."
         actions={
           <>
             <Link href="/gestione/pagamenti/certificazione-730" className="btn-outline btn-sm">

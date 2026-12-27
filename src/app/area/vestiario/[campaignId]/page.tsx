@@ -1,10 +1,13 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
-import { submitOrderAction } from "@/app/actions";
+import { startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
+import { resolveStripePaymentTarget } from "@/lib/stripe";
+import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +22,7 @@ export default async function OrderCampaignPage({
   const { campaignId } = await params;
   const sp = await searchParams;
   const session = await requireMemberPage();
+  const stripeState = await loadStripePaymentState();
   const campaign = await getDoc(COLLECTIONS.orderCampaigns, campaignId).catch(() => null);
   if (!campaign) notFound();
   const status = campaignEffectiveStatus(campaign);
@@ -54,6 +58,9 @@ export default async function OrderCampaignPage({
         actions={<Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : "neutral"}>{campaignStatusLabel(status)}</Badge>}
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {stripeState.settings.enabled && !stripeState.availability.ready ? (
+        <Notice tone="warn" className="mb-6">{stripeState.availability.memberMessage}</Notice>
+      ) : null}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="card-flat">
@@ -138,7 +145,17 @@ export default async function OrderCampaignPage({
         <h2 className="panel-title mb-4">I miei ordini in questa campagna</h2>
         {myOrders.length ? (
           <div className="space-y-4">
-            {myOrders.map((o) => (
+            {myOrders.map((o) => {
+              const payable = resolveStripePaymentTarget({
+                targetType: "clothing_order",
+                targetId: o.id,
+                order: o,
+                member: session.member,
+              });
+              const paymentLink = payable.ok && stripeState.availability.ready
+                ? stripePaymentLinkFor(stripeState, "clothing_order", o.id)
+                : "";
+              return (
               <div key={o.id} className="card-flat">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -170,8 +187,22 @@ export default async function OrderCampaignPage({
                   ))}
                 </ul>
                 {o.notes ? <p className="mt-3 text-xs text-nero/65">Note: {o.notes}</p> : null}
+                {payable.ok && stripeState.availability.ready ? (
+                  <div className="mt-4 border-t border-nero/10 pt-3">
+                    <form action={startStripeCheckoutAction}>
+                      <input type="hidden" name="target_type" value="clothing_order" />
+                      <input type="hidden" name="target_id" value={o.id} />
+                      <input type="hidden" name="back" value={`/area/vestiario/${campaignId}`} />
+                      <button type="submit" className="btn-primary btn-sm">
+                        <Icon name="external" /> Paga online {euro(payable.amountCents)}
+                      </button>
+                    </form>
+                    <PaymentLinkBox url={paymentLink} />
+                  </div>
+                ) : null}
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="text-sm text-nero/65">Nessun ordine inviato in questa campagna.</p>
