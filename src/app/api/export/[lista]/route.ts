@@ -7,11 +7,13 @@ import {
   EXPORT_LISTS,
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
+  MIAASD_MEMBER_COLUMNS,
   ORDER_COLUMNS,
   PAYMENT_COLUMNS,
   buildAttendanceExport,
   buildMembersExport,
   buildMembershipsExport,
+  buildMiaasdMembersExport,
   buildOrdersExport,
   buildPaymentsExport,
   buildRegistrationsExport,
@@ -94,6 +96,20 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
     return {
       columns: MEMBER_COLUMNS,
       rows: buildMembersExport(members, certs, memberships, {
+        q: query.get("q") || "",
+        stato: query.get("stato") || "",
+      }),
+    };
+  }
+  if (list === "miaasd") {
+    const [members, certs, memberships] = await Promise.all([
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000),
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+    ]);
+    return {
+      columns: MIAASD_MEMBER_COLUMNS,
+      rows: buildMiaasdMembersExport(members, certs, memberships, {
         q: query.get("q") || "",
         stato: query.get("stato") || "",
       }),

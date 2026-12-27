@@ -5,6 +5,7 @@ import {
   EXPORT_LISTS,
   MEMBER_COLUMNS,
   MEMBERSHIP_COLUMNS,
+  MIAASD_MEMBER_COLUMNS,
   ORDER_COLUMNS,
   PAYMENT_COLUMNS,
   REGISTRATION_COLUMNS,
@@ -12,6 +13,7 @@ import {
   buildMemberCardExport,
   buildMembersExport,
   buildMembershipsExport,
+  buildMiaasdMembersExport,
   buildOrdersExport,
   buildPaymentsExport,
   buildRegistrationsExport,
@@ -166,6 +168,111 @@ describe("export elenchi del gestionale", () => {
     expect(exportFilename("socio", "xlsx", "rossi-mario", "2026-12-23")).toBe("scheda-socio-rossi-mario-2026-12-23.xlsx");
     expect(EXPORT_LISTS.pagamenti.permission).toBe("payments.manage");
     expect(EXPORT_LISTS.socio.permission).toBe("members.read");
+  });
+});
+
+describe("export soci compatibile con MiaASD", () => {
+  const MIAASD_MEMBERS = [
+    {
+      id: "m1", firstName: "Mario", lastName: "Rossi", fiscalCode: "RSSMRA85M01H294X", birthDate: "01/01/1985",
+      email: "mario@example.it", phone: "3331234567", status: "attivo",
+    },
+    {
+      id: "m2", firstName: "Anna", lastName: "Bianchi", fiscalCode: "BNCNNA12A41H294Y", birthDate: "2012-01-01",
+      email: "anna@example.it", phone: "", status: "attivo",
+      guardianName: "Paola Bianchi", guardianEmail: "paola@example.it", guardianFiscalCode: "BNCPLA80A41H294Z",
+    },
+    {
+      id: "m3", firstName: "Luca", lastName: "Verdi", fiscalCode: "VRDLCU85M01H294Z", birth_date: "1985-03-02",
+      email: "", phone: "", status: "sospeso",
+    },
+  ];
+  const MIAASD_CERTS = [
+    { id: "c1", memberId: "m1", expiresOn: "2020-01-01", reviewStatus: "approvato" },
+    { id: "c2", memberId: "m1", expiresOn: "2099-12-31", reviewStatus: "approvato" },
+    { id: "c3", memberId: "m2", expires_on: "2098-06-30", review_status: "approvato" },
+  ];
+  const MIAASD_MEMBERSHIPS = [
+    { id: "t1", memberId: "m1", seasonYear: 2026, cardNumber: "PB-2026-001" },
+    { id: "t2", memberId: "m1", seasonYear: 2025, cardNumber: "PB-2025-999" },
+    { id: "t3", memberId: "m2", seasonYear: 2026, cardNumber: "" },
+    { id: "t4", memberId: "m2", seasonYear: 2025, cardNumber: "PB-2025-002" },
+    { id: "t5", memberId: "m3", seasonYear: 2024, cardNumber: "PB-2024-003" },
+  ];
+
+  it("usa le intestazioni esatte riconosciute dall'importatore generico di MiaASD", () => {
+    expect(MIAASD_MEMBER_COLUMNS.map((c) => c.header)).toEqual([
+      "first_name",
+      "last_name",
+      "fiscal_code",
+      "birth_date",
+      "email",
+      "phone",
+      "guardian_name",
+      "guardian_email",
+      "guardian_fiscal_code",
+      "medical_cert_expiry",
+      "federation_card_number",
+    ]);
+  });
+
+  it("esporta una riga per socio con date ISO, tutore, certificato e tessera", () => {
+    const rows = buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026 });
+    expect(rows.map((r) => r.last_name)).toEqual(["Bianchi", "Rossi", "Verdi"]);
+    expect(rows[0]).toEqual({
+      first_name: "Anna",
+      last_name: "Bianchi",
+      fiscal_code: "BNCNNA12A41H294Y",
+      birth_date: "2012-01-01",
+      email: "anna@example.it",
+      phone: "",
+      guardian_name: "Paola Bianchi",
+      guardian_email: "paola@example.it",
+      guardian_fiscal_code: "BNCPLA80A41H294Z",
+      medical_cert_expiry: "2098-06-30",
+      federation_card_number: "PB-2025-002",
+    });
+    expect(rows[1]).toEqual({
+      first_name: "Mario",
+      last_name: "Rossi",
+      fiscal_code: "RSSMRA85M01H294X",
+      birth_date: "1985-01-01",
+      email: "mario@example.it",
+      phone: "3331234567",
+      guardian_name: "",
+      guardian_email: "",
+      guardian_fiscal_code: "",
+      medical_cert_expiry: "2099-12-31",
+      federation_card_number: "PB-2026-001",
+    });
+    expect(rows[2]).toMatchObject({
+      first_name: "Luca",
+      last_name: "Verdi",
+      birth_date: "1985-03-02",
+      guardian_name: "",
+      medical_cert_expiry: "",
+      federation_card_number: "PB-2024-003",
+    });
+  });
+
+  it("applica gli stessi filtri e l'ordinamento della pagina Soci", () => {
+    expect(buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, q: "mario" }).map((r) => r.last_name)).toEqual(["Rossi"]);
+    expect(buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, stato: "attivo" }).map((r) => r.last_name)).toEqual(["Bianchi", "Rossi"]);
+    expect(buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, q: "rossi", stato: "sospeso" })).toEqual([]);
+    expect(buildMiaasdMembersExport([], MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026 })).toEqual([]);
+  });
+
+  it("scrive il CSV con l'intestazione MiaASD e i valori separati da punto e virgola", () => {
+    const rows = buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, q: "anna" });
+    const csv = toCsv(MIAASD_MEMBER_COLUMNS, rows).split("\r\n");
+    expect(csv[0]).toBe("first_name;last_name;fiscal_code;birth_date;email;phone;guardian_name;guardian_email;guardian_fiscal_code;medical_cert_expiry;federation_card_number");
+    expect(csv[1]).toBe("Anna;Bianchi;BNCNNA12A41H294Y;2012-01-01;anna@example.it;;Paola Bianchi;paola@example.it;BNCPLA80A41H294Z;2098-06-30;PB-2025-002");
+  });
+
+  it("registra l'elenco con permesso soci, link con filtri e nome file dedicato", () => {
+    expect(EXPORT_LISTS.miaasd.permission).toBe("members.read");
+    expect(exportUrl("miaasd", "csv", { q: "rossi", stato: "attivo" })).toBe("/api/export/miaasd?formato=csv&q=rossi&stato=attivo");
+    expect(exportFilename("miaasd", "csv", "", "2026-12-23")).toBe("soci-miaasd-2026-12-23.csv");
   });
 });
 
