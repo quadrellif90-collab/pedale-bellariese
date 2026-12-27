@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { COLLECTIONS, FieldValue, docRef, runTransaction } from "@/lib/firebase/firestore";
 import { logAudit } from "@/lib/audit";
 import { assignReceiptNumberInTransaction } from "@/lib/payment-recording";
+import { runWithReceiptRetry } from "@/lib/receipt-uniqueness";
 import {
   markInstallmentPaid,
   membershipInstallments,
@@ -35,7 +36,7 @@ type PaidSession = {
 async function recordPaidSession(event: any, parsed: PaidSession) {
   const paymentId = stripePaymentId(parsed.sessionId);
   const paidOn = todayInRome();
-  const result = await runTransaction(async (tx) => {
+  const result = await runWithReceiptRetry(() => runTransaction(async (tx) => {
     const paymentRef = docRef(COLLECTIONS.payments, paymentId);
     const paymentSnap = await tx.get(paymentRef);
     if (paymentSnap.exists) {
@@ -63,7 +64,7 @@ async function recordPaidSession(event: any, parsed: PaidSession) {
       stripeSessionId: parsed.sessionId,
       stripeEventId: String(event?.id || ""),
     };
-    const receipt = await assignReceiptNumberInTransaction(tx, paymentData);
+    const receipt = await assignReceiptNumberInTransaction(tx, paymentData, { paymentId });
     const timestamp = FieldValue.serverTimestamp();
     if (targetData) {
       if (parsed.targetType === "membership") {
@@ -118,7 +119,7 @@ async function recordPaidSession(event: any, parsed: PaidSession) {
       updatedAt: timestamp,
     });
     return { recorded: true, paymentId, receiptNo: receipt.receiptNo, assigned: receipt.assigned };
-  });
+  }));
 
   if (result.recorded) {
     await logAudit({

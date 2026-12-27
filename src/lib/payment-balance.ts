@@ -263,7 +263,7 @@ export type AdminPaymentStore = {
   getTarget(targetType: PaymentTargetType, targetId: string): Promise<any | null>;
   getEvent(eventId: string): Promise<any | null>;
   listPaymentsForTarget(targetId: string): Promise<any[]>;
-  assignReceipt(data: Record<string, any>): Promise<{ receiptNo: string; assigned: boolean }>;
+  assignReceipt(data: Record<string, any>, paymentId?: string): Promise<{ receiptNo: string; assigned: boolean }>;
   setPayment(id: string, data: Record<string, any>): void;
   updateTarget(targetType: PaymentTargetType, targetId: string, patch: Record<string, any>): void;
   newPaymentId(): string;
@@ -375,7 +375,7 @@ export async function executeAdminPaymentTransaction(
     notes: String(input?.notes ?? "").trim(),
     recordedBy: String(input?.recordedBy ?? "").trim(),
   };
-  const receipt = await store.assignReceipt(paymentData);
+  const receipt = await store.assignReceipt(paymentData, paymentId);
   const patch = buildTargetPaymentPatch(evaluation, {
     paidOn,
     method,
