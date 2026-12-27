@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["firebase-admin"],
+  outputFileTracingIncludes: {
+    "/*": ["./content/guida.md"],
+  },
   images: { unoptimized: true },
   experimental: {
     serverActions: {

@@ -27,6 +27,8 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# Guida del gestionale: file Markdown letto e salvato lato server da /guida e /llms.txt.
+COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 # Regole Firestore e indici: servono a Impostazioni → Sistema → «Distribuisci regole e indici».
 COPY --from=builder --chown=nextjs:nodejs /app/firestore.rules /app/firestore.indexes.json ./
 USER nextjs
