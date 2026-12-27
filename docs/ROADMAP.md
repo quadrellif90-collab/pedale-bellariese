@@ -80,7 +80,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Fase 1 — Consolidamento e affidabilità (codice)
 
-- [x] **Transazioni per capienze e limiti** (fatto con verifica post-scrittura; vedi STATUS per il limite residuo): usare le transazioni di Appwrite TablesDB (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
+- [x] **Transazioni per capienze e limiti** (fatto con verifica post-scrittura; vedi STATUS per il limite residuo): usare le transazioni di Firestore (o un contatore con retry + vincolo unico) su `event_registration` (`registerEventAction`) e `clothing_order` (`submitOrderAction`) per evitare sovraprenotazioni su volumi alti.
 - [x] **Rate limiting distribuito**: sostituire la mappa in memoria (`src/lib/rate-limit.ts`) con uno store condiviso (tabella `rate_limits` sul DB, finestre a chiave `key+bucket`) mantenendo la stessa API.
 - [x] **Test end-to-end**: CI su GitHub Actions con `npm ci`, `typecheck`, `test`, `build` a ogni push (`.github/workflows/ci.yml`); i test Playwright su preview restano da aggiungere.
 - [x] **Test di import**: unità sul parser CSV/XLSX (mapping intestazioni, errori, avvisi, `missingFiles`) in `src/lib/import.ts`.
@@ -88,7 +88,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 - [x] **Recupero account MFA**
 - [x] **Gestione segreti di sistema**: card «Segreti di sistema» in Impostazioni con rigenerazione di `cron_secret` (che ridistribuisce la Function), webhook Telegram e webhook Brevo (URL aggiornato via API), conferma digitata `RIGENERA`, data di rotazione e audit; VAPID in sola lettura. Il segreto di firma delle disiscrizioni è separato (`unsubscribe_secret`) e i link già inviati restano validi.
 - [x] **Allineamento servizi**: card «Allineamento servizi» in Impostazioni con stato per Firebase, job cron/Cloud Scheduler, webhook Telegram, webhook email e chiavi VAPID (verifica live da dati reali), azione «Allinea tutti i servizi» che genera i segreti mancanti, riallinea il cron, reimposta `setWebhook` e crea/aggiorna il webhook Brevo via API v3; logica pura testata (`src/lib/services-check.ts`, `src/lib/webhook-sync.ts`). Da verificare con le chiavi reali in preview.
-- [x] **Stack gratuito e portabilità**: configurazione da variabili d'ambiente (`src/lib/deploy-config.ts`), unico bucket `files` con permessi per file (piano Free), cron configurabile con default orario, `Dockerfile` multi-stage `standalone` non-root con healthcheck, export completo del database in NDJSON (`/api/export/completo`), `docs/MIGRATION.md`. Da verificare il passaggio reale a un altro progetto Appwrite con le chiavi del club.
+- [x] **Stack gratuito e portabilità**: configurazione da variabili d'ambiente (`src/lib/deploy-config.ts`), bucket privato S3 (Supabase Storage) con namespace `media/` e `documents/`, cron configurabile con default orario, `Dockerfile` multi-stage `standalone` non-root con healthcheck, export completo del database in NDJSON (`/api/export/completo`) e backup ZIP completo dell'app. Da verificare il passaggio reale a un altro progetto Firebase/S3 con le chiavi del club.
 
 ## Fase 2 — Lavoro d'ufficio in meno (report e documenti)
 
