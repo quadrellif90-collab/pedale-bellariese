@@ -18,6 +18,7 @@ Aggiornato al **2026-12-27**. Questo file descrive lo stato reale del repository
 ## 2. Verifiche automatiche e build
 
 - **CI** (`.github/workflows/ci.yml`): `npm ci`, `npm run typecheck`, `npm run test` (Vitest), `npm run build` a ogni push e pull request. Ultima esecuzione documentata: verde sul commit `15e23d1` (PR #137 unita su `main`).
+- **Documentazione**: architettura, roadmap e stato aggiornati e verificati da CI sul commit `62a2222` (PR #138); build anteprima riuscita, nessuna modifica di codice o provider.
 - **Build anteprima**: riuscito sullo stesso stato del codice.
 - **Limite di questo ambiente**: non c'è una shell né accesso a Firestore/S3 reali; le verifiche di questo aggiornamento sono documentali e basate su codice/configurazione. Le prove runtime sono quelle registrate nelle sezioni seguenti, eseguite in date precedenti.
 
