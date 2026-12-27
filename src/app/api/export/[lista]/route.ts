@@ -38,6 +38,8 @@ import {
   buildPaymentSummaryExportRows,
 } from "@/lib/payment-summary";
 import { buildXlsxBuffer } from "@/lib/xlsx-export";
+import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
+import { getActiveSeasonYear } from "@/lib/seasons-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -47,6 +49,23 @@ type BuiltExport = { columns: ExportColumn[]; rows: ExportRow[]; suffix?: string
 
 /** Righe dell'elenco scelto, con gli stessi filtri e ordinamento della pagina del gestionale. */
 async function buildExport(list: ExportList, query: URLSearchParams): Promise<BuiltExport | NextResponse> {
+  if (list === "librosoci") {
+    const [members, memberships] = await Promise.all([
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+    ]);
+    const requestedSeason = Number(query.get("stagione"));
+    const seasonYear =
+      Number.isInteger(requestedSeason) && requestedSeason >= 2000 && requestedSeason <= 2100
+        ? requestedSeason
+        : await getActiveSeasonYear();
+    const book = buildMembersBook({ members, memberships, seasonYear });
+    return {
+      columns: MEMBERS_BOOK_COLUMNS,
+      rows: buildMembersBookExportRows(book.rows),
+      suffix: String(book.seasonYear),
+    };
+  }
   if (list === "riepilogo") {
     const payments = await listAllDocs(COLLECTIONS.payments, [], null, 5000);
     const summary = buildPaymentSummary({ payments, year: query.get("anno") || "" });

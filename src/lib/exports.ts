@@ -14,7 +14,7 @@ import { filterOrdersForList, type OrderFilters } from "./order-filters";
 import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "./membership-installments";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd" | "librosoci";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -34,6 +34,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   audit: { permission: "audit.read", filename: "registro-attivita", sheet: "Registro attività" },
   certificazione730: { permission: "payments.manage", filename: "certificazione-730", sheet: "Certificazione 730" },
   miaasd: { permission: "members.read", filename: "soci-miaasd", sheet: "Soci MiaASD" },
+  librosoci: { permission: "members.read", filename: "libro-soci", sheet: "Libro soci" },
 };
 
 export function isExportList(value: string): value is ExportList {

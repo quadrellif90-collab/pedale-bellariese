@@ -1,5 +1,14 @@
 # Stato del progetto
 
+## Libro dei soci stampabile (2026-12-27)
+
+- **Funzioni pure**: nuovo `src/lib/members-book.ts` con `buildMembersBookRows` (una riga per socio ordinata per numero progressivo dato dal numero tessera del tesseramento, preferendo la stagione attiva, oppure dal codice socio; cognome e nome, codice fiscale, tipo socio dal campo dedicato o dal tipo di tesseramento, data di ammissione, eventuale data di dimissione e stato), `buildMembersBook` (titolo «Libro dei soci – stagione …», nome del club, totale soci, nota sulla delibera dell'assemblea) e `buildMembersBookExportRows` con `MEMBERS_BOOK_COLUMNS` per CSV/XLSX. Test in `tests/members-book.test.ts`.
+- **Pagina di stampa**: nuova `/gestione/libro-soci` (`src/app/gestione/libro-soci/page.tsx`, permesso `members.read`) con pulsanti CSV, XLSX e «Stampa libro soci», link di ritorno a Soci e foglio A4 verticale in bianco e nero (intestazione logo e nome del club, stagione attiva, titolo, tabella N., Cognome e nome, Codice fiscale, Tipo socio, Ammesso il, Dimesso il, Stato, Firma/Note, riga «Totale soci» e nota sulla delibera dell'assemblea); stili e regole `@media print` in `src/app/globals.css`. In Gestione → Soci nuovo pulsante «Libro soci».
+- **Export**: nuovo elenco `librosoci` in `src/lib/exports.ts` e nella rotta `/api/export/[lista]` (permesso `members.read`, nome file `libro-soci`), con gli stessi dati e la stagione attiva o il parametro `stagione`; dati letti dalle collezioni esistenti `members` e `memberships`, nessuna nuova collezione.
+- **Dati**: riga `members` di `docs/DATA_MODEL.md` aggiornata con i campi opzionali letti dal libro soci (`memberType`, `leftOn`) e la derivazione da tesseramento e codice socio.
+- **Verifica (2026-12-27)**: in corso (test unitari, CI e build `publish_preview` da eseguire).
+- **Non verificato qui**: la stampa e il download del libro con una sessione staff reale e dati veri; ordinamento, numerazione, dati delle righe, totali ed export sono coperti da `tests/members-book.test.ts`.
+
 ## Eventi ricorrenti con occorrenze collegate (2026-12-27)
 
 - **Funzioni pure**: nuovo `src/lib/event-recurrence.ts` con `validateEventRecurrence` (settimanale o quindicinale, giorno della settimana, intervallo in settimane 1–26 e data di fine inclusa), `recurrenceStepWeeks`, `recurrenceLabel`, `eventWeekday`/`eventDateKey` in `Europe/Rome`, `buildRecurringOccurrences` (date successive alla prima sulla cadenza scelta, stessa durata e orario locale anche al cambio d'ora, massimo 100 occorrenze, salta le date già presenti in calendario), `buildSeriesOccurrenceData` (bozza con gli stessi dati dell'evento: luogo, quota, lista d'attesa, campi personalizzati, copertina, finestre iscrizioni traslate), `shiftEventDateTime` e `shiftSeriesOccurrenceDates` per la modifica dell'intera serie. Riusa `addDaysYmd` e `zonedToUtcIso` di `src/lib/ics-import.ts` (ora esportati). Test in `tests/event-recurrence.test.ts`.
