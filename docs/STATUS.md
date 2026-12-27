@@ -7,7 +7,7 @@
 - **Pagina pubblica**: nuova `/guida` (`src/app/(sito)/guida/page.tsx`, fondo crema, nessun tracciamento) con indice laterale su desktop, indice a fisarmonica su mobile, titoli in Barlow Condensed e sezioni renderizzate dal Markdown; nuovo file `/llms.txt` (`src/app/llms.txt/route.ts`) con `Content-Type: text/plain`. Link «Guida» aggiunto nel footer del sito (`src/components/site/SiteChrome.tsx`) e nella barra del gestionale su desktop e mobile (`src/app/gestione/layout.tsx`).
 - **Modifica contenuti**: nuova pagina Gestione → Guida (`/gestione/guida`, permesso `content.manage`) con editor del file Markdown e pulsante nella pagina Contenuti; nuova azione `saveGuideAction` in `src/app/actions.ts` con audit `guida.salva`. Le modifiche dall'editor vengono salvate sul file `content/guida.md` del server.
 - **Dati**: nessuna nuova collezione o campo in `docs/DATA_MODEL.md`.
-- **Verifica (2026-12-27)**: in corso (test unitari, CI e build `publish_preview` da eseguire).
+- **Verifica (2026-12-27)**: CI verde su `ece260c` (PR #134); build `publish_preview` passato.
 - **Non verificato qui**: la visualizzazione pubblica di `/guida` e `/llms.txt`, il salvataggio dalla pagina Gestione → Guida e la persistenza delle modifiche oltre un riavvio o una ridistribuzione del contenitore con una sessione staff reale; parsing, validazione, composizione di `llms.txt` e contenuti del file sono coperti da `tests/guide.test.ts`.
 
 ## Verbali di assemblea e consiglio (2026-12-27)
