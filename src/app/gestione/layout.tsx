@@ -18,6 +18,7 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "payments.manage" },
   { href: "/gestione/vestiario", label: "Vestiario", icon: "shirt", perm: "clothing.manage" },
   { href: "/gestione/eventi", label: "Eventi", icon: "flag", perm: "events.manage" },
+  { href: "/gestione/verbali", label: "Verbali", icon: "file", perm: "members.read" },
   { href: "/gestione/comunicazioni", label: "Comunicazioni", icon: "send", perm: "communications.send" },
   { href: "/gestione/mailing", label: "Mailing list", icon: "mail", perm: "mailing.manage" },
   { href: "/gestione/contenuti", label: "Contenuti", icon: "edit", perm: "content.manage" },

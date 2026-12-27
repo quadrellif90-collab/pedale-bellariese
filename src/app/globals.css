@@ -1769,3 +1769,198 @@ body {
     page-break-inside: avoid;
   }
 }
+
+
+/* ------------------------- Verbali di assemblea e consiglio ------------------------- */
+
+.meeting-minutes-sheet {
+  width: 100%;
+  max-width: 210mm;
+  min-height: 250mm;
+  margin: 0 auto;
+  padding: 32px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.meeting-minutes-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #000000;
+}
+.meeting-minutes-club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.meeting-minutes-logo {
+  flex: none;
+  width: 38px;
+  height: auto;
+  filter: grayscale(1) brightness(0.45);
+}
+.meeting-minutes-club-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.meeting-minutes-kicker {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.meeting-minutes-document-meta {
+  flex: none;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 9px;
+  text-align: center;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.meeting-minutes-document-meta span {
+  display: block;
+}
+.meeting-minutes-document-meta strong {
+  display: block;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+.meeting-minutes-title {
+  margin: 18px 0 14px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.meeting-minutes-meta {
+  margin: 0 0 18px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.meeting-minutes-detail {
+  display: flex;
+  gap: 12px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #000000;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.meeting-minutes-detail:last-child {
+  border-bottom: 0;
+}
+.meeting-minutes-detail-label {
+  flex: none;
+  width: 130px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.meeting-minutes-section {
+  margin: 18px 0;
+}
+.meeting-minutes-section h2 {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #000000;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.meeting-minutes-text {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.meeting-minutes-text p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+.meeting-minutes-text p:last-child {
+  margin-bottom: 0;
+}
+.meeting-minutes-muted {
+  margin: 0;
+  font-size: 11px;
+}
+.meeting-minutes-signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 36px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.meeting-minutes-signature {
+  min-width: 0;
+}
+.meeting-minutes-signature-line {
+  height: 42px;
+  border-bottom: 1px solid #000000;
+}
+.meeting-minutes-signature-label {
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Stampa del verbale: solo il foglio A4 verticale, in bianco e nero. */
+@media print {
+  @page meeting-minutes {
+    size: A4 portrait;
+    margin: 18mm;
+  }
+  .meeting-minutes-sheet {
+    page: meeting-minutes;
+    min-height: 245mm;
+    max-width: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 10.5pt;
+  }
+  .meeting-minutes-sheet,
+  .meeting-minutes-sheet * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .meeting-minutes-logo {
+    filter: grayscale(1) brightness(0.4) !important;
+  }
+  .meeting-minutes-header,
+  .meeting-minutes-meta,
+  .meeting-minutes-signatures {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .meeting-minutes-title,
+  .meeting-minutes-section h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

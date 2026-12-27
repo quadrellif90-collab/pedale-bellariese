@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Verbali di assemblea e consiglio (2026-12-27)
+
+- **Funzioni pure**: nuovo `src/lib/meeting-minutes.ts` con `normalizeMeetingMinutesType`/`meetingMinutesTypeLabel`, `buildMeetingMinutes` (validazione e normalizzazione di tipo, titolo, data, luogo, partecipanti, ordine del giorno e testo), `normalizeMeetingMinutesFilters`/`hasMeetingMinutesFilters`/`filterMeetingMinutesForList` (filtro per tipo e anno), `sortMeetingMinutesForList` (dal più recente), `availableMeetingMinutesYears` e `buildMeetingMinutesSheet` (composizione del foglio A4: intestazione del club, dati del verbale, partecipanti, ordine del giorno, testo in paragrafi e firme). Test in `tests/meeting-minutes.test.ts`.
+- **Sezione Gestione → Verbali**: nuova voce nel menu con permesso `members.read` e pagine `/gestione/verbali` (elenco dal più recente con filtri per tipo e anno, conteggio risultati e stato vuoto), `/gestione/verbali/nuova` e `/gestione/verbali/[id]/modifica` (permesso `members.write`, modulo condiviso `src/components/MeetingMinutesForm.tsx`) e `/gestione/verbali/[id]` (pagina di stampa con permesso `members.read` e pulsante «Stampa verbale» nascosto in stampa). Nuova azione `saveMeetingMinutesAction` in `src/app/actions.ts` con voci di audit `verbale.salva`; stili del foglio A4 in bianco e nero e regole `@media print` in `src/app/globals.css`.
+- **Dati**: nuova collezione `meeting_minutes` (`COLLECTIONS.meetingMinutes` in `src/lib/firebase/indexes.ts`, indice a campo singolo su `date` in `firestore.indexes.json`) documentata in `docs/DATA_MODEL.md`; nessun segreto o dipendenza nuova.
+- **Verifica (2026-12-27)**: CI verde su `0e3891a` (PR #133); build `publish_preview` passato.
+- **Non verificato qui**: creazione, modifica, filtri e stampa di un verbale con una sessione staff reale e dati veri; validazione, filtri, ordinamento, anni disponibili e composizione della stampa sono coperti da `tests/meeting-minutes.test.ts`.
+
 ## Libro dei soci stampabile (2026-12-27)
 
 - **Funzioni pure**: nuovo `src/lib/members-book.ts` con `buildMembersBookRows` (una riga per socio ordinata per numero progressivo dato dal numero tessera del tesseramento, preferendo la stagione attiva, oppure dal codice socio; cognome e nome, codice fiscale, tipo socio dal campo dedicato o dal tipo di tesseramento, data di ammissione, eventuale data di dimissione e stato), `buildMembersBook` (titolo «Libro dei soci – stagione …», nome del club, totale soci, nota sulla delibera dell'assemblea) e `buildMembersBookExportRows` con `MEMBERS_BOOK_COLUMNS` per CSV/XLSX. Test in `tests/members-book.test.ts`.

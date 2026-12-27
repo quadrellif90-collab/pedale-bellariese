@@ -76,6 +76,8 @@
 
     {"collectionGroup": "contact_messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
 
+    {"collectionGroup": "meeting_minutes", "queryScope": "COLLECTION", "fields": [{"fieldPath": "date", "order": "DESCENDING"}]},
+
     {"collectionGroup": "messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}]},
     {"collectionGroup": "messages", "queryScope": "COLLECTION", "fields": [{"fieldPath": "scheduledAt", "order": "ASCENDING"}]},
 

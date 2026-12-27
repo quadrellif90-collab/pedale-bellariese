@@ -95,6 +95,7 @@ import { createStripeCheckoutSession, loadStripePaymentState } from "@/lib/strip
 import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
+import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import {
   buildRecurringOccurrences,
   buildSeriesOccurrenceData,
@@ -4134,4 +4135,55 @@ Conserva questo numero per qualsiasi comunicazione con la segreteria. La segrete
   revalidatePath("/gestione/iscrizioni");
   revalidatePath(back);
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { inviata: requestNumber }));
+}
+
+/** Salva un verbale di assemblea o consiglio direttivo: creazione se manca l'id, modifica se esiste. */
+export async function saveMeetingMinutesAction(fd: FormData) {
+  const id = str(fd, "minute_id");
+  let back = id ? `/gestione/verbali/${id}/modifica` : "/gestione/verbali/nuova";
+  let error = "";
+  let savedId = id;
+  try {
+    const session = await requirePermission("members.write");
+    const existing = id ? await getDoc(COLLECTIONS.meetingMinutes, id) : null;
+    if (id && !existing) {
+      back = "/gestione/verbali";
+      throw new Error("Verbale non trovato.");
+    }
+    const built = buildMeetingMinutes({
+      type: fd.get("type"),
+      title: fd.get("title"),
+      date: fd.get("date"),
+      place: fd.get("place"),
+      participants: fd.get("participants"),
+      agenda: fd.get("agenda"),
+      body: fd.get("body"),
+    });
+    if (built.ok === false) throw new Error(built.error);
+    const record = {
+      ...built.data,
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+      createdBy: existing?.createdBy || session.uid,
+      createdByName: existing?.createdByName || session.displayName || session.email || "",
+    };
+    if (id) {
+      await updateDoc(COLLECTIONS.meetingMinutes, id, record);
+    } else {
+      savedId = await createDoc(COLLECTIONS.meetingMinutes, record);
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "verbale.salva",
+      entityType: "meeting_minute",
+      entityId: savedId,
+      summary: `${existing ? "Modificato" : "Creato"} ${meetingMinutesTypeLabel(built.data.type)} del ${built.data.date}: ${built.data.title}`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/verbali");
+  if (savedId) revalidatePath(`/gestione/verbali/${savedId}`);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(`/gestione/verbali/${savedId}`, { ok: "salvato" }));
 }

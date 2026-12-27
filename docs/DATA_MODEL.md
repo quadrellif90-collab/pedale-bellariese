@@ -56,6 +56,12 @@ Alla cancellazione di un iscritto confermato, il primo in lista d'attesa viene p
 
 L'invio pubblico valida anagrafica, codice fiscale, data di nascita, tutore per i minorenni, consensi obbligatori, campi personalizzati e firma; crea il socio con `status: "in_attesa"` visibile nella coda di approvazione di Gestione → Soci e accoda l'email di conferma con il numero richiesta.
 
+## Verbali di assemblea e consiglio
+
+| Tabella | Contenuto |
+| --- | --- |
+| `meeting_minutes` | Verbali delle assemblee dei soci e delle riunioni del consiglio direttivo: `type` (`assemblea` o `consiglio`), `title`, `date` (data della seduta, stringa `YYYY-MM-DD`), `place`, `participants` (testo dei presenti), `agenda` (ordine del giorno), `body` (testo del verbale), `createdBy`, `createdByName`, `updatedBy`, `updatedByName`, `createdAt`, `updatedAt`. Visibili in Gestione → Verbali (`/gestione/verbali`) con permesso `members.read` e modificabili con `members.write`; il foglio A4 di stampa è in `/gestione/verbali/[id]`. |
+
 ## Contenuti e comunicazioni
 
 | Tabella | Contenuto |

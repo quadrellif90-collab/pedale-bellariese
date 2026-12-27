@@ -75,6 +75,8 @@ export const FIRESTORE_INDEXES = [
 
   { collection: "contact_messages", fields: [{ field: "status", order: "ASCENDING" }] },
 
+  { collection: "meeting_minutes", fields: [{ field: "date", order: "DESCENDING" }] },
+
   { collection: "messages", fields: [{ field: "status", order: "ASCENDING" }] },
   { collection: "messages", fields: [{ field: "scheduledAt", order: "ASCENDING" }] },
 
@@ -133,6 +135,7 @@ export const COLLECTIONS = {
   sitePages: "site_pages",
   sponsors: "sponsors",
   contactMessages: "contact_messages",
+  meetingMinutes: "meeting_minutes",
   messages: "messages",
   messageDeliveries: "message_deliveries",
   communicationTemplates: "communication_templates",
