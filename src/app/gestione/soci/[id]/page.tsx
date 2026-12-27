@@ -25,7 +25,7 @@ import {
   saveMembershipInstallmentsAction,
   sendMembershipReminderAction,
 } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildMembershipRenewal } from "@/lib/membership-renewal";
 import {
@@ -34,6 +34,7 @@ import {
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
+import { remainingCentsForTarget } from "@/lib/payment-balance";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
@@ -507,10 +508,20 @@ export default async function MemberDetailPage({
                             <input type="hidden" name="target_type" value="membership" />
                             <input type="hidden" name="target_id" value={ms.id} />
                             <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
+                            <input type="hidden" name="payment_request_id" value={randomToken(8)} />
                             <div className="grid grid-cols-2 gap-2">
                               <div>
                                 <label htmlFor="f-amount" className="label">Importo €</label>
-                                <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                <input
+                                  id="f-amount"
+                                  name="amount"
+                                  defaultValue={(
+                                    (remainingCentsForTarget({ targetType: "membership", target: ms, payments }) ||
+                                      Number(ms.feeCents || 0)) /
+                                    100
+                                  ).toFixed(2).replace(".", ",")}
+                                  className="input"
+                                />
                               </div>
                               <div>
                                 <label htmlFor="f-method" className="label">Metodo</label>
@@ -530,7 +541,6 @@ export default async function MemberDetailPage({
                                 <input id="f-receipt-no" name="receipt_no" className="input" />
                               </div>
                             </div>
-                            <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                             <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
                           </form>
                         </details>

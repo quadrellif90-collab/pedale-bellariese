@@ -5,7 +5,7 @@ import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { membershipStatusLabel, paymentStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, adminSaveMembershipTypeAction, sendBulkMembershipRemindersAction, sendMembershipReminderAction } from "@/app/actions";
-import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
+import { euro, formatDate, fullName, getErrorMessage, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortMembershipsForList } from "@/lib/exports";
 import {
   MEMBERSHIP_PAYMENT_STATUSES,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/membership-installments";
 import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
+import { remainingCentsForTarget } from "@/lib/payment-balance";
 
 export const dynamic = "force-dynamic";
 
@@ -40,12 +41,14 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   let memberships: any[] = [];
   let members: any[] = [];
   let types: any[] = [];
+  let payments: any[] = [];
   let loadError = "";
   try {
-    [memberships, members, types] = await Promise.all([
+    [memberships, members, types, payments] = await Promise.all([
       listAllDocs(COLLECTIONS.memberships, [], null, 5000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
       listAllDocs(COLLECTIONS.membershipTypes, [], null, 100),
+      listAllDocs(COLLECTIONS.payments, [], null, 5000),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
@@ -226,10 +229,20 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                     <input type="hidden" name="target_type" value="membership" />
                                     <input type="hidden" name="target_id" value={ms.id} />
                                     <input type="hidden" name="back" value="/gestione/tesseramenti" />
+                                    <input type="hidden" name="payment_request_id" value={randomToken(8)} />
                                     <div className="grid grid-cols-2 gap-3">
                                       <div>
                                         <label htmlFor="f-amount" className="label">Importo €</label>
-                                        <input id="f-amount" name="amount" defaultValue={(Number(ms.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                                        <input
+                                          id="f-amount"
+                                          name="amount"
+                                          defaultValue={(
+                                            (remainingCentsForTarget({ targetType: "membership", target: ms, payments }) ||
+                                              Number(ms.feeCents || 0)) /
+                                            100
+                                          ).toFixed(2).replace(".", ",")}
+                                          className="input"
+                                        />
                                       </div>
                                       <div>
                                         <label htmlFor="f-method" className="label">Metodo</label>
@@ -253,7 +266,6 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                       <label htmlFor="f-reference" className="label">Riferimento</label>
                                       <input id="f-reference" name="reference" className="input" placeholder="CRO, note…" />
                                     </div>
-                                    <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Segna come pagato</label>
                                     <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
                                   </form>
                                 </div>

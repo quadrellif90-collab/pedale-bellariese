@@ -6,13 +6,14 @@ import { hasPermission, requireStaffPage } from "@/lib/auth";
 // tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, duplicateEventAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
-import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, todayInRome } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { EventCustomFieldsEditor } from "@/components/client/EventCustomFieldsEditor";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { EventRecurrenceFields } from "@/components/EventRecurrenceFields";
 import { recurrenceLabel } from "@/lib/event-recurrence";
+import { remainingCentsForTarget } from "@/lib/payment-balance";
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,13 @@ export default async function AdminEventDetailPage({
   const canPay = hasPermission(session, "payments.manage");
   const event = await getDoc(COLLECTIONS.events, id).catch(() => null);
   if (!event) notFound();
-  const [registrations, members, seriesEvents] = await Promise.all([
+  const [registrations, members, seriesEvents, payments] = await Promise.all([
     listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", id)], null, 5000).catch(() => []),
     listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
     event.seriesId
       ? listAllDocs(COLLECTIONS.events, [where("seriesId", "==", event.seriesId)], null, 5000).catch(() => [])
       : Promise.resolve([]),
+    listAllDocs(COLLECTIONS.payments, [], null, 5000).catch(() => []),
   ]);
   const seriesRecurrenceSource = seriesEvents.find((row: any) => row.recurrenceFrequency) || null;
   const seriesRecurrenceLabel = seriesRecurrenceSource
@@ -114,9 +116,19 @@ export default async function AdminEventDetailPage({
               <input type="hidden" name="target_type" value="event_registration" />
               <input type="hidden" name="target_id" value={r.id} />
               <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
+              <input type="hidden" name="payment_request_id" value={randomToken(8)} />
               <div>
                 <label htmlFor="f-amount" className="label">Importo €</label>
-                <input id="f-amount" name="amount" defaultValue={(Number(event.feeCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" />
+                <input
+                  id="f-amount"
+                  name="amount"
+                  defaultValue={(
+                    (remainingCentsForTarget({ targetType: "event_registration", target: r, event, payments }) ||
+                      Number(event.feeCents || 0)) /
+                    100
+                  ).toFixed(2).replace(".", ",")}
+                  className="input"
+                />
               </div>
               <div>
                 <label htmlFor="f-method" className="label">Metodo</label>
@@ -136,7 +148,6 @@ export default async function AdminEventDetailPage({
                 <input id="f-receipt-no" name="receipt_no" className="input" />
               </div>
               <div className="flex flex-col justify-end gap-2">
-                <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="mark_paid" defaultChecked className="checkbox" /> Pagato</label>
                 <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
               </div>
             </form>

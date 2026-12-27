@@ -90,7 +90,7 @@ import {
   stripePaymentToken,
   type StripeTargetType,
 } from "@/lib/stripe";
-import { createPaymentWithReceiptNumber } from "@/lib/payment-recording";
+import { createPaymentWithReceiptNumber, recordAdminPaymentWithReceiptNumber } from "@/lib/payment-recording";
 import { createStripeCheckoutSession, loadStripePaymentState } from "@/lib/stripe-server";
 import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
@@ -1422,62 +1422,42 @@ export async function adminRecordPaymentAction(fd: FormData) {
   let error = ""
   try {
     const session = await requirePermission("payments.manage")
-    const memberId = str(fd, "member_id")
     const targetType = str(fd, "target_type")
     const targetId = str(fd, "target_id")
-    const amount = cents(fd, "amount")
-    if (!memberId || !targetType || !targetId) throw new Error("Dati pagamento incompleti.")
-    if (amount <= 0) throw new Error("Inserisci un importo valido.")
-    if (targetType === "membership") {
-      const membership = await getDoc(COLLECTIONS.memberships, targetId)
-      if (!membership) throw new Error("Tesseramento non trovato.")
-      const plan = membershipInstallments(membership)
-      if (plan.length > 0 && summarizeMembershipInstallments(membership).remainingCents > 0) {
-        throw new Error("Questo tesseramento è diviso in rate: incassa le rate dalla scheda socio.")
-      }
-    }
+    if (!targetType || !targetId) throw new Error("Dati pagamento incompleti.")
     const paidOn = parseDateFlexible(fd.get("paid_on")) || todayInRome()
-    const { id: payment, receiptNo, assigned } = await createPaymentWithReceiptNumber({
-      memberId,
+    const result = await recordAdminPaymentWithReceiptNumber({
       targetType,
       targetId,
-      amountCents: amount,
-      method: str(fd, "method"),
+      amountCents: cents(fd, "amount"),
+      memberId: str(fd, "member_id"),
+      idempotencyKey: str(fd, "payment_request_id"),
       paidOn,
+      method: str(fd, "method"),
       reference: str(fd, "reference"),
       receiptNo: str(fd, "receipt_no"),
       notes: str(fd, "notes"),
       recordedBy: session.uid,
     })
-    if (targetType === "membership") {
-      await updateDoc(COLLECTIONS.memberships, targetId, {
-        paymentStatus: "pagato",
-        paidOn,
-        paymentMethod: str(fd, "method"),
-        receiptNo,
-      })
-    } else if (targetType === "clothing_order") {
-      await updateDoc(COLLECTIONS.clothingOrders, targetId, { paymentStatus: "pagato" })
-    } else if (targetType === "event_registration") {
-      await updateDoc(COLLECTIONS.eventRegistrations, targetId, { paymentStatus: "pagato" })
-    }
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email,
-      action: "pagamento.registra",
-      entityType: "payment",
-      entityId: payment,
-      summary: `Pagamento €${(amount / 100).toFixed(2)} per ${targetType} ${targetId}`,
-    })
-    if (assigned) {
+    if (!result.duplicate) {
       await logAudit({
         actorUserId: session.uid,
         actorName: session.displayName || session.email || "",
-        action: "pagamento.ricevuta-numero",
+        action: "pagamento.registra",
         entityType: "payment",
-        entityId: payment,
-        summary: `Numero ricevuta ${receiptNo} assegnato automaticamente (€${(amount / 100).toFixed(2)})`,
+        entityId: result.paymentId,
+        summary: `Pagamento €${(result.amountCents / 100).toFixed(2)} per ${result.targetType} ${result.targetId}`,
       })
+      if (result.assigned) {
+        await logAudit({
+          actorUserId: session.uid,
+          actorName: session.displayName || session.email || "",
+          action: "pagamento.ricevuta-numero",
+          entityType: "payment",
+          entityId: result.paymentId,
+          summary: `Numero ricevuta ${result.receiptNo} assegnato automaticamente (€${(result.amountCents / 100).toFixed(2)})`,
+        })
+      }
     }
   } catch (e) {
     error = getErrorMessage(e)
@@ -1485,6 +1465,7 @@ export async function adminRecordPaymentAction(fd: FormData) {
   revalidatePath("/gestione/tesseramenti")
   revalidatePath("/gestione/vestiario")
   revalidatePath("/gestione/eventi")
+  revalidatePath(back)
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "pagamento" }))
 }
 
