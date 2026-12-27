@@ -5,7 +5,7 @@
 - **Funzioni pure**: nuovo `src/lib/role-permissions.ts` con `defaultRolePermissions` (preset da `ROLE_PRESETS`), `resolveRolePermissions` (distingue configurazione assente/non inizializzata, configurazione valida anche vuota e lettura fallita/non valida; i preset valgono solo con configurazione assente e bootstrap previsto, una configurazione valida vuota revoca i permessi, errore o risposta non valida restituiscono nessun permesso con errore controllato), `sessionHasPermission`/`sessionIsStaff` (fail-closed) e `withTimeout`. Test in `tests/role-permissions.test.ts`.
 - **Controllo server-side**: `src/lib/firebase/auth.ts` legge ruoli utente, definizioni `roles` e `role_permissions` con timeout di 5 secondi e validazione; `getSessionUser` espone `permissionsError` con messaggio controllato, `hasPermission` e `isStaff` negano i permessi in caso di errore, `requirePermission` lancia il messaggio controllato e `requireStaffPage` reindirizza con `errore=permessi-non-verificabili`; `setCustomClaims` usa gli stessi preset.
 - **Dati**: comportamento descritto nella riga `role_permissions` di `docs/DATA_MODEL.md`; nessuna nuova collezione o campo.
-- **Verifica (2026-12-27)**: in corso (test unitari, CI e build `publish_preview` da eseguire).
+- **Verifica (2026-12-27)**: CI verde su `688c6aa` (PR #135); build `publish_preview` passato.
 - **Non verificato qui**: una prova dal vivo con sessione staff reale, configurazione ruoli personalizzata salvata da Gestione → Utenti e ruolo, revoca effettiva e lettura Firestore in errore/timeout; casi di bootstrap, permesso concesso, permesso revocato, lettura fallita, risposta non valida e timeout sono coperti da `tests/role-permissions.test.ts`.
 
 ## Guida del gestionale e llms.txt (2026-12-27)
