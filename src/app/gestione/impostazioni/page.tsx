@@ -26,6 +26,7 @@ import { getBaseUrl } from "@/lib/utils";
 import { BackupRestoreWizard } from "@/components/client/BackupRestoreWizard";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { BACKUP_EXCLUDED, BACKUP_INCLUDED, normalizeBackupFrequency } from "@/lib/backup";
+import { normalizeStripeSettings, stripeAvailability, stripeEnvConfig } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -45,13 +46,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg : "";
-  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, receiptsRaw, system] = await Promise.all([
+  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, receiptsRaw, stripeRaw, system] = await Promise.all([
     getSetting<any>("site", {}),
     getSetting<any>("email", {}),
     getSetting<any>("telegram", {}),
     getSetting<any>("reminders", {}),
     getSetting<any>("backup", {}),
     getSetting<any>("receipts", {}),
+    getSetting<any>("stripe", {}),
     getSystemConfig().catch(() => ({})),
   ]);
   const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
@@ -60,6 +62,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
   const receipts = normalizeReceiptNumbering(receiptsRaw || {});
   const receiptExample = formatReceiptNumber(receipts, todayInRome().slice(0, 4), receipts.startNumber);
+  const stripe = normalizeStripeSettings(stripeRaw || {});
+  const stripeStatus = stripeAvailability(stripe, stripeEnvConfig(process.env));
   const appUrl = (process.env.APP_URL || (await getBaseUrl())).replace(/\/+$/, "");
   const configured = isFirebaseAdminConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
@@ -103,6 +107,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <a href="#promemoria" className="btn-primary btn-sm">Promemoria</a>
             <ActionsMenu label="Vai a">
               <a href="#sistema" className="actions-menu-item">Sistema</a>
+              <a href="#stripe" className="actions-menu-item">Stripe</a>
               <a href="#promemoria" className="actions-menu-item">Promemoria</a>
             </ActionsMenu>
           </>
@@ -559,6 +564,51 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <button type="submit" className="btn-primary btn-sm">Salva numerazione ricevute <Icon name="check" /></button>
               </div>
             </form>
+          </section>
+
+          <section id="stripe" className="card">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="kicker mb-1">Pagamenti online</div>
+                <h2 className="panel-title">Stripe Checkout</h2>
+              </div>
+              <Badge tone={stripeStatus.ready ? "ok" : stripeStatus.enabled ? "warn" : "neutral"}>
+                {stripeStatus.ready ? "Attivo" : stripeStatus.enabled ? "Configurazione incompleta" : "Non attivo"}
+              </Badge>
+            </div>
+            <form action={saveSettingsAction} className="grid gap-4">
+              <input type="hidden" name="section" value="stripe" />
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="enabled" defaultChecked={stripe.enabled} className="checkbox" /> Abilita i pagamenti online con Stripe
+              </label>
+              <p className="text-xs leading-relaxed text-nero/65">
+                Permette di pagare quote e ordini di vestiario dall&apos;area soci e da un link di pagamento firmato.
+                Le chiavi si leggono solo dalle variabili d&apos;ambiente dell&apos;hosting, mai dal repository.
+              </p>
+              <div className="grid gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                  <code>STRIPE_SECRET_KEY</code>
+                  <Badge tone={stripeStatus.secretKeyConfigured ? "ok" : "warn"}>{stripeStatus.secretKeyConfigured ? "Presente" : "Mancante"}</Badge>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                  <code>STRIPE_WEBHOOK_SECRET</code>
+                  <Badge tone={stripeStatus.webhookSecretConfigured ? "ok" : "warn"}>{stripeStatus.webhookSecretConfigured ? "Presente" : "Mancante"}</Badge>
+                </div>
+                <div className="break-all rounded-xl border border-nero/10 bg-paper/60 px-3 py-2 text-nero/65">
+                  Webhook Stripe: <code>{appUrl ? `${appUrl}/api/webhooks/stripe` : "Imposta APP_URL"}</code>
+                </div>
+              </div>
+              {stripeStatus.adminMessage ? <Notice tone={stripeStatus.enabled ? "warn" : "info"}>{stripeStatus.adminMessage}</Notice> : null}
+              <div>
+                <button type="submit" className="btn-primary btn-sm">Salva Stripe <Icon name="check" /></button>
+              </div>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">
+              Eventi webhook: <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>,{" "}
+              <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>. Alla conferma
+              Stripe invia il pagamento a <code>/api/webhooks/stripe</code>, che lo registra una sola volta in{" "}
+              <code>payments</code>, aggiorna quota o ordine e scrive la voce nel registro attività.
+            </p>
           </section>
 
           <section id="promemoria" className="card">

@@ -36,6 +36,8 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   bonifico: "Bonifico",
   contanti: "Contanti",
   pos: "POS",
+  carta: "Carta",
+  stripe: "Stripe",
   altro: "Altro",
 };
 

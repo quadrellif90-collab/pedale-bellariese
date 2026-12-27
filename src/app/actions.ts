@@ -83,11 +83,15 @@ import {
   summarizeMembershipInstallments,
 } from "@/lib/membership-installments";
 import {
-  nextReceiptNumber,
-  normalizeReceiptNumbering,
-  parseReceiptSequence,
-  receiptNumberBase,
-} from "@/lib/receipt-numbering";
+  buildStripeCheckoutParams,
+  parseStripePaymentToken,
+  resolveStripePaymentTarget,
+  stripeCheckoutReturnUrls,
+  stripePaymentToken,
+  type StripeTargetType,
+} from "@/lib/stripe";
+import { createPaymentWithReceiptNumber } from "@/lib/payment-recording";
+import { createStripeCheckoutSession, loadStripePaymentState } from "@/lib/stripe-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import {
   MEMBERSHIP_REMINDER_RULE,
@@ -134,7 +138,6 @@ import {
   truncate,
 } from "@/lib/utils";
 import {
-  col,
   createDoc,
   docRef,
   updateDoc,
@@ -194,80 +197,6 @@ function safeBack(input: any, fallback: string): string {
   return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
-/**
- * Crea il pagamento in una transazione: se manca il numero ricevuta assegna il
- * prossimo progressivo dell'anno (prefisso, numero iniziale e azzeramento
- * annuale da settings/receipts), aggiornando settings/receipt_counter.
- */
-async function createPaymentWithReceiptNumber(data: Record<string, any>): Promise<{
-  id: string;
-  receiptNo: string;
-  assigned: boolean;
-}> {
-  const paidOn = parseDateFlexible(data.paidOn) || todayInRome();
-  const year = paidOn.slice(0, 4) || todayInRome().slice(0, 4);
-  const provided = String(data.receiptNo || "").trim();
-  const paymentRef = docRef(COLLECTIONS.payments);
-  const configRef = docRef("settings", "receipts");
-  const counterRef = docRef("settings", "receipt_counter");
-  let receiptNo = provided;
-  let assigned = false;
-  await runTransaction(async (tx) => {
-    const configSnap = await tx.get(configRef);
-    const rawConfig = configSnap.exists ? configSnap.data()?.value || {} : {};
-    const settings = normalizeReceiptNumbering(rawConfig);
-    const counterSnap = await tx.get(counterRef);
-    const counterValue = counterSnap.exists ? counterSnap.data()?.value || {} : {};
-    const byYear: Record<string, number> =
-      counterValue.byYear && typeof counterValue.byYear === "object" ? { ...counterValue.byYear } : {};
-    const currentLast = settings.yearlyReset
-      ? Number(byYear[year] || 0)
-      : Number(counterValue.globalLast || 0);
-    let nextCounter: Record<string, any> | null = null;
-    if (provided) {
-      receiptNo = provided;
-      const sequence = parseReceiptSequence(provided, settings, year);
-      if (sequence && sequence > currentLast) {
-        if (settings.yearlyReset) byYear[year] = sequence;
-        const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : sequence;
-        nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
-      }
-    } else {
-      const base = receiptNumberBase(settings, year);
-      const existingNumbers: string[] = [];
-      const snapshot = await tx.get(
-        col(COLLECTIONS.payments)
-          .where("receiptNo", ">=", base)
-          .where("receiptNo", "<", `${base}\uf8ff`)
-          .orderBy("receiptNo", "desc")
-          .limit(100),
-      );
-      for (const doc of snapshot.docs) {
-        const number = String(doc.data()?.receiptNo || "").trim();
-        if (number) existingNumbers.push(number);
-      }
-      const next = nextReceiptNumber({
-        ...settings,
-        year,
-        lastNumbers: [...existingNumbers, currentLast],
-      });
-      if (next.ok === false) throw new Error(next.error);
-      receiptNo = next.receiptNo;
-      assigned = true;
-      if (settings.yearlyReset) byYear[year] = next.number;
-      const globalLast = settings.yearlyReset ? Number(counterValue.globalLast || 0) : next.number;
-      nextCounter = { byYear, globalLast, updatedAt: new Date().toISOString() };
-    }
-    if (nextCounter) tx.set(counterRef, { value: nextCounter });
-    tx.set(paymentRef, {
-      ...data,
-      receiptNo,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  });
-  return { id: paymentRef.id, receiptNo, assigned };
-}
 function friendlyAuthError(error: any): string {
   const type = error?.code || error?.type || "";
   if (type === "auth/invalid-credential" || type === "auth/wrong-password" || type === "auth/user-not-found") return "Email o password non corretti.";
@@ -1683,6 +1612,86 @@ export async function recordMembershipInstallmentAction(fd: FormData) {
   revalidatePath("/gestione/pagamenti")
   revalidatePath("/area")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "rata", msg }))
+}
+
+/**
+ * Avvia il pagamento online con Stripe Checkout di una quota o di un ordine.
+ * Con il token firmato (link pubblico condivisibile) non serve l'accesso;
+ * dall'area soci il socio può pagare solo proprie quote e propri ordini.
+ */
+export async function startStripeCheckoutAction(fd: FormData) {
+  const token = str(fd, "token")
+  let back = safeBack(fd.get("back"), "/area/tesseramento")
+  let error = ""
+  let checkoutUrl = ""
+  try {
+    const stripeState = await loadStripePaymentState()
+    let targetType = str(fd, "target_type")
+    let targetId = str(fd, "target_id")
+    let member: any = null
+    let actorUserId = ""
+    let actorName = "Link di pagamento"
+    if (token) {
+      back = `/pagamento?token=${encodeURIComponent(token)}`
+      const parsed = parseStripePaymentToken(token, stripeState.secret)
+      if (!parsed) throw new Error("Link di pagamento non valido o non più disponibile.")
+      targetType = parsed.targetType
+      targetId = parsed.targetId
+    } else {
+      const memberSession = await requireMemberSession()
+      member = memberSession.member
+      actorUserId = memberSession.session.uid
+      actorName = memberSession.session.displayName || memberSession.session.email || ""
+    }
+    if (targetType !== "membership" && targetType !== "clothing_order") throw new Error("Pagamento non disponibile.")
+    if (!targetId) throw new Error("Pagamento mancante.")
+    const target =
+      targetType === "membership"
+        ? await getDoc(COLLECTIONS.memberships, targetId)
+        : await getDoc(COLLECTIONS.clothingOrders, targetId)
+    if (!target) throw new Error(targetType === "membership" ? "Tesseramento non trovato." : "Ordine non trovato.")
+    const ownerId = String(target.memberId || "")
+    if (!token && ownerId !== String(member?.id || "")) {
+      throw new Error("Questo pagamento non è collegato alla tua scheda socio.")
+    }
+    const targetMember = member && ownerId === String(member.id || "") ? member : await getDoc(COLLECTIONS.members, ownerId).catch(() => null)
+    if (!targetMember) throw new Error("Socio non trovato.")
+    const availability = stripeState.availability
+    if (!availability.ready) throw new Error(availability.memberMessage || availability.adminMessage)
+    const payable = resolveStripePaymentTarget({
+      targetType: targetType as StripeTargetType,
+      targetId,
+      membership: targetType === "membership" ? target : null,
+      order: targetType === "clothing_order" ? target : null,
+      member: targetMember,
+    })
+    if (payable.ok === false) throw new Error(payable.error || "Pagamento non disponibile.")
+    const paymentToken = token || stripePaymentToken(payable.targetType as StripeTargetType, String(payable.targetId || targetId), stripeState.secret)
+    if (!paymentToken) throw new Error("Impossibile creare il link di pagamento.")
+    const { successUrl, cancelUrl } = stripeCheckoutReturnUrls(stripeState.baseUrl, paymentToken)
+    const params = buildStripeCheckoutParams({
+      payable,
+      memberEmail: String(targetMember.email || ""),
+      successUrl,
+      cancelUrl,
+      source: token ? "link" : "area",
+    })
+    const session = await createStripeCheckoutSession({ secretKey: stripeState.env.secretKey, params })
+    checkoutUrl = session.url
+    await logAudit({
+      actorUserId,
+      actorName,
+      action: "pagamento.stripe-sessione",
+      entityType: "payment_session",
+      entityId: session.id,
+      summary: `Sessione Stripe Checkout per ${payable.targetType} ${payable.targetId} (${payable.reason})`,
+      metadata: { targetType: payable.targetType, targetId: payable.targetId, amountCents: payable.amountCents, source: token ? "link" : "area" },
+    })
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  if (error) redirect(withQuery(back, { errore: error }))
+  redirect(checkoutUrl)
 }
 
 /** Accoda il sollecito di pagamento per un socio dalla coda notifiche (email e notifica in-app). */
@@ -3301,6 +3310,9 @@ export async function saveSettingsAction(fd: FormData) {
           yearlyReset: bool(fd, "yearly_reset"),
         }),
       );
+    } else if (section === "stripe") {
+      const { normalizeStripeSettings } = await import("@/lib/stripe");
+      await setSetting("stripe", normalizeStripeSettings({ enabled: bool(fd, "enabled") }));
     } else {
       throw new Error("Sezione impostazioni non valida.");
     }

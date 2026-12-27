@@ -102,7 +102,7 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 
 ## Fase 4 — Pagamenti online e contabilità (decidere con il club)
 
-- [ ] PSP online (Stripe o SumUp) per quote, iscrizioni eventi e ordini: allo stato attivo i pagamenti sono solo manuali; serve una decisione del club prima di implementare (webhook PSP → `payments`, ricevute PDF, rimborsi).
+- [ ] PSP online (Stripe o SumUp) per quote, iscrizioni eventi e ordini: allo stato attivo i pagamenti sono solo manuali; serve una decisione del club prima di implementare (webhook PSP → `payments`, ricevute PDF, rimborsi). *Fatto il 2026-12-26 (parziale): Stripe Checkout per quote (anche a rate) e ordini di vestiario dall'area soci e da link firmato `/pagamento?token=…`, webhook idempotente `/api/webhooks/stripe` che registra in `payments`, aggiorna tesseramento/ordine, assegna la ricevuta e scrive l'audit; configurazione in Impostazioni → Stripe (`settings/stripe`, chiavi solo da ambiente); funzioni pure in `src/lib/stripe.ts` con test in `tests/stripe.test.ts`. Restano iscrizioni eventi, rimborsi e prova con le chiavi del club.*
 - [ ] Esport contabile (prima nota, formato per il commercialista) e chiusura di stagione.
 
 ## Fase 5 — Accoglienza e comunità
