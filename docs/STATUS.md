@@ -6,7 +6,7 @@
 - **Pagina di stampa**: nuova `/gestione/libro-soci` (`src/app/gestione/libro-soci/page.tsx`, permesso `members.read`) con pulsanti CSV, XLSX e «Stampa libro soci», link di ritorno a Soci e foglio A4 verticale in bianco e nero (intestazione logo e nome del club, stagione attiva, titolo, tabella N., Cognome e nome, Codice fiscale, Tipo socio, Ammesso il, Dimesso il, Stato, Firma/Note, riga «Totale soci» e nota sulla delibera dell'assemblea); stili e regole `@media print` in `src/app/globals.css`. In Gestione → Soci nuovo pulsante «Libro soci».
 - **Export**: nuovo elenco `librosoci` in `src/lib/exports.ts` e nella rotta `/api/export/[lista]` (permesso `members.read`, nome file `libro-soci`), con gli stessi dati e la stagione attiva o il parametro `stagione`; dati letti dalle collezioni esistenti `members` e `memberships`, nessuna nuova collezione.
 - **Dati**: riga `members` di `docs/DATA_MODEL.md` aggiornata con i campi opzionali letti dal libro soci (`memberType`, `leftOn`) e la derivazione da tesseramento e codice socio.
-- **Verifica (2026-12-27)**: in corso (test unitari, CI e build `publish_preview` da eseguire).
+- **Verifica (2026-12-27)**: CI verde su `3bdd69a` (PR #132); build `publish_preview` passato.
 - **Non verificato qui**: la stampa e il download del libro con una sessione staff reale e dati veri; ordinamento, numerazione, dati delle righe, totali ed export sono coperti da `tests/members-book.test.ts`.
 
 ## Eventi ricorrenti con occorrenze collegate (2026-12-27)
