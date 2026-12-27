@@ -14,8 +14,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <div className="kicker mb-2">Diventa socio</div>
-      <h1 className="display text-5xl">Entra nel Pedale.</h1>
-      <p className="mt-3 text-sm leading-relaxed text-nero/60">
+      <h1 className="display text-4xl sm:text-5xl">Entra nel Pedale.</h1>
+      <p className="mt-2.5 text-sm leading-relaxed text-nero/60">
         Crea il tuo account e compila i primi dati. La segreteria approverà la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
       </p>
 
@@ -24,8 +24,8 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
 
-      <form action={registerAction} className="mt-6 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <form action={registerAction} className="mt-5 space-y-3.5">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="reg-first">Nome *</label>
             <input id="reg-first" name="first_name" required autoComplete="given-name" className="input" />
@@ -39,7 +39,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <label className="label" htmlFor="reg-email">Email *</label>
           <input id="reg-email" name="email" type="email" required autoComplete="email" className="input" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="reg-password">Password *</label>
             <input id="reg-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" placeholder="Almeno 8 caratteri" />
@@ -49,7 +49,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             <input id="reg-phone" name="phone" autoComplete="tel" className="input" />
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="reg-cf">Codice fiscale</label>
             <input id="reg-cf" name="fiscal_code" className="input uppercase" placeholder="Facoltativo ora" />
@@ -68,7 +68,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <button type="submit" className="btn-primary w-full">Crea il mio account <Icon name="arrow" /></button>
       </form>
 
-      <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
+      <div className="mt-6 border-t border-nero/10 pt-5 text-sm text-nero/60">
         Hai già un account?{" "}
         <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Accedi</Link>
       </div>

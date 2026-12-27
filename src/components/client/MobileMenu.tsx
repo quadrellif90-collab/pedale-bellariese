@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { NavLink } from "@/components/client/NavLink";
 import { useSiteSession } from "@/components/client/SiteSession";
 
@@ -40,6 +40,8 @@ export function MobileMenu({
   const session = useSiteSession();
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     setOpen(false);
@@ -48,7 +50,10 @@ export function MobileMenu({
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
     }
     function onPointer(event: MouseEvent | TouchEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
@@ -64,21 +69,22 @@ export function MobileMenu({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative lg:hidden">
+    <div ref={rootRef} className="relative flex h-full items-center lg:hidden">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-controls="menu-mobile"
+        aria-controls={panelId}
         aria-label={open ? "Chiudi menu" : "Apri menu"}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-paper/25 bg-white/10 text-paper backdrop-blur"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-paper/30 bg-white/10 text-paper backdrop-blur transition-colors hover:bg-white/20"
       >
         <MenuIcon />
       </button>
       {open ? (
         <div
-          id="menu-mobile"
-          className="glass absolute right-0 top-[52px] w-[280px] rounded-2xl p-3 text-nero"
+          id={panelId}
+          className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-2.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-nero/95 p-3 text-paper shadow-2xl backdrop-blur-xl"
         >
           <nav className="flex flex-col" aria-label="Navigazione mobile">
             {nav.map((item) => (
@@ -86,20 +92,20 @@ export function MobileMenu({
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-3 text-sm font-bold uppercase tracking-wide text-nero/75 hover:bg-nero/[0.06] hover:text-nero aria-[current=page]:bg-nero/[0.06] aria-[current=page]:text-nero"
+                className="flex min-h-[44px] items-center rounded-xl px-3 py-3 text-sm font-bold uppercase tracking-wide text-paper/80 transition-colors hover:bg-white/10 hover:text-paper aria-[current=page]:bg-white/10 aria-[current=page]:text-paper"
               >
                 {item.label}
               </NavLink>
             ))}
           </nav>
-          <div className="mt-2 grid gap-2 border-t border-nero/10 pt-3">
+          <div className="mt-2 grid gap-2 border-t border-white/10 pt-3">
             {session.loggedIn ? (
               <>
                 <Link href="/area" onClick={() => setOpen(false)} className="btn-primary btn-sm w-full">
                   Area soci
                 </Link>
                 {session.isStaff ? (
-                  <Link href="/gestione" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full">
+                  <Link href="/gestione" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full border-paper/30 text-paper hover:bg-paper hover:text-nero">
                     Gestione
                   </Link>
                 ) : null}
@@ -110,7 +116,7 @@ export function MobileMenu({
               </Link>
             )}
             {!session.loggedIn ? (
-              <Link href="/registrati" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full">
+              <Link href="/registrati" onClick={() => setOpen(false)} className="btn-outline btn-sm w-full border-paper/30 text-paper hover:bg-paper hover:text-nero">
                 Registrati
               </Link>
             ) : null}

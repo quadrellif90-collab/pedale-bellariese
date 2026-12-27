@@ -430,7 +430,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <td>
                       <details>
                         <summary className="btn-outline btn-sm cursor-pointer list-none">Gestisci</summary>
-                        <div className="mt-2 w-[280px] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
+                        <div className="mt-2 w-[min(280px,calc(100vw-2.5rem))] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                           <form action={updateOrderStatusAction} className="grid gap-3">
                             <input type="hidden" name="order_id" value={o.id} />
                             <input type="hidden" name="back" value="/gestione/vestiario" />

@@ -19,7 +19,7 @@ Aggiornato al **2026-12-27**. Questo file descrive lo stato reale del repository
 
 - **CI** (`.github/workflows/ci.yml`): `npm ci`, `npm run typecheck`, `npm run test` (Vitest), `npm run build` a ogni push e pull request. Ultima esecuzione documentata: verde sul commit `15e23d1` (PR #137 unita su `main`).
 - **Documentazione**: architettura, roadmap e stato aggiornati e verificati da CI sul commit `62a2222` (PR #138); build anteprima riuscita, nessuna modifica di codice o provider.
-- **Build anteprima**: riuscito sullo stesso stato del codice.
+- **Build anteprima**: riuscito sullo stesso stato del codice; dopo le correzioni responsive/PWA l'anteprima è stata ripubblicata con esito positivo e verificata via DOM sulle pagine pubbliche a 430 px e 1280 px (nessun overflow orizzontale su home, club, eventi, news, vestiario, contatti, diventa socio, login e registrazione).
 - **Limite di questo ambiente**: non c'è una shell né accesso a Firestore/S3 reali; le verifiche di questo aggiornamento sono documentali e basate su codice/configurazione. Le prove runtime sono quelle registrate nelle sezioni seguenti, eseguite in date precedenti.
 
 ## 3. Attività completate nel codice
@@ -41,6 +41,7 @@ Tutte le aree sotto hanno codice completo, test unitari dove esiste logica pura 
 
 ### Consegne recenti (2026-12-24 → 2026-12-27)
 
+- **2026-12-27**: interfaccia responsive e PWA: aree sicure iOS/Android con viewport edge-to-edge, header, footer e menu solidi e leggibili, campi a 16 px con input data senza overflow, layout di login/registrazione, area soci e gestionale adattati, home con tipografia fluida e statistiche 2×2 su telefono, popover delle azioni e menu del gestionale posizionati dentro il viewport, manifest con `id`, icona 192 e `short_name` breve. Restano da provare su dispositivo reale le aree sicure e le pagine autenticate.
 - **2026-12-27**: unicità delle ricevute in concorrenza con `receipt_claims`; pagamento atomico del residuo con idempotenza; permessi personalizzati fail-closed; guida del gestionale e `llms.txt`; verbali di assemblea/consiglio; libro soci stampabile; eventi ricorrenti con occorrenze collegate.
 - **2026-12-26**: stagioni e archivio storico; Stripe Checkout; export MiaASD; modulo iscrizione pubblica con consensi e firma; certificazione 730; numerazione automatica ricevute; piano rate; filtri messaggi/eventi/ordini/tesseramenti/audit; ping keepalive; tessera socio dal gestionale; ricevute nell'area soci; rinnovo tesseramento; solleciti in blocco; lettera di benvenuto; riepilogo incassi.
 - **2026-12-24/25**: backup e ripristino; cache contenuti; import ICS; campi personalizzati evento; segmenti pubblico; aperture/click; foglio emergenza; ricevuta stampabile; export presenze/pagamenti/scheda socio; immagini comunicazioni; consegne vestiario; feed ICS/RSS; check-in QR; export liste.

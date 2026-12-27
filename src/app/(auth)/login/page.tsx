@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div>
       <div className="kicker mb-2">Area soci</div>
-      <h1 className="display text-5xl">Bentornato in gruppo.</h1>
+      <h1 className="display text-4xl sm:text-5xl">Bentornato in gruppo.</h1>
       <p className="mt-3 text-sm leading-relaxed text-nero/60">Accedi con l'email e la password del tuo account.</p>
 
       {!configured ? (
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
       {ok === "password-aggiornata" ? <Notice tone="ok" className="mt-6">Password aggiornata. Ora puoi accedere con la nuova password.</Notice> : null}
 
-      <form action={loginAction} className="mt-6 space-y-4">
+      <form action={loginAction} className="mt-5 space-y-4">
         <input type="hidden" name="next" value={next} />
         <div>
           <label className="label" htmlFor="login-email">Email</label>
@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <button type="submit" className="btn-primary w-full">Accedi <Icon name="arrow" /></button>
       </form>
 
-      <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
+      <div className="mt-6 border-t border-nero/10 pt-5 text-sm text-nero/60">
         Non hai ancora un account?{" "}
         <Link href="/registrati" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Registrati come socio</Link>
       </div>

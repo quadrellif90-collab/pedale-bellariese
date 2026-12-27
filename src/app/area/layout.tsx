@@ -30,9 +30,9 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
   const member = session.member;
   const verified = Boolean(session.emailVerified);
   return (
-    <div className="surface-light min-h-screen">
+    <div className="surface-light min-h-dvh">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyano focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-nero">Salta al contenuto</a>
-      <header className="surface-dark text-paper print:hidden">
+      <header className="surface-dark pt-safe text-paper print:hidden">
         <div className="container-pb flex h-[64px] items-center justify-between gap-4">
           <Link href="/" aria-label="Torna al sito"><BrandMark onDark /></Link>
           <nav className="flex items-center gap-2 sm:gap-4" aria-label="Navigazione area soci">
@@ -69,7 +69,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
         </div>
       </div>
 
-      <main id="contenuto" className="container-pb py-8 sm:py-10">
+      <main id="contenuto" className="container-pb pt-8 pb-safe-lg sm:pt-10">
         {!verified ? (
           <Notice tone="info" className="no-print mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span>Il tuo indirizzo email non è ancora verificato (facoltativo): puoi usare l'area soci lo stesso.</span>
