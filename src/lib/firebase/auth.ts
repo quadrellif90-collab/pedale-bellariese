@@ -17,6 +17,12 @@ import {
 import { getMfaRecord } from "../mfa";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { SESSION_COOKIE_EXPIRES_IN_MS, SESSION_COOKIE_MAX_AGE_SECONDS } from "./session-config";
+import {
+  checkOperatorInvite,
+  signOperatorInviteToken,
+  type OperatorInviteCheck,
+  type OperatorInviteTokenData,
+} from "@/lib/operator-invites";
 
 const SESSION_COOKIE_NAME = "fb_session";
 
@@ -461,6 +467,18 @@ export async function verifyAccountToken(userId: string, token: string, purpose:
   return verifyHmacToken(`${purpose}|${userId}|${expiry}`, mac, secret);
 }
 
+/** Firma il token del link `/invito/<token>` con il segreto email dell'app. */
+export async function createOperatorInviteToken(invite: OperatorInviteTokenData): Promise<string> {
+  const secret = await systemEmailSecret();
+  return signOperatorInviteToken(invite, secret);
+}
+
+/** Controlla firma, scadenza e stato dell'invito operatore. */
+export async function verifyOperatorInviteLink(invite: any, token: string): Promise<OperatorInviteCheck> {
+  const secret = await systemEmailSecret();
+  return checkOperatorInvite({ invite, token, secret, today: todayInRome() });
+}
+
 /** Riverifica la password corrente (re-autenticazione per azioni sensibili). */
 export async function verifyCurrentPassword(email: string, password: string): Promise<boolean> {
   if (!email || !password) return false;
@@ -500,6 +518,128 @@ export async function createOperatorAccount(data: { name: string; email: string;
   });
   await setCustomClaims(user.uid, [data.roleId]);
   return { userId: user.uid };
+}
+
+export type AcceptOperatorInviteResult = {
+  userId: string;
+  email: string;
+  name: string;
+  roleId: string;
+  inviteId: string;
+  created: boolean;
+};
+
+/**
+ * Accetta un invito operatore: consuma l'invito in transazione (monouso),
+ * crea o aggiorna l'account Firebase Auth con la password scelta e assegna il
+ * ruolo. Se l'account o il ruolo falliscono, l'invito torna disponibile.
+ */
+export async function acceptOperatorInvite(input: {
+  inviteId: string;
+  token: string;
+  password: string;
+}): Promise<AcceptOperatorInviteResult> {
+  const { inviteId, token, password } = input;
+  const secret = await systemEmailSecret();
+  const today = todayInRome();
+  const db = getAdminDb();
+  const inviteRef = db.collection(COLLECTIONS.operatorInvites).doc(inviteId);
+  let claimed: any = null;
+  let failure: OperatorInviteCheck = "invalid";
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(inviteRef);
+    if (!snap.exists) {
+      failure = "invalid";
+      return;
+    }
+    const data = snap.data() as any;
+    const inviteRecord = { id: snap.id, ...data };
+    const status = checkOperatorInvite({ invite: inviteRecord, token, secret, today });
+    if (status !== "valid") {
+      failure = status;
+      return;
+    }
+    tx.update(inviteRef, {
+      status: "usato",
+      usedAt: new Date().toISOString(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    claimed = inviteRecord;
+  });
+  if (!claimed) {
+    if (failure === "expired") throw new Error("INVITO_SCADUTO");
+    if (failure === "used") throw new Error("INVITO_USATO");
+    throw new Error("INVITO_NON_VALIDO");
+  }
+  const invite = claimed;
+  const email = normalizeEmail(invite.email);
+  const name = String(invite.name || "").trim();
+  const roleId = String(invite.roleId || "").trim();
+  try {
+    const roleSnap = await db.collection(COLLECTIONS.roles).doc(roleId).get();
+    if (!roleSnap.exists) throw new Error("RUOLO_NON_VALIDO");
+    const auth = getAdminAuth();
+    let userId = "";
+    let created = false;
+    const existing = await auth.getUserByEmail(email).catch(() => null);
+    if (existing) {
+      userId = existing.uid;
+      await auth.updateUser(userId, {
+        password,
+        displayName: name || existing.displayName || "",
+        emailVerified: true,
+      });
+    } else {
+      const user = await auth.createUser({
+        email,
+        password,
+        displayName: name || "",
+        emailVerified: true,
+      });
+      userId = user.uid;
+      created = true;
+    }
+    await ensureUserDoc({ uid: userId, email, displayName: name || "", photoURL: "", emailVerified: true });
+    const roleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 20);
+    if (!roleRows.some((row) => String(row.roleId || "") === roleId)) {
+      const roleRow = {
+        userId,
+        roleId,
+        userEmail: email,
+        userName: name || "",
+        createdAt: new Date().toISOString(),
+      };
+      if (!roleRows.length) {
+        await db.collection(COLLECTIONS.userRoles).doc(userId).set(roleRow);
+      } else {
+        await db.collection(COLLECTIONS.userRoles).add(roleRow);
+      }
+    }
+    const refreshedRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 20);
+    const roles = Array.from(
+      new Set([...refreshedRows.map((row) => String(row.roleId || "")).filter(Boolean), roleId]),
+    );
+    await setCustomClaims(userId, roles);
+    await inviteRef
+      .update({
+        usedByUserId: userId,
+        usedByName: name || "",
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+      .catch(() => undefined);
+    return { userId, email, name, roleId, inviteId, created };
+  } catch (error) {
+    await inviteRef
+      .update({
+        status: "in_attesa",
+        usedAt: FieldValue.delete(),
+        usedByUserId: FieldValue.delete(),
+        usedByName: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+      .catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function setCustomClaims(uid: string, roles: string[]): Promise<void> {

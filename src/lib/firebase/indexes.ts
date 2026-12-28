@@ -114,6 +114,7 @@ export const COLLECTIONS = {
   roles: "roles",
   rolePermissions: "role_permissions",
   userRoles: "user_roles",
+  operatorInvites: "operator_invites",
   members: "members",
   medicalCertificates: "medical_certificates",
   memberDocuments: "member_documents",
