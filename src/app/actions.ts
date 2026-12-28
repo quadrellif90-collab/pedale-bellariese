@@ -3774,7 +3774,7 @@ export async function closeSeasonAction(fd: FormData) {
   try {
     const session = await requirePermission("settings.manage");
     const confirmation = validateSeasonCloseConfirmation(str(fd, "confirm"));
-    if (!confirmation.ok) throw new Error(confirmation.error);
+    if (confirmation.ok === false) throw new Error(confirmation.error);
     const current = await getSeasonSettings();
     const year = current.activeYear;
     const sources = await loadSeasonClosureSources();
@@ -3784,7 +3784,7 @@ export async function closeSeasonAction(fd: FormData) {
     const closedBy = session.uid;
     const closedByName = session.displayName || session.email || "";
     const result = applySeasonClosure({ settings: current, year, summary, closedAt, closedBy, closedByName });
-    if (!result.ok) throw new Error(result.error);
+    if (result.ok === false) throw new Error(result.error);
     await setSetting("seasons", result.settings);
     closedYear = year;
     await logAudit({

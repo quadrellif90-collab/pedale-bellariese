@@ -106,10 +106,10 @@ describe("chiusura stagione: conferma digitata", () => {
   it("rifiuta una conferma vuota o diversa", () => {
     const empty = validateSeasonCloseConfirmation("");
     expect(empty.ok).toBe(false);
-    if (!empty.ok) expect(empty.error).toMatch(/CHIUDI/);
+    if (empty.ok === false) expect(empty.error).toMatch(/CHIUDI/);
     const wrong = validateSeasonCloseConfirmation("SI");
     expect(wrong.ok).toBe(false);
-    if (!wrong.ok) expect(wrong.error).toMatch(/CHIUDI/);
+    if (wrong.ok === false) expect(wrong.error).toMatch(/CHIUDI/);
   });
 });
 
@@ -139,7 +139,7 @@ describe("chiusura stagione: archivio in settings/seasons", () => {
       closedByName: "Presidente",
     });
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (result.ok === false) return;
     expect(result.settings.activeYear).toBe(2026);
     const closed = result.settings.seasons.find((entry) => entry.year === 2026);
     expect(closed).toEqual({
@@ -177,17 +177,17 @@ describe("chiusura stagione: archivio in settings/seasons", () => {
         closedAt: "2026-12-29T10:00:00.000Z",
       });
       expect(again.ok).toBe(false);
-      if (!again.ok) expect(again.error).toMatch(/già chiusa/);
+      if (again.ok === false) expect(again.error).toMatch(/già chiusa/);
     }
     const wrongSeason = applySeasonClosure({ settings, year: 2025, closedAt: "2026-12-28T10:00:00.000Z" });
     expect(wrongSeason.ok).toBe(false);
-    if (!wrongSeason.ok) expect(wrongSeason.error).toBe("Puoi chiudere solo la stagione attiva.");
+    if (wrongSeason.ok === false) expect(wrongSeason.error).toBe("Puoi chiudere solo la stagione attiva.");
     const invalidYear = applySeasonClosure({ settings, year: 1999, closedAt: "2026-12-28T10:00:00.000Z" });
     expect(invalidYear.ok).toBe(false);
-    if (!invalidYear.ok) expect(invalidYear.error).toBe("Stagione non valida.");
+    if (invalidYear.ok === false) expect(invalidYear.error).toBe("Stagione non valida.");
     const noDate = applySeasonClosure({ settings, year: 2026 });
     expect(noDate.ok).toBe(false);
-    if (!noDate.ok) expect(noDate.error).toBe("Data di chiusura mancante.");
+    if (noDate.ok === false) expect(noDate.error).toBe("Data di chiusura mancante.");
   });
 
   it("conserva i campi di chiusura nella normalizzazione e in snake_case", () => {
