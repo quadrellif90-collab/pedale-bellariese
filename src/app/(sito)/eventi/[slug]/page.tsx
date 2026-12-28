@@ -6,6 +6,7 @@ import { Badge, Icon, Markdown } from "@/components/ui";
 import { getEventBySlug } from "@/lib/content";
 import { EventRegistrationLink } from "@/components/client/SiteSession";
 import { ShareButtons } from "@/components/site/ShareButtons";
+import { googleCalendarUrl } from "@/lib/feeds";
 import { siteUrl } from "@/lib/seo";
 import { eventRegistrationState } from "@/lib/domain";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
@@ -43,6 +44,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   if (!event) notFound();
   const state = eventRegistrationState(event);
   const isPast = event.startAt && new Date(event.startAt).getTime() < Date.now();
+  const baseUrl = siteUrl();
+  const googleUrl = googleCalendarUrl(event, { baseUrl });
+  const icsHref = `/eventi/${encodeURIComponent(slug)}/evento.ics`;
   return (
     <article>
       <header className="border-b border-nero/10 bg-cream">
@@ -56,7 +60,19 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
               {isPast ? <Badge tone="neutral">Concluso</Badge> : state.open ? <Badge tone="ok">Iscrizioni aperte</Badge> : <Badge tone="warn">{state.reason || "Iscrizioni chiuse"}</Badge>}
             </div>
             <h1 className="display mt-3 text-5xl sm:text-6xl">{event.title}</h1>
-            <ShareButtons title={event.title} url={`${siteUrl()}/eventi/${slug}`} />
+            <ShareButtons title={event.title} url={`${baseUrl}/eventi/${slug}`} />
+            {event.startAt ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {googleUrl ? (
+                  <a href={googleUrl} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">
+                    <Icon name="calendar" /> Aggiungi al calendario
+                  </a>
+                ) : null}
+                <a href={icsHref} download className="btn-outline btn-sm">
+                  <Icon name="download" /> Scarica .ics
+                </a>
+              </div>
+            ) : null}
             <div className="mt-5 space-y-2 text-[15px] text-nero/65">
               {event.startAt ? (
                 <div className="flex items-center gap-2">

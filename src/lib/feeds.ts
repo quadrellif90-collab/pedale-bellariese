@@ -114,6 +114,13 @@ function isPublished(doc: any): boolean {
   return !doc?.status || doc.status === "published";
 }
 
+function eventLocation(event: any): string {
+  return [event?.locationName, event?.address]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean)
+    .join(" — ");
+}
+
 /** Un VEVENT iCalendar per un evento pubblicato; null se manca l'inizio. */
 export function buildIcsEvent(event: any, baseUrl = "", now: Date = new Date()): string | null {
   const start = romeDateTime(event?.startAt);
@@ -140,10 +147,7 @@ export function buildIcsEvent(event: any, baseUrl = "", now: Date = new Date()):
     }
   }
   lines.push(`SUMMARY:${icsEscape(event?.title || "Evento")}`);
-  const location = [event?.locationName, event?.address]
-    .map((value) => String(value || "").trim())
-    .filter(Boolean)
-    .join(" — ");
+  const location = eventLocation(event);
   if (location) lines.push(`LOCATION:${icsEscape(location)}`);
   const description = [markdownToText(event?.description).trim(), url].filter(Boolean).join("\n\n");
   lines.push(`DESCRIPTION:${icsEscape(description)}`);
@@ -153,6 +157,48 @@ export function buildIcsEvent(event: any, baseUrl = "", now: Date = new Date()):
   lines.push("STATUS:CONFIRMED");
   lines.push("END:VEVENT");
   return lines.map((line) => foldIcsLine(line)).join("\r\n");
+}
+
+/**
+ * Link «Aggiungi al calendario» di Google Calendar per un evento pubblicato:
+ * date e ora nel fuso Europe/Rome, luogo, descrizione e link all'evento.
+ * Gli eventi a giornata intera usano date di calendario con fine esclusiva.
+ */
+export function googleCalendarUrl(event: any, options: { baseUrl?: string } = {}): string | null {
+  const start = romeDateTime(event?.startAt);
+  if (!start || !isPublished(event)) return null;
+  const base = feedBase(options.baseUrl || "");
+  const end = romeDateTime(event?.endAt);
+  const multiDay = Boolean(end && end.ymd > start.ymd);
+  const allDay = Boolean(event?.allDay) || multiDay;
+  let dates: string;
+  if (allDay) {
+    const lastDay = end && end.ymd >= start.ymd ? end.ymd : start.ymd;
+    dates = `${start.ymd.replace(/-/g, "")}/${addDays(lastDay, 1).replace(/-/g, "")}`;
+  } else {
+    const endDate = end && end.date.getTime() > start.date.getTime()
+      ? end.date
+      : new Date(start.date.getTime() + 60 * 60 * 1000);
+    const endRome = romeDateTime(endDate);
+    dates = `${start.stamp}/${endRome ? endRome.stamp : start.stamp}`;
+  }
+  const url = eventLink(base, event);
+  const location = eventLocation(event);
+  const details = [markdownToText(event?.description).trim(), url].filter(Boolean).join("\n\n");
+  const params = new URLSearchParams();
+  params.set("action", "TEMPLATE");
+  params.set("text", String(event?.title || "Evento"));
+  params.set("dates", dates);
+  if (location) params.set("location", location);
+  if (details) params.set("details", details);
+  if (!allDay) params.set("ctz", ICS_TIMEZONE);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** Calendario iCalendar con il solo evento pubblicato indicato; null se manca o non è pubblicato. */
+export function buildEventIcs(event: any, options: { baseUrl?: string; now?: Date } = {}): string | null {
+  if (!event || !isPublished(event) || !romeDateTime(event?.startAt)) return null;
+  return buildIcs([event], options);
 }
 
 /** Calendario iCalendar degli eventi pubblicati, con fuso Europe/Rome. */

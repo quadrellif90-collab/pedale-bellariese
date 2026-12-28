@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   FEED_CACHE_CONTROL,
   ICS_TIMEZONE,
+  buildEventIcs,
   buildIcs,
   buildRss,
   foldIcsLine,
+  googleCalendarUrl,
   icsEscape,
 } from "../src/lib/feeds";
 
@@ -174,6 +176,112 @@ describe("calendario iCalendar degli eventi", () => {
     expect(ics).toContain("BEGIN:VCALENDAR");
     expect(ics).toContain("END:VCALENDAR");
     expect(ics).not.toContain("BEGIN:VEVENT");
+  });
+});
+
+describe("calendario del singolo evento e link Google Calendar", () => {
+  const EVENT = {
+    id: "ev1",
+    slug: "uscita-domenicale",
+    title: "Uscita domenicale",
+    description: "Ritrovo **in piazza**, partenza alle 9.",
+    locationName: "Piazza del paese",
+    address: "Via Roma 1",
+    startAt: "2026-06-14T07:00:00Z",
+    endAt: "2026-06-14T10:00:00Z",
+    status: "published",
+  };
+
+  it("compone un file iCalendar con il solo evento richiesto", () => {
+    const ics = buildEventIcs(EVENT, { baseUrl: BASE, now: NOW });
+    expect(ics).not.toBeNull();
+    if (!ics) return;
+    expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+    expect((ics.match(/BEGIN:VEVENT/g) || []).length).toBe(1);
+    expect(ics).toContain("DTSTART;TZID=Europe/Rome:20260614T090000");
+    expect(ics).toContain("DTEND;TZID=Europe/Rome:20260614T120000");
+    expect(ics).toContain("SUMMARY:Uscita domenicale");
+    expect(ics).toContain("LOCATION:Piazza del paese — Via Roma 1");
+    expect(unfold(ics)).toContain(
+      "DESCRIPTION:Ritrovo in piazza\\, partenza alle 9.\\n\\nhttps://esempio.it/eventi/uscita-domenicale",
+    );
+    expect(ics).toContain("URL:https://esempio.it/eventi/uscita-domenicale");
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
+  it("restituisce null per eventi non pubblicati, senza data o senza inizio valido", () => {
+    expect(buildEventIcs({ ...EVENT, status: "draft" }, { baseUrl: BASE, now: NOW })).toBeNull();
+    expect(buildEventIcs({ ...EVENT, startAt: "" }, { baseUrl: BASE, now: NOW })).toBeNull();
+    expect(buildEventIcs({ ...EVENT, startAt: "non-valida" }, { baseUrl: BASE, now: NOW })).toBeNull();
+    expect(buildEventIcs(null, { baseUrl: BASE, now: NOW })).toBeNull();
+  });
+
+  it("genera il link Google Calendar con titolo, data/ora di Roma, luogo, descrizione e link", () => {
+    const raw = googleCalendarUrl(EVENT, { baseUrl: BASE });
+    expect(raw).not.toBeNull();
+    if (!raw) return;
+    const url = new URL(raw);
+    expect(url.origin + url.pathname).toBe("https://calendar.google.com/calendar/render");
+    expect(url.searchParams.get("action")).toBe("TEMPLATE");
+    expect(url.searchParams.get("text")).toBe("Uscita domenicale");
+    expect(url.searchParams.get("dates")).toBe("20260614T090000/20260614T120000");
+    expect(url.searchParams.get("ctz")).toBe(ICS_TIMEZONE);
+    expect(url.searchParams.get("location")).toBe("Piazza del paese — Via Roma 1");
+    expect(url.searchParams.get("details")).toBe("Ritrovo in piazza, partenza alle 9.\n\nhttps://esempio.it/eventi/uscita-domenicale");
+  });
+
+  it("senza fine usa un'ora di durata e salta il luogo se manca", () => {
+    const raw = googleCalendarUrl(
+      {
+        id: "ev2",
+        slug: "senza-fine",
+        title: "Uscita corta",
+        startAt: "2026-06-14T07:00:00Z",
+        status: "published",
+      },
+      { baseUrl: BASE },
+    );
+    expect(raw).not.toBeNull();
+    if (!raw) return;
+    const url = new URL(raw);
+    expect(url.searchParams.get("dates")).toBe("20260614T090000/20260614T100000");
+    expect(url.searchParams.get("location")).toBeNull();
+    expect(url.searchParams.get("details")).toBe("https://esempio.it/eventi/senza-fine");
+  });
+
+  it("gestisce giornata intera e più giorni con date di calendario e fine esclusiva", () => {
+    const single = googleCalendarUrl(
+      { id: "ev3", slug: "festa", title: "Festa del club", startAt: "2026-08-01T18:00:00Z", allDay: true, status: "published" },
+      { baseUrl: BASE },
+    );
+    expect(single).not.toBeNull();
+    if (single) {
+      const url = new URL(single);
+      expect(url.searchParams.get("dates")).toBe("20260801/20260802");
+      expect(url.searchParams.get("ctz")).toBeNull();
+    }
+    const multi = googleCalendarUrl(
+      {
+        id: "ev4",
+        slug: "raduno",
+        title: "Raduno di due giorni",
+        startAt: "2026-07-10T08:00:00Z",
+        endAt: "2026-07-12T16:00:00Z",
+        status: "published",
+      },
+      { baseUrl: BASE },
+    );
+    expect(multi).not.toBeNull();
+    if (multi) {
+      const url = new URL(multi);
+      expect(url.searchParams.get("dates")).toBe("20260710/20260713");
+    }
+  });
+
+  it("restituisce null per il link Google Calendar senza evento o non pubblicato", () => {
+    expect(googleCalendarUrl(null, { baseUrl: BASE })).toBeNull();
+    expect(googleCalendarUrl({ ...EVENT, status: "draft" }, { baseUrl: BASE })).toBeNull();
+    expect(googleCalendarUrl({ ...EVENT, startAt: "" }, { baseUrl: BASE })).toBeNull();
   });
 });
 
