@@ -48,7 +48,7 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 ## 3. Funzionalità future (P2/P3)
 
 - `[ ]` **WhatsApp/SMS** come canale di soccorso per avvisi urgenti, solo con consenso esplicito e valutazione del club.
-- `[ ]` **Digest configurabile** giornaliero/settimanale di scadenze e novità per lo staff, riusando i promemoria esistenti.
+- `[x]` **Digest settimanale staff** configurabile (spento di default) con scadenze di certificati e tesseramenti dei prossimi 30 giorni, quote in scadenza, iscrizioni eventi e ordini vestiario da gestire, destinatari filtrati per permessi pertinenti, deduplica settimanale e anteprima in Comunicazioni; usa la coda notifiche e `reminder_dispatches`.
 - `[ ]` **Eventi**: uscite RSVP e QR bonifico SEPA (dopo il go-live reale); iscrizioni eventi con Stripe, rimborsi e ricevute PDF restano da decidere con il club.
 - `[ ]` **Contabilità**: export per prima nota/commercialista e chiusura di stagione.
 - `[ ]` **Invito da link** firmato monouso per iscrizioni gestite dalla segreteria.
@@ -66,7 +66,7 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - **Area soci**: profilo, certificati/documenti, tesseramenti e rate, pagamenti e ricevute, ordini vestiario, eventi e iscrizioni, comunicazioni, preferenze, QR check-in, tessera stampabile.
 - **Gestione**: dashboard, soci e certificati, tesseramenti/quote/ricevute/730, vestiario e consegne, eventi (ricorrenze, duplicazione, ICS, campi personalizzati, check-in, stampe, iscrizioni), iscrizioni pubbliche con consensi e firma, comunicazioni multi-canale con statistiche e segmenti, mailing, contenuti/sponsor/messaggi, import/export, utenti/ruoli/permessi fail-closed, stagioni, verbali, libro soci, guida, impostazioni/sistema/messa in esercizio.
 - **Pagamenti**: incasso manuale atomico sul residuo, idempotenza, ricevute numerate con vincolo di unicità in concorrenza, riepiloghi, Stripe Checkout opzionale e webhook idempotente.
-- **Automazioni**: ciclo cron unico, promemoria, coda notifiche con claim/retry, solleciti singoli e in blocco, backup pianificato, cron e keepalive GitHub Actions, Cloud Scheduler opzionale.
+- **Automazioni**: ciclo cron unico, promemoria, digest settimanale staff, coda notifiche con claim/retry, solleciti singoli e in blocco, backup pianificato, cron e keepalive GitHub Actions, Cloud Scheduler opzionale.
 
 ## Come procedere
 

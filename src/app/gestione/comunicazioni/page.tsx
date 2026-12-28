@@ -3,7 +3,7 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
-import { formatDateTime, getBaseUrl, parseJson, truncate } from "@/lib/utils";
+import { formatDateTime, getBaseUrl, getErrorMessage, parseJson, renderMarkdown, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
 import { engagementPercent } from "@/lib/communication-metrics";
@@ -12,6 +12,12 @@ import { mediaUrl } from "@/lib/storage";
 import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
+import { loadStaffDigestPreview } from "@/lib/staff-digest-server";
+import {
+  STAFF_DIGEST_SECTION_KEYS,
+  STAFF_DIGEST_SECTION_LABELS,
+  STAFF_DIGEST_WEEKDAYS,
+} from "@/lib/staff-digest";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +84,27 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   const telegram = await getTelegramConfig().catch(() => ({ channel_id: "", channel_name: "" }));
   const emailReady = isEmailConfigured();
   const tgReady = isTelegramConfigured();
+  let digestPreview: Awaited<ReturnType<typeof loadStaffDigestPreview>> | null = null;
+  let digestError = "";
+  try {
+    digestPreview = await loadStaffDigestPreview();
+  } catch (error) {
+    digestError = getErrorMessage(error);
+  }
+  const digestCounts = digestPreview?.data.counts || null;
+  const digestRecipients =
+    digestPreview && digestCounts
+      ? digestPreview.recipients
+          .map((recipient) => ({
+            ...recipient,
+            sections: recipient.sections.filter((section) => digestCounts[section] > 0),
+          }))
+          .filter((recipient) => recipient.sections.length > 0)
+      : [];
+  const digestDayLabel = digestPreview
+    ? STAFF_DIGEST_WEEKDAYS.find((weekday) => weekday.value === digestPreview.settings.day)?.label || ""
+    : "";
+  const digest = digestPreview;
 
   return (
     <div>
@@ -254,6 +281,75 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           {telegram.channel_id && !tgReady ? <Notice tone="warn">Canale Telegram impostato ma token del bot mancante in Integrazioni.</Notice> : null}
         </div>
       </div>
+
+      <section className="card mt-8" id="digest-staff">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Digest settimanale staff</div>
+            <h2 className="panel-title">Anteprima del riepilogo settimanale</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-nero/65">
+              Certificati e tesseramenti in scadenza nei prossimi 30 giorni, quote in scadenza, iscrizioni eventi e ordini vestiario da gestire.
+              Ogni destinatario riceve solo le sezioni consentite dai propri permessi; l&apos;invio viene registrato nel registro attività.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={digest?.settings.frequency === "weekly" ? "ok" : "neutral"}>
+              {digest?.settings.frequency === "weekly" ? `Attivo · ${digestDayLabel}` : "Spento"}
+            </Badge>
+            <a href="/gestione/impostazioni#promemoria" className="btn-outline btn-sm">Impostazioni promemoria</a>
+          </div>
+        </div>
+        {digestError ? <Notice tone="error" className="mb-4">{digestError}</Notice> : null}
+        {digest ? (
+          digest.data.total === 0 ? (
+            <Notice tone="info">
+              Nessuna voce da segnalare in questo momento: il digest viene inviato solo quando c&apos;è almeno una scadenza o un&apos;attività da gestire.
+            </Notice>
+          ) : (
+            <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+              <div>
+                <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Anteprima completa del messaggio</div>
+                <div className="overflow-hidden rounded-2xl border border-nero/10 bg-[#f7f7f7] p-2 sm:p-4">
+                  <div
+                    className="mx-auto max-w-[620px] overflow-hidden rounded-xl bg-white p-5 text-sm [&_a]:font-semibold [&_a]:text-cyano-dark [&_a]:underline [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-xl [&_h2]:uppercase [&_h2]:tracking-tight [&_li]:ml-4 [&_li]:list-disc [&_p]:my-2"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(digest.bodyMd) }}
+                  />
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-nero/60">Oggetto email: <strong>{digest.subject}</strong></p>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Voci rilevate</div>
+                  <div className="flex flex-wrap gap-2">
+                    {STAFF_DIGEST_SECTION_KEYS.map((section) => (
+                      <Badge key={section} tone={digest.data.counts[section] > 0 ? "warn" : "neutral"}>
+                        {STAFF_DIGEST_SECTION_LABELS[section]}: {digest.data.counts[section]}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Destinatari del prossimo invio ({digestRecipients.length})</div>
+                  {digestRecipients.length ? (
+                    <ul className="space-y-2 text-sm">
+                      {digestRecipients.map((recipient) => (
+                        <li key={`${recipient.userId}-${recipient.email}`} className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                          <div className="font-semibold">{recipient.name}</div>
+                          <div className="text-xs text-nero/65">
+                            {recipient.sections.map((section) => STAFF_DIGEST_SECTION_LABELS[section]).join(", ")}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Notice tone="warn">Nessun utente con i permessi pertinenti alle voci presenti.</Notice>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        ) : null}
+      </section>
 
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

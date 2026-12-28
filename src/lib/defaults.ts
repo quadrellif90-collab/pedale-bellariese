@@ -78,6 +78,8 @@ export type ReminderSettings = {
   campaign_days_before: string;
   birthday_digest: boolean;
   birthday_digest_day: number;
+  staff_digest_frequency: "off" | "weekly";
+  staff_digest_day: number;
 };
 
 export const DEFAULT_REMINDERS: ReminderSettings = {
@@ -87,6 +89,8 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   campaign_days_before: "3, 1",
   birthday_digest: true,
   birthday_digest_day: 1,
+  staff_digest_frequency: "off",
+  staff_digest_day: 1,
 };
 
 export type MemberPrefs = {

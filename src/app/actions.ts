@@ -3398,6 +3398,11 @@ export async function saveSettingsAction(fd: FormData) {
     } else if (section === "telegram") {
       await setSetting("telegram", { channel_id: str(fd, "channel_id"), channel_name: str(fd, "channel_name") });
     } else if (section === "reminders") {
+      const { normalizeStaffDigestSettings } = await import("@/lib/staff-digest");
+      const staffDigest = normalizeStaffDigestSettings({
+        staff_digest_frequency: str(fd, "staff_digest_frequency"),
+        staff_digest_day: str(fd, "staff_digest_day"),
+      });
       await setSetting("reminders", {
         certificate_warning_days: Math.max(1, Math.min(365, Number(str(fd, "certificate_warning_days")) || 30)),
         cert_days_before: str(fd, "cert_days_before") || "60, 30, 15, 7, 1",
@@ -3405,6 +3410,8 @@ export async function saveSettingsAction(fd: FormData) {
         campaign_days_before: str(fd, "campaign_days_before") || "3, 1",
         birthday_digest: bool(fd, "birthday_digest"),
         birthday_digest_day: Math.max(1, Math.min(7, Number(str(fd, "birthday_digest_day")) || 1)),
+        staff_digest_frequency: staffDigest.frequency,
+        staff_digest_day: staffDigest.day,
       });
     } else if (section === "backup") {
       const { normalizeBackupFrequency } = await import("@/lib/backup");
@@ -3538,14 +3545,15 @@ export async function runCronNowAction() {
     const { ensureFirebaseReady } = await import("@/lib/firebase/bootstrap");
     await ensureFirebaseReady();
     const { runCronCycle } = await import("@/lib/cron-cycle");
+    const { staffDigestOutcomeLabel } = await import("@/lib/staff-digest-server");
     const cycle = await runCronCycle();
-    const { released, reminders, processed, importCleanup, rateLimitPurge, backup } = cycle;
+    const { released, reminders, staffDigest, processed, importCleanup, rateLimitPurge, backup } = cycle;
     const backupMessage = backup.ran
       ? backup.ok
         ? backup.message
         : `non riuscito (${backup.message})`
       : "non dovuto";
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
     ok = true;
     await logAudit({
       actorUserId: session.uid,

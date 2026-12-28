@@ -4,11 +4,13 @@ import { cleanupStaleImportFiles } from "./import";
 import { processQueue, releaseScheduledMessages } from "./notifications";
 import { purgeExpiredRateLimits } from "./rate-limit";
 import { runReminders } from "./reminders";
+import { runStaffDigest, staffDigestErrorResult, type StaffDigestRunResult } from "./staff-digest-server";
 import { getErrorMessage } from "./utils";
 
 export type CronCycleResult = {
   released: number;
   reminders: Awaited<ReturnType<typeof runReminders>>;
+  staffDigest: StaffDigestRunResult;
   processed: Awaited<ReturnType<typeof processQueue>>;
   importCleanup: { batches: number; files: number };
   rateLimitPurge: number;
@@ -17,14 +19,19 @@ export type CronCycleResult = {
 };
 
 /**
- * Un ciclo completo del gestionale: messaggi programmati, promemoria, coda di
- * invio, pulizia dei file import e dei contatori scaduti, backup pianificato.
- * Lo usano sia `/api/cron/run` (Cloud Scheduler, GitHub Actions o cron esterno)
- * sia il pulsante «Esegui ciclo ora» in Impostazioni → Sistema.
+ * Un ciclo completo del gestionale: messaggi programmati, promemoria, digest
+ * settimanale staff, coda di invio, pulizia dei file import e dei contatori
+ * scaduti, backup pianificato. Lo usano sia `/api/cron/run` (Cloud Scheduler,
+ * GitHub Actions o cron esterno) sia il pulsante «Esegui ciclo ora» in
+ * Impostazioni → Sistema.
  */
 export async function runCronCycle(): Promise<CronCycleResult> {
   const released = await releaseScheduledMessages();
   const reminders = await runReminders();
+  const staffDigest = await runStaffDigest().catch((error) => {
+    console.warn("[cron] digest staff:", getErrorMessage(error));
+    return staffDigestErrorResult(getErrorMessage(error));
+  });
   const processed = await processQueue(60);
   const importCleanup = await cleanupStaleImportFiles(7).catch((error) => {
     console.warn("[cron] pulizia import:", getErrorMessage(error));
@@ -35,5 +42,5 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     console.warn("[cron] backup:", getErrorMessage(error));
     return { ran: false, ok: false, message: getErrorMessage(error) };
   });
-  return { released, reminders, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
+  return { released, reminders, staffDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
 }

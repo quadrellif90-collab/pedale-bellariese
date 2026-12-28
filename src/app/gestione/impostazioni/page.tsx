@@ -27,6 +27,7 @@ import { BackupRestoreWizard } from "@/components/client/BackupRestoreWizard";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { BACKUP_EXCLUDED, BACKUP_INCLUDED, normalizeBackupFrequency } from "@/lib/backup";
 import { normalizeStripeSettings, stripeAvailability, stripeEnvConfig } from "@/lib/stripe";
+import { normalizeStaffDigestSettings, STAFF_DIGEST_WEEKDAYS } from "@/lib/staff-digest";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
+  const staffDigest = normalizeStaffDigestSettings({
+    staff_digest_frequency: reminders.staff_digest_frequency,
+    staff_digest_day: reminders.staff_digest_day,
+  });
   const receipts = normalizeReceiptNumbering(receiptsRaw || {});
   const receiptExample = formatReceiptNumber(receipts, todayInRome().slice(0, 4), receipts.startNumber);
   const stripe = normalizeStripeSettings(stripeRaw || {});
@@ -158,7 +163,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -614,7 +619,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <section id="promemoria" className="card">
             <div className="mb-5">
               <div className="kicker mb-1">Promemoria automatici</div>
-              <h2 className="panel-title">Scadenze e compleanni</h2>
+              <h2 className="panel-title">Scadenze, compleanni e digest staff</h2>
             </div>
             <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="section" value="reminders" />
@@ -643,11 +648,24 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-end">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="birthday_digest" defaultChecked={reminders.birthday_digest !== false} className="checkbox" /> Digest compleanni per lo staff</label>
               </div>
+              <div>
+                <label htmlFor="f-staff-digest-frequency" className="label">Digest settimanale staff</label>
+                <select id="f-staff-digest-frequency" name="staff_digest_frequency" defaultValue={staffDigest.frequency} className="select">
+                  <option value="off">Spento</option>
+                  <option value="weekly">Settimanale</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="f-staff-digest-day" className="label">Giorno del digest staff</label>
+                <select id="f-staff-digest-day" name="staff_digest_day" defaultValue={String(staffDigest.day)} className="select">
+                  {STAFF_DIGEST_WEEKDAYS.map((weekday) => <option key={weekday.value} value={weekday.value}>{weekday.label}</option>)}
+                </select>
+              </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso. Il digest settimanale staff è spento di default: quando attivo invia il riepilogo di certificati e tesseramenti in scadenza (30 giorni), quote in scadenza, iscrizioni eventi e ordini vestiario da gestire solo agli utenti con i permessi pertinenti; l&apos;anteprima è in Gestione → Comunicazioni.</p>
           </section>
         </div>
       </div>
