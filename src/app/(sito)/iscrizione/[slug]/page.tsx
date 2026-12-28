@@ -132,7 +132,7 @@ export default async function EnrollmentPublicPage({
             <div className="kicker mb-2">Prima di iniziare</div>
             <p className="text-sm leading-relaxed text-paper/70">
               Servono i dati anagrafici, il codice fiscale, i consensi e la firma. Per i minorenni vanno indicati anche i dati
-              del tutore.
+              dei tutori (genitore o tutore legale).
             </p>
             {settings.membership_note ? (
               <div className="mt-4 rounded-xl border border-paper/15 bg-white/[0.04] px-4 py-3 text-sm text-paper">

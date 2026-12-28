@@ -100,6 +100,41 @@ describe("certificazione annuale delle quote per il 730", () => {
     expect(fallback.year).toBe("2026");
   });
 
+  it("usa il tutore principale dell'elenco guardians nella certificazione", () => {
+    const member = {
+      id: "m9",
+      firstName: "Pietro",
+      lastName: "Verdi",
+      fiscalCode: "VRDPTR12A01H294X",
+      birthDate: "2012-01-01",
+      guardians: [
+        { id: "g1", name: "Giulia Verdi", fiscalCode: "VRDGLU85M41H294X" },
+        { id: "g2", name: "Marco Verdi", fiscalCode: "VRDMRC80A01H294Y", primary: true },
+      ],
+    };
+    const certificate = buildTaxCertificate({
+      payments: [
+        {
+          id: "p9",
+          memberId: "m9",
+          paidOn: "2026-03-01",
+          method: "bonifico",
+          amountCents: 2500,
+          receiptNo: "PB-2026-0009",
+        },
+      ],
+      members: [member],
+      year: YEAR,
+      today: "2026-12-26",
+    });
+    expect(certificate.members[0]).toMatchObject({
+      memberName: "Pietro Verdi",
+      isMinor: true,
+      guardianName: "Marco Verdi",
+      guardianFiscalCode: "VRDMRC80A01H294Y",
+    });
+  });
+
   it("esporta una riga per pagamento con i dati del tutore solo per i minorenni", () => {
     const certificate = buildTaxCertificate({ payments: PAYMENTS, members: MEMBERS, year: YEAR, today: "2026-12-26" });
     const rows = buildTaxCertificateExportRows(certificate);

@@ -175,6 +175,49 @@ describe("moduli di iscrizione pubblica", () => {
     }
   });
 
+  it("accetta più tutori per i minorenni e allinea i campi legacy al tutore principale", () => {
+    const result = validateEnrollmentSubmission({
+      consents: CONSENTS,
+      customFields: [],
+      referenceDate: "2026-06-01",
+      data: adultData({
+        birthDate: "2012-03-04",
+        guardians: JSON.stringify([
+          { name: "Luisa Bianchi", relation: "Madre", phone: "3331111111", email: "luisa@example.it" },
+          {
+            name: "Marco Bianchi",
+            relation: "Padre",
+            email: "marco@example.it",
+            fiscalCode: "bncmrc80a01h294t",
+            primary: true,
+          },
+        ]),
+      }),
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok === false) return;
+    expect(result.value.guardians).toHaveLength(2);
+    expect(result.value.guardians.filter((guardian) => guardian.primary)).toHaveLength(1);
+    expect(result.value.guardians.find((guardian) => guardian.primary)?.name).toBe("Marco Bianchi");
+    expect(result.value.guardians[1].fiscalCode).toBe("BNCMRC80A01H294T");
+    expect(result.value.guardianName).toBe("Marco Bianchi");
+    expect(result.value.guardianEmail).toBe("marco@example.it");
+    expect(result.value.guardianPhone).toBe("");
+    expect(result.value.guardianFiscalCode).toBe("BNCMRC80A01H294T");
+
+    const noPrimaryEmail = validateEnrollmentSubmission({
+      consents: CONSENTS,
+      customFields: [],
+      referenceDate: "2026-06-01",
+      data: adultData({
+        birthDate: "2012-03-04",
+        guardians: JSON.stringify([{ name: "Luisa Bianchi", phone: "3331111111" }]),
+      }),
+    });
+    expect(noPrimaryEmail.ok).toBe(false);
+    if (noPrimaryEmail.ok === false) expect(noPrimaryEmail.error).toMatch(/tutore/i);
+  });
+
   it("rifiuta richieste con dati, consensi, risposte o firma mancanti", () => {
     const run = (data: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
       validateEnrollmentSubmission({ consents: CONSENTS, customFields: CUSTOM_FIELDS, referenceDate: "2026-06-01", data, ...extra });

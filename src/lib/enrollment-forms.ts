@@ -12,7 +12,17 @@ import {
   type EventAnswerValue,
   type EventCustomField,
 } from "./event-custom-fields";
+import {
+  isMinorOn,
+  legacyGuardianFields,
+  parseGuardiansInput,
+  parseYmd,
+  validateGuardiansForMinor,
+  type Guardian,
+} from "./guardians";
 import { isValidEmail, normalizeEmail, normalizeFiscalCode, parseDateFlexible, slugify } from "./utils";
+
+export { isMinorOn };
 
 export const ENROLLMENT_TITLE_MAX = 140;
 export const ENROLLMENT_DESCRIPTION_MAX = 2000;
@@ -188,26 +198,8 @@ export function buildEnrollmentForm(input: EnrollmentFormInput): EnrollmentFormB
   };
 }
 
-function parseYmd(value: unknown): { y: number; m: number; d: number } | null {
-  const raw = String(value ?? "").trim();
-  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
-  return { y, m, d };
-}
-
 /** Vero se la data di nascita indica un minorenne alla data di riferimento (YYYY-MM-DD). */
-export function isMinorOn(birthDate: unknown, referenceDate: unknown): boolean {
-  const birth = parseYmd(birthDate);
-  const ref = parseYmd(referenceDate);
-  if (!birth || !ref) return false;
-  const adultFrom = Date.UTC(birth.y + ENROLLMENT_MINOR_AGE, birth.m - 1, birth.d);
-  return Date.UTC(ref.y, ref.m - 1, ref.d) < adultFrom;
-}
+// isMinorOn è definita in src/lib/guardians.ts e riesportata per i test e i chiamanti esistenti.
 
 export type EnrollmentConsentsCheck =
   | { ok: true; responses: EnrollmentConsentResponse[] }
@@ -273,6 +265,7 @@ export type EnrollmentSubmissionValue = {
   postalCode: string;
   country: string;
   isMinor: boolean;
+  guardians: Guardian[];
   guardianName: string;
   guardianFiscalCode: string;
   guardianPhone: string;
@@ -315,15 +308,13 @@ export function validateEnrollmentSubmission(input: {
   const referenceDate = parseYmd(input.referenceDate) ? String(input.referenceDate) : new Date().toISOString().slice(0, 10);
   if (birthDate > referenceDate) return { ok: false, error: "La data di nascita non può essere nel futuro." };
   if (Number(referenceDate.slice(0, 4)) - birth.y > 120) return { ok: false, error: "Data di nascita non valida." };
-  const isMinor = isMinorOn(birthDate, referenceDate);
-  const guardianName = cleanText(data.guardianName, 120);
-  const guardianFiscalCode = normalizeFiscalCode(data.guardianFiscalCode);
-  const guardianPhone = cleanText(data.guardianPhone, 40);
-  const guardianEmail = normalizeEmail(data.guardianEmail);
-  if (isMinor) {
-    if (!guardianName) return { ok: false, error: "Il socio è minorenne: inserisci il nome del tutore." };
-    if (!isValidEmail(guardianEmail)) return { ok: false, error: "Il socio è minorenne: inserisci un'email valida del tutore." };
-  }
+  const isMinor = isMinorOn(birthDate, referenceDate, ENROLLMENT_MINOR_AGE);
+  const guardianResult = parseGuardiansInput(data.guardians, data);
+  if (guardianResult.ok === false) return { ok: false, error: guardianResult.error };
+  const minorGuardianCheck = validateGuardiansForMinor(guardianResult.guardians, isMinor);
+  if (minorGuardianCheck.ok === false) return { ok: false, error: minorGuardianCheck.error };
+  const guardians = guardianResult.guardians;
+  const legacyGuardian = legacyGuardianFields(guardians);
   const consentsCheck = validateEnrollmentConsents(input.consents, data.consents as Record<string, unknown> | undefined);
   if (consentsCheck.ok === false) return { ok: false, error: consentsCheck.error };
   const fields: EventCustomField[] = Array.isArray(input.customFields)
@@ -349,10 +340,11 @@ export function validateEnrollmentSubmission(input: {
       postalCode: cleanText(data.postalCode, 10),
       country: cleanText(data.country, 80) || "Italia",
       isMinor,
-      guardianName,
-      guardianFiscalCode,
-      guardianPhone,
-      guardianEmail,
+      guardians,
+      guardianName: legacyGuardian.guardianName,
+      guardianFiscalCode: legacyGuardian.guardianFiscalCode,
+      guardianPhone: legacyGuardian.guardianPhone,
+      guardianEmail: legacyGuardian.guardianEmail,
       emergencyName: cleanText(data.emergencyName, 120),
       emergencyPhone: cleanText(data.emergencyPhone, 40),
       consents: consentsCheck.responses,

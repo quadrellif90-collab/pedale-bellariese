@@ -13,12 +13,12 @@ import {
 import { parseOffsets, remindersFromSetting } from "./domain";
 import {
   getStaffRecipients,
+  memberRecipients,
   processQueue,
   queueBulkMessage,
   resolveAudience,
 } from "./notifications";
 import { addDays, formatDate, todayInRome } from "./utils";
-import { mergePrefs } from "./defaults";
 
 async function alreadyDispatched(
   ruleKey: string,
@@ -114,16 +114,7 @@ Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria 
         bodyMd,
         category: "servizio",
         channels: ["inapp", "email"],
-        recipients: [
-          {
-            type: "member",
-            id: member.id,
-            name: `${member.firstName || ""} ${member.lastName || ""}`.trim(),
-            email: member.email || "",
-            userId: member.userId || undefined,
-            prefs: mergePrefs(member.prefs),
-          },
-        ],
+        recipients: memberRecipients(member, today),
         processNow: false,
       });
       summary.queued += res.queued;
@@ -160,16 +151,7 @@ Per rinnovare contatta la segreteria o passa in sede: trovi lo stato del tessera
         bodyMd,
         category: "servizio",
         channels: ["inapp", "email"],
-        recipients: [
-          {
-            type: "member",
-            id: member.id,
-            name: `${member.firstName || ""} ${member.lastName || ""}`.trim(),
-            email: member.email || "",
-            userId: member.userId || undefined,
-            prefs: mergePrefs(member.prefs),
-          },
-        ],
+        recipients: memberRecipients(member, today),
         processNow: false,
       });
       summary.queued += res.queued;

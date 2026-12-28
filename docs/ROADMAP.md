@@ -53,7 +53,8 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 - `[x]` **Prima nota contabile per il commercialista**: export CSV/XLSX filtrabile per stagione e periodo, con conto, importo lordo e netto, riferimento Stripe e riepilogo per conto, dalla pagina Pagamenti e dall'export del gestionale.
 - `[ ]` **Chiusura di stagione** (riepilogo e archivio di fine stagione).
 - `[ ]` **Invito da link** firmato monouso per iscrizioni gestite dalla segreteria.
-- `[ ]` **Famiglia e tutori**: più tutori per minorenne, quote familiari, riepilogo per nucleo.
+- `[x]` **Più tutori per i soci minorenni**: anagrafica con più tutori (nome, contatto, relazione, tutore principale), gestione dalla scheda socio e dal modulo di iscrizione pubblica, comunicazioni e promemoria ai tutori, nucleo familiare in scheda e nel libro soci.
+- `[ ]` **Famiglia e tutori**: quote familiari e riepilogo per nucleo.
 - `[ ]` **i18n EN** per il sito pubblico (il gestionale resta italiano) e miglioramenti UX da smoke test reali.
 - `[ ]` **Allegati non immagine** nelle comunicazioni e ottimizzazione dei loghi sponsor/rifiniture PWA.
 - `[ ]` **Cloud Scheduler** come alternativa al cron GitHub, se il club attiva la fatturazione Google Cloud; **dominio proprietario** se il club lo richiede.

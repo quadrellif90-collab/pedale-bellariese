@@ -100,6 +100,29 @@ describe("foglio di emergenza eventi", () => {
     expect(neri.guardianPhone).toBe("3497777777");
   });
 
+  it("usa il telefono del tutore principale dell'elenco guardians", () => {
+    const rows = buildEmergencySheetRows({
+      eventId: EVENT_ID,
+      eventDay: EVENT_DAY,
+      today: "2026-06-01",
+      registrations: [{ id: "r9", eventId: EVENT_ID, memberId: "m9", status: "confermata" }],
+      members: [
+        {
+          id: "m9",
+          firstName: "Pietro",
+          lastName: "Verdi",
+          birthDate: "2012-01-01",
+          guardians: [
+            { id: "g1", name: "Giulia Verdi", phone: "3331111111" },
+            { id: "g2", name: "Marco Verdi", phone: "3332222222", primary: true },
+          ],
+        },
+      ],
+    });
+    expect(rows[0].minor).toBe(true);
+    expect(rows[0].guardianPhone).toBe("3332222222");
+  });
+
   it("considera maggiorenne chi compie 18 anni il giorno dell'evento", () => {
     const rows = build();
     expect(rows.find((row) => row.memberId === "m3")!.minor).toBe(false);

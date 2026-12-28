@@ -7,6 +7,7 @@
  */
 
 import { paymentReasonLabel, type ExportColumn, type ExportRow } from "./exports";
+import { memberGuardians, primaryGuardian } from "./guardians";
 import { ageFromBirthDate, euro, formatDate, fullName, todayInRome } from "./utils";
 
 export const TRACEABLE_PAYMENT_METHODS = ["bonifico", "pos", "carta", "stripe", "assegno"] as const;
@@ -142,14 +143,15 @@ export function buildTaxCertificate(input: TaxCertificateInput = {}): TaxCertifi
   for (const [key, rows] of Object.entries(groups)) {
     if (!rows.length) continue;
     const member = key === "__missing__" ? null : membersById[key] || null;
+    const primary = member ? primaryGuardian(memberGuardians(member)) : null;
     const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.receiptNo.localeCompare(b.receiptNo));
     members.push({
       memberId: member ? String(member.id || key) : "",
       memberName: member ? fullName(member) : "Socio non trovato",
       fiscalCode: member ? pickText(member, "fiscalCode", "fiscal_code") : "",
       isMinor: member ? isMinorForYear(member, year) : false,
-      guardianName: member ? pickText(member, "guardianName", "guardian_name") : "",
-      guardianFiscalCode: member ? pickText(member, "guardianFiscalCode", "guardian_fiscal_code") : "",
+      guardianName: primary?.name || "",
+      guardianFiscalCode: primary?.fiscalCode || "",
       payments: sorted,
       totalCents: sorted.reduce((sum, row) => sum + row.amountCents, 0),
     });

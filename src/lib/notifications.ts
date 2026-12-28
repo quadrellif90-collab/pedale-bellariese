@@ -28,6 +28,7 @@ import {
   type TelegramSettings,
 } from "./defaults";
 import { certificateStatus, latestCertificateByMember, memberHasTag } from "./domain";
+import { guardianEmails, minorGuardians } from "./guardians";
 import {
   escapeHtml,
   formatDate,
@@ -46,7 +47,7 @@ import {
 export type EmailChannelSettings = EmailSettings;
 
 export type Recipient = {
-  type: "member" | "subscriber" | "user" | "channel";
+  type: "member" | "subscriber" | "user" | "channel" | "guardian";
   id: string;
   name: string;
   email: string;
@@ -390,6 +391,50 @@ export async function getStaffRecipients(roleIds = ["admin", "segreteria", "comu
   return out;
 }
 
+/** Destinatari tutori (solo email) di un socio minorenne, con email valida. */
+export function memberGuardianRecipients(member: any, today = todayInRome()): Recipient[] {
+  if (!member) return [];
+  const emails = new Set(guardianEmails(member, today));
+  if (!emails.size) return [];
+  const memberId = String(member.id || member.memberId || "");
+  return minorGuardians(member, today)
+    .filter((guardian) => emails.has(guardian.email))
+    .map((guardian) => ({
+      type: "guardian" as const,
+      id: `${memberId}:${guardian.id}`,
+      name: guardian.name || guardian.email,
+      email: guardian.email,
+    }));
+}
+
+/**
+ * Destinatari di un socio: il socio stesso (email e account collegato) e, per
+ * i minorenni, i tutori via email. Le email duplicate vengono inviate una volta.
+ */
+export function memberRecipients(member: any, today = todayInRome()): Recipient[] {
+  if (!member) return [];
+  const list: Recipient[] = [];
+  const email = normalizeEmail(member.email);
+  if (email || member.userId) {
+    list.push({
+      type: "member",
+      id: String(member.id || ""),
+      name: `${member.firstName || ""} ${member.lastName || ""}`.trim() || email || String(member.id || ""),
+      email,
+      userId: member.userId || undefined,
+      prefs: mergePrefs(member.prefs),
+    });
+  }
+  const seen = new Set<string>(email ? [email] : []);
+  for (const recipient of memberGuardianRecipients(member, today)) {
+    const guardianEmail = normalizeEmail(recipient.email);
+    if (!guardianEmail || seen.has(guardianEmail)) continue;
+    seen.add(guardianEmail);
+    list.push(recipient);
+  }
+  return list;
+}
+
 export async function resolveAudience(audienceRaw: any, category: string): Promise<Recipient[]> {
   const audience = typeof audienceRaw === "string" ? parseJson<any>(audienceRaw, {}) : audienceRaw || {};
   const kind = audience.kind || "members";
@@ -456,17 +501,22 @@ export async function resolveAudience(audienceRaw: any, category: string): Promi
     }
   }
 
+  const today = todayInRome();
   for (const m of members) {
     const email = normalizeEmail(m.email);
-    if (!email) continue;
-    add({
-      type: "member",
-      id: m.id,
-      name: `${m.firstName || ""} ${m.lastName || ""}`.trim() || email,
-      email,
-      userId: m.userId || undefined,
-      prefs: mergePrefs(m.prefs),
-    });
+    if (email) {
+      add({
+        type: "member",
+        id: m.id,
+        name: `${m.firstName || ""} ${m.lastName || ""}`.trim() || email,
+        email,
+        userId: m.userId || undefined,
+        prefs: mergePrefs(m.prefs),
+      });
+    }
+    if (category !== "marketing") {
+      for (const guardian of memberGuardianRecipients(m, today)) add(guardian);
+    }
   }
 
   if (audience.includeSubscribers || kind === "members+mailing") {
