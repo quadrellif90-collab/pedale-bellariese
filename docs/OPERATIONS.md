@@ -21,6 +21,180 @@ Guida interattiva: Gestione → **Messa in esercizio** (`/gestione/messa-in-eser
 11. **Import**: caricare il template, compilare, analizzare, correggere, importare. Verificare i certificati in attesa e approvarli.
 12. **Backup**: scaricare il backup completo da Impostazioni → Backup (ZIP con dati NDJSON, file del bucket e manifest), pianificarlo con il cron (gli archivi restano in `backups/`, ultimi 7) o ripristinare da ZIP; `/api/export/completo` resta disponibile per il solo NDJSON.
 
+## Procedure operative passo-passo
+
+Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. Ogni passo richiama il file, la configurazione o il test che lo implementa; ciò che richiede un ambiente reale e non è stato eseguito è indicato come **attività aperta** e rimanda a `docs/STATUS.md` §4. Non inserire segreti, chiavi o URL privati in questo documento.
+
+### 1. Configurazione locale e ambienti di test
+
+**Sviluppo locale**
+
+1. Installare Node 22 e npm (la CI usa Node 22 in `.github/workflows/ci.yml`), poi eseguire `npm ci` e avviare l'app con `npm run dev` (`package.json`).
+2. Creare `.env.local` copiando `.env.example`: `.gitignore` ignora `.env` e `.env*.local`, mentre `.dockerignore` esclude `.env.*` (tranne `.env.example`) dall'immagine. Il file resta solo sulla macchina di sviluppo e non va committato.
+3. Senza credenziali il sito pubblico usa i valori predefiniti di `src/lib/project-defaults.ts` e i contenuti di riserva di `src/lib/content.ts`. Area soci e gestione richiedono invece credenziali Firebase Admin valide: `FIREBASE_ADMIN_PRIVATE_KEY` (anche l'intero JSON del service account, ricostruito da `adminCredentials()` in `src/lib/firebase/admin.ts`) e la configurazione web `NEXT_PUBLIC_FIREBASE_*` letta da `src/lib/firebase/client.ts`.
+4. Per lavorare in locale su dati finti usare un progetto Firebase di prova separato: attivare Authentication (email/password) e Firestore, generare la chiave del service account, aggiungere l'host locale ai domini autorizzati (Checklist di messa online, punto 1) e impostare in `.env.local` `FIREBASE_ADMIN_*` (oppure il solo JSON in `FIREBASE_ADMIN_PRIVATE_KEY`), `NEXT_PUBLIC_FIREBASE_*`, `BOOTSTRAP_ADMIN_EMAIL` con un'email di prova e `APP_URL` con l'indirizzo locale. Per i file usare un bucket S3 di prova privato (`S3_*`); per email, Telegram e Stripe usare chiavi di test o lasciarle vuote: i canali restano non configurati e lo mostrano in Comunicazioni e Impostazioni.
+5. Al primo avvio con credenziali Admin valide `ensureFirebaseReady()` (`src/lib/firebase/bootstrap.ts`, chiamata da `src/instrumentation.ts` e da `/api/cron/run`) genera in `settings/system` i segreti mancanti (cron, unsubscribe, checkin, email, Telegram, webhook email, VAPID) e i ruoli predefiniti se assenti. La registrazione con l'email di `BOOTSTRAP_ADMIN_EMAIL` assegna il primo ruolo Amministratore una sola volta (vedi §2).
+6. Distribuire regole e indici sul progetto di prova da Gestione → Impostazioni → Sistema → «Distribuisci regole e indici» oppure con `npm run firebase:deploy:rules` (dopo `npm run firebase:login`; `firebase-tools` è in devDependencies).
+7. Eseguire i controlli automatici: `npm run typecheck`, `npm run test` (Vitest: test unitari che in CI girano senza credenziali né servizi esterni) e `npm run build`, gli stessi comandi della CI `.github/workflows/ci.yml`. Il `Dockerfile` costruisce l'immagine `standalone`; la CI non costruisce l'immagine Docker (attività del backlog in `docs/ROADMAP.md` §2).
+
+**Ambiente di test/QA isolato**
+
+1. Ripetere i passi 1–6 con un progetto Firebase e un bucket S3 dedicati al QA, credenziali diverse da produzione e un `BOOTSTRAP_ADMIN_EMAIL` di prova. Impostare sempre `APP_URL` all'indirizzo pubblico dell'ambiente: in produzione, senza `APP_URL`, `getBaseUrl()` (`src/lib/utils.ts`) ripiega su un indirizzo pubblico fisso e non usa l'header `Host` (per non rendere avvelenabili i link con token), quindi cron, link nelle email e webhook finirebbero altrove.
+2. Aggiungere l'host di prova fra i domini autorizzati Firebase (Checklist di messa online, punto 1) e verificare lo stato in Gestione → Messa in esercizio (`src/lib/setup-check.ts`, `src/lib/setup.ts`).
+3. Usare solo dati sintetici (soci, certificati, eventi, ordini di prova), chiavi email e Stripe di test e nessun destinatario o pagamento reale. Per i webhook serve un endpoint HTTPS pubblico raggiungibile dal provider (Stripe e il provider email non possono chiamare un indirizzo locale).
+4. Per ogni prova annotare ambiente e versione, prerequisiti, passaggi, risultato atteso e osservato, evidenza non sensibile, esito e problemi residui, come richiesto dai criteri QA di `docs/STATUS.md` §4.
+
+**Emulatori Firebase**: `firebase.json` dichiara gli emulatori Auth (porta 9099) e Firestore (porta 8080) e `package.json` espone `npm run firebase:emulators`, ma il codice dell'app non chiama `connectAuthEmulator`/`connectFirestoreEmulator` né imposta variabili d'ambiente per gli emulatori. L'uso degli emulatori con l'app non è quindi verificato: finché non viene collegato, per lo sviluppo locale usare un progetto Firebase di prova.
+
+**Riferimenti**: `package.json`, `.env.example`, `.gitignore`, `.dockerignore`, `firebase.json`, `.github/workflows/ci.yml`, `Dockerfile`, `src/lib/project-defaults.ts`, `src/lib/firebase/admin.ts`, `src/lib/firebase/client.ts`, `src/lib/firebase/bootstrap.ts`, `src/lib/content.ts`, `src/lib/utils.ts` (`getBaseUrl`), `src/lib/setup-check.ts`, test `tests/admin-credentials.test.ts`, `tests/deploy-config.test.ts`, `tests/setup-check.test.ts`.
+
+**Attività aperte**: collegamento dell'app agli emulatori Firebase e relativa prova; ambiente QA dedicato e prove live di email, pagamenti e backup/ripristino (`docs/STATUS.md` §4); build Docker e smoke E2E in CI (`docs/ROADMAP.md` §2).
+
+### 2. Gestione ruoli e permessi
+
+**Primo amministratore**
+
+1. Impostare `BOOTSTRAP_ADMIN_EMAIL` nelle variabili d'ambiente dell'hosting prima della prima registrazione.
+2. Registrarsi su `/registrati` con quella email: `registerWithPassword()` (`src/lib/firebase/auth.ts`) crea l'account, `maybeAssignBootstrapAdmin()` assegna il ruolo `admin` in `user_roles/{uid}` solo se non esiste già alcun amministratore, e la registrazione fa anche l'accesso automatico (`registerAction` in `src/app/actions.ts`). Non serve l'email verificata.
+3. Se esiste già un amministratore, la registrazione con la stessa email di bootstrap non riassegna il ruolo. Da quel momento gli altri operatori si creano dalla pagina Utenti e ruoli.
+
+**Operatori, ruoli e permessi**
+
+1. Aprire Gestione → **Utenti e ruoli** (`/gestione/utenti`, permesso `users.manage`; la pagina usa `requireStaffPage("users.manage")`).
+2. **Aggiungi operatore**: inserire nome, email e ruolo e premere «Crea operatore». `addOperatorAction` verifica il permesso, crea l'account Firebase Auth senza password, scrive la riga `user_roles/{uid}` e i custom claims (`createOperatorAccount`), poi invia un link di invito valido 7 giorni a `/reimposta-password` (`sendOperatorInviteEmailMessage`). L'operatore sceglie la password (almeno 8 caratteri; il reset revoca le sessioni esistenti). Se l'email non parte, la pagina lo segnala e l'operatore può usare «Password dimenticata» quando il provider email è attivo.
+3. **Nuovo ruolo personalizzato**: aprire «Nuovo ruolo personalizzato», inserire nome (e descrizione) e premere «Crea ruolo». Il ruolo nasce senza permessi: aprirlo nella sezione «Ruoli e permessi», spuntare i permessi e premere «Salva permessi». I permessi disponibili sono definiti in `src/lib/permissions.ts` (chiavi come `members.read`, `payments.manage`, `users.manage`, `audit.read`). Senza `admin.access` un ruolo non entra in `/gestione`.
+4. **Ruolo Amministratore**: nella pagina i permessi sono forzati a tutti (`saveRolePermissionsAction` salva tutte le chiavi di `ALL_PERMISSION_KEYS`); `admin` ha sempre tutti i permessi e `isStaff` lo riconosce come staff.
+5. **Rimuovere un ruolo**: nella scheda «Operatori e accessi» premere l'icona cestino sulla riga dell'operatore. `removeUserRoleAction` elimina solo la riga `user_roles`: l'account Firebase e l'eventuale scheda socio restano. L'ultimo amministratore non può essere rimosso (errore «Non puoi rimuovere l'ultimo amministratore.»).
+6. Le modifiche a ruoli e permessi valgono dalla richiesta successiva: `getSessionUser()` legge `user_roles` e `role_permissions` a ogni richiesta e `requirePermission`/`requireStaffPage`/`hasPermission` controllano i permessi lato server in pagine, Server Action e API. I custom claims vengono scritti alla creazione (`setCustomClaims`) ma non sono la fonte dei controlli dell'app.
+7. **Comportamento fail-closed**: le letture di ruoli e permessi hanno un timeout di 5 secondi (`PERMISSIONS_READ_TIMEOUT_MS` in `src/lib/firebase/auth.ts`). Se la lettura fallisce o la risposta è malformata, l'utente non ottiene permessi e viene mostrato l'errore «Permessi non verificabili» (`resolveRolePermissions` in `src/lib/role-permissions.ts`; in gestione il layout reindirizza a `/gestione?errore=permessi-non-verificabili`). Una configurazione valida ma vuota revoca i permessi; i preset `ROLE_PRESETS` valgono solo se la configurazione non esiste e il bootstrap è previsto (`BOOTSTRAP_ADMIN_EMAIL` impostata).
+
+**Verifica**: creare un ruolo di prova con solo `admin.access` e verificare che l'operatore entri in `/gestione` ma non nelle pagine senza permesso; togliere `admin.access` e verificare il redirect a `/gestione?errore=accesso-negato`; controllare le voci `utente.operatore`, `ruolo.crea`, `ruolo.permessi` e `utente.ruolo-rimosso` nel Registro attività.
+
+**Riferimenti**: `src/lib/permissions.ts`, `src/lib/role-permissions.ts`, `src/lib/firebase/auth.ts`, `src/lib/auth.ts`, `src/lib/firebase/bootstrap.ts`, `src/app/gestione/utenti/page.tsx`, `src/app/gestione/layout.tsx`, `src/app/actions.ts` (`addOperatorAction`, `createRoleAction`, `saveRolePermissionsAction`, `removeUserRoleAction`), test `tests/role-permissions.test.ts`.
+
+**Attività aperte**: non esiste un controllo per assegnare un ruolo a un account già esistente (per esempio un socio con la stessa email): «Aggiungi operatore» crea un nuovo account e con un'email già registrata restituisce «Esiste già un account con questa email.». La rimozione di un ruolo non aggiorna i custom claims (non usati per l'autorizzazione dell'app). Prova live di invito operatore, reset password e MFA con account reali: `docs/STATUS.md` §4.
+
+### 3. Ciclo pagamento e ricevuta
+
+**Incasso manuale (bonifico, contanti, POS, altro)**
+
+1. Aprire la posizione da incassare:
+   - **Quota di tesseramento**: Gestione → Tesseramenti (`/gestione/tesseramenti`) → «Incassa» sulla riga, oppure Gestione → Soci → scheda socio → «Registra pagamento».
+   - **Quota divisa in rate**: Gestione → Soci → scheda socio → «Dividi la quota in rate» (2–12 rate e prima scadenza), poi «Registra incasso rata N» per ciascuna rata. Con un piano rate attivo l'incasso libero sulla quota è rifiutato con «Questo tesseramento è diviso in rate: incassa le rate dalla scheda socio.».
+   - **Ordine vestiario**: Gestione → Vestiario → «Gestisci» sull'ordine → sezione pagamento (solo se l'ordine non è già pagato/esente e ha un totale).
+   - **Quota iscrizione evento**: Gestione → Eventi → scheda evento → iscritto → modulo pagamento (solo con quota evento e iscrizione non saldata).
+2. Compilare i campi del modulo: **Importo €** (convertito in centesimi con `parseEuroToCents`), **Metodo**, **Data** (predefinita a oggi in Europe/Rome), **Ricevuta** (lasciare vuoto per far assegnare il numero automatico), **Riferimento** (CRO, note) ed eventuali note. Il modulo include un campo nascosto `payment_request_id` generato con `randomToken(8)` per rendere idempotente l'invio.
+3. Premere «Registra incasso» (o «Registra pagamento»). `adminRecordPaymentAction` richiede `payments.manage` e chiama `recordAdminPaymentWithReceiptNumber` (`src/lib/payment-recording.ts`): in un'unica transazione Firestore legge il documento di destinazione e i pagamenti già registrati, calcola il residuo autorevole e valida l'importo inserito. Sono rifiutati importi nulli/negativi o non interi, importi superiori al residuo, posizioni esenti o già saldate e destinazioni senza totale (`evaluateTargetPayment` in `src/lib/payment-balance.ts`).
+4. Esito: un incasso parziale imposta `paymentStatus: "parziale"`; il saldo esatto imposta `paymentStatus: "pagato"` (per il tesseramento salva anche data, metodo e numero ricevuta). Nella stessa transazione vengono creati il pagamento in `payments` e aggiornata la destinazione. Un secondo invio con lo stesso `payment_request_id` e la stessa destinazione restituisce il pagamento esistente senza duplicarlo; riutilizzare lo stesso identificativo su un'altra destinazione dà errore.
+5. Se l'importo è già stato saldato o supera il residuo, la pagina mostra l'errore (per il superamento del residuo anche con l'importo residuo disponibile); ricaricare la pagina per ottenere un nuovo `payment_request_id` e i valori predefiniti aggiornati.
+
+**Numerazione e stampa della ricevuta**
+
+1. Configurare la numerazione in Gestione → Impostazioni → **Numerazione ricevute** (`settings.manage`): prefisso, numero iniziale (1–999999) e «Azzera la numerazione ogni anno». I valori stanno in `settings/receipts`; il formato predefinito è `PREFISSO-AAAA-0001` con azzeramento annuale, altrimenti `PREFISSO0001` (`src/lib/receipt-numbering.ts`). I pagamenti già registrati non vengono rinumerati.
+2. Quando si registra un pagamento senza numero manuale, `assignReceiptNumberInTransaction` assegna il prossimo progressivo dell'anno nella stessa transazione: aggiorna il contatore `settings/receipt_counter`, crea il vincolo univoco in `receipt_claims` e ripete la transazione fino a 5 volte in caso di collisione di scrittura (`src/lib/receipt-uniqueness.ts`). Un numero manuale già usato da un altro pagamento viene rifiutato con «Numero ricevuta … già utilizzato.».
+3. Stampare la ricevuta da Gestione → Pagamenti → colonna «Stampa» → «Ricevuta» (`/gestione/pagamenti/[id]/ricevuta`, permesso `payments.manage`, 404 se il pagamento non esiste) oppure, per il socio, da Area soci → Tesseramento → «Ricevuta» (`/area/ricevute/[id]`, accessibile solo se il pagamento appartiene al socio). Il foglio A4 è composto da `buildPaymentReceipt` (`src/lib/payment-receipt.ts`, test `tests/payment-receipt.test.ts`) con la nota «Documento non fiscale».
+
+**Pagamento online con Stripe (opzionale)**
+
+Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e abilitazione. Dal punto di vista del ciclo: il webhook `/api/webhooks/stripe` verifica la firma, usa l'id deterministico `stripe_<sessionId>` (un secondo evento sulla stessa sessione non crea un altro pagamento), assegna il numero ricevuta nella stessa transazione, aggiorna tesseramento/quota o ordine e scrive `pagamento.stripe` e `pagamento.ricevuta-numero` nel registro attività; gli eventi di sessione scaduta o fallita scrivono `pagamento.stripe-scaduto` / `pagamento.stripe-fallito` senza cambiare lo stato del dovuto.
+
+**Controlli e riferimenti**: Gestione → Pagamenti (`/gestione/pagamenti`) elenca e filtra i pagamenti, con stampa ricevuta e pulsanti CSV/XLSX; «Riepilogo incassi» e «Certificazione 730» usano gli stessi dati con i rispettivi export. Voci di audit: `pagamento.registra`, `pagamento.ricevuta-numero`, `tesseramento.rate` (piano rate) e le voci Stripe. File: `src/app/actions.ts` (`adminRecordPaymentAction`, `saveMembershipInstallmentsAction`, `recordMembershipInstallmentAction`, `startStripeCheckoutAction`), `src/lib/payment-balance.ts`, `src/lib/payment-recording.ts`, `src/lib/receipt-numbering.ts`, `src/lib/receipt-uniqueness.ts`, `src/lib/membership-installments.ts`, `src/lib/payment-receipt.ts`, `src/app/api/webhooks/stripe/route.ts`, `src/app/gestione/pagamenti/**`, `src/app/area/ricevute/[id]/page.tsx`. Test: `tests/payment-balance.test.ts`, `tests/receipt-numbering.test.ts`, `tests/receipt-uniqueness.test.ts`, `tests/payment-receipt.test.ts`, `tests/membership-installments.test.ts`, `tests/stripe.test.ts`, `tests/payment-summary.test.ts`, `tests/tax-certificate.test.ts`.
+
+**Attività aperte**: la prova live di un incasso reale con sessione staff dopo le ultime modifiche (pagamento parziale, saldo, doppio invio, ricevuta unica) è in `docs/STATUS.md` §4 (P0); Stripe Checkout non è stato provato con chiavi di test né con pagamenti reali.
+
+### 4. Invio email e notifiche
+
+**Configurare il provider email**
+
+1. Scegliere un provider e inserire la chiave nelle variabili d'ambiente dell'hosting: `SENDGRID_API_KEY`, `BREVO_API_KEY` o `RESEND_API_KEY`. L'ordine di priorità è SendGrid → Brevo → Resend (`emailProviderFromEnv` in `src/lib/email-payload.ts`): se sono presenti più chiavi vince la prima.
+2. Impostare il mittente: `SENDGRID_FROM_EMAIL` (usata anche per Brevo) oppure `RESEND_FROM_EMAIL`, con ripiego su `EMAIL_FROM`; il nome mittente viene da `SENDGRID_FROM_NAME`/`RESEND_FROM_NAME` (`sendEmailNow` in `src/lib/notifications.ts`). Il dominio/mittente deve essere verificato nel provider: con Resend senza dominio verificato il mittente predefinito è `onboarding@resend.dev`, che consegna solo all'indirizzo dell'account. In Gestione → Impostazioni → Email impostare lo stesso indirizzo in «Email mittente», il nome e l'eventuale «Reply-to»: questi valori stanno in `settings/email` e sono usati per il reply-to, il contatto VAPID, i test e i controlli di configurazione; mantenerli allineati alle variabili d'ambiente.
+3. Inviare una prova: Gestione → Comunicazioni (`/gestione/comunicazioni`, permesso `communications.send`), compilare titolo e testo, indicare un indirizzo in «Email per il test» (predefinito: la propria email) e premere «Invia test a me». `sendTestEmail` chiama direttamente il provider e la pagina mostra «Email di prova inviata al tuo indirizzo.» oppure l'errore.
+
+**Inviare una comunicazione**
+
+1. In Gestione → Comunicazioni compilare titolo, oggetto, testo Markdown semplice, **Tipo di comunicazione** (`informativa`, `servizio`, `marketing`) e **Destinatari** (Soci, Soci + mailing list, Solo mailing list, Solo staff) con i filtri disponibili (stato soci, certificato, quota non pagata, tag, evento) o un segmento salvato.
+2. Scegliere i **Canali**: email, centro notifiche interno, Telegram personale, push web, canale Telegram del club. Per il marketing l'invio è solo email: `dispatchCampaign` forza il canale email e `shouldDeliver` ammette solo soci con `email_marketing` attivo o iscritti confermati alla mailing list; le email marketing includono il link di disiscrizione firmato e gli header `List-Unsubscribe` / `List-Unsubscribe-Post` (`src/lib/email-payload.ts`). Le email di servizio rispettano la preferenza `email_service`; notifiche interne, Telegram e push rispettano le rispettive preferenze; Telegram richiede un collegamento attivo, push una sottoscrizione attiva, il canale Telegram un ID canale configurato e categoria non marketing.
+3. Scegliere l'invio: «Invia ora» accoda una consegna per destinatario e canale in `message_deliveries` e prova subito a elaborarne una parte (`queueBulkMessage`, `processQueue(40)`); «Programma» richiede data e ora e, se la data è oltre un minuto nel futuro, crea il messaggio in stato `programmata`, che il cron rilascia alla scadenza (`releaseScheduledMessages`); altrimenti invia subito. «Invia ora» e «Programma» scrivono la voce di audit `comunicazione.invia`.
+4. Elaborazione della coda: ogni consegna passa da `in_coda` a `in_corso` con una transazione di presa in carico (`claimDueDeliveries`), così cron e «Esegui ciclo ora» non inviano due volte la stessa consegna; una presa in carico rimasta appesa torna in coda dopo 15 minuti (`src/lib/queue-claim.ts`). In caso di errore `attempts` cresce e `lastError` viene salvato; al terzo tentativo la consegna diventa `fallita`. Il ciclo cron elabora fino a 60 consegne per esecuzione (`runCronCycle` in `src/lib/cron-cycle.ts`).
+5. Controllare l'esito in Gestione → Comunicazioni: la tabella «Comunicazioni inviate» mostra stato, inviate/totali, fallite e in coda; la sezione «Consegne da controllare» elenca le consegne `fallita` o in coda con tentativi falliti e il relativo `lastError` (letto da `message_deliveries`). Se manca la chiave del provider o il mittente, l'errore è visibile qui e nel messaggio di `sendEmailNow`.
+6. Per far girare subito coda, messaggi programmati e promemoria: Impostazioni → Sistema → «Esegui ciclo ora» (`runCronNowAction`, permesso `settings.manage`), che esegue `runCronCycle()` e riporta il riepilogo; in alternativa il cron esterno chiama `POST /api/cron/run` con header `x-cron-secret` uguale a `settings/system.cron_secret` (401 se errato). Dettagli in «Cron».
+
+**Webhook email (rimbalzi, disiscrizioni, aperture e click)**
+
+1. L'URL da registrare nel provider è `{APP_URL}/api/webhooks/brevo?token={brevo_webhook_secret}` (lo mostra Impostazioni → Sistema); la stessa route accetta anche gli eventi SendGrid. Il token è `settings/system.sendgrid_webhook_secret` o `brevo_webhook_secret` (condivisi); un token errato dà 401. Si può configurare a mano nel pannello del provider oppure con «Allinea tutti i servizi» (sezione «Allineamento servizi»).
+2. Eventi gestiti: rimbalzi duri, bloccati, spam, email non valide e disiscrizioni disiscrivono l'iscritto alla mailing list, disattivano `email_marketing` del socio e segnano le consegne come `fallita`; rimbalzi soft/deferred annotano l'errore senza disiscrivere. Ogni evento scrive `email.webhook` nel registro attività con attore «Webhook email».
+3. Aperture e click aggiornano in transazione `openedAt`/`clickedAt` e i contatori della consegna trovata tramite `deliveryId` (o l'ultima email inviata a quell'indirizzo) e ricalcolano le statistiche del messaggio (`src/lib/communication-metrics.ts`).
+
+**Telegram, push web e notifiche interne**
+
+- **Telegram**: inserire `TELEGRAM_BOT_TOKEN` (e facoltativamente `TELEGRAM_BOT_USERNAME`) nell'hosting; in Impostazioni → Telegram impostare l'ID del canale (il bot deve essere amministratore del canale) e premere «Attiva / verifica webhook Telegram» (`setupTelegramAction`), che imposta `setWebhook` verso `/api/telegram/webhook` con `secret_token` = `settings/system.telegram_webhook_secret`. Il socio collega il proprio account da Area soci → Preferenze → «Genera codice di collegamento» e inviando `/start CODICE` al bot; può scollegarsi dalla stessa pagina.
+- **Push web**: le chiavi VAPID sono generate dal bootstrap in `settings/system`; il socio attiva le notifiche da Area soci → Preferenze (serve HTTPS; su iPhone/iPad il sito deve essere aggiunto alla schermata Home, iOS 16.4+). Le sottoscrizioni con risposta 404/410 vengono disattivate automaticamente (`src/lib/notifications.ts`).
+- **Notifiche interne**: il canale `inapp` crea un documento in `notifications` visibile nel centro notifiche dell'area soci; il socio può segnarle lette e gestire le preferenze in Preferenze (`savePreferencesAction`, `markNotificationsReadAction`).
+
+**Invii di account fuori dalla coda**: verifica email, reset password, invito operatore, conferma mailing e approvazione certificato usano `sendEmailNow` direttamente. L'errore può essere mostrato nella pagina (per esempio l'invito operatore segnala che l'email non è partita) oppure finire nei log del server a seconda dell'azione (`src/app/actions.ts`, `src/lib/notifications.ts`); verificare sempre lo stato del provider e i log.
+
+**Riferimenti**: `src/lib/notifications.ts`, `src/lib/email-payload.ts`, `src/lib/communication-metrics.ts`, `src/lib/queue-claim.ts`, `src/lib/cron-cycle.ts`, `src/lib/reminders.ts`, `src/app/actions.ts` (`sendCampaignAction`, `runCronNowAction`, `setupTelegramAction`), `src/app/gestione/comunicazioni/page.tsx`, `src/app/api/cron/run/route.ts`, `src/app/api/webhooks/brevo/route.ts`, `src/app/api/telegram/webhook/route.ts`, `src/app/area/preferenze/page.tsx`. Test: `tests/email-payload.test.ts`, `tests/queue-claim.test.ts`, `tests/communication-metrics.test.ts`, `tests/communication-images.test.ts`, `tests/membership-reminder.test.ts`, `tests/membership-reminder-bulk.test.ts`, `tests/webhook-sync.test.ts`, `tests/services-check.test.ts`.
+
+**Attività aperte**: invio email reale con dominio verificato, webhook email reale, Telegram e push su dispositivo reale non sono verificati (`docs/STATUS.md` §4); il provider attualmente configurato è Resend con dominio non verificato. Non esiste un pulsante di retry manuale di una singola consegna: una consegna `fallita` resta visibile in «Consegne da controllare» e va gestita correggendo la configurazione o reinviando la comunicazione.
+
+### 5. Backup e ripristino
+
+**Backup manuale**
+
+1. Aprire Gestione → Impostazioni → **Backup completo** (`settings.manage`). La scheda mostra l'ultimo backup riuscito, la dimensione, i documenti e i file.
+2. Premere «Scarica backup completo»: `GET /api/backup` costruisce uno ZIP con `manifest.json`, `data.ndjson` (tutte le collezioni di `COLLECTIONS`, una riga per documento, segreti oscurati) e i file di `media/` e `documents/` in `files/`, poi lo invia come allegato.
+   - Se l'archivio S3 è configurato ma non risponde, il backup fallisce con errore 500 e non viene registrato come riuscito; se non è configurato, lo ZIP contiene solo i dati (`manifest.files.configured = false`).
+   - A backup riuscito l'operazione aggiorna in `settings/system` i campi `last_backup_*` e scrive `backup.scarica` nel registro attività (`src/app/api/backup/route.ts`, `recordManualBackup`).
+3. Conservare lo ZIP fuori dal provider e dall'hosting. Il file contiene dati personali dei soci (con segreti oscurati): trattarlo come dati sensibili.
+
+**Backup pianificato**
+
+1. Nella stessa scheda scegliere la frequenza in «Backup pianificato con il cron» (`off`, `daily`, `weekly`) e premere «Salva pianificazione».
+2. Alla scadenza il ciclo cron (`runScheduledBackupIfDue` in `src/lib/backup-server.ts`) costruisce lo ZIP, lo salva nel bucket in `backups/` come `backup-AAAA...Z.zip` e cancella i più vecchi tenendo gli ultimi 7 (`BACKUP_KEEP`). Aggiorna `last_backup_key` e scrive `backup.pianificato`; in caso di errore salva `last_backup_status = "errore"`, `last_backup_error` e la voce `backup.errore`.
+3. Il backup pianificato richiede l'archivio S3 configurato: senza di esso il tentativo viene registrato come non riuscito. Il download dell'ultimo pianificato è disponibile con «Scarica ultimo backup pianificato» (`GET /api/backup?ultimo=1`, 404 se non esiste un `last_backup_key` valido).
+
+**Ripristino guidato**
+
+1. **Prima di ripristinare** scaricare un backup aggiornato e, per dati reali, provare il ripristino in un ambiente isolato (vedi attività aperte).
+2. In Impostazioni → Backup → «Ripristino guidato da backup» selezionare uno ZIP scaricato da questa sezione. Il browser legge in locale `manifest.json` e `data.ndjson` (nessun caricamento finché non si conferma) e mostra data, progetto, numero di documenti, collezioni e file; il file deve essere max 120 MB e avere `format: "pedale-bellariese-backup"` e versione supportata.
+3. Scegliere cosa ripristinare: **Dati Firestore** (sovrascrive i documenti con lo stesso id; quelli non presenti nel backup restano) e/o **File del bucket** (`media/` e `documents/`, ricaricati con la stessa chiave). Scrivere `RIPRISTINA` nel campo di conferma e premere «Ripristina dal backup». Senza conferma esatta, senza file o senza almeno un'opzione selezionata l'API risponde 400; senza sessione 401; senza `settings.manage` 403.
+4. Durante il ripristino il server valida lo ZIP, ripristina `settings/system` unendo i segreti attuali del server (i segnaposto oscurati vengono sostituiti dai valori correnti; quelli senza valore corrente vengono rimossi), ripristina gli altri documenti in lotti da 400 e i file con la stessa chiave. Collezioni o chiavi non riconosciute vengono saltate e riportate negli avvisi; a fine operazione svuota la cache dei contenuti, scrive `backup.ripristino` nel registro attività e la pagina mostra documenti/file ripristinati, saltati o falliti e gli avvisi.
+5. **Cosa non viene ripristinato o incluso**: account Firebase Authentication (password, MFA, sessioni), segreti e variabili d'ambiente correnti, regole e indici Firestore (versionati nel repository), backup pianificati precedenti, file legacy su Firebase Storage non migrati. Vedi `BACKUP_INCLUDED` e `BACKUP_EXCLUDED` in `src/lib/backup.ts`.
+
+**Riferimenti**: `src/lib/backup.ts`, `src/lib/backup-server.ts`, `src/app/api/backup/route.ts`, `src/app/api/backup/ripristino/route.ts`, `src/components/client/BackupRestoreWizard.tsx`, `src/app/gestione/impostazioni/page.tsx`, test `tests/backup.test.ts`, `tests/export-redact.test.ts`.
+
+**Attività aperte**: prova completa di ripristino in ambiente isolato con confronto dati e file (`docs/STATUS.md` §4, P1); ripristino dei file con bucket popolato e su progetto separato non verificati dopo le ultime modifiche.
+
+### 6. Gestione errori e registro attività
+
+**Dove compaiono gli errori**
+
+1. **Server Action e moduli**: le azioni catturano gli errori con `getErrorMessage` (`src/lib/utils.ts`), tornano alla pagina con `?errore=…` (o `?ok=…` in caso di successo) e la pagina mostra un avviso; gli errori di autenticazione sono tradotti in messaggi comprensibili da `friendlyAuthError` (per esempio email o password errati, email già registrata, troppi tentativi). I rate limit restituiscono «Troppi tentativi ravvicinati. Riprova tra N minuti.» (`src/lib/rate-limit.ts`; limiti in `RATE_LIMITS`, contatore condiviso in `rate_limits` con ripiego in memoria se Firestore non risponde).
+2. **Pagine**: le pagine del gestionale e dell'area soci catturano gli errori di caricamento e li mostrano in un avviso, oppure usano contenuti di riserva (il sito pubblico usa `DEFAULT_SITE` e fallback in `src/lib/content.ts`, con l'errore nei log). Un errore di rendering apre `src/app/error.tsx` («Qualcosa è andato storto», con «Riprova» e «Torna alla home»); una pagina inesistente mostra `src/app/not-found.tsx`.
+3. **API**: le route rispondono con stati espliciti: 401 senza sessione, 403 senza permesso, 400 per richiesta non valida, 404 per risorsa mancante, 500 per errore interno. Per i webhook: email 401 se il token non corrisponde (e 200 con eventuale `skipped` per corpo vuoto/non valido), Stripe 503 se manca `STRIPE_WEBHOOK_SECRET`, 400 se la firma non è valida, 500 sugli errori temporanei per far riprovare Stripe.
+4. **Salute dell'app**: `GET /api/health` risponde 200 con `ok: true` e lo stato dei componenti (`backendConfigured`, `storageConfigured`, `storageMissing`, `components.firestore` = `ok`/`errore`/`non-configurato`, `components.storage`); il probe Firestore ha un timeout di 3 secondi. `GET /api/ping` è il keepalive. Non sono configurati Sentry né uptime esterno (`docs/STATUS.md` §5).
+5. **Log e diagnostica**: i log del servizio di hosting riportano i `console.warn`/`console.error` dell'app (per esempio `[auth]`, `[audit]`, `[cron]`, `[backup]`, `[queue]`, `[stripe webhook]`, `[csp]`). Le violazioni CSP arrivano a `POST /api/csp-report` (nessuna autenticazione, rate limit, corpo massimo 8 KB, log troncato a 500 caratteri di `documentUri`, `violatedDirective`, `blockedUri`, `disposition`). Le pagine Gestione → **Messa in esercizio** e Impostazioni → Sistema mostrano gli stati di configurazione e i controlli live.
+
+**Percorso di diagnosi**
+
+1. Riprodurre il problema e annotare pagina o azione, ora, utente e messaggio mostrato (o `?errore=…` nell'indirizzo).
+2. Se riguarda configurazione o servizi, aprire `/api/health` (backend e storage) e Gestione → Messa in esercizio → «Esegui verifica»; controllare nella scheda di hosting le variabili d'ambiente richiamate in `.env.example` (dopo una modifica alle variabili ridistribuire o riavviare).
+3. Cercare nei log dell'hosting la riga corrispondente all'ora del problema (i prefissi tra parentesi quadre indicano il modulo). Per problemi di invio controllare Gestione → Comunicazioni → «Consegne da controllare»; per il backup la scheda Impostazioni → Backup; per i permessi l'avviso «Permessi non verificabili» e le letture di `user_roles`/`role_permissions` (fail-closed con timeout a 5 secondi).
+4. Aprire Gestione → **Registro attività** e filtrare per data e azione per capire quali operazioni sono andate a buon fine e quali no; i dati parziali o le operazioni bloccate a metà si leggono insieme allo stato del documento nelle pagine di dettaglio.
+5. Applicare il rimedio dalla tabella «Problemi comuni» (sotto) o dalla sezione del servizio interessato; dopo la correzione ripetere la prova e verificare che l'audit registri l'esito corretto.
+
+**Registro attività**
+
+1. Le operazioni sensibili chiamano `logAudit()` (`src/lib/audit.ts`), che scrive in `audit_log` i campi `actorUserId`, `actorName` (predefinito «Sistema»), `action`, `entityType`, `entityId`, `summary` (max 250 caratteri), `metadata` (JSON) e `createdAt` (ISO). La scrittura è best-effort: se l'audit fallisce l'operazione prosegue e l'errore finisce nei log con `[audit]`.
+2. Esempi di azioni presenti nel codice: `pagamento.registra`, `pagamento.ricevuta-numero`, `pagamento.stripe`, `pagamento.stripe-scaduto`, `pagamento.stripe-fallito`, `backup.scarica`, `backup.pianificato`, `backup.errore`, `backup.ripristino`, `email.webhook`, `comunicazione.invia`, `utente.operatore`, `utente.ruolo-rimosso`, `ruolo.crea`, `ruolo.permessi`, `sistema.cron`, `sistema.segreto-ruotato`, `documento.download`, `certificato.download`, `auth.mfa`.
+3. Consultazione: Gestione → Registro attività (`/gestione/audit`, permesso `audit.read`) carica fino a 1000 voci, le ordina dalla più recente e applica i filtri: **Dal**/**Al** (giorni di calendario Europe/Rome), **Azione** e **Operatore** (ricerca testuale senza distinzione di maiuscole/minuscole). La pagina mostra al massimo 300 righe e avvisa quando ce ne sono altre; «Azzera filtri» riporta all'elenco completo.
+4. Export: i pulsanti CSV e XLSX scaricano `/api/export/audit` (permesso `audit.read`) con tutte le righe caricate (fino a 1000), ordinate dalla più recente, non solo le 300 mostrate. I link di export della pagina non passano i filtri correnti: il file esportato non è filtrato per data, azione o operatore. Per un'estrazione filtrata serve filtrare il file o usare una query dedicata (miglioramento da valutare).
+5. Il registro non ha un'azione di modifica o cancellazione dall'interfaccia e il ciclo cron non lo ripulisce (`src/lib/cron-cycle.ts`); la conservazione dipende dai dati Firestore e dai backup.
+
+**Riferimenti**: `src/lib/audit.ts`, `src/lib/audit-filters.ts`, `src/lib/audit-export.ts`, `src/app/gestione/audit/page.tsx`, `src/app/api/export/[lista]/route.ts`, `src/app/error.tsx`, `src/app/not-found.tsx`, `src/app/api/health/route.ts`, `src/app/api/csp-report/route.ts`, `src/lib/utils.ts`, `src/lib/rate-limit.ts`, `src/app/actions.ts`. Test: `tests/audit-filters.test.ts`, `tests/audit-export.test.ts`, `tests/setup-check.test.ts`, `tests/csp.test.ts`.
+
+**Attività aperte**: l'export del registro non applica i filtri della pagina; non sono configurati Sentry né monitoraggio uptime esterno; la consultazione live del registro e degli export non è stata eseguita in questo ambiente (le verifiche sono su codice e test unitari).
+
 ## Supabase (Postgres, Auth, Realtime, Edge Functions) — scaffold non usato per i dati del club
 
 - **Progetto**: progetto Supabase in regione UE, lo stesso dell'archivio file; URL e chiave pubblicabile sono valori pubblici predefiniti in `src/lib/project-defaults.ts` e sovrascrivibili da ambiente. I dati del club restano su Firestore; il login resta Firebase.
