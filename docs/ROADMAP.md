@@ -1,6 +1,6 @@
 # Roadmap — Pedale Bellariese
 
-Aggiornata al **2026-12-27**. Distingue chiaramente:
+Aggiornata al **2026-12-28**. Distingue chiaramente:
 - **completato nel codice** (con test/CI/build, elenco in `docs/STATUS.md` §3);
 - **verifiche manuali** (con priorità e criteri di accettazione in `docs/STATUS.md` §4);
 - **lavoro futuro** (backlog tecnico e funzionalità, sotto).
@@ -24,8 +24,8 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
    Verificare dominio Resend o configurare SendGrid/Brevo; inviare email di test a indirizzo esterno, verificare verifica/reset, marketing con `List-Unsubscribe` e un evento webhook. Accettazione: consegna reale e aggiornamento di consegna/consenso/audit.
 3. `[ ]` **P0 — Stripe Checkout con chiavi di test**  
    Configurare `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`, webhook `/api/webhooks/stripe`, pagare quota/rata/ordine con carta di prova. Accettazione: un solo pagamento registrato, ricevuta e audit; retry webhook idempotente; eventi annullato/scaduto/fallito annotati.
-4. `[ ]` **P1 — Collaudo QA dei flussi principali in ambiente isolato**  
-   Preparare un piano per ambiente QA senza dati personali reali né email/pagamenti reali: iscrizione pubblica con firma, email/notifiche, pagamenti parziali e completi, ricevute, export e certificazione 730. Accettazione: per ogni prova ambiente/versione, prerequisiti, passaggi, atteso/osservato, evidenza non sensibile, esito e problemi residui; nessun esito simulato.
+4. `[~]` **P1 — Collaudo QA dei flussi principali in ambiente isolato**  
+   Preparare un piano per ambiente QA senza dati personali reali né email/pagamenti reali: iscrizione pubblica con firma, email/notifiche, pagamenti parziali e completi, ricevute, export e certificazione 730. Accettazione: per ogni prova ambiente/versione, prerequisiti, passaggi, atteso/osservato, evidenza non sensibile, esito e problemi residui; nessun esito simulato. **Piano e registro consegnati in [`docs/QA.md`](QA.md); esecuzione live bloccata: mancano un ambiente QA isolato (progetto Firebase e bucket S3 dedicati, credenziali e casella email di prova), requisiti esatti in `docs/QA.md` §1.1.**
 5. `[ ]` **P1 — Verifica backup e ripristino in ambiente isolato**  
    Provare lo ZIP completo su progetto/bucket separato, inclusi file con bucket popolato, conservazione segreti e ritenzione ultimi 7. Accettazione: dati e file ripristinati confrontati con l'origine, differenze spiegate, esito registrato.
 6. `[x]` **P1 — Operazioni ripetibili in `docs/OPERATIONS.md`**  
