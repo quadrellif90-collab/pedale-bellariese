@@ -544,20 +544,20 @@ export async function acceptOperatorInvite(input: {
   const today = todayInRome();
   const db = getAdminDb();
   const inviteRef = db.collection(COLLECTIONS.operatorInvites).doc(inviteId);
-  type InviteClaim = { ok: true; invite: any } | { ok: false; status: OperatorInviteCheck };
-  const claim = await db.runTransaction<InviteClaim>(async (tx) => {
+  type InviteClaim = { ok: boolean; status: OperatorInviteCheck; invite: any };
+  const claim: InviteClaim = await db.runTransaction(async (tx) => {
     const snap = await tx.get(inviteRef);
-    if (!snap.exists) return { ok: false, status: "invalid" };
+    if (!snap.exists) return { ok: false, status: "invalid" as const, invite: null };
     const data = snap.data() as any;
     const inviteRecord = { id: snap.id, ...data };
     const status = checkOperatorInvite({ invite: inviteRecord, token, secret, today });
-    if (status !== "valid") return { ok: false, status };
+    if (status !== "valid") return { ok: false, status, invite: null };
     tx.update(inviteRef, {
       status: "usato",
       usedAt: new Date().toISOString(),
       updatedAt: FieldValue.serverTimestamp(),
     });
-    return { ok: true, invite: inviteRecord };
+    return { ok: true, status: "valid" as const, invite: inviteRecord };
   });
   if (!claim.ok) {
     if (claim.status === "expired") throw new Error("INVITO_SCADUTO");
