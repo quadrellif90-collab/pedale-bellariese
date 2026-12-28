@@ -2,7 +2,7 @@
 
 Aggiornato al **2026-12-28**. Questo documento è il piano di collaudo dei flussi principali in un **ambiente QA isolato** e il registro delle esecuzioni. Regola: si registra come «Passato» solo ciò che è stato osservato con evidenza; se mancano ambiente o credenziali la prova resta «Bloccato» e nella sezione «Cosa serve» sono indicati i requisiti esatti. Non inserire segreti, chiavi, URL privati o dati personali reali.
 
-Riferimenti: `docs/OPERATIONS.md` §1 (configurazione locale e QA), `docs/STATUS.md` §4 (verifiche manuali aperte), `docs/ROADMAP.md` §1.
+Riferimenti: `docs/OPERATIONS.md` §1 (configurazione locale e QA), `docs/STATUS.md` §4 (verifiche manuali aperte), `docs/ROADMAP.md` §1, `docs/QA_BACKUP.md` (collaudo di backup e ripristino in ambiente isolato).
 
 ## 1. Stato del collaudo
 
