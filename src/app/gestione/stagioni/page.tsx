@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
-import { openNewSeasonAction } from "@/app/actions";
+import { closeSeasonAction, openNewSeasonAction } from "@/app/actions";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import {
   buildSeasonSummaries,
@@ -10,7 +10,9 @@ import {
   nextSeasonYear,
   seasonStatusLabel,
 } from "@/lib/seasons";
-import { euro, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { seasonClosureSummary } from "@/lib/season-closure";
+import { loadSeasonClosureSources, type SeasonClosureSources } from "@/lib/season-closure-server";
+import { euro, formatDateTime, getErrorMessage, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -23,32 +25,42 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const seasonSettings = await getSeasonSettings();
-  let memberships: any[] = [];
-  let events: any[] = [];
-  let orders: any[] = [];
-  let campaigns: any[] = [];
+  let sources: SeasonClosureSources = {
+    members: [],
+    memberships: [],
+    payments: [],
+    events: [],
+    clothingOrders: [],
+    orderCampaigns: [],
+    eventRegistrations: [],
+  };
   let types: any[] = [];
   let loadError = "";
   try {
-    [memberships, events, orders, campaigns, types] = await Promise.all([
-      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
-      listAllDocs(COLLECTIONS.events, [], null, 1000),
-      listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
-      listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
+    const [loadedSources, typeRows] = await Promise.all([
+      loadSeasonClosureSources(),
       listAllDocs(COLLECTIONS.membershipTypes, [], null, 500),
     ]);
+    sources = loadedSources;
+    types = typeRows;
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const activeYear = seasonSettings.activeYear;
   const activeHistory = seasonSettings.seasons.find((entry) => entry.year === activeYear);
+  const activeClosed = Boolean(activeHistory?.closedAt);
+  const savedClosure = activeHistory?.closureSummary || null;
+  const closureSummary =
+    activeClosed && savedClosure
+      ? savedClosure
+      : seasonClosureSummary({ ...sources, year: activeYear, today: todayInRome() });
   const summaries = buildSeasonSummaries({
     activeYear,
     history: seasonSettings.seasons,
-    memberships,
-    events,
-    orders,
-    campaigns,
+    memberships: sources.memberships,
+    events: sources.events,
+    orders: sources.clothingOrders,
+    campaigns: sources.orderCampaigns,
   });
   const nextYear = nextSeasonYear(activeYear);
   const activeTypes = membershipTypesForSeason(types, activeYear);
@@ -66,6 +78,7 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "stagione" ? <Notice tone="ok" className="mb-6">{msg || "Stagione aperta."}</Notice> : null}
+      {ok === "stagione-chiusa" ? <Notice tone="ok" className="mb-6">{msg || "Stagione chiusa e archiviata."}</Notice> : null}
 
       <section className="card-dark mb-8">
         <div className="flex flex-wrap items-end justify-between gap-5">
@@ -76,7 +89,12 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
               È la stagione proposta come valore predefinito nelle pagine del gestionale: nuovi tesseramenti, moduli di iscrizione e campagne vestiario partono da qui.
               Le stagioni già chiuse restano nell&apos;archivio in sola lettura.
             </p>
-            {activeHistory?.openedAt ? (
+            {activeClosed ? (
+              <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-paper/55">
+                <Badge tone="dark">Chiusa il {formatDateTime(activeHistory?.closedAt)}</Badge>
+                {activeHistory?.closedByName ? <span>{activeHistory.closedByName}</span> : null}
+              </p>
+            ) : activeHistory?.openedAt ? (
               <p className="mt-3 text-xs text-paper/55">
                 Aperta il {formatDateTime(activeHistory.openedAt)}
                 {activeHistory.openedByName ? ` · ${activeHistory.openedByName}` : ""}
@@ -85,6 +103,68 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
           </div>
           <a href="#nuova-stagione" className="btn-primary btn-sm"><Icon name="plus" /> Apri nuova stagione</a>
         </div>
+      </section>
+
+      <section id="chiusura-stagione" className="card mt-8">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Chiusura stagione</div>
+            <h2 className="panel-title">Riepilogo di fine stagione {activeYear}</h2>
+            <p className="mt-1 text-sm text-nero/65">
+              {activeClosed
+                ? "La stagione è chiusa: il riepilogo archiviato in settings/seasons resta immutabile."
+                : "Controlla i dati della stagione attiva prima di chiuderla: la chiusura salva data, autore e un riepilogo immutabile della stagione."}
+            </p>
+          </div>
+          <Badge tone={activeClosed ? "dark" : "ok"}>{activeClosed ? "Chiusa" : "Attiva"}</Badge>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StatCard label="Soci attivi" value={String(closureSummary.membersActive)} hint="Anagrafiche con stato attivo" />
+          <StatCard
+            label="Tesseramenti pagati"
+            value={String(closureSummary.membershipsPaid)}
+            hint={`Pagati o esenti · stagione ${activeYear}`}
+          />
+          <StatCard
+            label="Tesseramenti da pagare"
+            value={String(closureSummary.membershipsUnpaid)}
+            hint={`Ancora da incassare · stagione ${activeYear}`}
+          />
+          <StatCard label="Totale incassato" value={euro(closureSummary.collectedCents)} hint="Prima nota della stagione" />
+          <StatCard label="Eventi" value={String(closureSummary.events)} hint={`Con data nella stagione ${activeYear}`} />
+          <StatCard label="Ordini" value={String(closureSummary.orders)} hint={`Vestiario nella stagione ${activeYear}`} />
+        </div>
+        {activeClosed ? (
+          <div className="mt-5 rounded-2xl border border-nero/10 bg-paper/60 p-4">
+            <p className="text-sm font-semibold">Stagione chiusa il {formatDateTime(activeHistory?.closedAt)}</p>
+            <p className="mt-1 text-xs leading-relaxed text-nero/65">
+              {activeHistory?.closedByName ? `Chiusa da ${activeHistory.closedByName}. ` : ""}
+              Il riepilogo è archiviato in sola lettura insieme alla stagione.
+            </p>
+            <Link href={`/gestione/stagioni/${activeYear}`} className="btn-outline btn-sm mt-4">
+              Apri archivio stagione {activeYear} <Icon name="arrow" />
+            </Link>
+          </div>
+        ) : (
+          <form action={closeSeasonAction} className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <label htmlFor="f-close-season-confirm" className="label">Conferma digitando CHIUDI *</label>
+              <input
+                id="f-close-season-confirm"
+                name="confirm"
+                type="text"
+                required
+                autoComplete="off"
+                placeholder="CHIUDI"
+                className="input"
+              />
+              <p className="hint">
+                La chiusura è definitiva: salva il riepilogo della stagione {activeYear} senza modificare tesseramenti, pagamenti, eventi o ordini.
+              </p>
+            </div>
+            <button type="submit" className="btn-dark"><Icon name="check" /> Chiudi stagione</button>
+          </form>
+        )}
       </section>
 
       <div className="card">
@@ -114,7 +194,17 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
                   <tr key={season.year}>
                     <td className="font-semibold">{season.year}</td>
                     <td>
-                      <Badge tone={season.status === "attiva" ? "ok" : season.status === "passata" ? "neutral" : "info"}>
+                      <Badge
+                        tone={
+                          season.status === "attiva"
+                            ? "ok"
+                            : season.status === "chiusa"
+                              ? "dark"
+                              : season.status === "passata"
+                                ? "neutral"
+                                : "info"
+                        }
+                      >
                         {seasonStatusLabel(season.status)}
                       </Badge>
                     </td>

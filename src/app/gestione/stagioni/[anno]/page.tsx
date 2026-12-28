@@ -83,19 +83,61 @@ export default async function SeasonArchivePage({ params }: { params: Promise<{ 
         <Icon name="arrow" className="rotate-180" /> Stagioni
       </Link>
       <PageHeader
-        kicker={`Archivio stagione${summary.status === "attiva" ? " attiva" : ""}`}
+        kicker={`Archivio stagione${summary.status === "attiva" ? " attiva" : summary.status === "chiusa" ? " chiusa" : ""}`}
         title={`Stagione ${year}.`}
         intro={
           summary.status === "attiva"
             ? "Stagione attiva del club: riepilogo dei dati registrati, in sola lettura."
-            : "Stagione consultabile in sola lettura: i dati non vengono modificati da questa pagina."
+            : summary.status === "chiusa"
+              ? "Stagione chiusa e archiviata: riepilogo di fine stagione e dati in sola lettura."
+              : "Stagione consultabile in sola lettura: i dati non vengono modificati da questa pagina."
         }
-        actions={<Badge tone={summary.status === "attiva" ? "ok" : "neutral"}>{seasonStatusLabel(summary.status)}</Badge>}
+        actions={
+          <Badge tone={summary.status === "attiva" ? "ok" : summary.status === "chiusa" ? "dark" : "neutral"}>
+            {seasonStatusLabel(summary.status)}
+          </Badge>
+        }
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
       <Notice tone="info" className="mb-6">
         Archivio in sola lettura: soci, tesseramenti, eventi e ordini della stagione {year} così come sono registrati.
       </Notice>
+
+      {summary.closedAt ? (
+        <section className="card mb-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="kicker mb-1">Chiusura stagione</div>
+              <h2 className="panel-title">Riepilogo archiviato</h2>
+              <p className="mt-1 text-sm text-nero/65">
+                Stagione chiusa il {formatDateTime(summary.closedAt)}
+                {summary.closedByName ? ` · ${summary.closedByName}` : ""}. Il riepilogo è salvato in settings/seasons.
+              </p>
+            </div>
+            <Badge tone="dark">Chiusa</Badge>
+          </div>
+          {summary.closureSummary ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <StatCard label="Soci attivi" value={String(summary.closureSummary.membersActive)} hint="Alla chiusura della stagione" />
+              <StatCard
+                label="Tesseramenti pagati"
+                value={String(summary.closureSummary.membershipsPaid)}
+                hint="Pagati o esenti"
+              />
+              <StatCard
+                label="Tesseramenti da pagare"
+                value={String(summary.closureSummary.membershipsUnpaid)}
+                hint="Ancora da incassare"
+              />
+              <StatCard label="Totale incassato" value={euro(summary.closureSummary.collectedCents)} hint="Prima nota della stagione" />
+              <StatCard label="Eventi" value={String(summary.closureSummary.events)} hint="Con data nella stagione" />
+              <StatCard label="Ordini" value={String(summary.closureSummary.orders)} hint="Di vestiario nella stagione" />
+            </div>
+          ) : (
+            <p className="text-sm text-nero/65">Riepilogo di chiusura non disponibile.</p>
+          )}
+        </section>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Soci" value={String(summary.members)} hint={`Con tesseramento ${year}`} />
