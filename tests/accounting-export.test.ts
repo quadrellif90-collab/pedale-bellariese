@@ -153,7 +153,7 @@ describe("costruzione righe e totali della prima nota", () => {
 
     const stripe = primaNota.rows.find((row) => row.paymentId === "p4");
     expect(stripe).toMatchObject({
-      subject: "Mario Rossi · Giro Colline",
+      subject: "Anna Bianchi · Giro Colline",
       account: "stripe",
       stripeReference: "cs_test_123",
       grossCents: 1500,
@@ -162,7 +162,7 @@ describe("costruzione righe e totali della prima nota", () => {
 
     const event = primaNota.rows.find((row) => row.paymentId === "p5");
     expect(event).toMatchObject({
-      subject: "Anna Bianchi · Festa 2025",
+      subject: "Mario Rossi · Festa 2025",
       account: "pos",
       grossCents: 1200,
       netCents: 1150,
