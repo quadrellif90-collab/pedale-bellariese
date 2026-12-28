@@ -107,6 +107,12 @@ import { createPaymentWithReceiptNumber, recordAdminPaymentWithReceiptNumber } f
 import { createStripeCheckoutSession, loadStripePaymentState } from "@/lib/stripe-server";
 import { normalizeSeasonSettings, planSeasonTypeCopies } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
+import {
+  applySeasonClosure,
+  seasonClosureSummary,
+  validateSeasonCloseConfirmation,
+} from "@/lib/season-closure";
+import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
@@ -3711,19 +3717,20 @@ export async function openNewSeasonAction(fd: FormData) {
     const now = new Date().toISOString();
     const existingEntry = current.seasons.find((entry) => entry.year === year);
     const seasons = [
-      ...current.seasons
-        .filter((entry) => entry.year !== year)
-        .map((entry) => ({
-          year: entry.year,
-          openedAt: entry.openedAt,
-          openedBy: entry.openedBy,
-          openedByName: entry.openedByName,
-        })),
+      ...current.seasons.filter((entry) => entry.year !== year).map((entry) => ({ ...entry })),
       {
         year,
         openedAt: existingEntry?.openedAt || now,
         openedBy: existingEntry?.openedBy || session.uid,
         openedByName: existingEntry?.openedByName || session.displayName || session.email || "",
+        ...(existingEntry?.closedAt
+          ? {
+              closedAt: existingEntry.closedAt,
+              closedBy: existingEntry.closedBy || "",
+              closedByName: existingEntry.closedByName || "",
+              closureSummary: existingEntry.closureSummary || null,
+            }
+          : {}),
       },
     ];
     await setSetting("seasons", normalizeSeasonSettings({ activeYear: year, seasons }, year));
@@ -3753,6 +3760,53 @@ export async function openNewSeasonAction(fd: FormData) {
   revalidatePath("/gestione/iscrizioni");
   revalidatePath("/gestione/vestiario");
   redirect(error ? withQuery("/gestione/stagioni", { errore: error }) : withQuery("/gestione/stagioni", { ok: "stagione", msg }));
+}
+
+/**
+ * Chiude la stagione attiva: richiede la conferma digitata «CHIUDI», salva in
+ * `settings/seasons` data, autore e riepilogo immutabile della stagione e
+ * registra l'audit `stagione.chiusura`.
+ */
+export async function closeSeasonAction(fd: FormData) {
+  let error = "";
+  let msg = "";
+  let closedYear = 0;
+  try {
+    const session = await requirePermission("settings.manage");
+    const confirmation = validateSeasonCloseConfirmation(str(fd, "confirm"));
+    if (!confirmation.ok) throw new Error(confirmation.error);
+    const current = await getSeasonSettings();
+    const year = current.activeYear;
+    const sources = await loadSeasonClosureSources();
+    const today = todayInRome();
+    const summary = seasonClosureSummary({ ...sources, year, today });
+    const closedAt = new Date().toISOString();
+    const closedBy = session.uid;
+    const closedByName = session.displayName || session.email || "";
+    const result = applySeasonClosure({ settings: current, year, summary, closedAt, closedBy, closedByName });
+    if (!result.ok) throw new Error(result.error);
+    await setSetting("seasons", result.settings);
+    closedYear = year;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: closedByName,
+      action: "stagione.chiusura",
+      entityType: "settings",
+      entityId: "seasons",
+      summary: `Chiusa la stagione ${year}: ${summary.membersActive} soci attivi, ${summary.membershipsPaid} tesseramenti pagati, ${summary.membershipsUnpaid} da pagare, ${euro(summary.collectedCents)} incassati, ${summary.events} eventi, ${summary.orders} ordini`,
+      metadata: { year, ...summary, closedAt },
+    });
+    msg = `Stagione ${year} chiusa e archiviata con il riepilogo di fine stagione.`;
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/stagioni");
+  if (closedYear) revalidatePath(`/gestione/stagioni/${closedYear}`);
+  redirect(
+    error
+      ? withQuery("/gestione/stagioni", { errore: error })
+      : withQuery("/gestione/stagioni", { ok: "stagione-chiusa", msg }),
+  );
 }
 
 export async function setupTelegramAction() {

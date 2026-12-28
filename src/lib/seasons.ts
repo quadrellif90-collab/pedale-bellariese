@@ -10,11 +10,24 @@ import { asDate, slugify, todayInRome } from "./utils";
 export const MIN_SEASON_YEAR = 2000;
 export const MAX_SEASON_YEAR = 2100;
 
+export type SeasonClosureSummary = {
+  membersActive: number;
+  membershipsPaid: number;
+  membershipsUnpaid: number;
+  collectedCents: number;
+  events: number;
+  orders: number;
+};
+
 export type SeasonHistoryEntry = {
   year: number;
   openedAt: string;
   openedBy: string;
   openedByName: string;
+  closedAt?: string;
+  closedBy?: string;
+  closedByName?: string;
+  closureSummary?: SeasonClosureSummary | null;
 };
 
 export type SeasonSettings = {
@@ -22,7 +35,7 @@ export type SeasonSettings = {
   seasons: SeasonHistoryEntry[];
 };
 
-export type SeasonStatus = "attiva" | "passata" | "futura";
+export type SeasonStatus = "attiva" | "chiusa" | "passata" | "futura";
 
 export type SeasonCounts = {
   members: number;
@@ -37,6 +50,10 @@ export type SeasonSummary = SeasonCounts & {
   openedAt: string;
   openedBy: string;
   openedByName: string;
+  closedAt: string;
+  closedBy: string;
+  closedByName: string;
+  closureSummary: SeasonClosureSummary | null;
 };
 
 export type SeasonDataInput = {
@@ -101,6 +118,19 @@ export function indexCampaigns(campaigns: any[] = []): Record<string, any> {
   return map;
 }
 
+function normalizeClosureSummary(raw: any): SeasonClosureSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const count = (value: any) => Math.max(0, Math.trunc(Number(value) || 0));
+  return {
+    membersActive: count(raw?.membersActive ?? raw?.members_active),
+    membershipsPaid: count(raw?.membershipsPaid ?? raw?.memberships_paid),
+    membershipsUnpaid: count(raw?.membershipsUnpaid ?? raw?.memberships_unpaid),
+    collectedCents: count(raw?.collectedCents ?? raw?.collected_cents),
+    events: count(raw?.events),
+    orders: count(raw?.orders),
+  };
+}
+
 /** Normalizza `settings/seasons`: anno attivo valido e cronologia ordinata senza duplicati. */
 export function normalizeSeasonSettings(raw: any, fallbackYear: any = todayInRome().slice(0, 4)): SeasonSettings {
   const fallback = cleanYear(fallbackYear) || cleanYear(todayInRome().slice(0, 4));
@@ -109,12 +139,21 @@ export function normalizeSeasonSettings(raw: any, fallbackYear: any = todayInRom
   for (const item of Array.isArray(raw?.seasons) ? raw.seasons : []) {
     const year = cleanYear(item?.year);
     if (!year || entries.has(year)) continue;
-    entries.set(year, {
+    const entry: SeasonHistoryEntry = {
       year,
       openedAt: String(item?.openedAt ?? item?.opened_at ?? ""),
       openedBy: String(item?.openedBy ?? item?.opened_by ?? ""),
       openedByName: String(item?.openedByName ?? item?.opened_by_name ?? ""),
-    });
+    };
+    const closedAt = String(item?.closedAt ?? item?.closed_at ?? "").trim();
+    if (closedAt) {
+      entry.closedAt = closedAt;
+      entry.closedBy = String(item?.closedBy ?? item?.closed_by ?? "");
+      entry.closedByName = String(item?.closedByName ?? item?.closed_by_name ?? "");
+      const closureSummary = normalizeClosureSummary(item?.closureSummary ?? item?.closure_summary);
+      if (closureSummary) entry.closureSummary = closureSummary;
+    }
+    entries.set(year, entry);
   }
   if (!entries.has(activeYear)) {
     entries.set(activeYear, { year: activeYear, openedAt: "", openedBy: "", openedByName: "" });
@@ -131,7 +170,8 @@ export function nextSeasonYear(activeYear: any): number {
   return Math.min(MAX_SEASON_YEAR, active + 1);
 }
 
-export function seasonStatus(year: any, activeYear: any): SeasonStatus {
+export function seasonStatus(year: any, activeYear: any, closed = false): SeasonStatus {
+  if (closed) return "chiusa";
   const y = Number(year);
   const active = Number(activeYear);
   if (Number.isFinite(active) && y === active) return "attiva";
@@ -143,6 +183,8 @@ export function seasonStatusLabel(status: SeasonStatus | any): string {
   switch (status) {
     case "attiva":
       return "Attiva";
+    case "chiusa":
+      return "Chiusa";
     case "passata":
       return "Passata";
     default:
@@ -212,11 +254,15 @@ export function buildSeasonSummaries(input: SeasonDataInput = {}): SeasonSummary
     });
     return {
       year,
-      status: seasonStatus(year, settings.activeYear),
+      status: seasonStatus(year, settings.activeYear, Boolean(entry?.closedAt)),
       ...counts,
       openedAt: entry?.openedAt || "",
       openedBy: entry?.openedBy || "",
       openedByName: entry?.openedByName || "",
+      closedAt: entry?.closedAt || "",
+      closedBy: entry?.closedBy || "",
+      closedByName: entry?.closedByName || "",
+      closureSummary: entry?.closureSummary || null,
     };
   });
 }
