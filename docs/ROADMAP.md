@@ -32,8 +32,8 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
    Procedure passo-passo per configurazione locale/QA, ruoli e permessi, ciclo pagamento/ricevuta, email/notifiche, backup/ripristino, errori e audit. Accettazione: ogni affermazione collegata a codice/configurazione/test; ciò che non è verificabile indicato come attività aperta, senza segreti o URL privati.
 7. `[ ]` **P1 — MFA/reset/verifica, import e documenti reali, cron schedulato/keepalive, deploy produzione, CSP `enforce`**  
    Singole verifiche con criteri in `docs/STATUS.md` §4; eseguirle dopo i punti P0 e prima di dichiarare il servizio in esercizio.
-8. `[ ]` **P2 — Documentazione e rapporto finale di consolidamento**  
-   Tabella per priorità con rilievo, stato verificato, file modificati, test, esito e rischio residuo; separare codice corretto, verificato ma non modificato, non verificabile senza ambiente/credenziali e decisioni del proprietario. Nessun merge, push o deploy automatico dal rapporto.
+8. `[x]` **P2 — Documentazione e rapporto finale di consolidamento**  
+   Tabella per priorità con rilievo, stato verificato, file modificati, test, esito e rischio residuo; separare codice corretto, verificato ma non modificato, non verificabile senza ambiente/credenziali e decisioni del proprietario. Nessun merge, push o deploy automatico dal rapporto. **Rapporto consegnato in [`docs/FINAL_REPORT.md`](FINAL_REPORT.md); le verifiche live restano bloccate come indicato nel rapporto e in `docs/STATUS.md` §4.**
 
 ## 2. Backlog tecnico (lavoro di codice)
 
