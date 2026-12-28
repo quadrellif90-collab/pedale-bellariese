@@ -255,6 +255,41 @@ describe("export soci compatibile con MiaASD", () => {
     });
   });
 
+  it("usa il tutore principale dell'elenco guardians per l'export MiaASD e la scheda socio", () => {
+    const member = {
+      id: "mMinor",
+      firstName: "Pietro",
+      lastName: "Verdi",
+      fiscalCode: "VRDPTR12A01H294X",
+      birthDate: "2012-01-01",
+      status: "attivo",
+      guardians: [
+        { id: "g1", name: "Giulia Verdi", relation: "Madre", email: "giulia@example.it", fiscalCode: "VRDGLU85M41H294X" },
+        {
+          id: "g2",
+          name: "Marco Verdi",
+          relation: "Padre",
+          email: "marco@example.it",
+          fiscalCode: "VRDMRC80A01H294Y",
+          primary: true,
+        },
+      ],
+    };
+    const rows = buildMiaasdMembersExport([member], [], [], { year: 2026 });
+    expect(rows[0]).toMatchObject({
+      guardian_name: "Marco Verdi",
+      guardian_email: "marco@example.it",
+      guardian_fiscal_code: "VRDMRC80A01H294Y",
+    });
+    const sections = buildMemberCardExport({ member });
+    const anagrafica = sections[0].rows;
+    expect(anagrafica.find((r) => r.field === "Tutore")?.value).toBe("Marco Verdi");
+    expect(anagrafica.find((r) => r.field === "Email tutore")?.value).toBe("marco@example.it");
+    expect(anagrafica.find((r) => r.field === "Nucleo familiare")?.value).toBe(
+      "Giulia Verdi (Madre), Marco Verdi (Padre)",
+    );
+  });
+
   it("applica gli stessi filtri e l'ordinamento della pagina Soci", () => {
     expect(buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, q: "mario" }).map((r) => r.last_name)).toEqual(["Rossi"]);
     expect(buildMiaasdMembersExport(MIAASD_MEMBERS, MIAASD_CERTS, MIAASD_MEMBERSHIPS, { year: 2026, stato: "attivo" }).map((r) => r.last_name)).toEqual(["Bianchi", "Rossi"]);

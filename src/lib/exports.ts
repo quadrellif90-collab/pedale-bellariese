@@ -12,6 +12,7 @@ import { formatAnswer, parseAnswers, type EventCustomField } from "./event-custo
 import { filterMembershipsForList, type MembershipFilters } from "./membership-filters";
 import { filterOrdersForList, type OrderFilters } from "./order-filters";
 import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "./membership-installments";
+import { guardianFamilyLabel, memberGuardians, primaryGuardian } from "./guardians";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
 export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd" | "librosoci";
@@ -192,6 +193,7 @@ export function buildMiaasdMembersExport(
     const cardMembership =
       rows.find((ms) => Number(ms.seasonYear) === year && String(ms.cardNumber || "").trim()) ||
       rows.find((ms) => String(ms.cardNumber || "").trim());
+    const primary = primaryGuardian(memberGuardians(member));
     return {
       first_name: String(member.firstName || ""),
       last_name: String(member.lastName || ""),
@@ -199,9 +201,9 @@ export function buildMiaasdMembersExport(
       birth_date: parseDateFlexible(member.birthDate || member.birth_date),
       email: String(member.email || ""),
       phone: String(member.phone || ""),
-      guardian_name: String(member.guardianName || ""),
-      guardian_email: String(member.guardianEmail || ""),
-      guardian_fiscal_code: String(member.guardianFiscalCode || ""),
+      guardian_name: primary?.name || "",
+      guardian_email: primary?.email || "",
+      guardian_fiscal_code: primary?.fiscalCode || "",
       medical_cert_expiry: certExpiry,
       federation_card_number: String(cardMembership?.cardNumber || "").trim(),
     };
@@ -455,6 +457,8 @@ export const MEMBER_CARD_CERTIFICATE_COLUMNS: ExportColumn[] = [
 ];
 
 function buildMemberCardAnagraficaRows(member: any): ExportRow[] {
+  const guardians = memberGuardians(member);
+  const primary = primaryGuardian(guardians);
   const rows: Array<[string, string]> = [
     ["Codice socio", String(member?.id || "")],
     ["Nome", String(member?.firstName || "")],
@@ -472,9 +476,10 @@ function buildMemberCardAnagraficaRows(member: any): ExportRow[] {
     ["Nazione", String(member?.country || "")],
     ["Taglia", String(member?.jerseySize || "")],
     ["Iscritto dal", member?.joinedOn ? formatDate(member.joinedOn) : ""],
-    ["Tutore", String(member?.guardianName || "")],
-    ["Telefono tutore", String(member?.guardianPhone || "")],
-    ["Email tutore", String(member?.guardianEmail || "")],
+    ["Tutore", String(primary?.name || member?.guardianName || "")],
+    ["Telefono tutore", String(primary?.phone || member?.guardianPhone || "")],
+    ["Email tutore", String(primary?.email || member?.guardianEmail || "")],
+    ["Nucleo familiare", guardianFamilyLabel(guardians)],
     ["Contatto emergenza", String(member?.emergencyName || "")],
     ["Telefono emergenza", String(member?.emergencyPhone || "")],
     ["Tag", Array.isArray(member?.tags) ? member.tags.join(", ") : String(member?.tags || "")],

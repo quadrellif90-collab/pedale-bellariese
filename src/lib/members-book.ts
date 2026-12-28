@@ -8,6 +8,7 @@
 
 import { memberStatusLabel } from "./domain";
 import type { ExportColumn, ExportRow } from "./exports";
+import { guardianFamilyLabel, minorGuardians } from "./guardians";
 import { formatDate, fullName, todayInRome } from "./utils";
 
 export const MEMBERS_BOOK_NOTE =
@@ -21,6 +22,8 @@ export type MembersBookRow = {
   lastName: string;
   firstName: string;
   fiscalCode: string;
+  /** Nucleo familiare (tutori) per i soci minorenni. */
+  family: string;
   memberType: string;
   joinedOn: string;
   joinedOnLabel: string;
@@ -36,6 +39,7 @@ export type MembersBookRowsInput = {
   members?: any[];
   memberships?: any[];
   seasonYear?: any;
+  today?: string;
 };
 
 export type MembersBookInput = MembersBookRowsInput & {
@@ -57,6 +61,7 @@ export const MEMBERS_BOOK_COLUMNS: ExportColumn[] = [
   { header: "N.", key: "number", width: 12 },
   { header: "Cognome e nome", key: "name", width: 30 },
   { header: "Codice fiscale", key: "fiscalCode", width: 20 },
+  { header: "Nucleo familiare", key: "family", width: 32 },
   { header: "Tipo socio", key: "memberType", width: 18 },
   { header: "Ammesso il", key: "joinedOnLabel", width: 14 },
   { header: "Dimesso il", key: "leftOnLabel", width: 14 },
@@ -145,6 +150,7 @@ function compareRows(a: MembersBookRow, b: MembersBookRow): number {
  */
 export function buildMembersBookRows(input: MembersBookRowsInput = {}): MembersBookRow[] {
   const seasonYear = cleanYear(input?.seasonYear);
+  const today = pickText(input, "today") || todayInRome();
   const membershipsMap = membershipsByMember(Array.isArray(input?.memberships) ? input.memberships : []);
   const rows: MembersBookRow[] = [];
   for (const member of Array.isArray(input?.members) ? input.members : []) {
@@ -162,6 +168,7 @@ export function buildMembersBookRows(input: MembersBookRowsInput = {}): MembersB
       lastName: pickText(member, "lastName", "last_name"),
       firstName: pickText(member, "firstName", "first_name"),
       fiscalCode: pickText(member, "fiscalCode", "fiscal_code"),
+      family: guardianFamilyLabel(minorGuardians(member, today)),
       memberType: resolveMemberType(member, memberMemberships, seasonYear),
       joinedOn,
       joinedOnLabel: joinedOn ? formatDate(joinedOn, "") : "",
@@ -184,6 +191,7 @@ export function buildMembersBook(input: MembersBookInput = {}): MembersBook {
     members: input?.members,
     memberships: input?.memberships,
     seasonYear,
+    today,
   });
   return {
     clubName,
@@ -202,6 +210,7 @@ export function buildMembersBookExportRows(rows: MembersBookRow[] = []): ExportR
     number: row.number,
     name: row.name,
     fiscalCode: row.fiscalCode,
+    family: row.family,
     memberType: row.memberType,
     joinedOnLabel: row.joinedOnLabel,
     leftOnLabel: row.leftOnLabel,

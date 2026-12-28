@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { EventCustomField } from "@/lib/event-custom-fields";
 import { submitEnrollmentAction } from "@/app/actions";
+import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 
 type PublicConsent = {
   id: string;
@@ -21,7 +22,7 @@ function isMinorDate(birthDate: string): boolean {
 }
 
 /**
- * Modulo pubblico di iscrizione (`/iscrizione/[slug]`): anagrafica, tutore per i
+ * Modulo pubblico di iscrizione (`/iscrizione/[slug]`): anagrafica, tutori per i
  * minorenni, campi personalizzati, consensi con testo e versione e firma
  * sullo schermo (canvas esportata in PNG nel campo nascosto `signature_png`).
  */
@@ -187,7 +188,7 @@ export function EnrollmentPublicForm({
               onChange={(e) => setBirthDate(e.target.value)}
               className="input"
             />
-            <p className="hint">Se il socio è minorenne compariranno i dati del tutore.</p>
+            <p className="hint">Se il socio è minorenne compariranno i dati dei tutori.</p>
           </div>
           <div>
             <label className="label" htmlFor="ep-email">Email *</label>
@@ -237,34 +238,15 @@ export function EnrollmentPublicForm({
         </div>
       </section>
 
-      <section className="card-flat" aria-labelledby="ep-tutore">
+      <section className="card-flat" aria-labelledby="ep-tutori">
         <div className="eyebrow mb-1">Sezione 2</div>
-        <h2 id="ep-tutore" className="panel-title mb-2">Tutore</h2>
+        <h2 id="ep-tutori" className="panel-title mb-2">Tutori</h2>
         <p className="mb-5 text-sm leading-relaxed text-nero/65">
           {isMinor
-            ? "Il socio è minorenne: inserisci i dati di chi esercita la responsabilità genitoriale."
+            ? "Il socio è minorenne: inserisci almeno un tutore (genitore o tutore legale) e puoi aggiungere più tutori con i rispettivi contatti."
             : "Da compilare solo se il socio è minorenne: la sezione si attiva indicando una data di nascita di un minore di 18 anni."}
         </p>
-        {isMinor ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="ep-guardian-name">Nome e cognome del tutore *</label>
-              <input id="ep-guardian-name" name="guardian_name" required maxLength={120} className="input" />
-            </div>
-            <div>
-              <label className="label" htmlFor="ep-guardian-cf">Codice fiscale tutore</label>
-              <input id="ep-guardian-cf" name="guardian_fiscal_code" maxLength={16} className="input uppercase" />
-            </div>
-            <div>
-              <label className="label" htmlFor="ep-guardian-phone">Telefono tutore</label>
-              <input id="ep-guardian-phone" name="guardian_phone" type="tel" className="input" />
-            </div>
-            <div>
-              <label className="label" htmlFor="ep-guardian-email">Email tutore *</label>
-              <input id="ep-guardian-email" name="guardian_email" type="email" required className="input" />
-            </div>
-          </div>
-        ) : null}
+        {isMinor ? <GuardiansEditor initial={[]} minRows={1} required idPrefix="ep-guardian" /> : null}
       </section>
 
       {customFields.length ? (

@@ -167,6 +167,52 @@ describe("libro dei soci", () => {
     });
   });
 
+  it("mostra il nucleo familiare dei soci minorenni con i nomi dei tutori", () => {
+    const rows = buildMembersBookRows({
+      members: [
+        {
+          id: "min1",
+          firstName: "Pietro",
+          lastName: "Verdi",
+          fiscalCode: "VRDPTR12A01H294X",
+          birthDate: "2012-01-01",
+          status: "attivo",
+          joinedOn: "2025-01-01",
+          guardians: [
+            { id: "g1", name: "Giulia Verdi", relation: "Madre", email: "giulia@example.it", primary: true },
+            { id: "g2", name: "Marco Verdi", relation: "Padre", phone: "3332222222" },
+          ],
+        },
+        {
+          id: "adult",
+          firstName: "Anna",
+          lastName: "Rossi",
+          fiscalCode: "RSSNNA90A01H294X",
+          birthDate: "1990-01-01",
+          status: "attivo",
+          guardians: [{ id: "g1", name: "Tutore Adulto", primary: true }],
+        },
+        {
+          id: "legacy",
+          firstName: "Lia",
+          lastName: "Blu",
+          fiscalCode: "BLULIA12A01H294X",
+          birthDate: "2012-05-05",
+          status: "attivo",
+          guardianName: "Mamma Blu",
+        },
+      ],
+      seasonYear: 2026,
+      today: "2026-06-01",
+    });
+    const byId = Object.fromEntries(rows.map((row) => [row.memberId, row]));
+    expect(byId.min1.family).toBe("Giulia Verdi (Madre), Marco Verdi (Padre)");
+    expect(byId.adult.family).toBe("");
+    expect(byId.legacy.family).toBe("Mamma Blu");
+    const exported = buildMembersBookExportRows(rows).find((row) => row.name === "Pietro Verdi");
+    expect(exported?.family).toBe("Giulia Verdi (Madre), Marco Verdi (Padre)");
+  });
+
   it("usa la stagione corrente e il nome del club predefiniti quando mancano", () => {
     const book = buildMembersBook({ members: [], today: "2026-12-27" });
     expect(book).toMatchObject({
@@ -188,6 +234,7 @@ describe("libro dei soci", () => {
       number: "3",
       name: "Luca Bianchi",
       fiscalCode: "BNCLUC80A01H294Y",
+      family: "",
       memberType: "Sostenitore",
       joinedOnLabel: "10/05/2018",
       leftOnLabel: "30/11/2025",
@@ -198,6 +245,7 @@ describe("libro dei soci", () => {
       "N.",
       "Cognome e nome",
       "Codice fiscale",
+      "Nucleo familiare",
       "Tipo socio",
       "Ammesso il",
       "Dimesso il",

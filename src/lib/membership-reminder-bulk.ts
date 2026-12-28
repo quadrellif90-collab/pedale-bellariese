@@ -6,6 +6,7 @@
  */
 
 import { todayInRome } from "./utils";
+import { guardianEmails } from "./guardians";
 import { membershipHasUnpaidBalance } from "./membership-installments";
 
 export const MEMBERSHIP_REMINDER_RULE = "membership_payment_reminder";
@@ -59,7 +60,10 @@ export function planBulkMembershipReminders(input: BulkReminderPlanInput = {}): 
       continue;
     }
     const member = membersById[String(membership.memberId || "")] || null;
-    if (!member || (!String(member.email || "").trim() && !member.userId)) {
+    if (
+      !member ||
+      (!String(member.email || "").trim() && !member.userId && guardianEmails(member, today).length === 0)
+    ) {
       plan.skipped.push(membership);
       continue;
     }

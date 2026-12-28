@@ -1751,6 +1751,10 @@ body::before {
 .members-book-col-fiscal {
   white-space: nowrap;
 }
+.members-book-col-family {
+  font-size: 9px;
+  line-height: 1.25;
+}
 .members-book-col-type {
   width: 86px;
 }

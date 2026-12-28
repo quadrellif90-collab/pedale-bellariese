@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
+import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
@@ -38,6 +39,7 @@ import { remainingCentsForTarget } from "@/lib/payment-balance";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
+import { isMinorMember, memberGuardians } from "@/lib/guardians";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +77,8 @@ export default async function MemberDetailPage({
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const year = seasonSettings.activeYear;
   const today = todayInRome();
+  const guardians = memberGuardians(member);
+  const minorMember = isMinorMember(member, today);
   const hasActiveSeasonMembership = memberships.some((ms) => Number(ms.seasonYear) === year);
   const renewal = buildMembershipRenewal({
     memberId: member.id,
@@ -223,21 +227,15 @@ export default async function MemberDetailPage({
                 <label htmlFor="f-tags" className="label">Tag</label>
                 <input id="f-tags" name="tags" defaultValue={(member.tags || []).join(", ")} disabled={!canWrite} className="input" placeholder="Es. under23, agonista" />
               </div>
-              <div>
-                <label htmlFor="f-guardian-name" className="label">Tutore</label>
-                <input id="f-guardian-name" name="guardian_name" defaultValue={member.guardianName || ""} disabled={!canWrite} className="input" />
-              </div>
-              <div>
-                <label htmlFor="f-guardian-fiscal-code" className="label">Codice fiscale tutore</label>
-                <input id="f-guardian-fiscal-code" name="guardian_fiscal_code" defaultValue={member.guardianFiscalCode || ""} disabled={!canWrite} className="input uppercase" />
-              </div>
-              <div>
-                <label htmlFor="f-guardian-phone" className="label">Telefono tutore</label>
-                <input id="f-guardian-phone" name="guardian_phone" defaultValue={member.guardianPhone || ""} disabled={!canWrite} className="input" />
-              </div>
-              <div>
-                <label htmlFor="f-guardian-email" className="label">Email tutore</label>
-                <input id="f-guardian-email" name="guardian_email" type="email" defaultValue={member.guardianEmail || ""} disabled={!canWrite} className="input" />
+              <div className="sm:col-span-2">
+                <div className="label">Tutori (per i soci minorenni)</div>
+                <GuardiansEditor
+                  initial={guardians}
+                  disabled={!canWrite}
+                  required={minorMember}
+                  minRows={minorMember ? 1 : 0}
+                  idPrefix="admin-guardians"
+                />
               </div>
               <div>
                 <label htmlFor="f-emergency-name" className="label">Contatto emergenza</label>
@@ -373,6 +371,39 @@ export default async function MemberDetailPage({
         </div>
 
         <div className="space-y-6">
+          <section className="card">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="panel-title">Nucleo familiare</h2>
+              <Badge tone={minorMember ? "warn" : "neutral"}>{minorMember ? "Minorenne" : "Maggiorenne"}</Badge>
+            </div>
+            {guardians.length ? (
+              <div className="space-y-2.5">
+                {guardians.map((guardian) => (
+                  <div key={guardian.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-sm font-semibold">{guardian.name || "Tutore"}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {guardian.primary ? <Badge tone="info">Tutore principale</Badge> : null}
+                        {guardian.relation ? <Badge tone="neutral">{guardian.relation}</Badge> : null}
+                      </div>
+                    </div>
+                    <div className="mt-1 space-y-0.5 text-xs text-nero/65">
+                      {guardian.email ? <div>Email: {guardian.email}</div> : null}
+                      {guardian.phone ? <div>Telefono: {guardian.phone}</div> : null}
+                      {guardian.fiscalCode ? <div>Codice fiscale: {guardian.fiscalCode}</div> : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-nero/65">
+                {minorMember
+                  ? "Nessun tutore registrato: aggiungilo dalla scheda anagrafica."
+                  : "Nessun tutore registrato per un socio maggiorenne."}
+              </p>
+            )}
+          </section>
+
           <section className="card">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Tesseramenti</h2>

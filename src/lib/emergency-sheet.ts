@@ -7,6 +7,7 @@
 
 import { certificateStatus, latestCertificateByMember, paymentStatusLabel } from "./domain";
 import { sortMembershipsForList } from "./exports";
+import { memberGuardians, primaryGuardian } from "./guardians";
 import { ageFromBirthDate, fullName, todayInRome } from "./utils";
 
 function pickText(source: any, ...keys: string[]): string {
@@ -85,7 +86,7 @@ export function buildEmergencySheetRows(input: EmergencySheetInput): EmergencySh
     const age = ageFromBirthDate(birthDate, statusDay);
     const minor = age !== null && age < 18;
     const phone = memberFound ? pickText(member, "phone", "telefono") : "";
-    const guardianPhone = minor && memberFound ? pickText(member, "guardianPhone", "guardian_phone") : "";
+    const guardianPhone = minor && memberFound ? primaryGuardian(memberGuardians(member))?.phone || "" : "";
     const emergencyName = memberFound ? pickText(member, "emergencyName", "emergency_name") : "";
     const emergencyPhone = memberFound ? pickText(member, "emergencyPhone", "emergency_phone") : "";
     const certificateLabel = certificateStatus(memberId ? latestCertificates[memberId] || null : null, undefined, statusDay).label;

@@ -88,6 +88,7 @@ export default async function MembersBookPage() {
                   <th className="members-book-col-number">N.</th>
                   <th>Cognome e nome</th>
                   <th>Codice fiscale</th>
+                  <th>Nucleo familiare</th>
                   <th className="members-book-col-type">Tipo socio</th>
                   <th className="members-book-col-date">Ammesso il</th>
                   <th className="members-book-col-date">Dimesso il</th>
@@ -101,6 +102,7 @@ export default async function MembersBookPage() {
                     <td className="members-book-col-number">{row.number || "—"}</td>
                     <td><strong>{row.name}</strong></td>
                     <td className="members-book-col-fiscal">{row.fiscalCode || "—"}</td>
+                    <td className="members-book-col-family">{row.family || "—"}</td>
                     <td className="members-book-col-type">{row.memberType || "—"}</td>
                     <td className="members-book-col-date">{row.joinedOnLabel || "—"}</td>
                     <td className="members-book-col-date">{row.leftOnLabel}</td>
@@ -111,7 +113,7 @@ export default async function MembersBookPage() {
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={8}>Totale soci: <strong>{book.total}</strong></td>
+                  <td colSpan={9}>Totale soci: <strong>{book.total}</strong></td>
                 </tr>
               </tfoot>
             </table>

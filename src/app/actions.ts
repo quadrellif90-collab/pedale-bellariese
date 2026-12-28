@@ -60,6 +60,13 @@ import {
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import {
+  guardianEmails,
+  isMinorOn,
+  legacyGuardianFields,
+  parseGuardiansInput,
+  validateGuardiansForMinor,
+} from "@/lib/guardians";
+import {
   buildConsentLogRows,
   buildEnrollmentForm,
   enrollmentRequestNumber,
@@ -118,6 +125,7 @@ import {
   isTelegramConfigured,
   queueBulkMessage,
   processQueue,
+  memberRecipients,
   sendEmailNow,
   sendMailingConfirmation,
   sendTestEmail,
@@ -227,6 +235,27 @@ function friendlyAuthError(error: any): string {
 }
 function emailOk(email: string): boolean {
   return isValidEmail(email);
+}
+/** Legge i tutori dal modulo (JSON o campi legacy), li valida e allinea i campi legacy del tutore principale. */
+function memberGuardianPatchFromForm(fd: FormData, birthDate: unknown) {
+  const legacy = {
+    guardianName: fd.get("guardian_name"),
+    guardianFiscalCode: fd.get("guardian_fiscal_code"),
+    guardianPhone: fd.get("guardian_phone"),
+    guardianEmail: fd.get("guardian_email"),
+  };
+  const result = parseGuardiansInput(fd.get("guardians_json"), legacy);
+  if (result.ok === false) throw new Error(result.error);
+  const minorCheck = validateGuardiansForMinor(result.guardians, isMinorOn(birthDate, todayInRome()));
+  if (minorCheck.ok === false) throw new Error(minorCheck.error);
+  const primaryFields = legacyGuardianFields(result.guardians);
+  return {
+    guardians: result.guardians,
+    guardianName: primaryFields.guardianName,
+    guardianFiscalCode: primaryFields.guardianFiscalCode,
+    guardianPhone: primaryFields.guardianPhone,
+    guardianEmail: primaryFields.guardianEmail,
+  };
 }
 function friendlyMfaError(error: any): string {
   const type = error?.code || error?.type || "";
@@ -771,11 +800,13 @@ export async function saveProfileAction(fd: FormData) {
   let error = ""
   try {
     const { session, member } = await requireMemberSession()
+    const birthDate = parseDateFlexible(fd.get("birth_date"))
+    const guardianFields = memberGuardianPatchFromForm(fd, birthDate)
     const patch: Record<string, any> = {
       firstName: str(fd, "first_name") || member.firstName || "",
       lastName: str(fd, "last_name") || member.lastName || "",
       fiscalCode: normalizeFiscalCode(fd.get("fiscal_code")),
-      birthDate: parseDateFlexible(fd.get("birth_date")),
+      birthDate,
       gender: str(fd, "gender"),
       phone: str(fd, "phone"),
       address: str(fd, "address"),
@@ -783,17 +814,13 @@ export async function saveProfileAction(fd: FormData) {
       province: str(fd, "province").toUpperCase(),
       postalCode: str(fd, "postal_code"),
       country: str(fd, "country") || "Italia",
-      guardianName: str(fd, "guardian_name"),
-      guardianFiscalCode: normalizeFiscalCode(fd.get("guardian_fiscal_code")),
-      guardianPhone: str(fd, "guardian_phone"),
-      guardianEmail: normalizeEmail(fd.get("guardian_email")),
+      ...guardianFields,
       emergencyName: str(fd, "emergency_name"),
       emergencyPhone: str(fd, "emergency_phone"),
       jerseySize: str(fd, "jersey_size"),
       updatedAt: FieldValue.serverTimestamp(),
     }
     if (!patch.firstName || !patch.lastName) throw new Error("Nome e cognome sono obbligatori.")
-    if (patch.guardianEmail && !emailOk(patch.guardianEmail)) throw new Error("Email del tutore non valida.")
     await updateDoc(COLLECTIONS.members, member.id, patch)
     await logAudit({
       actorUserId: session.uid,
@@ -1252,13 +1279,15 @@ export async function adminSaveMemberAction(fd: FormData) {
     if (!memberId) throw new Error("Socio mancante.")
     const email = normalizeEmail(fd.get("email"))
     if (email && !emailOk(email)) throw new Error("Email non valida.")
+    const birthDate = parseDateFlexible(fd.get("birth_date"))
+    const guardianFields = memberGuardianPatchFromForm(fd, birthDate)
     const tags = str(fd, "tags").split(/[;,]/).map((t) => t.trim()).filter(Boolean)
     await updateDoc(COLLECTIONS.members, memberId, {
       firstName: str(fd, "first_name"),
       lastName: str(fd, "last_name"),
       status: str(fd, "status") || "attivo",
       fiscalCode: normalizeFiscalCode(fd.get("fiscal_code")),
-      birthDate: parseDateFlexible(fd.get("birth_date")),
+      birthDate,
       gender: str(fd, "gender"),
       email,
       phone: str(fd, "phone"),
@@ -1267,10 +1296,7 @@ export async function adminSaveMemberAction(fd: FormData) {
       province: str(fd, "province").toUpperCase(),
       postalCode: str(fd, "postal_code"),
       country: str(fd, "country") || "Italia",
-      guardianName: str(fd, "guardian_name"),
-      guardianFiscalCode: normalizeFiscalCode(fd.get("guardian_fiscal_code")),
-      guardianPhone: str(fd, "guardian_phone"),
-      guardianEmail: normalizeEmail(fd.get("guardian_email")),
+      ...guardianFields,
       emergencyName: str(fd, "emergency_name"),
       emergencyPhone: str(fd, "emergency_phone"),
       jerseySize: str(fd, "jersey_size"),
@@ -1706,16 +1732,7 @@ async function queueMembershipReminder(input: {
     bodyMd: reminder.bodyMd,
     category: "servizio",
     channels: ["inapp", "email"],
-    recipients: [
-      {
-        type: "member",
-        id: member.id,
-        name: fullName(member),
-        email: member.email || "",
-        userId: member.userId || undefined,
-        prefs: mergePrefs(member.prefs),
-      },
-    ],
+    recipients: memberRecipients(member, todayInRome()),
     audience: { kind: "member", memberId: member.id, membershipId: membership.id },
     createdBy: session.uid,
     processNow: input.processNow,
@@ -1753,8 +1770,8 @@ export async function sendMembershipReminderAction(fd: FormData) {
     if (dispatches.some((r) => r.ruleKey === ruleKey && r.entityType === "membership" && r.dueKey === today)) {
       throw new Error("Sollecito già inviato oggi per questo tesseramento.")
     }
-    if (!member.email && !member.userId) {
-      throw new Error("Il socio non ha né email né account collegato: impossibile inviare il sollecito.")
+    if (!member.email && !member.userId && guardianEmails(member, today).length === 0) {
+      throw new Error("Il socio non ha né email né account collegato né un tutore con email: impossibile inviare il sollecito.")
     }
     const res = await queueMembershipReminder({ membership: ms, member, session, processNow: true })
     if (!res.queued) {
@@ -1982,12 +1999,16 @@ export async function reviewCertificateAction(fd: FormData) {
         link: "/area/certificati",
       });
     }
-    if (decision === "approve" && member?.email) {
-      await sendVerificationApprovedEmail({
-        to: member.email,
-        name: `${member.firstName || ""} ${member.lastName || ""}`.trim() || member.email,
-        expiresOn: cert.expiresOn || "",
-      });
+    if (decision === "approve" && member) {
+      for (const recipient of memberRecipients(member, todayInRome())) {
+        if (!recipient.email) continue;
+        if (recipient.type !== "member" && recipient.type !== "guardian") continue;
+        await sendVerificationApprovedEmail({
+          to: recipient.email,
+          name: recipient.name || recipient.email,
+          expiresOn: cert.expiresOn || "",
+        });
+      }
     }
     await logAudit({
       actorUserId: session.uid,
@@ -3984,6 +4005,7 @@ export async function submitEnrollmentAction(fd: FormData) {
         province: fd.get("province"),
         postalCode: fd.get("postal_code"),
         country: fd.get("country"),
+        guardians: fd.get("guardians_json"),
         guardianName: fd.get("guardian_name"),
         guardianFiscalCode: fd.get("guardian_fiscal_code"),
         guardianPhone: fd.get("guardian_phone"),
@@ -4021,6 +4043,7 @@ export async function submitEnrollmentAction(fd: FormData) {
       province: value.province,
       postalCode: value.postalCode,
       country: value.country,
+      guardians: value.guardians,
       guardianName: value.guardianName,
       guardianFiscalCode: value.guardianFiscalCode,
       guardianPhone: value.guardianPhone,
@@ -4090,15 +4113,18 @@ Conserva questo numero per qualsiasi comunicazione con la segreteria. La segrete
         bodyMd,
         category: "servizio",
         channels: ["email"],
-        recipients: [
+        recipients: memberRecipients(
           {
-            type: "member",
             id: createdMemberId,
-            name: memberName,
+            firstName: value.firstName,
+            lastName: value.lastName,
             email: value.email,
-            prefs: mergePrefs(JSON.stringify(DEFAULT_MEMBER_PREFS)),
+            birthDate: value.birthDate,
+            guardians: value.guardians,
+            prefs: JSON.stringify(DEFAULT_MEMBER_PREFS),
           },
-        ],
+          referenceDate,
+        ).filter((recipient) => recipient.email),
         audience: { kind: "enrollment", formId: form.id, submissionId: createdSubmissionId, memberId: createdMemberId },
         createdBy: "modulo-iscrizione",
         processNow: true,

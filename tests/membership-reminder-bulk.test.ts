@@ -103,6 +103,42 @@ describe("solleciti in blocco per le quote", () => {
     expect(plan.toSend.map((item) => item.membership.id)).toEqual(["rate1", "rate3"]);
   });
 
+  it("non salta i minorenni senza contatti propri ma con email del tutore", () => {
+    const plan = planBulkMembershipReminders({
+      memberships: [
+        { id: "msMinor", memberId: "mMinor", seasonYear: 2026, paymentStatus: "da_pagare" },
+        { id: "msMinorNo", memberId: "mMinorNo", seasonYear: 2026, paymentStatus: "da_pagare" },
+        { id: "msAdult", memberId: "mAdult", seasonYear: 2026, paymentStatus: "da_pagare" },
+      ],
+      members: [
+        {
+          id: "mMinor",
+          firstName: "Lia",
+          lastName: "Blu",
+          birthDate: "2012-01-01",
+          guardians: [{ id: "g1", name: "Mamma Blu", email: "mamma@example.it", primary: true }],
+        },
+        {
+          id: "mMinorNo",
+          firstName: "Ugo",
+          lastName: "Grigi",
+          birthDate: "2012-01-01",
+          guardians: [{ id: "g1", name: "Papa Grigi", phone: "3332222222", primary: true }],
+        },
+        {
+          id: "mAdult",
+          firstName: "Anna",
+          lastName: "Verdi",
+          birthDate: "1990-01-01",
+          guardians: [{ id: "g1", name: "Tutore Adulto", email: "tutore@example.it", primary: true }],
+        },
+      ],
+      today: TODAY,
+    });
+    expect(plan.toSend.map((item) => item.membership.id)).toEqual(["msMinor"]);
+    expect(plan.skipped.map((membership) => membership.id)).toEqual(["msMinorNo", "msAdult"]);
+  });
+
   it("compone il riepilogo con inviati, già inviati e saltati", () => {
     const summary = buildBulkReminderSummary({ year: 2026, sent: 3, alreadySent: 1, skipped: 2 });
     expect(summary).toEqual({

@@ -1,5 +1,8 @@
 ﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 import { requireMemberPage } from "@/lib/auth";
+import { isMinorOn, memberGuardians } from "@/lib/guardians";
+import { todayInRome } from "@/lib/utils";
 import { saveProfileAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +14,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const session = await requireMemberPage();
   const m = session.member;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const guardians = memberGuardians(m);
+  const minorMember = isMinorOn(m.birthDate, todayInRome());
   return (
     <div>
       <PageHeader
@@ -97,7 +102,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
 
         <section className="card">
-          <h2 className="panel-title mb-5">Contatti e tutore</h2>
+          <h2 className="panel-title mb-5">Contatti e nucleo familiare</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-em-name">Contatto di emergenza</label>
@@ -107,21 +112,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <label className="label" htmlFor="p-em-phone">Telefono emergenza</label>
               <input id="p-em-phone" name="emergency_phone" defaultValue={m.emergencyPhone || ""} className="input" />
             </div>
-            <div>
-              <label className="label" htmlFor="p-guardian">Tutore (se minorenne)</label>
-              <input id="p-guardian" name="guardian_name" defaultValue={m.guardianName || ""} className="input" />
-            </div>
-            <div>
-              <label className="label" htmlFor="p-g-cf">Codice fiscale tutore</label>
-              <input id="p-g-cf" name="guardian_fiscal_code" defaultValue={m.guardianFiscalCode || ""} className="input uppercase" />
-            </div>
-            <div>
-              <label className="label" htmlFor="p-guardian-phone">Telefono tutore</label>
-              <input id="p-g-phone" name="guardian_phone" defaultValue={m.guardianPhone || ""} className="input" />
-            </div>
             <div className="sm:col-span-2">
-              <label className="label" htmlFor="p-g-email">Email tutore</label>
-              <input id="p-g-email" name="guardian_email" type="email" defaultValue={m.guardianEmail || ""} className="input" />
+              <div className="label">Tutori (per i soci minorenni)</div>
+              <p className="hint mb-3">Per i soci minorenni indica almeno un tutore con nome ed email; puoi aggiungere più tutori.</p>
+              <GuardiansEditor
+                initial={guardians}
+                required={minorMember}
+                minRows={minorMember ? 1 : 0}
+                idPrefix="profile-guardians"
+              />
             </div>
           </div>
         </section>

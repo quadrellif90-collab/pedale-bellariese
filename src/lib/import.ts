@@ -22,6 +22,7 @@ import {
   type ImportSourcePresetId,
 } from "./import-presets";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "./defaults";
+import { legacyGuardianFields, memberGuardians, normalizeGuardians, primaryGuardian } from "./guardians";
 import {
   formatDate,
   getErrorMessage,
@@ -67,6 +68,38 @@ type ParsedRow = {
   warnings: string[];
   errors: string[];
 };
+
+function guardiansFromImportedRow(p: ParsedRow) {
+  return normalizeGuardians([
+    {
+      name: p.guardian_name,
+      fiscalCode: p.guardian_fiscal_code,
+      email: p.guardian_email,
+      phone: p.guardian_phone,
+    },
+  ]);
+}
+
+function mergedImportedGuardians(existing: any, p: ParsedRow) {
+  const hasRowGuardian = Boolean(p.guardian_name || p.guardian_fiscal_code || p.guardian_email || p.guardian_phone);
+  if (!hasRowGuardian) return [];
+  const current = memberGuardians(existing);
+  if (!current.length) return guardiansFromImportedRow(p);
+  const currentPrimary = primaryGuardian(current);
+  const updatedPrimary = normalizeGuardians([
+    {
+      id: currentPrimary?.id || "",
+      name: p.guardian_name || currentPrimary?.name || "",
+      relation: currentPrimary?.relation || "",
+      phone: p.guardian_phone || currentPrimary?.phone || "",
+      email: p.guardian_email || currentPrimary?.email || "",
+      fiscalCode: p.guardian_fiscal_code || currentPrimary?.fiscalCode || "",
+      primary: true,
+    },
+  ]);
+  const others = current.filter((guardian) => guardian.id !== currentPrimary?.id);
+  return normalizeGuardians([...updatedPrimary, ...others]);
+}
 
 export type ImportPreviewRow = {
   row: number;
@@ -493,10 +526,20 @@ export async function importMembersAndDocuments(opts: {
           if (p.fiscal_code) patch.fiscalCode = p.fiscal_code;
           if (p.email) patch.email = p.email;
           if (p.birth_date) patch.birthDate = p.birth_date;
-          if (p.guardian_name) patch.guardianName = p.guardian_name;
-          if (p.guardian_fiscal_code) patch.guardianFiscalCode = p.guardian_fiscal_code;
-          if (p.guardian_email) patch.guardianEmail = p.guardian_email;
-          if (p.guardian_phone) patch.guardianPhone = p.guardian_phone;
+          const importedGuardians = mergedImportedGuardians(existing, p);
+          if (importedGuardians.length) {
+            patch.guardians = importedGuardians;
+            const primaryFields = legacyGuardianFields(importedGuardians);
+            patch.guardianName = primaryFields.guardianName;
+            patch.guardianFiscalCode = primaryFields.guardianFiscalCode;
+            patch.guardianEmail = primaryFields.guardianEmail;
+            patch.guardianPhone = primaryFields.guardianPhone;
+          } else {
+            if (p.guardian_name) patch.guardianName = p.guardian_name;
+            if (p.guardian_fiscal_code) patch.guardianFiscalCode = p.guardian_fiscal_code;
+            if (p.guardian_email) patch.guardianEmail = p.guardian_email;
+            if (p.guardian_phone) patch.guardianPhone = p.guardian_phone;
+          }
           if (p.notes) patch.notes = p.notes;
           if (p.tags.length) patch.tags = p.tags;
           await updateDoc(COLLECTIONS.members, existing.id, patch);
@@ -506,6 +549,7 @@ export async function importMembersAndDocuments(opts: {
           if (p.email) byEmail[p.email] = { ...existing, ...patch };
         }
       } else {
+        const importedGuardians = guardiansFromImportedRow(p);
         const createdId = await createDoc(COLLECTIONS.members, {
           status: "attivo",
           firstName: p.first_name,
@@ -515,6 +559,7 @@ export async function importMembersAndDocuments(opts: {
           gender: p.gender,
           email: p.email,
           phone: p.phone,
+          ...(importedGuardians.length ? { guardians: importedGuardians } : {}),
           guardianName: p.guardian_name,
           guardianFiscalCode: p.guardian_fiscal_code,
           guardianEmail: p.guardian_email,
