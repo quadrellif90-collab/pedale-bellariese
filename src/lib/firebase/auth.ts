@@ -544,34 +544,27 @@ export async function acceptOperatorInvite(input: {
   const today = todayInRome();
   const db = getAdminDb();
   const inviteRef = db.collection(COLLECTIONS.operatorInvites).doc(inviteId);
-  let claimed: any = null;
-  let failure: OperatorInviteCheck = "invalid";
-  await db.runTransaction(async (tx) => {
+  type InviteClaim = { ok: true; invite: any } | { ok: false; status: OperatorInviteCheck };
+  const claim = await db.runTransaction<InviteClaim>(async (tx) => {
     const snap = await tx.get(inviteRef);
-    if (!snap.exists) {
-      failure = "invalid";
-      return;
-    }
+    if (!snap.exists) return { ok: false, status: "invalid" };
     const data = snap.data() as any;
     const inviteRecord = { id: snap.id, ...data };
     const status = checkOperatorInvite({ invite: inviteRecord, token, secret, today });
-    if (status !== "valid") {
-      failure = status;
-      return;
-    }
+    if (status !== "valid") return { ok: false, status };
     tx.update(inviteRef, {
       status: "usato",
       usedAt: new Date().toISOString(),
       updatedAt: FieldValue.serverTimestamp(),
     });
-    claimed = inviteRecord;
+    return { ok: true, invite: inviteRecord };
   });
-  if (!claimed) {
-    if (failure === "expired") throw new Error("INVITO_SCADUTO");
-    if (failure === "used") throw new Error("INVITO_USATO");
+  if (!claim.ok) {
+    if (claim.status === "expired") throw new Error("INVITO_SCADUTO");
+    if (claim.status === "used") throw new Error("INVITO_USATO");
     throw new Error("INVITO_NON_VALIDO");
   }
-  const invite = claimed;
+  const invite = claim.invite;
   const email = normalizeEmail(invite.email);
   const name = String(invite.name || "").trim();
   const roleId = String(invite.roleId || "").trim();
