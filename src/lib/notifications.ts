@@ -483,6 +483,7 @@ export function audienceLabel(audience: any): string {
   const a = typeof audience === "string" ? parseJson<any>(audience, {}) : audience || {};
   if (a.kind === "mailing") return "Solo mailing list";
   if (a.kind === "staff") return "Staff";
+  if (a.kind === "staff_digest") return "Staff · digest settimanale";
   const who = (a.status || "attivo") === "attivo" ? "Soci attivi" : "Tutti i soci";
   const filter =
     a.filter === "cert_expiring"
