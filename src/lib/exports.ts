@@ -14,7 +14,7 @@ import { filterOrdersForList, type OrderFilters } from "./order-filters";
 import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } from "./membership-installments";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd" | "librosoci";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd" | "librosoci";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -29,6 +29,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   iscrizioni: { permission: "events.manage", filename: "iscrizioni", sheet: "Iscrizioni" },
   presenze: { permission: "events.manage", filename: "presenze", sheet: "Presenze" },
   pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
+  primanota: { permission: "payments.manage", filename: "prima-nota", sheet: "Prima nota" },
   riepilogo: { permission: "payments.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
   socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
   audit: { permission: "audit.read", filename: "registro-attivita", sheet: "Registro attività" },

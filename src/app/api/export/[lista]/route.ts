@@ -21,9 +21,11 @@ import {
   isExportList,
   registrationExportColumns,
   toCsv,
+  toSectionedCsv,
   type ExportColumn,
   type ExportList,
   type ExportRow,
+  type ExportSection,
 } from "@/lib/exports";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { AUDIT_COLUMNS, buildAuditExportRows } from "@/lib/audit-export";
@@ -37,7 +39,13 @@ import {
   buildPaymentSummary,
   buildPaymentSummaryExportRows,
 } from "@/lib/payment-summary";
-import { buildXlsxBuffer } from "@/lib/xlsx-export";
+import {
+  PRIMA_NOTA_COLUMNS,
+  buildPrimaNotaExportRows,
+  buildPrimaNotaSections,
+} from "@/lib/accounting-export";
+import { loadPrimaNota } from "@/lib/prima-nota-server";
+import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
 
@@ -45,7 +53,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-type BuiltExport = { columns: ExportColumn[]; rows: ExportRow[]; suffix?: string };
+type BuiltExport = { columns: ExportColumn[]; rows: ExportRow[]; suffix?: string; sections?: ExportSection[] };
 
 /** Righe dell'elenco scelto, con gli stessi filtri e ordinamento della pagina del gestionale. */
 async function buildExport(list: ExportList, query: URLSearchParams): Promise<BuiltExport | NextResponse> {
@@ -92,6 +100,19 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         tipo: query.get("tipo") || "",
         metodo: query.get("metodo") || "",
       }),
+    };
+  }
+  if (list === "primanota") {
+    const { primaNota } = await loadPrimaNota({
+      stagione: query.get("stagione") || "",
+      dal: query.get("dal") || "",
+      al: query.get("al") || "",
+    });
+    return {
+      columns: PRIMA_NOTA_COLUMNS,
+      rows: buildPrimaNotaExportRows(primaNota),
+      sections: buildPrimaNotaSections(primaNota),
+      suffix: primaNota.filters.season,
     };
   }
   if (list === "certificazione730") {
@@ -187,10 +208,11 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
- * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, riepilogo
- * incassi, scheda del singolo socio e registro attività. Il file arriva dallo
- * stesso sito, con i filtri correnti della pagina e lo stesso permesso che apre
- * la pagina.
+ * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
+ * contabile, riepilogo incassi, scheda del singolo socio e registro attività.
+ * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
+ * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
+ * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ lista: string }> }) {
   const { lista } = await params;
@@ -211,6 +233,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ list
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     };
+    if (built.sections && built.sections.length) {
+      if (format === "xlsx") {
+        const buffer = await buildXlsxWorkbook(
+          built.sections.map((section) => ({
+            name: section.title.slice(0, 31),
+            columns: section.columns,
+            rows: section.rows,
+          })),
+        );
+        return new NextResponse(buffer as any, {
+          status: 200,
+          headers: { ...headers, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+        });
+      }
+      return new NextResponse(`\uFEFF${toSectionedCsv(built.sections)}`, {
+        status: 200,
+        headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" },
+      });
+    }
     if (format === "xlsx") {
       const buffer = await buildXlsxBuffer(config.sheet, built.columns, built.rows);
       return new NextResponse(buffer as any, {
