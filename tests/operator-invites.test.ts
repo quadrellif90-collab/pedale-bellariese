@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import {
+  checkOperatorInvite,
+  defaultOperatorInviteExpiry,
+  operatorInviteErrorMessage,
+  parseOperatorInviteToken,
+  signOperatorInviteToken,
+  validateOperatorInviteExpiry,
+  verifyOperatorInviteToken,
+} from "../src/lib/operator-invites";
+
+const SECRET = "email_test_secret";
+const INVITE = {
+  id: "inv123",
+  email: "operatore@example.it",
+  roleId: "segreteria",
+  expiresOn: "2026-12-31",
+};
+
+describe("inviti operatori da link firmato monouso", () => {
+  it("calcola la scadenza predefinita e valida le date", () => {
+    expect(defaultOperatorInviteExpiry("2026-12-28")).toBe("2027-01-04");
+    expect(validateOperatorInviteExpiry("2026-12-28", "2026-12-28")).toEqual({
+      ok: true,
+      expiresOn: "2026-12-28",
+    });
+    expect(validateOperatorInviteExpiry("2026-12-31", "2026-12-28")).toEqual({
+      ok: true,
+      expiresOn: "2026-12-31",
+    });
+    expect(validateOperatorInviteExpiry("2026-12-27", "2026-12-28")).toEqual({
+      ok: false,
+      error: "La scadenza dell'invito non può essere nel passato.",
+    });
+    expect(validateOperatorInviteExpiry("2026-02-30", "2026-12-28")).toEqual({
+      ok: false,
+      error: "Inserisci una scadenza valida per l'invito.",
+    });
+    expect(validateOperatorInviteExpiry("", "2026-12-28").ok).toBe(false);
+  });
+
+  it("firma il token con id, scadenza e MAC e lo verifica", () => {
+    const token = signOperatorInviteToken(INVITE, SECRET);
+    expect(token).toMatch(/^inv123\.2026-12-31\.[a-f0-9]{64}$/);
+    const parsed = parseOperatorInviteToken(token);
+    expect(parsed).toMatchObject({ id: "inv123", expiresOn: "2026-12-31" });
+    expect(verifyOperatorInviteToken(token, INVITE, SECRET)).toBe(true);
+    expect(verifyOperatorInviteToken(token, INVITE, "altro_segreto")).toBe(false);
+    expect(verifyOperatorInviteToken(token, { ...INVITE, email: "altro@example.it" }, SECRET)).toBe(false);
+    expect(verifyOperatorInviteToken(token, { ...INVITE, roleId: "admin" }, SECRET)).toBe(false);
+    expect(verifyOperatorInviteToken(token, { ...INVITE, expiresOn: "2027-01-01" }, SECRET)).toBe(false);
+    const tamperedMac = token.slice(0, -1) + (token.endsWith("0") ? "1" : "0");
+    expect(verifyOperatorInviteToken(tamperedMac, INVITE, SECRET)).toBe(false);
+  });
+
+  it("rifiuta token malformati o con parti manomesse", () => {
+    expect(parseOperatorInviteToken("")).toBeNull();
+    expect(parseOperatorInviteToken("solo-id")).toBeNull();
+    expect(parseOperatorInviteToken("inv123.non-data." + "a".repeat(64))).toBeNull();
+    expect(parseOperatorInviteToken("inv123.2026-12-31.corto")).toBeNull();
+    expect(parseOperatorInviteToken("../inv123.2026-12-31." + "a".repeat(64))).toBeNull();
+    const token = signOperatorInviteToken(INVITE, SECRET);
+    expect(verifyOperatorInviteToken(token.replace("inv123", "inv999"), INVITE, SECRET)).toBe(false);
+    expect(verifyOperatorInviteToken(token.replace("2026-12-31", "2027-12-31"), INVITE, SECRET)).toBe(false);
+  });
+
+  it("controlla lo stato dell'invito: valido, scaduto, usato o non valido", () => {
+    const token = signOperatorInviteToken(INVITE, SECRET);
+    const pending = { ...INVITE, status: "in_attesa" };
+    expect(checkOperatorInvite({ invite: pending, token, secret: SECRET, today: "2026-12-28" })).toBe("valid");
+    expect(checkOperatorInvite({ invite: pending, token, secret: SECRET, today: "2026-12-31" })).toBe("valid");
+    expect(checkOperatorInvite({ invite: pending, token, secret: SECRET, today: "2027-01-01" })).toBe("expired");
+    expect(
+      checkOperatorInvite({ invite: { ...pending, status: "usato" }, token, secret: SECRET, today: "2026-12-28" }),
+    ).toBe("used");
+    expect(
+      checkOperatorInvite({ invite: { ...pending, status: "usato" }, token, secret: SECRET, today: "2027-01-01" }),
+    ).toBe("used");
+    expect(checkOperatorInvite({ invite: null, token, secret: SECRET, today: "2026-12-28" })).toBe("invalid");
+    expect(checkOperatorInvite({ invite: pending, token: "manomesso", secret: SECRET, today: "2026-12-28" })).toBe("invalid");
+    expect(checkOperatorInvite({ invite: pending, token, secret: "altro", today: "2026-12-28" })).toBe("invalid");
+    expect(
+      checkOperatorInvite({ invite: { ...pending, status: "sconosciuto" }, token, secret: SECRET, today: "2026-12-28" }),
+    ).toBe("invalid");
+  });
+
+  it("compone messaggi chiari per scaduto, usato e non valido", () => {
+    expect(operatorInviteErrorMessage("expired")).toMatch(/scaduto/i);
+    expect(operatorInviteErrorMessage("used")).toMatch(/utilizzato/i);
+    expect(operatorInviteErrorMessage("invalid")).toMatch(/non è valido/i);
+  });
+});

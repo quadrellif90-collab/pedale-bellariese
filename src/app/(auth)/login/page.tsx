@@ -26,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
       {ok === "password-aggiornata" ? <Notice tone="ok" className="mt-6">Password aggiornata. Ora puoi accedere con la nuova password.</Notice> : null}
+      {ok === "account-attivato" ? <Notice tone="ok" className="mt-6">Account operatore attivato. Accedi con la tua email e la password scelta.</Notice> : null}
 
       <form action={loginAction} className="mt-5 space-y-4">
         <input type="hidden" name="next" value={next} />

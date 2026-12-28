@@ -2,8 +2,9 @@
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { PERMISSIONS } from "@/lib/permissions";
-import { addOperatorAction, createRoleAction, removeUserRoleAction, saveRolePermissionsAction } from "@/app/actions";
-import { formatDate, getErrorMessage } from "@/lib/utils";
+import { inviteOperatorAction, createRoleAction, removeUserRoleAction, saveRolePermissionsAction } from "@/app/actions";
+import { defaultOperatorInviteExpiry } from "@/lib/operator-invites";
+import { formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
     groups[p.group].push({ key: p.key, label: p.label, group: p.group });
   }
   const operatorRoles = roles.filter((r) => r.slug !== "atleta");
+  const today = todayInRome();
+  const defaultInviteExpiry = defaultOperatorInviteExpiry(today);
 
   return (
     <div>
@@ -44,7 +47,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok === "permessi" ? <Notice tone="ok" className="mb-6">Permessi del ruolo aggiornati.</Notice> : null}
       {ok === "ruolo" ? <Notice tone="ok" className="mb-6">Nuovo ruolo creato.</Notice> : null}
-      {ok === "operatore" ? <Notice tone="ok" className="mb-6">Operatore creato.{emailSent === "inviata" ? " Gli abbiamo inviato l'email per impostare la password." : " L'email di invito non è partita: l'operatore può usare «Password dimenticata» con la sua email."}</Notice> : null}
+      {ok === "invito" ? <Notice tone="ok" className="mb-6">Invito creato.{emailSent === "coda" ? " L'email di invito è in coda per l'invio." : " L'email di invito non è stata messa in coda: controlla la coda notifiche o genera un nuovo invito."}</Notice> : null}
       {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall'utente.</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -140,9 +143,12 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
           </div>
 
           <div className="card">
-            <h2 className="panel-title mb-2">Aggiungi operatore</h2>
-            <p className="mb-4 text-sm leading-relaxed text-nero/60">Creiamo l'account e inviamo un'email per impostare la password. L'operatore potrà accedere subito dopo.</p>
-            <form action={addOperatorAction} className="grid gap-4">
+            <h2 className="panel-title mb-2">Invita operatore</h2>
+            <p className="mb-4 text-sm leading-relaxed text-nero/60">
+              Generiamo un link firmato monouso valido fino alla scadenza scelta: l&apos;operatore imposta la password e attiva
+              l&apos;account con i permessi del ruolo selezionato. Se l&apos;email è già registrata, l&apos;account viene aggiornato.
+            </p>
+            <form action={inviteOperatorAction} className="grid gap-4">
               <div>
                 <label htmlFor="f-name-2" className="label">Nome e cognome *</label>
                 <input id="f-name-2" name="name" required className="input" />
@@ -157,9 +163,26 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                   {operatorRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>
-              <button type="submit" className="btn-primary">Crea operatore <Icon name="arrow" /></button>
+              <div>
+                <label htmlFor="f-expires-on" className="label">Scadenza invito *</label>
+                <input
+                  id="f-expires-on"
+                  name="expires_on"
+                  type="date"
+                  required
+                  min={today}
+                  defaultValue={defaultInviteExpiry}
+                  className="input"
+                />
+                <p className="hint">Il link funziona una sola volta e fino a questa data.</p>
+              </div>
+              <button type="submit" className="btn-primary">Genera invito <Icon name="mail" /></button>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">L'email di invito parte con il provider email configurato (SENDGRID_API_KEY, BREVO_API_KEY o RESEND_API_KEY e mittente verificato in Impostazioni → Email): senza chiave l'operatore può comunque impostare la password con «Password dimenticata».</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">
+              L&apos;email di invito passa dalla coda notifiche con il provider configurato (SENDGRID_API_KEY, BREVO_API_KEY o
+              RESEND_API_KEY e mittente verificato in Impostazioni → Email): se l&apos;invio immediato non riesce, resta in coda per il
+              ciclo successivo.
+            </p>
           </div>
         </section>
       </div>

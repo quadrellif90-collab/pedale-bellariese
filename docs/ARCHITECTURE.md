@@ -104,8 +104,8 @@ Browser                         Next.js server                        Firebase
   │◄── pagina / 403 / redirect ──┤                                        │
 ```
 
-- La registrazione e la creazione degli operatori usano Firebase Admin SDK; il primo amministratore viene assegnato una sola volta all'email di `BOOTSTRAP_ADMIN_EMAIL` se non esistono altri admin.
-- Verifica email e reset password usano token HMAC firmati con `settings/system.email_secret` e accodano l'email nella coda notifiche.
+- La registrazione e la creazione degli operatori usano Firebase Admin SDK; il primo amministratore viene assegnato una sola volta all'email di `BOOTSTRAP_ADMIN_EMAIL` se non esistono altri admin. Gli inviti operatori usano un token HMAC firmato con `settings/system.email_secret`, legato a id invito, email, ruolo e scadenza, consumato in transazione in `operator_invites` e inviato dalla coda notifiche.
+- Verifica email e reset password usano token HMAC firmati con `settings/system.email_secret`; l'invito operatore passa dalla coda notifiche.
 - Ogni pagina di gestione chiama `requireStaffPage(permesso)` e ogni Server Action `requirePermission(permesso)`. Le pagine area soci usano la sessione e il collegamento `members.userId`.
 
 ### 3.2 File, media e documenti

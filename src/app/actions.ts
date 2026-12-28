@@ -13,7 +13,8 @@ import {
   createAccountToken,
   verifyAccountToken,
   markEmailVerified,
-  createOperatorAccount,
+  createOperatorInviteToken,
+  acceptOperatorInvite,
   resetPassword,
   verifyCurrentPassword,
   logOutCurrent,
@@ -58,6 +59,7 @@ import {
   orphanCommunicationImages,
 } from "@/lib/communication-images";
 import { buildAudienceSegment } from "@/lib/audience-segments";
+import { parseOperatorInviteToken, validateOperatorInviteExpiry } from "@/lib/operator-invites";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import {
   guardianEmails,
@@ -141,6 +143,7 @@ import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
   getBaseUrl,
   getErrorMessage,
+  formatDate,
   fullName,
   isValidEmail,
   euro,
@@ -303,26 +306,6 @@ Il link è valido per 2 giorni. Se non sei stato tu, ignora questa email: la pas
     name: email,
     subject: "Reimposta la tua password · Pedale Bellariese",
     html: emailLayout({ title: "Reimposta la password", bodyMd }),
-    text: markdownToText(bodyMd),
-  });
-}
-
-async function sendOperatorInviteEmailMessage(userId: string, email: string, name: string): Promise<void> {
-  const token = await createAccountToken(userId, 7);
-  const base = await getBaseUrl();
-  const link = `${base}/reimposta-password?userId=${encodeURIComponent(userId)}&secret=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
-  const bodyMd = `Ciao${name ? ` ${name}` : ""},
-
-la segreteria del Pedale Bellariese ti ha creato un account operatore con l'indirizzo **${email}**.
-
-[Scegli la tua password e attiva l'account](${link})
-
-Il link è valido per 7 giorni. Dopo il primo accesso attiva la verifica in due fattori da Gestione → Sicurezza MFA.`;
-  await sendEmailNow({
-    to: email,
-    name: name || email,
-    subject: "Il tuo account operatore · Pedale Bellariese",
-    html: emailLayout({ title: "Il tuo account operatore", bodyMd }),
     text: markdownToText(bodyMd),
   });
 }
@@ -3280,36 +3263,122 @@ export async function runImportAction(fd: FormData) {
   redirect(withQuery("/gestione/importa", { batch: batchId }));
 }
 
-export async function addOperatorAction(fd: FormData) {
+export async function inviteOperatorAction(fd: FormData) {
   let error = "";
-  let emailSent = true;
+  let emailQueued = false;
   try {
     const session = await requirePermission("users.manage");
     const name = str(fd, "name");
     const email = normalizeEmail(fd.get("email"));
     const roleId = str(fd, "role_id");
     if (!name || !emailOk(email) || !roleId) throw new Error("Nome, email e ruolo sono obbligatori.");
-    if (!(await getDoc(COLLECTIONS.roles, roleId))) throw new Error("Ruolo non valido.");
-    const res = await createOperatorAccount({ name, email, roleId });
+    const role = await getDoc(COLLECTIONS.roles, roleId);
+    if (!role) throw new Error("Ruolo non valido.");
+    const expiry = validateOperatorInviteExpiry(fd.get("expires_on"), todayInRome());
+    if (expiry.ok === false) throw new Error(expiry.error);
+    const expiresOn = expiry.expiresOn;
+    const roleName = String(role.name || roleId);
+    const inviteId = await createDoc(COLLECTIONS.operatorInvites, {
+      name,
+      email,
+      roleId,
+      roleName,
+      expiresOn,
+      status: "in_attesa",
+      createdBy: session.uid,
+      createdByName: session.displayName || session.email || "",
+    });
+    const token = await createOperatorInviteToken({ id: inviteId, email, roleId, expiresOn });
+    const base = await getBaseUrl();
+    const link = `${base}/invito/${encodeURIComponent(token)}`;
+    const site = await getSetting<any>("site", {});
+    const club = String(site?.club_name || "Pedale Bellariese");
+    const bodyMd = `Ciao${name ? ` ${name}` : ""},
+
+la segreteria di ${club} ti ha invitato come operatore con il ruolo **${roleName}**.
+
+[Attiva il tuo account](${link})
+
+Il link scade il **${formatDate(expiresOn)}** ed è utilizzabile una sola volta: imposta la password (almeno 8 caratteri) e accedi alla gestione.
+Se non riconosci questo invito, ignora questa email.`;
+    let emailMessageId = "";
     try {
-      await sendOperatorInviteEmailMessage(res.userId, email, name);
+      const queued = await queueBulkMessage({
+        title: `Invito operatore – ${name}`,
+        subject: `Invito come operatore · ${club}`,
+        bodyMd,
+        category: "servizio",
+        channels: ["email"],
+        recipients: [{ type: "user", id: inviteId, name, email }],
+        audience: { kind: "operator_invite", inviteId, roleId },
+        createdBy: session.uid,
+        processNow: true,
+      });
+      emailQueued = queued.queued > 0;
+      emailMessageId = queued.messageId;
+      if (emailMessageId) {
+        await updateDoc(COLLECTIONS.operatorInvites, inviteId, { emailMessageId }).catch(() => undefined);
+      }
     } catch (mailError) {
-      emailSent = false;
       console.warn("[utenti] invito operatore:", getErrorMessage(mailError));
     }
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
-      action: "utente.operatore",
-      entityType: "user",
-      entityId: res.userId,
-      summary: `Creato operatore ${name} (${email}) con ruolo ${roleId}`,
+      action: "utente.invito",
+      entityType: "operator_invite",
+      entityId: inviteId,
+      summary: `Invitato operatore ${name} (${email}) con ruolo ${roleName}, scadenza ${expiresOn}`,
+      metadata: { email, roleId, expiresOn, emailQueued, messageId: emailMessageId },
     });
   } catch (e) {
-    error = friendlyAuthError(e);
+    error = getErrorMessage(e);
   }
   revalidatePath("/gestione/utenti");
-  redirect(error ? withQuery("/gestione/utenti", { errore: error }) : withQuery("/gestione/utenti", { ok: "operatore", email: emailSent ? "inviata" : "non-inviata" }));
+  redirect(
+    error
+      ? withQuery("/gestione/utenti", { errore: error })
+      : withQuery("/gestione/utenti", { ok: "invito", email: emailQueued ? "coda" : "non-inviata" }),
+  );
+}
+
+export async function acceptOperatorInviteAction(fd: FormData) {
+  const token = str(fd, "token");
+  const password = str(fd, "password");
+  const confirm = str(fd, "confirm");
+  const parsed = parseOperatorInviteToken(token);
+  if (!parsed) redirect("/invito/non-valido");
+  const back = `/invito/${encodeURIComponent(token)}`;
+  const limit = await rateLimit(await clientKey("invito"), RATE_LIMITS.invite.limit, RATE_LIMITS.invite.windowMs);
+  if (!limit.allowed) redirect(withQuery(back, { errore: rateLimitMessage(limit) }));
+  let error = "";
+  let inviteClosed = false;
+  try {
+    if (password.length < 8) throw new Error("La password deve avere almeno 8 caratteri.");
+    if (password !== confirm) throw new Error("Le due password non coincidono.");
+    const result = await acceptOperatorInvite({ inviteId: parsed.id, token, password });
+    await logAudit({
+      actorUserId: result.userId,
+      actorName: result.name || result.email,
+      action: "utente.operatore",
+      entityType: "user",
+      entityId: result.userId,
+      summary: `Attivato account operatore ${result.name || result.email} (${result.email}) con ruolo ${result.roleId}`,
+      metadata: { inviteId: result.inviteId, roleId: result.roleId, created: result.created },
+    });
+  } catch (e) {
+    const message = getErrorMessage(e);
+    if (message === "INVITO_SCADUTO" || message === "INVITO_USATO" || message === "INVITO_NON_VALIDO") {
+      inviteClosed = true;
+    } else if (message === "RUOLO_NON_VALIDO") {
+      error = "Il ruolo dell'invito non è più disponibile: chiedi alla segreteria un nuovo invito.";
+    } else {
+      error = friendlyAuthError(e);
+    }
+  }
+  if (inviteClosed) redirect(back);
+  if (error) redirect(withQuery(back, { errore: error }));
+  redirect("/login?ok=account-attivato");
 }
 
 export async function createRoleAction(fd: FormData) {

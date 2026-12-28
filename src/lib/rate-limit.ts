@@ -122,6 +122,7 @@ export const RATE_LIMITS = {
   contact: { limit: 5, windowMs: 30 * 60 * 1000 },
   mailing: { limit: 5, windowMs: 60 * 60 * 1000 },
   enrollment: { limit: 5, windowMs: 60 * 60 * 1000 },
+  invite: { limit: 10, windowMs: 15 * 60 * 1000 },
 } as const;
 
 export function rateLimitMessage(result: RateLimitResult): string {
