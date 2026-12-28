@@ -41,6 +41,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         intro="Tutte le schede socio, lo stato del certificato e l'accesso rapido a tesseramenti, documenti e ordini."
         actions={
           <>
+            <Link href="/gestione/famiglie" className="btn-outline btn-sm"><Icon name="users" /> Famiglie</Link>
             <Link href="/gestione/libro-soci" className="btn-outline btn-sm"><Icon name="file" /> Libro soci</Link>
             <a href="#nuovo-socio" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo socio</a>
             <ActionsMenu label="Altro">
