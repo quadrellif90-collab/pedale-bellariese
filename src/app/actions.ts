@@ -59,7 +59,11 @@ import {
   orphanCommunicationImages,
 } from "@/lib/communication-images";
 import { buildAudienceSegment } from "@/lib/audience-segments";
-import { parseOperatorInviteToken, validateOperatorInviteExpiry } from "@/lib/operator-invites";
+import {
+  operatorInviteDisplayStatus,
+  parseOperatorInviteToken,
+  validateOperatorInviteExpiry,
+} from "@/lib/operator-invites";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import {
   guardianEmails,
@@ -3263,6 +3267,54 @@ export async function runImportAction(fd: FormData) {
   redirect(withQuery("/gestione/importa", { batch: batchId }));
 }
 
+async function queueOperatorInviteEmail(input: {
+  inviteId: string;
+  name: string;
+  email: string;
+  roleId: string;
+  roleName: string;
+  expiresOn: string;
+  createdBy: string;
+}): Promise<{ emailQueued: boolean; messageId: string }> {
+  const { inviteId, name, email, roleId, roleName, expiresOn, createdBy } = input;
+  const token = await createOperatorInviteToken({ id: inviteId, email, roleId, expiresOn });
+  const base = await getBaseUrl();
+  const link = `${base}/invito/${encodeURIComponent(token)}`;
+  const site = await getSetting<any>("site", {});
+  const club = String(site?.club_name || "Pedale Bellariese");
+  const bodyMd = `Ciao${name ? ` ${name}` : ""},
+
+la segreteria di ${club} ti ha invitato come operatore con il ruolo **${roleName}**.
+
+[Attiva il tuo account](${link})
+
+Il link scade il **${formatDate(expiresOn)}** ed è utilizzabile una sola volta: imposta la password (almeno 8 caratteri) e accedi alla gestione.
+Se non riconosci questo invito, ignora questa email.`;
+  let emailQueued = false;
+  let emailMessageId = "";
+  try {
+    const queued = await queueBulkMessage({
+      title: `Invito operatore – ${name}`,
+      subject: `Invito come operatore · ${club}`,
+      bodyMd,
+      category: "servizio",
+      channels: ["email"],
+      recipients: [{ type: "user", id: inviteId, name, email }],
+      audience: { kind: "operator_invite", inviteId, roleId },
+      createdBy,
+      processNow: true,
+    });
+    emailQueued = queued.queued > 0;
+    emailMessageId = queued.messageId;
+    if (emailMessageId) {
+      await updateDoc(COLLECTIONS.operatorInvites, inviteId, { emailMessageId }).catch(() => undefined);
+    }
+  } catch (mailError) {
+    console.warn("[utenti] invito operatore:", getErrorMessage(mailError));
+  }
+  return { emailQueued, messageId: emailMessageId };
+}
+
 export async function inviteOperatorAction(fd: FormData) {
   let error = "";
   let emailQueued = false;
@@ -3288,40 +3340,16 @@ export async function inviteOperatorAction(fd: FormData) {
       createdBy: session.uid,
       createdByName: session.displayName || session.email || "",
     });
-    const token = await createOperatorInviteToken({ id: inviteId, email, roleId, expiresOn });
-    const base = await getBaseUrl();
-    const link = `${base}/invito/${encodeURIComponent(token)}`;
-    const site = await getSetting<any>("site", {});
-    const club = String(site?.club_name || "Pedale Bellariese");
-    const bodyMd = `Ciao${name ? ` ${name}` : ""},
-
-la segreteria di ${club} ti ha invitato come operatore con il ruolo **${roleName}**.
-
-[Attiva il tuo account](${link})
-
-Il link scade il **${formatDate(expiresOn)}** ed è utilizzabile una sola volta: imposta la password (almeno 8 caratteri) e accedi alla gestione.
-Se non riconosci questo invito, ignora questa email.`;
-    let emailMessageId = "";
-    try {
-      const queued = await queueBulkMessage({
-        title: `Invito operatore – ${name}`,
-        subject: `Invito come operatore · ${club}`,
-        bodyMd,
-        category: "servizio",
-        channels: ["email"],
-        recipients: [{ type: "user", id: inviteId, name, email }],
-        audience: { kind: "operator_invite", inviteId, roleId },
-        createdBy: session.uid,
-        processNow: true,
-      });
-      emailQueued = queued.queued > 0;
-      emailMessageId = queued.messageId;
-      if (emailMessageId) {
-        await updateDoc(COLLECTIONS.operatorInvites, inviteId, { emailMessageId }).catch(() => undefined);
-      }
-    } catch (mailError) {
-      console.warn("[utenti] invito operatore:", getErrorMessage(mailError));
-    }
+    const mailing = await queueOperatorInviteEmail({
+      inviteId,
+      name,
+      email,
+      roleId,
+      roleName,
+      expiresOn,
+      createdBy: session.uid,
+    });
+    emailQueued = mailing.emailQueued;
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -3329,7 +3357,122 @@ Se non riconosci questo invito, ignora questa email.`;
       entityType: "operator_invite",
       entityId: inviteId,
       summary: `Invitato operatore ${name} (${email}) con ruolo ${roleName}, scadenza ${expiresOn}`,
-      metadata: { email, roleId, expiresOn, emailQueued, messageId: emailMessageId },
+      metadata: { email, roleId, expiresOn, emailQueued, messageId: mailing.messageId },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(
+    error
+      ? withQuery("/gestione/utenti", { errore: error })
+      : withQuery("/gestione/utenti", { ok: "invito", email: emailQueued ? "coda" : "non-inviata" }),
+  );
+}
+
+export async function revokeOperatorInviteAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("users.manage");
+    const inviteId = str(fd, "invite_id");
+    if (!inviteId) throw new Error("Invito mancante.");
+    const invite = await getDoc(COLLECTIONS.operatorInvites, inviteId);
+    if (!invite) throw new Error("Invito non trovato.");
+    const status = operatorInviteDisplayStatus(invite, todayInRome());
+    if (status !== "in_attesa") throw new Error("Puoi revocare solo un invito in attesa.");
+    const actorName = session.displayName || session.email || "";
+    await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
+      status: "annullato",
+      revokedAt: new Date().toISOString(),
+      revokedBy: session.uid,
+      revokedByName: actorName,
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "utente.invito-revocato",
+      entityType: "operator_invite",
+      entityId: inviteId,
+      summary: `Revocato invito operatore per ${invite.name || invite.email} (${invite.email})`,
+      metadata: { email: invite.email, roleId: invite.roleId },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/utenti");
+  redirect(
+    error
+      ? withQuery("/gestione/utenti", { errore: error })
+      : withQuery("/gestione/utenti", { ok: "invito-revocato" }),
+  );
+}
+
+export async function renewOperatorInviteAction(fd: FormData) {
+  let error = "";
+  let emailQueued = false;
+  try {
+    const session = await requirePermission("users.manage");
+    const inviteId = str(fd, "invite_id");
+    if (!inviteId) throw new Error("Invito mancante.");
+    const existing = await getDoc(COLLECTIONS.operatorInvites, inviteId);
+    if (!existing) throw new Error("Invito non trovato.");
+    const status = operatorInviteDisplayStatus(existing, todayInRome());
+    if (status !== "in_attesa") throw new Error("Puoi generare un nuovo invito solo da un invito in attesa.");
+    const role = await getDoc(COLLECTIONS.roles, String(existing.roleId || ""));
+    if (!role) throw new Error("Il ruolo dell'invito non è più disponibile.");
+    const expiry = validateOperatorInviteExpiry(existing.expiresOn, todayInRome());
+    if (expiry.ok === false) throw new Error(expiry.error);
+    const name = String(existing.name || "").trim();
+    const email = normalizeEmail(existing.email);
+    const roleId = String(existing.roleId || "");
+    if (!name || !emailOk(email) || !roleId) throw new Error("Dati dell'invito non validi.");
+    const roleName = String(role.name || existing.roleName || roleId);
+    const expiresOn = expiry.expiresOn;
+    const actorName = session.displayName || session.email || "";
+    const newInviteId = await createDoc(COLLECTIONS.operatorInvites, {
+      name,
+      email,
+      roleId,
+      roleName,
+      expiresOn,
+      status: "in_attesa",
+      createdBy: session.uid,
+      createdByName: actorName,
+      replacesInviteId: inviteId,
+    });
+    await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
+      status: "annullato",
+      revokedAt: new Date().toISOString(),
+      revokedBy: session.uid,
+      revokedByName: actorName,
+      replacedByInviteId: newInviteId,
+    });
+    const mailing = await queueOperatorInviteEmail({
+      inviteId: newInviteId,
+      name,
+      email,
+      roleId,
+      roleName,
+      expiresOn,
+      createdBy: session.uid,
+    });
+    emailQueued = mailing.emailQueued;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "utente.invito-rigenerato",
+      entityType: "operator_invite",
+      entityId: newInviteId,
+      summary: `Rigenerato invito operatore per ${name} (${email}) con ruolo ${roleName}, scadenza ${expiresOn}`,
+      metadata: {
+        oldInviteId: inviteId,
+        newInviteId,
+        email,
+        roleId,
+        expiresOn,
+        emailQueued,
+        messageId: mailing.messageId,
+      },
     });
   } catch (e) {
     error = getErrorMessage(e);

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   checkOperatorInvite,
   defaultOperatorInviteExpiry,
+  isOperatorInviteExpired,
+  operatorInviteDisplayStatus,
+  operatorInviteDisplayStatusLabel,
   operatorInviteErrorMessage,
   parseOperatorInviteToken,
   signOperatorInviteToken,
@@ -82,6 +85,31 @@ describe("inviti operatori da link firmato monouso", () => {
     expect(
       checkOperatorInvite({ invite: { ...pending, status: "sconosciuto" }, token, secret: SECRET, today: "2026-12-28" }),
     ).toBe("invalid");
+    expect(
+      checkOperatorInvite({ invite: { ...pending, status: "annullato" }, token, secret: SECRET, today: "2026-12-28" }),
+    ).toBe("invalid");
+  });
+
+  it("calcola lo stato mostrato nell'elenco e la scadenza", () => {
+    expect(isOperatorInviteExpired("2026-12-31", "2026-12-31")).toBe(false);
+    expect(isOperatorInviteExpired("2026-12-31", "2027-01-01")).toBe(true);
+    expect(isOperatorInviteExpired("2026-12-30", "2026-12-31")).toBe(true);
+    expect(isOperatorInviteExpired("non-valida", "2026-12-31")).toBe(true);
+    expect(isOperatorInviteExpired("", "2026-12-31")).toBe(true);
+
+    expect(operatorInviteDisplayStatus({ status: "in_attesa", expiresOn: "2026-12-31" }, "2026-12-28")).toBe("in_attesa");
+    expect(operatorInviteDisplayStatus({ status: "in_attesa", expiresOn: "2026-12-28" }, "2026-12-28")).toBe("in_attesa");
+    expect(operatorInviteDisplayStatus({ status: "in_attesa", expiresOn: "2026-12-27" }, "2026-12-28")).toBe("scaduto");
+    expect(operatorInviteDisplayStatus({ status: "usato", expiresOn: "2026-12-31" }, "2026-12-28")).toBe("usato");
+    expect(operatorInviteDisplayStatus({ status: "usato", expiresOn: "2026-12-27" }, "2026-12-28")).toBe("usato");
+    expect(operatorInviteDisplayStatus({ status: "annullato", expiresOn: "2026-12-31" }, "2026-12-28")).toBe("annullato");
+    expect(operatorInviteDisplayStatus({ status: "", expiresOn: "2026-12-31" }, "2026-12-28")).toBe("scaduto");
+    expect(operatorInviteDisplayStatus(null, "2026-12-28")).toBe("scaduto");
+
+    expect(operatorInviteDisplayStatusLabel("in_attesa")).toBe("In attesa");
+    expect(operatorInviteDisplayStatusLabel("usato")).toBe("Usato");
+    expect(operatorInviteDisplayStatusLabel("scaduto")).toBe("Scaduto");
+    expect(operatorInviteDisplayStatusLabel("annullato")).toBe("Annullato");
   });
 
   it("compone messaggi chiari per scaduto, usato e non valido", () => {
