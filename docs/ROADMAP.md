@@ -50,7 +50,8 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 - `[ ]` **WhatsApp/SMS** come canale di soccorso per avvisi urgenti, solo con consenso esplicito e valutazione del club.
 - `[x]` **Digest settimanale staff** configurabile (spento di default) con scadenze di certificati e tesseramenti dei prossimi 30 giorni, quote in scadenza, iscrizioni eventi e ordini vestiario da gestire, destinatari filtrati per permessi pertinenti, deduplica settimanale e anteprima in Comunicazioni; usa la coda notifiche e `reminder_dispatches`.
 - `[ ]` **Eventi**: uscite RSVP e QR bonifico SEPA (dopo il go-live reale); iscrizioni eventi con Stripe, rimborsi e ricevute PDF restano da decidere con il club.
-- `[ ]` **Contabilità**: export per prima nota/commercialista e chiusura di stagione.
+- `[x]` **Prima nota contabile per il commercialista**: export CSV/XLSX filtrabile per stagione e periodo, con conto, importo lordo e netto, riferimento Stripe e riepilogo per conto, dalla pagina Pagamenti e dall'export del gestionale.
+- `[ ]` **Chiusura di stagione** (riepilogo e archivio di fine stagione).
 - `[ ]` **Invito da link** firmato monouso per iscrizioni gestite dalla segreteria.
 - `[ ]` **Famiglia e tutori**: più tutori per minorenne, quote familiari, riepilogo per nucleo.
 - `[ ]` **i18n EN** per il sito pubblico (il gestionale resta italiano) e miglioramenti UX da smoke test reali.
@@ -65,7 +66,7 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - **Sito e contenuti**: home, club, news, eventi, vestiario, diventa socio, contatti, privacy, feed ICS/RSS, sitemap/robots, guida `/guida` e `/llms.txt`, cache contenuti, sessione header client.
 - **Area soci**: profilo, certificati/documenti, tesseramenti e rate, pagamenti e ricevute, ordini vestiario, eventi e iscrizioni, comunicazioni, preferenze, QR check-in, tessera stampabile.
 - **Gestione**: dashboard, soci e certificati, tesseramenti/quote/ricevute/730, vestiario e consegne, eventi (ricorrenze, duplicazione, ICS, campi personalizzati, check-in, stampe, iscrizioni), iscrizioni pubbliche con consensi e firma, comunicazioni multi-canale con statistiche e segmenti, mailing, contenuti/sponsor/messaggi, import/export, utenti/ruoli/permessi fail-closed, stagioni, verbali, libro soci, guida, impostazioni/sistema/messa in esercizio.
-- **Pagamenti**: incasso manuale atomico sul residuo, idempotenza, ricevute numerate con vincolo di unicità in concorrenza, riepiloghi, Stripe Checkout opzionale e webhook idempotente.
+- **Pagamenti**: incasso manuale atomico sul residuo, idempotenza, ricevute numerate con vincolo di unicità in concorrenza, prima nota contabile CSV/XLSX con riepilogo per conto, riepiloghi, Stripe Checkout opzionale e webhook idempotente.
 - **Automazioni**: ciclo cron unico, promemoria, digest settimanale staff, coda notifiche con claim/retry, solleciti singoli e in blocco, backup pianificato, cron e keepalive GitHub Actions, Cloud Scheduler opzionale.
 
 ## Come procedere

@@ -150,6 +150,7 @@ Stripe Checkout (opzionale)
 - Il residuo è sempre ricalcolato dal server dai totali persistiti meno i pagamenti collegati; non si fida di importi o stato inviati dal client.
 - Le ricevute hanno un vincolo persistente per numero (`receipt_claims`, id `rcpt_<sha256>`), contatore aggiornato in transazione e retry su collisione; le ricevute già emesse non vengono rinominate.
 - La ricevuta stampabile è HTML/CSS A4 (`@media print`), non un PDF generato dal server.
+- La prima nota contabile (`src/lib/accounting-export.ts`, pagina `/gestione/pagamenti/prima-nota`, export `/api/export/primanota`) esporta in CSV/XLSX i pagamenti filtrati per stagione e periodo con importo lordo/netto e riepilogo per conto; il formato CSV è a sezioni e l'XLSX a due fogli.
 
 ### 3.4 Ciclo periodico, cron e backup
 
@@ -210,7 +211,7 @@ Composer / promemoria / azioni
 | Regole, indici e scheduler | `src/lib/firebase/rules.ts`, `src/lib/firebase/scheduler.ts`, `src/lib/firebase/google-auth.ts` |
 | Storage S3 | `src/lib/storage-config.ts`, `src/lib/object-storage.ts`, `src/lib/storage-keys.ts`, `src/lib/storage.ts` |
 | Server Actions e API | `src/app/actions.ts`, `src/app/api/**` |
-| Pagamenti e ricevute | `src/lib/payment-balance.ts`, `src/lib/payment-recording.ts`, `src/lib/receipt-uniqueness.ts`, `src/lib/receipt-numbering.ts`, `src/lib/stripe.ts`, `src/lib/stripe-server.ts` |
+| Pagamenti e ricevute | `src/lib/payment-balance.ts`, `src/lib/payment-recording.ts`, `src/lib/receipt-uniqueness.ts`, `src/lib/receipt-numbering.ts`, `src/lib/stripe.ts`, `src/lib/stripe-server.ts`, `src/lib/accounting-export.ts`, `src/lib/prima-nota-server.ts` |
 | Comunicazioni | `src/lib/notifications.ts`, `src/lib/email-payload.ts`, `src/lib/sendgrid.ts`, `src/lib/brevo.ts`, `src/lib/webhook-sync.ts` |
 | Cron, promemoria, backup | `src/lib/cron-cycle.ts`, `src/lib/reminders.ts`, `src/lib/staff-digest.ts`, `src/lib/staff-digest-server.ts`, `src/lib/backup.ts`, `src/lib/backup-server.ts` |
 | Contenuti, export, dominio | `src/lib/content.ts`, `src/lib/content-cache.ts`, `src/lib/exports.ts`, `src/lib/domain.ts`, `src/lib/utils.ts` |

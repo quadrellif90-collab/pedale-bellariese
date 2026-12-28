@@ -63,6 +63,9 @@ export default async function AdminPaymentsPage({
         intro="Quote, ordini di vestiario e iscrizioni incassati manualmente o con Stripe. Filtra l'elenco e scaricalo in CSV o XLSX con gli stessi filtri."
         actions={
           <>
+            <Link href="/gestione/pagamenti/prima-nota" className="btn-outline btn-sm">
+              <Icon name="file" /> Prima nota
+            </Link>
             <Link href="/gestione/pagamenti/certificazione-730" className="btn-outline btn-sm">
               <Icon name="file" /> Certificazione 730
             </Link>

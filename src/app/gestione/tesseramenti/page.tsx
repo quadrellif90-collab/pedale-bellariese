@@ -103,6 +103,9 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
             <a href="#nuovo-tipo" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo tipo</a>
             <ActionsMenu label="Altro">
               <Link href="/gestione/soci" className="actions-menu-item"><Icon name="users" /> Soci</Link>
+              {canPay ? (
+                <Link href="/gestione/pagamenti/prima-nota" className="actions-menu-item"><Icon name="file" /> Prima nota contabile</Link>
+              ) : null}
             </ActionsMenu>
           </>
         }
