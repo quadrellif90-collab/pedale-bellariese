@@ -2,9 +2,20 @@
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { PERMISSIONS } from "@/lib/permissions";
-import { inviteOperatorAction, createRoleAction, removeUserRoleAction, saveRolePermissionsAction } from "@/app/actions";
-import { defaultOperatorInviteExpiry } from "@/lib/operator-invites";
-import { formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import {
+  inviteOperatorAction,
+  revokeOperatorInviteAction,
+  renewOperatorInviteAction,
+  createRoleAction,
+  removeUserRoleAction,
+  saveRolePermissionsAction,
+} from "@/app/actions";
+import {
+  defaultOperatorInviteExpiry,
+  operatorInviteDisplayStatus,
+  operatorInviteDisplayStatusLabel,
+} from "@/lib/operator-invites";
+import { asDate, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +27,22 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const emailSent = typeof sp.email === "string" ? sp.email : "";
-  let roles: any[] = [], userRoles: any[] = [];
+  let roles: any[] = [], userRoles: any[] = [], invites: any[] = [];
   let loadError = "";
   try {
-    [roles, userRoles] = await Promise.all([listAllDocs(COLLECTIONS.roles, [], null, 100), listAllDocs(COLLECTIONS.userRoles, [], null, 1000)]);
+    [roles, userRoles, invites] = await Promise.all([
+      listAllDocs(COLLECTIONS.roles, [], null, 100),
+      listAllDocs(COLLECTIONS.userRoles, [], null, 1000),
+      listAllDocs(COLLECTIONS.operatorInvites, [], null, 500),
+    ]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
+  invites.sort((a, b) => {
+    const diff = (asDate(b.createdAt)?.getTime() ?? 0) - (asDate(a.createdAt)?.getTime() ?? 0);
+    if (diff !== 0) return diff;
+    return String(b.id || "").localeCompare(String(a.id || ""));
+  });
   roles.sort((a, b) => Number(a.sortOrder || 50) - Number(b.sortOrder || 50));
   const permsMap = await getRolePermissionsMap();
   const rolesById: Record<string, any> = {};
@@ -48,6 +68,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       {ok === "permessi" ? <Notice tone="ok" className="mb-6">Permessi del ruolo aggiornati.</Notice> : null}
       {ok === "ruolo" ? <Notice tone="ok" className="mb-6">Nuovo ruolo creato.</Notice> : null}
       {ok === "invito" ? <Notice tone="ok" className="mb-6">Invito creato.{emailSent === "coda" ? " L'email di invito è in coda per l'invio." : " L'email di invito non è stata messa in coda: controlla la coda notifiche o genera un nuovo invito."}</Notice> : null}
+      {ok === "invito-revocato" ? <Notice tone="ok" className="mb-6">Invito revocato: il link non è più valido.</Notice> : null}
       {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall'utente.</Notice> : null}
 
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -182,6 +203,54 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
               L&apos;email di invito passa dalla coda notifiche con il provider configurato (SENDGRID_API_KEY, BREVO_API_KEY o
               RESEND_API_KEY e mittente verificato in Impostazioni → Email): se l&apos;invio immediato non riesce, resta in coda per il
               ciclo successivo.
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="panel-title">Inviti operatori</h2>
+              <Badge tone="neutral">{invites.length}</Badge>
+            </div>
+            {invites.length ? (
+              <div className="space-y-2.5">
+                {invites.map((invite) => {
+                  const status = operatorInviteDisplayStatus(invite, today);
+                  const tone = status === "in_attesa" ? "warn" : status === "usato" ? "ok" : status === "annullato" ? "danger" : "neutral";
+                  const roleLabel = rolesById[invite.roleId]?.name || invite.roleName || invite.roleId || "—";
+                  return (
+                    <div key={invite.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold">{invite.name || invite.email || "—"}</div>
+                          <div className="break-all text-xs text-nero/65">{invite.email || "—"}</div>
+                          <div className="mt-1 text-xs text-nero/65">
+                            {roleLabel} · scadenza {formatDate(invite.expiresOn)}
+                          </div>
+                        </div>
+                        <Badge tone={tone}>{operatorInviteDisplayStatusLabel(status)}</Badge>
+                      </div>
+                      {status === "in_attesa" ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <form action={renewOperatorInviteAction}>
+                            <input type="hidden" name="invite_id" value={invite.id} />
+                            <button type="submit" className="btn-outline btn-sm"><Icon name="mail" /> Nuovo invito</button>
+                          </form>
+                          <form action={revokeOperatorInviteAction}>
+                            <input type="hidden" name="invite_id" value={invite.id} />
+                            <button type="submit" className="btn-ghost btn-sm text-cyano-dark">Revoca</button>
+                          </form>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-nero/65">Nessun invito operatore inviato.</p>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">
+              Gli inviti in attesa si possono revocare (il link non è più valido) o rigenerare con un nuovo link inviato dalla coda
+              notifiche. Gli inviti usati, scaduti o annullati restano visibili per lo storico.
             </p>
           </div>
         </section>

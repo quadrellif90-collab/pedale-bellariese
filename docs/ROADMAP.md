@@ -54,7 +54,7 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 - `[ ]` **Chiusura di stagione** (riepilogo e archivio di fine stagione).
 - `[ ]` **Invito da link** firmato monouso per iscrizioni gestite dalla segreteria.
 - `[x]` **Più tutori per i soci minorenni**: anagrafica con più tutori (nome, contatto, relazione, tutore principale), gestione dalla scheda socio e dal modulo di iscrizione pubblica, comunicazioni e promemoria ai tutori, nucleo familiare in scheda e nel libro soci.
-- `[x]` **Invito operatori da link firmato monouso**: dalla pagina Utenti e ruoli invito con nome, email, ruolo e scadenza, email dalla coda notifiche, schermata pubblica `/invito/[token]` con password e attivazione, invito consumato in transazione e account creato o aggiornato con il ruolo.
+- `[x]` **Invito operatori da link firmato monouso**: dalla pagina Utenti e ruoli invito con nome, email, ruolo e scadenza, email dalla coda notifiche, schermata pubblica `/invito/[token]` con password e attivazione, invito consumato in transazione e account creato o aggiornato con il ruolo; elenco degli inviti con stato, revoca e rigenerazione con nuovo token.
 - `[ ]` **Famiglia e tutori**: quote familiari e riepilogo per nucleo.
 - `[ ]` **i18n EN** per il sito pubblico (il gestionale resta italiano) e miglioramenti UX da smoke test reali.
 - `[ ]` **Allegati non immagine** nelle comunicazioni e ottimizzazione dei loghi sponsor/rifiniture PWA.

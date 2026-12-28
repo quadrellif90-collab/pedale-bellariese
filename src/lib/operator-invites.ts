@@ -10,8 +10,11 @@ import { addDays, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from
 export const OPERATOR_INVITE_DEFAULT_DAYS = 7;
 export const OPERATOR_INVITE_STATUS_PENDING = "in_attesa";
 export const OPERATOR_INVITE_STATUS_USED = "usato";
+export const OPERATOR_INVITE_STATUS_CANCELLED = "annullato";
 
-export type OperatorInviteStatus = "in_attesa" | "usato";
+export type OperatorInviteStatus = "in_attesa" | "usato" | "annullato";
+
+export type OperatorInviteDisplayStatus = "in_attesa" | "usato" | "scaduto" | "annullato";
 
 export type OperatorInviteTokenData = {
   id: string;
@@ -50,6 +53,34 @@ export function validateOperatorInviteExpiry(
   if (!isValidYmd(expiresOn)) return { ok: false, error: "Inserisci una scadenza valida per l'invito." };
   if (expiresOn < today) return { ok: false, error: "La scadenza dell'invito non può essere nel passato." };
   return { ok: true, expiresOn };
+}
+
+/** Vero se la scadenza è mancante, non valida o precedente a oggi (YYYY-MM-DD). */
+export function isOperatorInviteExpired(expiresOn: unknown, today = todayInRome()): boolean {
+  const value = String(expiresOn ?? "").trim();
+  if (!isValidYmd(value)) return true;
+  return value < today;
+}
+
+/** Stato mostrato nell'elenco degli inviti: in attesa, usato, scaduto o annullato. */
+export function operatorInviteDisplayStatus(
+  invite: any,
+  today = todayInRome(),
+): OperatorInviteDisplayStatus {
+  const status = String(invite?.status || "");
+  if (status === OPERATOR_INVITE_STATUS_USED) return "usato";
+  if (status === OPERATOR_INVITE_STATUS_CANCELLED) return "annullato";
+  if (status === OPERATOR_INVITE_STATUS_PENDING) {
+    return isOperatorInviteExpired(invite?.expiresOn, today) ? "scaduto" : "in_attesa";
+  }
+  return "scaduto";
+}
+
+export function operatorInviteDisplayStatusLabel(status: OperatorInviteDisplayStatus): string {
+  if (status === "in_attesa") return "In attesa";
+  if (status === "usato") return "Usato";
+  if (status === "annullato") return "Annullato";
+  return "Scaduto";
 }
 
 /** Contenuto firmato del token: lega id, email normalizzata, ruolo e scadenza. */
