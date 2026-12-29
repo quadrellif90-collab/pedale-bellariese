@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { deleteExpenseAction, saveExpenseAction } from "@/app/actions";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { deleteExpenseAction, saveExpenseAction, saveExpenseBudgetsAction } from "@/app/actions";
+import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_METHODS,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/expenses";
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
+import { buildExpenseBudgetSummary, normalizeExpenseBudgets } from "@/lib/expense-budget";
 
 export const dynamic = "force-dynamic";
 
@@ -39,15 +40,23 @@ export default async function AdminExpensesPage({
     metodo: typeof sp.metodo === "string" ? sp.metodo : "",
   });
   let expenses: any[] = [];
+  let budgetsRaw: any = {};
   let loadError = "";
   try {
-    expenses = await listAllDocs(COLLECTIONS.expenses, [], null, 5000);
+    const [expenseRows, budgetSetting] = await Promise.all([
+      listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+      getSetting<any>("expense_budgets", {}),
+    ]);
+    expenses = expenseRows || [];
+    budgetsRaw = budgetSetting || {};
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const years = availableExpenseYears(expenses, currentYear, filters.year);
   const filtered = filterExpensesForList(expenses, filters);
   const summary = summarizeExpenses(filtered);
+  const budgets = normalizeExpenseBudgets(budgetsRaw);
+  const budgetSummary = buildExpenseBudgetSummary({ budgets, expenses });
   const hasFilters = hasExpenseFilters(filters);
   const editingId = typeof sp.modifica === "string" ? sp.modifica.trim() : "";
   const editExpense = editingId ? expenses.find((expense) => String(expense.id) === editingId) || null : null;
@@ -70,7 +79,7 @@ export default async function AdminExpensesPage({
       <PageHeader
         kicker="Uscite del club"
         title="Spese."
-        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria e metodo e controlla i totali."
+        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria e metodo, controlla i totali e il budget mensile."
         actions={
           <>
             <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
@@ -87,6 +96,7 @@ export default async function AdminExpensesPage({
       {ok === "spesa-creata" ? <Notice tone="ok" className="mb-6">Spesa registrata.</Notice> : null}
       {ok === "spesa-modificata" ? <Notice tone="ok" className="mb-6">Spesa aggiornata.</Notice> : null}
       {ok === "spesa-eliminata" ? <Notice tone="ok" className="mb-6">Spesa eliminata.</Notice> : null}
+      {ok === "budget" ? <Notice tone="ok" className="mb-6">Budget mensile salvato.</Notice> : null}
 
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_150px_190px_160px_auto]">
         <div>
@@ -181,6 +191,77 @@ export default async function AdminExpensesPage({
           ) : null}
         </section>
       ) : null}
+
+      <section id="budget" className="card mt-8">
+        <div className="mb-5">
+          <div className="kicker mb-1">Controllo di gestione</div>
+          <h2 className="panel-title">Budget mensile per categoria</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Definisci un budget mensile per categoria: il confronto usa le spese del mese corrente
+            {budgetSummary.monthLabel ? ` (${budgetSummary.monthLabel})` : ""} a Roma.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {budgetSummary.rows.map((row) => (
+            <div
+              key={row.category}
+              className={`rounded-xl border p-4 ${
+                row.overBudget ? "border-danger/40 bg-danger/5" : "border-nero/10 bg-paper/60"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="text-sm font-semibold">{row.label}</div>
+                <Badge tone={!row.hasBudget ? "neutral" : row.overBudget ? "danger" : "ok"}>
+                  {!row.hasBudget ? "Nessun budget" : row.overBudget ? "Superato" : "Nel budget"}
+                </Badge>
+              </div>
+              <div className="mt-2 text-xs leading-relaxed text-nero/70">
+                {row.hasBudget ? (
+                  <>
+                    Budget <strong>{euro(row.budgetCents)}</strong> · Speso <strong>{euro(row.spentCents)}</strong> · Residuo{" "}
+                    <strong className={row.overBudget ? "text-danger" : "text-nero"}>
+                      {euro(row.remainingCents ?? 0)}
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    Nessun budget · Speso <strong>{euro(row.spentCents)}</strong>
+                  </>
+                )}
+              </div>
+              <div className="summary-bar mt-3" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${row.barPercent}%`,
+                    backgroundColor: row.overBudget ? "#c0392b" : undefined,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <form action={saveExpenseBudgetsAction} className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {EXPENSE_CATEGORIES.map((category) => {
+            const centsValue = budgets[category.value] || 0;
+            return (
+              <div key={category.value}>
+                <label htmlFor={`budget-${category.value}`} className="label">Budget {category.label} €</label>
+                <input
+                  id={`budget-${category.value}`}
+                  name={`budget_${category.value}`}
+                  inputMode="decimal"
+                  defaultValue={centsValue > 0 ? (centsValue / 100).toFixed(2).replace(".", ",") : ""}
+                  placeholder="Nessun budget"
+                  className="input"
+                />
+              </div>
+            );
+          })}
+          <div className="flex items-end sm:col-span-2 xl:col-span-3">
+            <button type="submit" className="btn-primary btn-sm">Salva budget <Icon name="check" /></button>
+          </div>
+        </form>
+      </section>
 
       <section id="nuova-spesa" className="card mt-8">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">

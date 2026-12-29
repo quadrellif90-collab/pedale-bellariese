@@ -115,7 +115,8 @@ import {
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { notifyEventChanges } from "@/lib/event-change-server";
-import { EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
+import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
+import { normalizeExpenseBudgets } from "@/lib/expense-budget";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -2032,6 +2033,40 @@ export async function deleteExpenseAction(fd: FormData) {
   revalidatePath("/gestione/spese");
   revalidatePath("/gestione/pagamenti");
   redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "spesa-eliminata" }));
+}
+
+/**
+ * Salva il budget mensile per categoria di spesa in `settings/expense_budgets`
+ * (importi in centesimi) e scrive l'audit `spesa.budget`.
+ */
+export async function saveExpenseBudgetsAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const budgets: Record<string, number> = {};
+    for (const category of EXPENSE_CATEGORIES) {
+      const amountCents = cents(fd, `budget_${category.value}`);
+      if (!Number.isFinite(amountCents) || amountCents < 0) {
+        throw new Error(`Indica un budget valido per ${category.label}.`);
+      }
+      if (amountCents > 0) budgets[category.value] = amountCents;
+    }
+    const normalized = normalizeExpenseBudgets(budgets);
+    await setSetting("expense_budgets", normalized);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "spesa.budget",
+      entityType: "settings",
+      entityId: "expense_budgets",
+      summary: "Aggiornato il budget mensile per categoria delle spese",
+      metadata: { budgets: normalized },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "budget" }));
 }
 
 export async function savePageAction(fd: FormData) {
