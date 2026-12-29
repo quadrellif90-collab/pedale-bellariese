@@ -115,6 +115,7 @@ import {
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { notifyEventChanges } from "@/lib/event-change-server";
+import { EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -1932,6 +1933,105 @@ export async function deleteNewsAction(fd: FormData) {
   revalidatePath("/gestione/contenuti");
   revalidatePath("/news");
   redirect(error ? withQuery("/gestione/contenuti", { errore: error }) : withQuery("/gestione/contenuti", { ok: "news-eliminata" }));
+}
+
+/**
+ * Registra o modifica una spesa del club in `expenses`: data, categoria,
+ * descrizione, fornitore, importo in centesimi, metodo di pagamento e numero
+ * documento facoltativo; scrive l'audit `spesa.crea` o `spesa.modifica`.
+ */
+export async function saveExpenseAction(fd: FormData) {
+  let error = "";
+  let created = false;
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "expense_id");
+    const date = parseDateFlexible(fd.get("date"));
+    if (!date) throw new Error("Indica una data valida per la spesa.");
+    const category = normalizeExpenseCategory(str(fd, "category"));
+    if (!category) throw new Error("Scegli una categoria valida per la spesa.");
+    const description = str(fd, "description");
+    if (!description) throw new Error("Descrizione della spesa mancante.");
+    const amountCents = cents(fd, "amount");
+    if (!Number.isFinite(amountCents) || amountCents <= 0) {
+      throw new Error("Indica un importo valido maggiore di zero.");
+    }
+    const methodRaw = str(fd, "method").toLowerCase();
+    const method = (EXPENSE_PAYMENT_METHODS as readonly string[]).includes(methodRaw) ? methodRaw : "altro";
+    const supplier = str(fd, "supplier");
+    const documentNumber = str(fd, "document_number");
+    const existing = id ? await getDoc(COLLECTIONS.expenses, id) : null;
+    if (id && !existing) throw new Error("Spesa non trovata.");
+    const data: Record<string, any> = {
+      date,
+      category,
+      description,
+      supplier,
+      amountCents,
+      method,
+      documentNumber,
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    };
+    let expenseId = id;
+    if (id) {
+      await updateDoc(COLLECTIONS.expenses, id, data);
+    } else {
+      data.createdBy = session.uid;
+      data.createdByName = session.displayName || session.email || "";
+      expenseId = await createDoc(COLLECTIONS.expenses, data);
+      created = true;
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: created ? "spesa.crea" : "spesa.modifica",
+      entityType: "expense",
+      entityId: expenseId,
+      summary: `${created ? "Registrata" : "Modificata"} spesa: ${description} · ${euro(amountCents)}`,
+      metadata: { date, category, amountCents, method, supplier, documentNumber },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(
+    error
+      ? withQuery("/gestione/spese", { errore: error })
+      : withQuery("/gestione/spese", { ok: created ? "spesa-creata" : "spesa-modificata" }),
+  );
+}
+
+/** Elimina una spesa del club e scrive l'audit `spesa.elimina`. */
+export async function deleteExpenseAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "expense_id");
+    if (!id) throw new Error("Spesa mancante.");
+    const existing = await getDoc(COLLECTIONS.expenses, id);
+    if (!existing) throw new Error("Spesa non trovata.");
+    await deleteDoc(COLLECTIONS.expenses, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "spesa.elimina",
+      entityType: "expense",
+      entityId: id,
+      summary: `Eliminata spesa: ${existing.description || "spesa"} · ${euro(existing.amountCents)}`,
+      metadata: {
+        date: existing.date || "",
+        category: existing.category || "",
+        amountCents: Number(existing.amountCents || 0),
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "spesa-eliminata" }));
 }
 
 export async function savePageAction(fd: FormData) {
