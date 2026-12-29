@@ -534,6 +534,7 @@ export function audienceLabel(audience: any): string {
   if (a.kind === "mailing") return "Solo mailing list";
   if (a.kind === "staff") return "Staff";
   if (a.kind === "staff_digest") return "Staff · digest settimanale";
+  if (a.kind === "expense_digest") return "Amministratori · riepilogo mensile spese";
   const who = (a.status || "attivo") === "attivo" ? "Soci attivi" : "Tutti i soci";
   const filter =
     a.filter === "cert_expiring"

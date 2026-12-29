@@ -3765,9 +3765,13 @@ export async function saveSettingsAction(fd: FormData) {
       await setSetting("telegram", { channel_id: str(fd, "channel_id"), channel_name: str(fd, "channel_name") });
     } else if (section === "reminders") {
       const { normalizeStaffDigestSettings } = await import("@/lib/staff-digest");
+      const { normalizeExpenseDigestSettings } = await import("@/lib/expense-digest");
       const staffDigest = normalizeStaffDigestSettings({
         staff_digest_frequency: str(fd, "staff_digest_frequency"),
         staff_digest_day: str(fd, "staff_digest_day"),
+      });
+      const expenseDigest = normalizeExpenseDigestSettings({
+        expense_monthly_digest: bool(fd, "expense_monthly_digest"),
       });
       await setSetting("reminders", {
         certificate_warning_days: Math.max(1, Math.min(365, Number(str(fd, "certificate_warning_days")) || 30)),
@@ -3778,6 +3782,7 @@ export async function saveSettingsAction(fd: FormData) {
         birthday_digest_day: Math.max(1, Math.min(7, Number(str(fd, "birthday_digest_day")) || 1)),
         staff_digest_frequency: staffDigest.frequency,
         staff_digest_day: staffDigest.day,
+        expense_monthly_digest: expenseDigest.enabled,
       });
     } else if (section === "backup") {
       const { normalizeBackupFrequency } = await import("@/lib/backup");
@@ -3960,14 +3965,15 @@ export async function runCronNowAction() {
     await ensureFirebaseReady();
     const { runCronCycle } = await import("@/lib/cron-cycle");
     const { staffDigestOutcomeLabel } = await import("@/lib/staff-digest-server");
+    const { expenseDigestOutcomeLabel } = await import("@/lib/expense-digest-server");
     const cycle = await runCronCycle();
-    const { released, reminders, eventReminders, staffDigest, processed, importCleanup, rateLimitPurge, backup } = cycle;
+    const { released, reminders, eventReminders, staffDigest, expenseDigest, processed, importCleanup, rateLimitPurge, backup } = cycle;
     const backupMessage = backup.ran
       ? backup.ok
         ? backup.message
         : `non riuscito (${backup.message})`
       : "non dovuto";
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni, ${eventReminders.events} eventi); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni, ${eventReminders.events} eventi); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; riepilogo spese: ${expenseDigestOutcomeLabel(expenseDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
     ok = true;
     await logAudit({
       actorUserId: session.uid,
