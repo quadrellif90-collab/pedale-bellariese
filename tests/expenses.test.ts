@@ -8,6 +8,7 @@ import {
   normalizeExpenseCategory,
   normalizeExpenseFilters,
   summarizeExpenses,
+  summarizeExpensesBySupplier,
 } from "../src/lib/expenses";
 
 const EXPENSES = [
@@ -186,5 +187,35 @@ describe("spese: totali", () => {
     expect(summary.byCategory.map((row) => row.category)).toEqual(["eventi", "materiale"]);
     expect(summary.byYear).toEqual([{ year: "2026", totalCents: 0, count: 1 }]);
     expect(summary.topCategory?.totalCents).toBe(2500);
+  });
+});
+
+describe("spese: riepilogo per fornitore", () => {
+  it("raggruppa per fornitore, esclude i senza fornitore e ordina dal totale più alto", () => {
+    expect(summarizeExpensesBySupplier(EXPENSES)).toEqual([
+      { supplier: "FCI", totalCents: 23000, count: 2, percent: 74 },
+      { supplier: "Ciclismo Store", totalCents: 4500, count: 1, percent: 15 },
+      { supplier: "Panificio Rossi", totalCents: 3000, count: 1, percent: 10 },
+    ]);
+    expect(summarizeExpensesBySupplier(filterExpensesForList(EXPENSES, { anno: "2026" }))).toEqual([
+      { supplier: "FCI", totalCents: 12000, count: 1, percent: 60 },
+      { supplier: "Ciclismo Store", totalCents: 4500, count: 1, percent: 23 },
+      { supplier: "Panificio Rossi", totalCents: 3000, count: 1, percent: 15 },
+    ]);
+  });
+
+  it("unisce maiuscole e spazi e gestisce elenco vuoto o senza fornitori", () => {
+    expect(
+      summarizeExpensesBySupplier([
+        { supplier: " FCI ", amountCents: 1000 },
+        { supplier: "fci", amountCents: 2000 },
+        { supplier: "", amountCents: 7000 },
+      ]),
+    ).toEqual([{ supplier: "FCI", totalCents: 3000, count: 2, percent: 30 }]);
+    expect(summarizeExpensesBySupplier([])).toEqual([]);
+    expect(summarizeExpensesBySupplier([{ supplier: "", amountCents: 500 }])).toEqual([]);
+    expect(summarizeExpensesBySupplier([{ supplier: "Fornitore Zero", amountCents: 0 }])).toEqual([
+      { supplier: "Fornitore Zero", totalCents: 0, count: 1, percent: 0 },
+    ]);
   });
 });

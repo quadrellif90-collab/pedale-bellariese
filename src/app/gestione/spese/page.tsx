@@ -13,6 +13,7 @@ import {
   normalizeExpenseCategory,
   normalizeExpenseFilters,
   summarizeExpenses,
+  summarizeExpensesBySupplier,
 } from "@/lib/expenses";
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
@@ -55,6 +56,7 @@ export default async function AdminExpensesPage({
   const years = availableExpenseYears(expenses, currentYear, filters.year);
   const filtered = filterExpensesForList(expenses, filters);
   const summary = summarizeExpenses(filtered);
+  const supplierSummary = summarizeExpensesBySupplier(filtered);
   const budgets = normalizeExpenseBudgets(budgetsRaw);
   const budgetSummary = buildExpenseBudgetSummary({ budgets, expenses });
   const hasFilters = hasExpenseFilters(filters);
@@ -191,6 +193,30 @@ export default async function AdminExpensesPage({
           ) : null}
         </section>
       ) : null}
+
+      <section className="card mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="panel-title">Spese per fornitore</h2>
+          <Badge tone="neutral">{supplierSummary.length} fornitori</Badge>
+        </div>
+        {supplierSummary.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {supplierSummary.map((row) => (
+              <div key={row.supplier} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-3.5 py-2.5">
+                <span className="text-sm font-semibold">{row.supplier}</span>
+                <span className="text-right text-xs">
+                  <span className="block font-semibold text-nero">{euro(row.totalCents)}</span>
+                  <span className="text-nero/65">{row.count} mov. · {row.percent}% del totale</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
+            Nessun fornitore tra le spese filtrate.
+          </div>
+        )}
+      </section>
 
       <section id="budget" className="card mt-8">
         <div className="mb-5">

@@ -183,3 +183,40 @@ export function summarizeExpenses(expenses: any[] = []): ExpenseSummary {
   const byYear = [...years.values()].sort((a, b) => Number(b.year) - Number(a.year));
   return { totalCents, count, byCategory, byYear, topCategory: byCategory[0] || null };
 }
+
+export type ExpenseSupplierTotal = {
+  supplier: string;
+  totalCents: number;
+  count: number;
+  percent: number;
+};
+
+/**
+ * Raggruppa le spese per fornitore (senza distinzione maiuscole/minuscole):
+ * esclude i movimenti senza fornitore, ordina dal totale più alto e calcola
+ * la percentuale sul totale delle spese ricevute.
+ */
+export function summarizeExpensesBySupplier(expenses: any[] = []): ExpenseSupplierTotal[] {
+  const suppliers = new Map<string, { supplier: string; totalCents: number; count: number }>();
+  let totalCents = 0;
+  for (const expense of expenses || []) {
+    if (!expense) continue;
+    const amount = expenseAmountCents(expense);
+    totalCents += amount;
+    const supplier = String(expense.supplier ?? "").trim();
+    if (!supplier) continue;
+    const key = supplier.toLowerCase();
+    const row = suppliers.get(key) || { supplier, totalCents: 0, count: 0 };
+    row.totalCents += amount;
+    row.count += 1;
+    suppliers.set(key, row);
+  }
+  return [...suppliers.values()]
+    .map((row) => ({
+      supplier: row.supplier,
+      totalCents: row.totalCents,
+      count: row.count,
+      percent: totalCents > 0 ? Math.round((row.totalCents / totalCents) * 100) : 0,
+    }))
+    .sort((a, b) => b.totalCents - a.totalCents || b.count - a.count || a.supplier.localeCompare(b.supplier, "it"));
+}

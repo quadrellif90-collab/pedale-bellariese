@@ -108,6 +108,7 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 2. I filtri per anno, categoria, testo e metodo aggiornano elenco, totale spese, numero movimenti, categoria maggiore e i totali per categoria (e per anno quando è selezionato «Tutti gli anni»); le stesse regole sono in `src/lib/expenses.ts` con test `tests/expenses.test.ts`.
 3. «Nuova spesa» crea il documento con audit `spesa.crea`; «Modifica» carica la spesa nel modulo e salva con `spesa.modifica`; «Elimina» rimuove il documento con `spesa.elimina`. Importi non validi o minori di zero vengono rifiutati e l'esito è mostrato in pagina.
 4. La sezione «Budget mensile per categoria» salva per ogni categoria un importo mensile in `settings/expense_budgets` (importi in centesimi, audit `spesa.budget`); la pagina confronta il budget con lo speso del mese corrente a Roma mostrando residuo, percentuale, barra e superamento in rosso. Funzioni pure in `src/lib/expense-budget.ts`, test in `tests/expense-budget.test.ts`.
+5. La scheda «Spese per fornitore» raggruppa le spese filtrate per fornitore con numero movimenti, totale e percentuale sul totale, ordinandole dal totale più alto ed escludendo i movimenti senza fornitore (`summarizeExpensesBySupplier` in `src/lib/expenses.ts`, test in `tests/expenses.test.ts`).
 - **Attività aperte**: inserimento, modifica, eliminazione e resa mobile non sono stati provati dal vivo con Firestore reale in questo ambiente.
 
 **Pagamento online con Stripe (opzionale)**
