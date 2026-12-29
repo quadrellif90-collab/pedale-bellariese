@@ -152,6 +152,13 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 4. L'anteprima completa è in Gestione → Comunicazioni → «Riepilogo mensile spese» (`loadExpenseDigestPreview` in `src/lib/expense-digest-server.ts`): mostra stato dell'opzione, mese riepilogato, totale, movimenti, categorie, fornitori principali, destinatari e testo dell'email senza inviare nulla.
 - **Attività aperte**: invio reale del riepilogo con provider email e cron schedulato non verificati dal vivo in questo ambiente.
 
+**Bilancio annuale agli amministratori**
+
+1. In Gestione → Impostazioni → Promemoria (`settings.manage`) attivare «Bilancio annuale» (spento di default). L'opzione sta in `settings/reminders` (`annual_balance_digest`).
+2. Il cron (`runAnnualBalanceDigest` in `src/lib/annual-balance-digest-server.ts`, richiamato da `runCronCycle` e quindi da `/api/cron/run` e «Esegui ciclo ora») il primo gennaio riepiloga l'anno precedente con incassi dalla prima nota, spese, saldo, totali per categoria e confronto con l'anno prima (`buildAnnualBalanceDigest` e `buildAnnualBalanceDigestMessage` in `src/lib/annual-balance-digest.ts`, che riusano `buildAnnualBalance` di `src/lib/annual-balance.ts`). Usa la coda notifiche (`queueBulkMessage`, solo email, categoria `servizio`) e registra l'anno in `reminder_dispatches` (`ruleKey: bilancio_annuale_digest`, `entityType: year`, `entityId`/`dueKey` uguali all'anno riepilogato `AAAA`) per inviarlo una sola volta.
+3. I destinatari sono gli utenti con permesso `settings.manage` (l'amministratore incluso), deduplicati per email tramite `resolveExpenseDigestRecipients` di `src/lib/expense-digest.ts`; la lettura dei permessi è fail-closed. L'invio scrive l'audit `spesa.bilancio-annuale` e le consegne compaiono in Gestione → Comunicazioni inviate. Test unitari in `tests/annual-balance-digest.test.ts`.
+- **Attività aperte**: invio reale del bilancio con provider email e cron schedulato del primo gennaio non verificati dal vivo in questo ambiente.
+
 **Promozione dalla lista d'attesa**
 
 1. Quando un'iscrizione confermata viene annullata (`cancelRegistrationAction` in `src/app/actions.ts`), il primo iscritto in `lista_attesa` per ordine di iscrizione viene promosso a confermata (`selectFirstWaitlisted` in `src/lib/waitlist-promotion.ts`).
@@ -305,7 +312,7 @@ L'archivio è qualunque servizio compatibile S3: cambiano solo i valori `S3_*`, 
 
 ## Cron
 
-- Il ciclo chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret` (valore in `settings/system.cron_secret`): elabora code, promemoria di certificati/tessere/campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, pulizia dei file import, contatori scaduti e backup pianificato. Lo stesso ciclo completo si esegue dal pulsante «Esegui ciclo ora» in Impostazioni → Sistema.
+- Il ciclo chiama `POST {APP_URL}/api/cron/run` con header `x-cron-secret` (valore in `settings/system.cron_secret`): elabora code, promemoria di certificati/tessere/campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, bilancio annuale, pulizia dei file import, contatori scaduti e backup pianificato. Lo stesso ciclo completo si esegue dal pulsante «Esegui ciclo ora» in Impostazioni → Sistema.
 - **Il job su Cloud Scheduler si crea dall'app**: Impostazioni → Sistema → «Distribuisci / aggiorna cron». Crea o aggiorna il job `pedale-cron` (regione di Firebase, default `europe-west1`) verso `/api/cron/run`, con schedule da `CRON_SCHEDULE` (default `0 * * * *`, ogni ora: minimo del piano Free) e il segreto corrente; «Aggiorna stato Scheduler» legge lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore). Cloud Scheduler richiede un account di fatturazione Google Cloud: se l'API non è abilitata l'errore resta visibile nella scheda Scheduler e si usa la cron di GitHub Actions.
 - Servono le chiavi Admin SDK configurate e `APP_URL` impostato. Se `APP_URL` o il segreto cron cambiano, premere di nuovo «Distribuisci / aggiorna cron»: il job viene ricreato con i nuovi valori.
 - Rilancio manuale: Impostazioni → Sistema → «Esegui ciclo ora». Un servizio cron esterno gratuito resta un'alternativa (con lo stesso endpoint e segreto).

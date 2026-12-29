@@ -81,6 +81,7 @@ export type ReminderSettings = {
   staff_digest_frequency: "off" | "weekly";
   staff_digest_day: number;
   expense_monthly_digest: boolean;
+  annual_balance_digest: boolean;
 };
 
 export const DEFAULT_REMINDERS: ReminderSettings = {
@@ -93,6 +94,7 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   staff_digest_frequency: "off",
   staff_digest_day: 1,
   expense_monthly_digest: false,
+  annual_balance_digest: false,
 };
 
 export type MemberPrefs = {
