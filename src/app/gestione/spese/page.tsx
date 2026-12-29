@@ -6,6 +6,7 @@ import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_METHODS,
+  availableExpenseSuppliers,
   availableExpenseYears,
   expenseCategoryLabel,
   filterExpensesForList,
@@ -39,6 +40,7 @@ export default async function AdminExpensesPage({
     categoria: typeof sp.categoria === "string" ? sp.categoria : "",
     q: typeof sp.q === "string" ? sp.q : "",
     metodo: typeof sp.metodo === "string" ? sp.metodo : "",
+    fornitore: typeof sp.fornitore === "string" ? sp.fornitore : "",
   });
   let expenses: any[] = [];
   let budgetsRaw: any = {};
@@ -54,6 +56,9 @@ export default async function AdminExpensesPage({
     loadError = getErrorMessage(error);
   }
   const years = availableExpenseYears(expenses, currentYear, filters.year);
+  const suppliers = availableExpenseSuppliers(expenses, filters.supplier);
+  const selectedSupplier =
+    suppliers.find((supplier) => supplier.toLowerCase() === filters.supplier.toLowerCase()) || filters.supplier;
   const filtered = filterExpensesForList(expenses, filters);
   const summary = summarizeExpenses(filtered);
   const supplierSummary = summarizeExpensesBySupplier(filtered);
@@ -69,6 +74,7 @@ export default async function AdminExpensesPage({
     if (typeof sp.categoria === "string" && sp.categoria) params.set("categoria", sp.categoria);
     if (filters.query) params.set("q", filters.query);
     if (filters.method) params.set("metodo", filters.method);
+    if (selectedSupplier) params.set("fornitore", selectedSupplier);
     for (const [key, value] of Object.entries(extra)) {
       if (value) params.set(key, value);
     }
@@ -81,7 +87,7 @@ export default async function AdminExpensesPage({
       <PageHeader
         kicker="Uscite del club"
         title="Spese."
-        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria e metodo, controlla i totali e il budget mensile."
+        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria, fornitore e metodo, controlla i totali e il budget mensile."
         actions={
           <>
             <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
@@ -100,7 +106,7 @@ export default async function AdminExpensesPage({
       {ok === "spesa-eliminata" ? <Notice tone="ok" className="mb-6">Spesa eliminata.</Notice> : null}
       {ok === "budget" ? <Notice tone="ok" className="mb-6">Budget mensile salvato.</Notice> : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_150px_190px_160px_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_130px_160px_180px_160px_auto]">
         <div>
           <label htmlFor="expenses-q" className="label">Cerca</label>
           <input
@@ -126,6 +132,15 @@ export default async function AdminExpensesPage({
             <option value="">Tutte le categorie</option>
             {EXPENSE_CATEGORIES.map((category) => (
               <option key={category.value} value={category.value}>{category.label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="expenses-supplier" className="label">Fornitore</label>
+          <select id="expenses-supplier" name="fornitore" defaultValue={selectedSupplier} className="select">
+            <option value="">Tutti i fornitori</option>
+            {suppliers.map((supplier) => (
+              <option key={supplier} value={supplier}>{supplier}</option>
             ))}
           </select>
         </div>
@@ -203,7 +218,13 @@ export default async function AdminExpensesPage({
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {supplierSummary.map((row) => (
               <div key={row.supplier} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-3.5 py-2.5">
-                <span className="text-sm font-semibold">{row.supplier}</span>
+                <Link
+                  href={listHref({ fornitore: row.supplier })}
+                  title={`Filtra per ${row.supplier}`}
+                  className="text-sm font-semibold underline decoration-nero/20 underline-offset-2 hover:text-cyano-dark"
+                >
+                  {row.supplier}
+                </Link>
                 <span className="text-right text-xs">
                   <span className="block font-semibold text-nero">{euro(row.totalCents)}</span>
                   <span className="text-nero/65">{row.count} mov. · {row.percent}% del totale</span>

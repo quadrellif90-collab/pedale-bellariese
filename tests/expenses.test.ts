@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  availableExpenseSuppliers,
   availableExpenseYears,
   expenseCategoryLabel,
   expenseYear,
@@ -73,12 +74,13 @@ describe("spese: categorie e filtri", () => {
     expect(expenseCategoryLabel("sconosciuta")).toBe("Altro");
   });
 
-  it("normalizza i filtri per anno, categoria, testo e metodo", () => {
+  it("normalizza i filtri per anno, categoria, testo, metodo e fornitore", () => {
     expect(normalizeExpenseFilters({ anno: "2026", categoria: "materiale" })).toEqual({
       year: "2026",
       category: "materiale",
       query: "",
       method: "",
+      supplier: "",
     });
     expect(
       normalizeExpenseFilters({ year: 2026, category: " Quota federale ", q: "  fornitore ", metodo: "Bonifico" }),
@@ -87,25 +89,38 @@ describe("spese: categorie e filtri", () => {
       category: "quota_federale",
       query: "fornitore",
       method: "bonifico",
+      supplier: "",
     });
     expect(normalizeExpenseFilters({ query: " FT-450 ", method: "CARTA" })).toEqual({
       year: "",
       category: "",
       query: "FT-450",
       method: "carta",
+      supplier: "",
     });
     expect(
-      normalizeExpenseFilters({ anno: "1999", categoria: "ignota", q: "   ", metodo: "sconosciuto" }),
+      normalizeExpenseFilters({ anno: "1999", categoria: "ignota", q: "   ", metodo: "sconosciuto", fornitore: "  " }),
     ).toEqual({
       year: "",
       category: "",
       query: "",
       method: "",
+      supplier: "",
     });
-    expect(normalizeExpenseFilters()).toEqual({ year: "", category: "", query: "", method: "" });
+    expect(normalizeExpenseFilters({ fornitore: "  Ciclismo Store  " })).toEqual({
+      year: "",
+      category: "",
+      query: "",
+      method: "",
+      supplier: "Ciclismo Store",
+    });
+    expect(normalizeExpenseFilters({ supplier: "FCI" })).toMatchObject({ supplier: "FCI" });
+    expect(normalizeExpenseFilters()).toEqual({ year: "", category: "", query: "", method: "", supplier: "" });
     expect(hasExpenseFilters({ anno: "2026" })).toBe(true);
     expect(hasExpenseFilters({ q: "maglie" })).toBe(true);
     expect(hasExpenseFilters({ metodo: "carta" })).toBe(true);
+    expect(hasExpenseFilters({ fornitore: "FCI" })).toBe(true);
+    expect(hasExpenseFilters({ fornitore: "   " })).toBe(false);
     expect(hasExpenseFilters({ metodo: "sconosciuto" })).toBe(false);
     expect(hasExpenseFilters({})).toBe(false);
   });
@@ -115,6 +130,27 @@ describe("spese: categorie e filtri", () => {
     expect(expenseYear({ date: "non-valida" })).toBe("");
     expect(availableExpenseYears(EXPENSES, "2026", "2024")).toEqual(["2026", "2025", "2024"]);
     expect(availableExpenseYears([], "2026")).toEqual(["2026"]);
+  });
+
+  it("propone i fornitori presenti nelle spese senza duplicati e include l'eventuale selezionato", () => {
+    expect(availableExpenseSuppliers(EXPENSES)).toEqual(["Ciclismo Store", "FCI", "Panificio Rossi"]);
+    expect(
+      availableExpenseSuppliers([
+        { supplier: " FCI " },
+        { supplier: "fci" },
+        { supplier: "" },
+        { supplier: "Ciclismo Store" },
+        { supplier: "Panificio Rossi" },
+      ]),
+    ).toEqual(["Ciclismo Store", "FCI", "Panificio Rossi"]);
+    expect(availableExpenseSuppliers(EXPENSES, "Nuovo Fornitore")).toEqual([
+      "Ciclismo Store",
+      "FCI",
+      "Nuovo Fornitore",
+      "Panificio Rossi",
+    ]);
+    expect(availableExpenseSuppliers(EXPENSES, "fci")).toEqual(["Ciclismo Store", "FCI", "Panificio Rossi"]);
+    expect(availableExpenseSuppliers([], "")).toEqual([]);
   });
 
   it("filtra per anno e categoria e ordina dalla più recente", () => {
@@ -144,12 +180,48 @@ describe("spese: categorie e filtri", () => {
     expect(filterExpensesForList(EXPENSES, { q: "inesistente" })).toEqual([]);
   });
 
-  it("combina testo, metodo, anno e categoria", () => {
+  it("filtra per fornitore senza distinzione maiuscole/minuscole e aggiorna totali ed elenco", () => {
+    expect(filterExpensesForList(EXPENSES, { fornitore: "FCI" }).map((row) => row.id)).toEqual(["x1", "x4"]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: " fci " }).map((row) => row.id)).toEqual(["x1", "x4"]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "Ciclismo Store" }).map((row) => row.id)).toEqual(["x2"]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "Inesistente" })).toEqual([]);
+    expect(
+      filterExpensesForList([
+        { id: "s1", date: "2026-01-10", supplier: " FCI ", amountCents: 1000, category: "materiale" },
+        { id: "s2", date: "2026-01-11", supplier: "fci", amountCents: 2000, category: "materiale" },
+        { id: "s3", date: "2026-01-12", supplier: "Altro", amountCents: 5000, category: "materiale" },
+      ], { fornitore: "FCI" }).map((row) => row.id),
+    ).toEqual(["s2", "s1"]);
+    const filtered = filterExpensesForList(EXPENSES, { fornitore: "FCI" });
+    const summary = summarizeExpenses(filtered);
+    expect(summary.totalCents).toBe(23000);
+    expect(summary.count).toBe(2);
+    expect(summary.byCategory.map((row) => ({ category: row.category, totalCents: row.totalCents, count: row.count }))).toEqual([
+      { category: "quota_federale", totalCents: 23000, count: 2 },
+    ]);
+    expect(summarizeExpensesBySupplier(filtered)).toEqual([{ supplier: "FCI", totalCents: 23000, count: 2, percent: 100 }]);
+  });
+
+  it("combina testo, metodo, anno, categoria e fornitore", () => {
     expect(
       filterExpensesForList(EXPENSES, { anno: "2026", categoria: "quota_federale", q: "fci", metodo: "bonifico" }).map(
         (row) => row.id,
       ),
     ).toEqual(["x1"]);
+    expect(
+      filterExpensesForList(EXPENSES, { anno: "2026", categoria: "quota_federale", fornitore: "FCI" }).map(
+        (row) => row.id,
+      ),
+    ).toEqual(["x1"]);
+    expect(filterExpensesForList(EXPENSES, { anno: "2026", fornitore: "FCI" }).map((row) => row.id)).toEqual(["x1"]);
+    expect(filterExpensesForList(EXPENSES, { anno: "2025", fornitore: "FCI" }).map((row) => row.id)).toEqual(["x4"]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "FCI", metodo: "bonifico" }).map((row) => row.id)).toEqual([
+      "x1",
+      "x4",
+    ]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "FCI", q: "doc-2025" }).map((row) => row.id)).toEqual(["x4"]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "FCI", categoria: "eventi" })).toEqual([]);
+    expect(filterExpensesForList(EXPENSES, { fornitore: "Ciclismo Store", metodo: "bonifico" })).toEqual([]);
     expect(filterExpensesForList(EXPENSES, { anno: "2026", q: "fci" }).map((row) => row.id)).toEqual(["x1"]);
     expect(filterExpensesForList(EXPENSES, { anno: "2026", metodo: "bonifico" }).map((row) => row.id)).toEqual(["x1"]);
     expect(filterExpensesForList(EXPENSES, { categoria: "eventi", metodo: "bonifico" })).toEqual([]);
