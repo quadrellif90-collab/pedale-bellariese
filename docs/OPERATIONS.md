@@ -152,6 +152,12 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 4. L'anteprima completa è in Gestione → Comunicazioni → «Riepilogo mensile spese» (`loadExpenseDigestPreview` in `src/lib/expense-digest-server.ts`): mostra stato dell'opzione, mese riepilogato, totale, movimenti, categorie, fornitori principali, destinatari e testo dell'email senza inviare nulla.
 - **Attività aperte**: invio reale del riepilogo con provider email e cron schedulato non verificati dal vivo in questo ambiente.
 
+**Promozione dalla lista d'attesa**
+
+1. Quando un'iscrizione confermata viene annullata (`cancelRegistrationAction` in `src/app/actions.ts`), il primo iscritto in `lista_attesa` per ordine di iscrizione viene promosso a confermata (`selectFirstWaitlisted` in `src/lib/waitlist-promotion.ts`).
+2. Oltre alla notifica in-app esistente, l'iscritto promosso riceve via coda notifiche (`queueBulkMessage`, solo email, categoria `servizio`) un'email con titolo dell'evento, data e ora in Europe/Rome, luogo e link alla pagina pubblica (`buildWaitlistPromotionEmail`). Se il socio non ha un'email valida l'email viene saltata; l'operazione scrive l'audit `evento.lista-attesa-promosso` con l'esito dell'accodamento. Test unitari in `tests/waitlist-promotion.test.ts`.
+- **Attività aperte**: invio reale dell'email con provider configurato non verificato dal vivo in questo ambiente.
+
 **Promemoria eventi**
 
 1. Il cron (`runEventReminders` in `src/lib/event-reminders-server.ts`, richiamato da `runCronCycle` e quindi da `/api/cron/run` e «Esegui ciclo ora») seleziona gli eventi pubblicati che iniziano entro le prossime 48 ore, saltando bozze, eventi annullati, passati o senza data valida.
