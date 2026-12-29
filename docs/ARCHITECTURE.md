@@ -166,6 +166,7 @@ Cloud Scheduler API (opzionale, se billing) ───┘          │
                            ├─ runReminders (certificati, tessere, campagne, compleanni)
                            ├─ runStaffDigest (digest settimanale staff, se dovuto e con voci da segnalare)
                            ├─ runExpenseDigest (riepilogo mensile spese, se attivo il primo giorno del mese)
+                           ├─ runAnnualBalanceDigest (bilancio annuale, se attivo il primo gennaio)
                            ├─ processQueue (coda notifiche, fino a 60)
                            ├─ cleanupStaleImportFiles (7 giorni)
                            ├─ purgeExpiredRateLimits (1 giorno)

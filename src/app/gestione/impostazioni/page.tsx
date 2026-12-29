@@ -29,6 +29,7 @@ import { BACKUP_EXCLUDED, BACKUP_INCLUDED, normalizeBackupFrequency } from "@/li
 import { normalizeStripeSettings, stripeAvailability, stripeEnvConfig } from "@/lib/stripe";
 import { normalizeStaffDigestSettings, STAFF_DIGEST_WEEKDAYS } from "@/lib/staff-digest";
 import { normalizeExpenseDigestSettings } from "@/lib/expense-digest";
+import { normalizeAnnualBalanceDigestSettings } from "@/lib/annual-balance-digest";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   });
   const expenseDigest = normalizeExpenseDigestSettings({
     expense_monthly_digest: reminders.expense_monthly_digest,
+  });
+  const annualBalanceDigest = normalizeAnnualBalanceDigestSettings({
+    annual_balance_digest: reminders.annual_balance_digest,
   });
   const receipts = normalizeReceiptNumbering(receiptsRaw || {});
   const receiptExample = formatReceiptNumber(receipts, todayInRome().slice(0, 4), receipts.startNumber);
@@ -167,7 +171,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
               <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, bilancio annuale, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -668,11 +672,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-end sm:col-span-2">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="expense_monthly_digest" defaultChecked={expenseDigest.enabled} className="checkbox" /> Riepilogo mensile spese</label>
               </div>
+              <div className="flex items-end sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="annual_balance_digest" defaultChecked={annualBalanceDigest.enabled} className="checkbox" /> Bilancio annuale</label>
+              </div>
               <div className="sm:col-span-2">
                 <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
               </div>
             </form>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso. Il digest settimanale staff è spento di default: quando attivo invia il riepilogo di certificati e tesseramenti in scadenza (30 giorni), quote in scadenza, iscrizioni eventi e ordini vestiario da gestire solo agli utenti con i permessi pertinenti; l&apos;anteprima è in Gestione → Comunicazioni. Il riepilogo mensile spese è spento di default: il primo giorno del mese invia agli utenti con permesso impostazioni un&apos;email con totale, movimenti, totali per categoria e fornitori principali del mese precedente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso. Il digest settimanale staff è spento di default: quando attivo invia il riepilogo di certificati e tesseramenti in scadenza (30 giorni), quote in scadenza, iscrizioni eventi e ordini vestiario da gestire solo agli utenti con i permessi pertinenti; l&apos;anteprima è in Gestione → Comunicazioni. Il riepilogo mensile spese è spento di default: il primo giorno del mese invia agli utenti con permesso impostazioni un&apos;email con totale, movimenti, totali per categoria e fornitori principali del mese precedente. Il bilancio annuale è spento di default: il primo gennaio invia agli utenti con permesso impostazioni un&apos;email con incassi dalla prima nota, spese, saldo, totali per categoria e confronto con l&apos;anno precedente.</p>
           </section>
         </div>
       </div>
