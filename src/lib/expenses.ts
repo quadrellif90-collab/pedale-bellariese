@@ -17,9 +17,9 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]["value"];
 export const EXPENSE_PAYMENT_METHODS = ["bonifico", "contanti", "pos", "carta", "assegno", "altro"] as const;
 
 export type ExpenseFilters = {
-  year?: string;
+  year?: string | number;
   category?: string;
-  anno?: string;
+  anno?: string | number;
   categoria?: string;
 };
 
