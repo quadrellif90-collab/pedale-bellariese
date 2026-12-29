@@ -70,7 +70,7 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - **Area soci**: profilo, certificati/documenti, tesseramenti e rate, pagamenti e ricevute, ordini vestiario, eventi e iscrizioni, comunicazioni, preferenze, QR check-in, tessera stampabile.
 - **Gestione**: dashboard, soci e certificati, tesseramenti/quote/ricevute/730, vestiario e consegne, eventi (ricorrenze, duplicazione, ICS, campi personalizzati, check-in, stampe, iscrizioni), iscrizioni pubbliche con consensi e firma, comunicazioni multi-canale con statistiche e segmenti, mailing, contenuti/sponsor/messaggi, import/export, utenti/ruoli/permessi fail-closed, stagioni, verbali, libro soci, guida, impostazioni/sistema/messa in esercizio.
 - **Pagamenti**: incasso manuale atomico sul residuo, idempotenza, ricevute numerate con vincolo di unicità in concorrenza, prima nota contabile CSV/XLSX con riepilogo per conto, riepiloghi, Stripe Checkout opzionale e webhook idempotente.
-- **Automazioni**: ciclo cron unico, promemoria, digest settimanale staff, coda notifiche con claim/retry, solleciti singoli e in blocco, backup pianificato, cron e keepalive GitHub Actions, Cloud Scheduler opzionale.
+- **Automazioni**: ciclo cron unico, promemoria (inclusi i promemoria eventi agli iscritti nelle 48 ore precedenti), digest settimanale staff, coda notifiche con claim/retry, solleciti singoli e in blocco, backup pianificato, cron e keepalive GitHub Actions, Cloud Scheduler opzionale.
 
 ## Come procedere
 

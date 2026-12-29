@@ -3834,13 +3834,13 @@ export async function runCronNowAction() {
     const { runCronCycle } = await import("@/lib/cron-cycle");
     const { staffDigestOutcomeLabel } = await import("@/lib/staff-digest-server");
     const cycle = await runCronCycle();
-    const { released, reminders, staffDigest, processed, importCleanup, rateLimitPurge, backup } = cycle;
+    const { released, reminders, eventReminders, staffDigest, processed, importCleanup, rateLimitPurge, backup } = cycle;
     const backupMessage = backup.ran
       ? backup.ok
         ? backup.message
         : `non riuscito (${backup.message})`
       : "non dovuto";
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
+    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni, ${eventReminders.events} eventi); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
     ok = true;
     await logAudit({
       actorUserId: session.uid,
