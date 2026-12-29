@@ -33,6 +33,35 @@ const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> =
   { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
 ];
 
+function GlobalSearchForm({
+  id,
+  className,
+  inputClassName,
+  buttonClassName,
+}: {
+  id: string;
+  className: string;
+  inputClassName: string;
+  buttonClassName: string;
+}) {
+  return (
+    <form action="/gestione/cerca" method="get" role="search" className={className}>
+      <label htmlFor={id} className="sr-only">Cerca nel gestionale</label>
+      <input
+        id={id}
+        name="q"
+        type="search"
+        placeholder="Cerca nel gestionale…"
+        maxLength={120}
+        className={inputClassName}
+      />
+      <button type="submit" aria-label="Cerca nel gestionale" className={buttonClassName}>
+        <Icon name="search" className="h-4 w-4" />
+      </button>
+    </form>
+  );
+}
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSessionUser();
   if (!session) redirect("/login?next=/gestione");
@@ -63,6 +92,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
           <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
+          <GlobalSearchForm
+            id="admin-global-search-desktop"
+            className="mt-4 flex items-center gap-2"
+            inputClassName="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-paper placeholder:text-paper/45 focus:border-cyano focus:outline-none"
+            buttonClassName="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-paper transition hover:border-cyano hover:text-cyano focus:outline-none focus-visible:ring-2 focus-visible:ring-cyano"
+          />
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu gestione">
           {items.map((item) => (
@@ -110,6 +145,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   </form>
                 </div>
               }
+            />
+          </div>
+          <div className="px-4 pb-3 sm:px-5">
+            <GlobalSearchForm
+              id="admin-global-search-mobile"
+              className="flex items-center gap-2"
+              inputClassName="min-w-0 flex-1 rounded-xl border border-nero/15 bg-white/70 px-3 py-2 text-sm text-nero placeholder:text-nero/45 focus:border-cyano focus:outline-none"
+              buttonClassName="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-nero/15 bg-white/70 text-nero transition hover:border-cyano hover:text-cyano-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-cyano"
             />
           </div>
         </header>

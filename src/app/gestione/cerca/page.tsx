@@ -1,0 +1,206 @@
+import Link from "next/link";
+import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { hasPermission, requireStaffPage } from "@/lib/auth";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import {
+  GLOBAL_SEARCH_QUERY_MAX,
+  buildGlobalSearchResults,
+  normalizeSearchQuery,
+  type GlobalSearchSectionKey,
+} from "@/lib/global-search";
+import { paymentReasonLabel } from "@/lib/exports";
+import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Cerca nel gestionale" };
+
+export default async function AdminGlobalSearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const session = await requireStaffPage("admin.access");
+  const rawQuery = typeof sp.q === "string" ? sp.q.trim().slice(0, GLOBAL_SEARCH_QUERY_MAX) : "";
+  const query = normalizeSearchQuery(rawQuery);
+  const canMembers = hasPermission(session, "members.read");
+  const canEvents = hasPermission(session, "events.manage");
+  const canOrders = hasPermission(session, "clothing.manage");
+  const canPayments = hasPermission(session, "payments.manage");
+  const canNews = hasPermission(session, "content.manage");
+  const needMembers = canMembers || canOrders || canPayments;
+
+  let members: any[] = [];
+  let events: any[] = [];
+  let orders: any[] = [];
+  let payments: any[] = [];
+  let news: any[] = [];
+  let loadError = "";
+  if (query) {
+    try {
+      [members, events, orders, payments, news] = await Promise.all([
+        needMembers ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
+        canEvents ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
+        canOrders ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
+        canPayments ? listAllDocs(COLLECTIONS.payments, [], null, 5000) : Promise.resolve([]),
+        canNews ? listAllDocs(COLLECTIONS.newsPosts, [], null, 1000) : Promise.resolve([]),
+      ]);
+    } catch (error) {
+      loadError = getErrorMessage(error);
+    }
+  }
+
+  const membersById: Record<string, any> = {};
+  for (const member of members) if (member?.id) membersById[String(member.id)] = member;
+
+  const results = buildGlobalSearchResults({
+    query,
+    permissions: session.permissions || [],
+    isAdmin: session.isAdmin === true,
+    members,
+    events,
+    orders,
+    payments,
+    news,
+  });
+
+  const sectionHref = (key: GlobalSearchSectionKey, item: any): string => {
+    if (key === "members") return `/gestione/soci/${encodeURIComponent(String(item.id))}`;
+    if (key === "events") return `/gestione/eventi/${encodeURIComponent(String(item.id))}`;
+    if (key === "orders") {
+      const memberId = String(item.memberId ?? item.member_id ?? "").trim();
+      return memberId ? `/gestione/vestiario/ritiri/${encodeURIComponent(memberId)}` : "/gestione/vestiario";
+    }
+    if (key === "payments") return `/gestione/pagamenti/${encodeURIComponent(String(item.id))}/ricevuta`;
+    return `/gestione/contenuti/news/${encodeURIComponent(String(item.id))}`;
+  };
+
+  const renderRow = (key: GlobalSearchSectionKey, item: any) => {
+    const href = sectionHref(key, item);
+    let title = "";
+    let subtitle = "";
+    if (key === "members") {
+      title = fullName(item);
+      subtitle = [item.email, item.fiscalCode || item.fiscal_code].filter(Boolean).join(" · ");
+    } else if (key === "events") {
+      title = String(item.title || "Evento");
+      const place = [item.locationName, item.address].filter(Boolean).join(" — ");
+      subtitle = [item.startAt ? formatDateTime(item.startAt) : "", place].filter(Boolean).join(" · ");
+    } else if (key === "orders") {
+      const member = membersById[String(item.memberId || "")];
+      title = String(item.orderNumber || item.order_number || "Ordine");
+      subtitle = [
+        member ? fullName(member) : "",
+        item.submittedAt ? formatDate(item.submittedAt) : "",
+        euro(item.totalCents),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    } else if (key === "payments") {
+      title = paymentReasonLabel(item);
+      subtitle = [
+        item.receiptNo ? `Ricevuta ${item.receiptNo}` : "",
+        item.paidOn ? formatDate(item.paidOn) : "",
+        euro(item.amountCents),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    } else {
+      title = String(item.title || "News");
+      subtitle = [
+        item.status === "published" ? "Pubblicata" : "Bozza",
+        item.publishedAt || item.createdAt ? formatDate(item.publishedAt || item.createdAt) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    return (
+      <li key={`${key}-${item.id}`}>
+        <Link
+          href={href}
+          className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30"
+        >
+          <span className="min-w-0">
+            <span className="block break-words font-semibold">{title || "—"}</span>
+            {subtitle ? <span className="mt-0.5 block break-words text-xs text-nero/65">{subtitle}</span> : null}
+          </span>
+          <Icon name="arrow" className="h-4 w-4 shrink-0 text-nero/45" />
+        </Link>
+      </li>
+    );
+  };
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Ricerca"
+        title="Cerca nel gestionale."
+        intro="Cerca in un unico posto soci, eventi, ordini, pagamenti e news. I risultati rispettano i permessi del tuo ruolo."
+      />
+      {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
+
+      <form method="get" action="/gestione/cerca" role="search" className="card mb-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="global-search-q" className="label">Cerca nel gestionale</label>
+          <input
+            id="global-search-q"
+            name="q"
+            type="search"
+            defaultValue={rawQuery}
+            maxLength={GLOBAL_SEARCH_QUERY_MAX}
+            placeholder="Nome, codice fiscale, luogo, ricevuta, titolo…"
+            className="input"
+          />
+        </div>
+        <button type="submit" className="btn-primary shrink-0">
+          <Icon name="search" /> Cerca
+        </button>
+      </form>
+
+      {query ? (
+        results.total > 0 ? (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-nero/65">
+                Risultati per «{query}»: <strong className="text-nero">{results.total}</strong>
+              </p>
+              <Badge tone="neutral">{results.total} risultati</Badge>
+            </div>
+            <div className="space-y-4">
+              {results.sections.map((section) => (
+                <section key={section.key} className="card">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="panel-title">{section.label}</h2>
+                    <Badge tone="neutral">{section.total}</Badge>
+                  </div>
+                  <ul className="space-y-2">{section.items.map((item) => renderRow(section.key, item))}</ul>
+                  {section.items.length < section.total ? (
+                    <p className="mt-3 text-xs text-nero/60">
+                      Mostrati i primi {section.items.length} di {section.total} risultati.
+                    </p>
+                  ) : null}
+                </section>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="card text-center">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-nero/[0.06] text-nero/65">
+              <Icon name="search" className="h-5 w-5" />
+            </div>
+            <h2 className="panel-title">Nessun risultato</h2>
+            <p className="mt-1 text-sm text-nero/65">Nessun risultato per «{query}». Prova con un altro termine.</p>
+          </div>
+        )
+      ) : (
+        <div className="card text-center">
+          <h2 className="panel-title">Cosa vuoi cercare?</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Inserisci un termine nella barra qui sopra oppure nel campo di ricerca in alto nel gestionale.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
