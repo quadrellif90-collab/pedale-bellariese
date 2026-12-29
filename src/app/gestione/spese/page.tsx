@@ -1,0 +1,323 @@
+import Link from "next/link";
+import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { requireStaffPage } from "@/lib/auth";
+import { deleteExpenseAction, saveExpenseAction } from "@/app/actions";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_PAYMENT_METHODS,
+  availableExpenseYears,
+  expenseCategoryLabel,
+  filterExpensesForList,
+  hasExpenseFilters,
+  normalizeExpenseCategory,
+  normalizeExpenseFilters,
+  summarizeExpenses,
+} from "@/lib/expenses";
+import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Spese" };
+
+export default async function AdminExpensesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  await requireStaffPage("payments.manage");
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const currentYear = todayInRome().slice(0, 4);
+  const requestedYear = typeof sp.anno === "string" ? sp.anno : currentYear;
+  const filters = normalizeExpenseFilters({
+    anno: requestedYear,
+    categoria: typeof sp.categoria === "string" ? sp.categoria : "",
+  });
+  let expenses: any[] = [];
+  let loadError = "";
+  try {
+    expenses = await listAllDocs(COLLECTIONS.expenses, [], null, 5000);
+  } catch (error) {
+    loadError = getErrorMessage(error);
+  }
+  const years = availableExpenseYears(expenses, currentYear, filters.year);
+  const filtered = filterExpensesForList(expenses, filters);
+  const summary = summarizeExpenses(filtered);
+  const hasFilters = hasExpenseFilters(filters);
+  const editingId = typeof sp.modifica === "string" ? sp.modifica.trim() : "";
+  const editExpense = editingId ? expenses.find((expense) => String(expense.id) === editingId) || null : null;
+
+  const listHref = (extra: Record<string, string> = {}): string => {
+    const params = new URLSearchParams();
+    if (typeof sp.anno === "string") params.set("anno", sp.anno);
+    if (typeof sp.categoria === "string" && sp.categoria) params.set("categoria", sp.categoria);
+    for (const [key, value] of Object.entries(extra)) {
+      if (value) params.set(key, value);
+    }
+    const query = params.toString();
+    return query ? `/gestione/spese?${query}` : "/gestione/spese";
+  };
+
+  return (
+    <div>
+      <PageHeader
+        kicker="Uscite del club"
+        title="Spese."
+        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: filtra per anno o categoria e controlla i totali."
+        actions={
+          <Link href="/gestione/pagamenti" className="btn-outline btn-sm">
+            <Icon name="arrow" className="rotate-180" /> Pagamenti
+          </Link>
+        }
+      />
+      {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {ok === "spesa-creata" ? <Notice tone="ok" className="mb-6">Spesa registrata.</Notice> : null}
+      {ok === "spesa-modificata" ? <Notice tone="ok" className="mb-6">Spesa aggiornata.</Notice> : null}
+      {ok === "spesa-eliminata" ? <Notice tone="ok" className="mb-6">Spesa eliminata.</Notice> : null}
+
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[180px_220px_auto]">
+        <div>
+          <label htmlFor="expenses-year" className="label">Anno</label>
+          <select id="expenses-year" name="anno" defaultValue={filters.year} className="select">
+            <option value="">Tutti gli anni</option>
+            {years.map((year) => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="expenses-category" className="label">Categoria</label>
+          <select id="expenses-category" name="categoria" defaultValue={filters.category} className="select">
+            <option value="">Tutte le categorie</option>
+            {EXPENSE_CATEGORIES.map((category) => (
+              <option key={category.value} value={category.value}>{category.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <Link href="/gestione/spese" className="btn-ghost">Azzera filtri</Link>
+        </div>
+      </form>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Totale spese"
+          value={euro(summary.totalCents)}
+          hint={filters.year ? `Anno ${filters.year}` : "Tutti gli anni"}
+        />
+        <StatCard
+          label="Movimenti"
+          value={String(summary.count)}
+          hint={filters.category ? expenseCategoryLabel(filters.category) : "Tutte le categorie"}
+        />
+        <StatCard
+          label="Categoria maggiore"
+          value={summary.topCategory ? summary.topCategory.label : "—"}
+          hint={summary.topCategory ? euro(summary.topCategory.totalCents) : "Nessuna spesa"}
+        />
+      </div>
+
+      {summary.byCategory.length ? (
+        <section className="card mt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="panel-title">Totali per categoria</h2>
+            <Badge tone="neutral">{summary.count} movimenti</Badge>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {summary.byCategory.map((row) => (
+              <div key={row.category} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-3.5 py-2.5">
+                <span className="text-sm font-semibold">{row.label}</span>
+                <span className="text-right text-xs">
+                  <span className="block font-semibold text-nero">{euro(row.totalCents)}</span>
+                  <span className="text-nero/65">{row.count} mov.</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          {!filters.year && summary.byYear.length ? (
+            <div className="mt-4 border-t border-nero/10 pt-4">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/55">Totali per anno</h3>
+              <div className="flex flex-wrap gap-2">
+                {summary.byYear.map((row) => (
+                  <span key={row.year} className="rounded-full border border-nero/10 bg-paper/60 px-3 py-1.5 text-xs font-semibold">
+                    {row.year}: {euro(row.totalCents)} · {row.count} mov.
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section id="nuova-spesa" className="card mt-8">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">{editExpense ? "Modifica spesa" : "Nuova spesa"}</div>
+            <h2 className="panel-title">{editExpense ? "Modifica spesa" : "Nuova spesa"}</h2>
+            <p className="mt-1 text-sm text-nero/65">
+              {editExpense
+                ? "Aggiorna i dati della spesa selezionata e salva le modifiche."
+                : "Registra una spesa del club con data, categoria, importo e gli eventuali riferimenti al documento."}
+            </p>
+          </div>
+          {editExpense ? (
+            <Link href={listHref()} className="btn-ghost btn-sm">Annulla modifica</Link>
+          ) : null}
+        </div>
+        <form key={editExpense?.id || "nuova-spesa"} action={saveExpenseAction} className="grid gap-4 sm:grid-cols-2">
+          {editExpense ? <input type="hidden" name="expense_id" value={editExpense.id} /> : null}
+          <div>
+            <label htmlFor="f-expense-date" className="label">Data *</label>
+            <input
+              id="f-expense-date"
+              name="date"
+              type="date"
+              required
+              defaultValue={editExpense?.date || todayInRome()}
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="f-expense-category" className="label">Categoria *</label>
+            <select
+              id="f-expense-category"
+              name="category"
+              defaultValue={normalizeExpenseCategory(editExpense?.category) || "quota_federale"}
+              className="select"
+            >
+              {EXPENSE_CATEGORIES.map((category) => (
+                <option key={category.value} value={category.value}>{category.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-expense-description" className="label">Descrizione *</label>
+            <input
+              id="f-expense-description"
+              name="description"
+              required
+              defaultValue={editExpense?.description || ""}
+              placeholder="Es. Quota federale, acquisto maglie…"
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="f-expense-supplier" className="label">Fornitore</label>
+            <input
+              id="f-expense-supplier"
+              name="supplier"
+              defaultValue={editExpense?.supplier || ""}
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="f-expense-amount" className="label">Importo € *</label>
+            <input
+              id="f-expense-amount"
+              name="amount"
+              inputMode="decimal"
+              required
+              defaultValue={editExpense ? (Number(editExpense.amountCents || 0) / 100).toFixed(2).replace(".", ",") : ""}
+              placeholder="0,00"
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="f-expense-method" className="label">Metodo di pagamento</label>
+            <select
+              id="f-expense-method"
+              name="method"
+              defaultValue={
+                (EXPENSE_PAYMENT_METHODS as readonly string[]).includes(String(editExpense?.method || ""))
+                  ? String(editExpense?.method)
+                  : "bonifico"
+              }
+              className="select"
+            >
+              {EXPENSE_PAYMENT_METHODS.map((method) => (
+                <option key={method} value={method}>{method}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="f-expense-document" className="label">Numero documento</label>
+            <input
+              id="f-expense-document"
+              name="document_number"
+              defaultValue={editExpense?.documentNumber || editExpense?.document_number || ""}
+              className="input"
+            />
+          </div>
+          <div className="flex items-end sm:col-span-2">
+            <button type="submit" className="btn-primary">
+              {editExpense ? "Salva modifiche" : "Registra spesa"} <Icon name="check" />
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="panel-title">Spese registrate</h2>
+          <Badge tone="neutral">{filtered.length} risultati</Badge>
+        </div>
+        {filtered.length ? (
+          <div className="table-wrap">
+            <table className="table-pb">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrizione</th>
+                  <th>Categoria</th>
+                  <th>Fornitore</th>
+                  <th>Metodo</th>
+                  <th>Documento</th>
+                  <th>Importo</th>
+                  <th>Azione</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((expense) => (
+                  <tr key={expense.id}>
+                    <td className="whitespace-nowrap text-sm">{expense.date ? formatDate(expense.date) : "—"}</td>
+                    <td className="min-w-[160px] font-semibold">{expense.description || "—"}</td>
+                    <td>
+                      <Badge tone="neutral">{expenseCategoryLabel(expense.category)}</Badge>
+                    </td>
+                    <td className="text-sm">{expense.supplier || "—"}</td>
+                    <td className="text-sm capitalize">{expense.method || "—"}</td>
+                    <td className="text-sm">{expense.documentNumber || expense.document_number || "—"}</td>
+                    <td className="whitespace-nowrap font-semibold">{euro(expense.amountCents)}</td>
+                    <td className="whitespace-nowrap">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={listHref({ modifica: String(expense.id) })} className="btn-outline btn-sm">
+                          <Icon name="edit" /> Modifica
+                        </Link>
+                        <form action={deleteExpenseAction} className="inline">
+                          <input type="hidden" name="expense_id" value={expense.id} />
+                          <button type="submit" className="btn-danger btn-sm">
+                            <Icon name="trash" /> Elimina
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
+            {hasFilters || expenses.length
+              ? "Nessuna spesa corrisponde ai filtri."
+              : "Nessuna spesa registrata. Usa il modulo «Nuova spesa» per inserire la prima."}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

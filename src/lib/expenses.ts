@@ -1,0 +1,163 @@
+/**
+ * Registro delle spese del club: categorie, filtri per anno e categoria e
+ * totali per anno, per categoria e numero di movimenti. Funzioni pure senza
+ * accesso a Firestore.
+ */
+
+export const EXPENSE_CATEGORIES = [
+  { value: "quota_federale", label: "Quota federale" },
+  { value: "materiale", label: "Materiale" },
+  { value: "eventi", label: "Eventi" },
+  { value: "assicurazione", label: "Assicurazione" },
+  { value: "altro", label: "Altro" },
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]["value"];
+
+export const EXPENSE_PAYMENT_METHODS = ["bonifico", "contanti", "pos", "carta", "assegno", "altro"] as const;
+
+export type ExpenseFilters = {
+  year?: string | number;
+  category?: string;
+  anno?: string | number;
+  categoria?: string;
+};
+
+export type NormalizedExpenseFilters = {
+  year: string;
+  category: string;
+};
+
+export type ExpenseCategoryTotal = {
+  category: ExpenseCategory;
+  label: string;
+  totalCents: number;
+  count: number;
+};
+
+export type ExpenseYearTotal = {
+  year: string;
+  totalCents: number;
+  count: number;
+};
+
+export type ExpenseSummary = {
+  totalCents: number;
+  count: number;
+  byCategory: ExpenseCategoryTotal[];
+  byYear: ExpenseYearTotal[];
+  topCategory: ExpenseCategoryTotal | null;
+};
+
+function cleanYear(value: any): string {
+  const raw = String(value ?? "").trim();
+  if (!/^\d{4}$/.test(raw)) return "";
+  const year = Number(raw);
+  return year >= 2000 && year <= 2100 ? raw : "";
+}
+
+/** Normalizza una categoria di spesa (accetta anche testo con spazi o maiuscole). */
+export function normalizeExpenseCategory(value: any): ExpenseCategory | "" {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const found = EXPENSE_CATEGORIES.find((category) => category.value === key);
+  return found ? found.value : "";
+}
+
+/** Etichetta leggibile della categoria di spesa. */
+export function expenseCategoryLabel(value: any): string {
+  const category = normalizeExpenseCategory(value);
+  if (!category) return "Altro";
+  return EXPENSE_CATEGORIES.find((item) => item.value === category)?.label || "Altro";
+}
+
+/** Normalizza i filtri delle spese: anno `AAAA` valido e categoria nota. */
+export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedExpenseFilters {
+  return {
+    year: cleanYear(input.anno ?? input.year),
+    category: normalizeExpenseCategory(input.categoria ?? input.category),
+  };
+}
+
+/** Vero se almeno un filtro delle spese è impostato. */
+export function hasExpenseFilters(filters: ExpenseFilters = {}): boolean {
+  const normalized = normalizeExpenseFilters(filters);
+  return Boolean(normalized.year || normalized.category);
+}
+
+/** Anno di una spesa dalla data `YYYY-MM-DD`, vuoto se non valida. */
+export function expenseYear(expense: any): string {
+  const raw = String(expense?.date ?? "").trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+  return cleanYear(raw.slice(0, 4));
+}
+
+function expenseAmountCents(expense: any): number {
+  const value = Number(expense?.amountCents ?? expense?.amount_cents ?? 0);
+  return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+}
+
+/** Anni disponibili nel filtro: anno corrente, anno selezionato e anni con spese. */
+export function availableExpenseYears(expenses: any[] = [], currentYear: any = "", selectedYear: any = ""): string[] {
+  const years = new Set<string>();
+  const current = cleanYear(currentYear);
+  if (current) years.add(current);
+  const selected = cleanYear(selectedYear);
+  if (selected) years.add(selected);
+  for (const expense of expenses || []) {
+    const year = expenseYear(expense);
+    if (year) years.add(year);
+  }
+  return [...years].sort((a, b) => Number(b) - Number(a));
+}
+
+/** Applica i filtri per anno e categoria e ordina le spese dalla più recente. */
+export function filterExpensesForList(expenses: any[] = [], filters: ExpenseFilters = {}): any[] {
+  const normalized = normalizeExpenseFilters(filters);
+  return (expenses || [])
+    .filter((expense) => {
+      if (!expense) return false;
+      if (normalized.year && expenseYear(expense) !== normalized.year) return false;
+      if (normalized.category && normalizeExpenseCategory(expense.category) !== normalized.category) return false;
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        String(b.date || "").localeCompare(String(a.date || "")) ||
+        String(b.createdAt || "").localeCompare(String(a.createdAt || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")),
+    );
+}
+
+/** Totali delle spese: totale, movimenti, riepilogo per categoria e per anno, categoria maggiore. */
+export function summarizeExpenses(expenses: any[] = []): ExpenseSummary {
+  let totalCents = 0;
+  let count = 0;
+  const categories = new Map<ExpenseCategory, ExpenseCategoryTotal>();
+  const years = new Map<string, ExpenseYearTotal>();
+  for (const expense of expenses || []) {
+    if (!expense) continue;
+    const amount = expenseAmountCents(expense);
+    const category = normalizeExpenseCategory(expense.category) || "altro";
+    const label = expenseCategoryLabel(category);
+    totalCents += amount;
+    count += 1;
+    const categoryRow = categories.get(category) || { category, label, totalCents: 0, count: 0 };
+    categoryRow.totalCents += amount;
+    categoryRow.count += 1;
+    categories.set(category, categoryRow);
+    const year = expenseYear(expense);
+    if (year) {
+      const yearRow = years.get(year) || { year, totalCents: 0, count: 0 };
+      yearRow.totalCents += amount;
+      yearRow.count += 1;
+      years.set(year, yearRow);
+    }
+  }
+  const byCategory = [...categories.values()].sort(
+    (a, b) => b.totalCents - a.totalCents || b.count - a.count || a.label.localeCompare(b.label, "it"),
+  );
+  const byYear = [...years.values()].sort((a, b) => Number(b.year) - Number(a.year));
+  return { totalCents, count, byCategory, byYear, topCategory: byCategory[0] || null };
+}
