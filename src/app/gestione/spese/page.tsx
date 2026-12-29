@@ -67,9 +67,14 @@ export default async function AdminExpensesPage({
         title="Spese."
         intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: filtra per anno o categoria e controlla i totali."
         actions={
-          <Link href="/gestione/pagamenti" className="btn-outline btn-sm">
-            <Icon name="arrow" className="rotate-180" /> Pagamenti
-          </Link>
+          <>
+            <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
+              <Icon name="chart" /> Bilancio
+            </Link>
+            <Link href="/gestione/pagamenti" className="btn-outline btn-sm">
+              <Icon name="arrow" className="rotate-180" /> Pagamenti
+            </Link>
+          </>
         }
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
