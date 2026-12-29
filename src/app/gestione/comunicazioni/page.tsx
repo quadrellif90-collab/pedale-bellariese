@@ -3,7 +3,7 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
-import { formatDateTime, getBaseUrl, getErrorMessage, parseJson, renderMarkdown, truncate } from "@/lib/utils";
+import { formatDateTime, getBaseUrl, getErrorMessage, euro, parseJson, renderMarkdown, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
 import { engagementPercent } from "@/lib/communication-metrics";
@@ -13,6 +13,7 @@ import { CommunicationImages, type ComposerImage } from "@/components/client/Com
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
 import { loadStaffDigestPreview } from "@/lib/staff-digest-server";
+import { loadExpenseDigestPreview } from "@/lib/expense-digest-server";
 import {
   STAFF_DIGEST_SECTION_KEYS,
   STAFF_DIGEST_SECTION_LABELS,
@@ -91,6 +92,13 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   } catch (error) {
     digestError = getErrorMessage(error);
   }
+  let expenseDigestPreview: Awaited<ReturnType<typeof loadExpenseDigestPreview>> | null = null;
+  let expenseDigestError = "";
+  try {
+    expenseDigestPreview = await loadExpenseDigestPreview();
+  } catch (error) {
+    expenseDigestError = getErrorMessage(error);
+  }
   const digestCounts = digestPreview?.data.counts || null;
   const digestRecipients =
     digestPreview && digestCounts
@@ -105,6 +113,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
     ? STAFF_DIGEST_WEEKDAYS.find((weekday) => weekday.value === digestPreview.settings.day)?.label || ""
     : "";
   const digest = digestPreview;
+  const expenseDigest = expenseDigestPreview;
 
   return (
     <div>
@@ -348,6 +357,112 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               </div>
             </div>
           )
+        ) : null}
+      </section>
+
+      <section className="card mt-8" id="riepilogo-spese">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="kicker mb-1">Riepilogo mensile spese</div>
+            <h2 className="panel-title">Anteprima del riepilogo mensile</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-nero/65">
+              Il primo giorno del mese invia agli utenti con permesso impostazioni una email con totale spese, numero
+              movimenti, totali per categoria e fornitori principali del mese precedente. L&apos;anteprima non invia nulla.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={expenseDigest?.settings.enabled ? "ok" : "neutral"}>
+              {expenseDigest?.settings.enabled ? "Attivo" : "Spento"}
+            </Badge>
+            <a href="/gestione/impostazioni#promemoria" className="btn-outline btn-sm">Impostazioni promemoria</a>
+          </div>
+        </div>
+        {expenseDigestError ? <Notice tone="error" className="mb-4">{expenseDigestError}</Notice> : null}
+        {expenseDigest ? (
+          <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+            <div>
+              <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">
+                Anteprima completa del messaggio · {expenseDigest.data.monthLabel}
+              </div>
+              <div className="overflow-hidden rounded-2xl border border-nero/10 bg-[#f7f7f7] p-2 sm:p-4">
+                <div
+                  className="mx-auto max-w-[620px] overflow-hidden rounded-xl bg-white p-5 text-sm [&_a]:font-semibold [&_a]:text-cyano-dark [&_a]:underline [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:font-display [&_h2]:text-xl [&_h2]:uppercase [&_h2]:tracking-tight [&_li]:ml-4 [&_li]:list-disc [&_p]:my-2"
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(expenseDigest.bodyMd) }}
+                />
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-nero/60">Oggetto email: <strong>{expenseDigest.subject}</strong></p>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Mese riepilogato</div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="neutral">Mese: {expenseDigest.data.monthLabel}</Badge>
+                  <Badge tone="neutral">Totale: {euro(expenseDigest.data.totalCents)}</Badge>
+                  <Badge tone="neutral">Movimenti: {expenseDigest.data.count}</Badge>
+                </div>
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Totali per categoria</div>
+                {expenseDigest.data.byCategory.length ? (
+                  <ul className="space-y-2 text-sm">
+                    {expenseDigest.data.byCategory.map((row) => (
+                      <li key={row.category} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                        <span className="font-semibold">{row.label}</span>
+                        <span className="text-right text-xs">
+                          <span className="block font-semibold text-nero">{euro(row.totalCents)}</span>
+                          <span className="text-nero/65">{row.count} mov.</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-nero/65">Nessuna spesa registrata nel mese.</p>
+                )}
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Fornitori principali</div>
+                {expenseDigest.data.suppliers.length ? (
+                  <div className="space-y-2">
+                    <ul className="space-y-2 text-sm">
+                      {expenseDigest.data.suppliers.map((row) => (
+                        <li key={row.supplier} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                          <span className="font-semibold">{row.supplier}</span>
+                          <span className="text-right text-xs">
+                            <span className="block font-semibold text-nero">{euro(row.totalCents)}</span>
+                            <span className="text-nero/65">{row.count} mov.</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {expenseDigest.data.supplierCount > expenseDigest.data.suppliers.length ? (
+                      <p className="text-xs text-nero/60">
+                        …e altri {expenseDigest.data.supplierCount - expenseDigest.data.suppliers.length} fornitori
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-sm text-nero/65">Nessun fornitore indicato nel mese.</p>
+                )}
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">
+                  Destinatari del prossimo invio ({expenseDigest.recipients.length})
+                </div>
+                {expenseDigest.recipients.length ? (
+                  <ul className="space-y-2 text-sm">
+                    {expenseDigest.recipients.map((recipient) => (
+                      <li key={`${recipient.userId}-${recipient.email}`} className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2">
+                        <div className="font-semibold">{recipient.name}</div>
+                        <div className="text-xs text-nero/65">{recipient.email}</div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Notice tone="warn">Nessun utente con permesso impostazioni.</Notice>
+                )}
+              </div>
+            </div>
+          </div>
         ) : null}
       </section>
 
