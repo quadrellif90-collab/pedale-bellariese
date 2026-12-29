@@ -1,5 +1,6 @@
 import "server-only";
 import { runScheduledBackupIfDue, type ScheduledBackupOutcome } from "./backup-server";
+import { emptyEventReminderResult, runEventReminders, type EventReminderRunResult } from "./event-reminders-server";
 import { cleanupStaleImportFiles } from "./import";
 import { processQueue, releaseScheduledMessages } from "./notifications";
 import { purgeExpiredRateLimits } from "./rate-limit";
@@ -10,6 +11,7 @@ import { getErrorMessage } from "./utils";
 export type CronCycleResult = {
   released: number;
   reminders: Awaited<ReturnType<typeof runReminders>>;
+  eventReminders: EventReminderRunResult;
   staffDigest: StaffDigestRunResult;
   processed: Awaited<ReturnType<typeof processQueue>>;
   importCleanup: { batches: number; files: number };
@@ -28,6 +30,10 @@ export type CronCycleResult = {
 export async function runCronCycle(): Promise<CronCycleResult> {
   const released = await releaseScheduledMessages();
   const reminders = await runReminders();
+  const eventReminders = await runEventReminders().catch((error) => {
+    console.warn("[cron] promemoria eventi:", getErrorMessage(error));
+    return emptyEventReminderResult(getErrorMessage(error));
+  });
   const staffDigest = await runStaffDigest().catch((error) => {
     console.warn("[cron] digest staff:", getErrorMessage(error));
     return staffDigestErrorResult(getErrorMessage(error));
@@ -42,5 +48,5 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     console.warn("[cron] backup:", getErrorMessage(error));
     return { ran: false, ok: false, message: getErrorMessage(error) };
   });
-  return { released, reminders, staffDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
+  return { released, reminders, eventReminders, staffDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
 }
