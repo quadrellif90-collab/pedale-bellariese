@@ -115,6 +115,7 @@ import {
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { notifyEventChanges } from "@/lib/event-change-server";
+import { notifyExpenseBudgetOverrun } from "@/lib/expense-budget-alert-server";
 import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitlist-promotion";
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
@@ -2046,6 +2047,15 @@ export async function saveExpenseAction(fd: FormData) {
       summary: `${created ? "Registrata" : "Modificata"} spesa: ${description} · ${euro(amountCents)}`,
       metadata: { date, category, amountCents, method, supplier, documentNumber },
     });
+    if (expenseId) {
+      await notifyExpenseBudgetOverrun({
+        expenseId,
+        date,
+        category,
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+      }).catch((alertError) => console.warn("[spese] avviso budget:", getErrorMessage(alertError)));
+    }
   } catch (e) {
     error = getErrorMessage(e);
   }
