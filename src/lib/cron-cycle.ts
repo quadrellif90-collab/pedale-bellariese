@@ -1,6 +1,7 @@
 import "server-only";
 import { runScheduledBackupIfDue, type ScheduledBackupOutcome } from "./backup-server";
 import { emptyEventReminderResult, runEventReminders, type EventReminderRunResult } from "./event-reminders-server";
+import { expenseDigestErrorResult, runExpenseDigest, type ExpenseDigestRunResult } from "./expense-digest-server";
 import { cleanupStaleImportFiles } from "./import";
 import { processQueue, releaseScheduledMessages } from "./notifications";
 import { purgeExpiredRateLimits } from "./rate-limit";
@@ -13,6 +14,7 @@ export type CronCycleResult = {
   reminders: Awaited<ReturnType<typeof runReminders>>;
   eventReminders: EventReminderRunResult;
   staffDigest: StaffDigestRunResult;
+  expenseDigest: ExpenseDigestRunResult;
   processed: Awaited<ReturnType<typeof processQueue>>;
   importCleanup: { batches: number; files: number };
   rateLimitPurge: number;
@@ -22,10 +24,10 @@ export type CronCycleResult = {
 
 /**
  * Un ciclo completo del gestionale: messaggi programmati, promemoria, digest
- * settimanale staff, coda di invio, pulizia dei file import e dei contatori
- * scaduti, backup pianificato. Lo usano sia `/api/cron/run` (Cloud Scheduler,
- * GitHub Actions o cron esterno) sia il pulsante «Esegui ciclo ora» in
- * Impostazioni → Sistema.
+ * settimanale staff, riepilogo mensile spese, coda di invio, pulizia dei file
+ * import e dei contatori scaduti, backup pianificato. Lo usano sia
+ * `/api/cron/run` (Cloud Scheduler, GitHub Actions o cron esterno) sia il
+ * pulsante «Esegui ciclo ora» in Impostazioni → Sistema.
  */
 export async function runCronCycle(): Promise<CronCycleResult> {
   const released = await releaseScheduledMessages();
@@ -38,6 +40,10 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     console.warn("[cron] digest staff:", getErrorMessage(error));
     return staffDigestErrorResult(getErrorMessage(error));
   });
+  const expenseDigest = await runExpenseDigest().catch((error) => {
+    console.warn("[cron] riepilogo spese:", getErrorMessage(error));
+    return expenseDigestErrorResult(getErrorMessage(error));
+  });
   const processed = await processQueue(60);
   const importCleanup = await cleanupStaleImportFiles(7).catch((error) => {
     console.warn("[cron] pulizia import:", getErrorMessage(error));
@@ -48,5 +54,5 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     console.warn("[cron] backup:", getErrorMessage(error));
     return { ran: false, ok: false, message: getErrorMessage(error) };
   });
-  return { released, reminders, eventReminders, staffDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
+  return { released, reminders, eventReminders, staffDigest, expenseDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
 }
