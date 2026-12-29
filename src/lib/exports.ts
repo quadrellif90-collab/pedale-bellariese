@@ -15,7 +15,7 @@ import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } fro
 import { guardianFamilyLabel, memberGuardians, primaryGuardian } from "./guardians";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "spese";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "bilancio" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "spese";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -32,6 +32,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
   primanota: { permission: "payments.manage", filename: "prima-nota", sheet: "Prima nota" },
   riepilogo: { permission: "payments.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
+  bilancio: { permission: "payments.manage", filename: "bilancio", sheet: "Bilancio" },
   socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
   audit: { permission: "audit.read", filename: "registro-attivita", sheet: "Registro attività" },
   certificazione730: { permission: "payments.manage", filename: "certificazione-730", sheet: "Certificazione 730" },

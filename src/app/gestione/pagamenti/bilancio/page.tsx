@@ -4,6 +4,7 @@ import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance"
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
+import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage, todayInRome } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -91,7 +92,17 @@ export default async function AnnualBalancePage({
       </div>
 
       <section className="card mt-8">
-        <h2 className="panel-title mb-4">Incassi e spese per mese · {balance.year}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="panel-title">Incassi e spese per mese · {balance.year}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={exportUrl("bilancio", "csv", { anno: balance.year })} className="btn-outline btn-sm">
+              <Icon name="download" /> CSV
+            </a>
+            <a href={exportUrl("bilancio", "xlsx", { anno: balance.year })} className="btn-outline btn-sm">
+              <Icon name="download" /> XLSX
+            </a>
+          </div>
+        </div>
         <div className="table-wrap">
           <table className="table-pb">
             <thead>
