@@ -11,11 +11,55 @@ import {
 } from "../src/lib/expenses";
 
 const EXPENSES = [
-  { id: "x1", date: "2026-03-10", category: "quota_federale", description: "Quota federale 2026", amountCents: 12000, method: "bonifico" },
-  { id: "x2", date: "2026-02-01", category: "materiale", description: "Maglie", amountCents: 4500, method: "carta" },
-  { id: "x3", date: "2026-02-20", category: "eventi", description: "Ristori evento", amountCents: 3000, method: "contanti" },
-  { id: "x4", date: "2025-12-15", category: "quota_federale", description: "Quota federale 2025", amountCents: 11000, method: "bonifico" },
-  { id: "x5", date: "2026-02-05", category: "sconosciuta", description: "Altro", amountCents: 500, method: "altro" },
+  {
+    id: "x1",
+    date: "2026-03-10",
+    category: "quota_federale",
+    description: "Quota federale 2026",
+    supplier: "FCI",
+    documentNumber: "DOC-2026-01",
+    amountCents: 12000,
+    method: "bonifico",
+  },
+  {
+    id: "x2",
+    date: "2026-02-01",
+    category: "materiale",
+    description: "Maglie",
+    supplier: "Ciclismo Store",
+    documentNumber: "FT-450",
+    amountCents: 4500,
+    method: "carta",
+  },
+  {
+    id: "x3",
+    date: "2026-02-20",
+    category: "eventi",
+    description: "Ristori evento",
+    supplier: "Panificio Rossi",
+    amountCents: 3000,
+    method: "contanti",
+  },
+  {
+    id: "x4",
+    date: "2025-12-15",
+    category: "quota_federale",
+    description: "Quota federale 2025",
+    supplier: "FCI",
+    documentNumber: "DOC-2025-07",
+    amountCents: 11000,
+    method: "bonifico",
+  },
+  {
+    id: "x5",
+    date: "2026-02-05",
+    category: "sconosciuta",
+    description: "Altro",
+    supplier: "",
+    document_number: "SENZA-500",
+    amountCents: 500,
+    method: "altro",
+  },
 ];
 
 describe("spese: categorie e filtri", () => {
@@ -28,12 +72,40 @@ describe("spese: categorie e filtri", () => {
     expect(expenseCategoryLabel("sconosciuta")).toBe("Altro");
   });
 
-  it("normalizza i filtri per anno e categoria", () => {
-    expect(normalizeExpenseFilters({ anno: "2026", categoria: "materiale" })).toEqual({ year: "2026", category: "materiale" });
-    expect(normalizeExpenseFilters({ year: 2026, category: " Quota federale " })).toEqual({ year: "2026", category: "quota_federale" });
-    expect(normalizeExpenseFilters({ anno: "1999", categoria: "ignota" })).toEqual({ year: "", category: "" });
-    expect(normalizeExpenseFilters()).toEqual({ year: "", category: "" });
+  it("normalizza i filtri per anno, categoria, testo e metodo", () => {
+    expect(normalizeExpenseFilters({ anno: "2026", categoria: "materiale" })).toEqual({
+      year: "2026",
+      category: "materiale",
+      query: "",
+      method: "",
+    });
+    expect(
+      normalizeExpenseFilters({ year: 2026, category: " Quota federale ", q: "  fornitore ", metodo: "Bonifico" }),
+    ).toEqual({
+      year: "2026",
+      category: "quota_federale",
+      query: "fornitore",
+      method: "bonifico",
+    });
+    expect(normalizeExpenseFilters({ query: " FT-450 ", method: "CARTA" })).toEqual({
+      year: "",
+      category: "",
+      query: "FT-450",
+      method: "carta",
+    });
+    expect(
+      normalizeExpenseFilters({ anno: "1999", categoria: "ignota", q: "   ", metodo: "sconosciuto" }),
+    ).toEqual({
+      year: "",
+      category: "",
+      query: "",
+      method: "",
+    });
+    expect(normalizeExpenseFilters()).toEqual({ year: "", category: "", query: "", method: "" });
     expect(hasExpenseFilters({ anno: "2026" })).toBe(true);
+    expect(hasExpenseFilters({ q: "maglie" })).toBe(true);
+    expect(hasExpenseFilters({ metodo: "carta" })).toBe(true);
+    expect(hasExpenseFilters({ metodo: "sconosciuto" })).toBe(false);
     expect(hasExpenseFilters({})).toBe(false);
   });
 
@@ -50,6 +122,37 @@ describe("spese: categorie e filtri", () => {
     expect(filterExpensesForList(EXPENSES, { categoria: "eventi" }).map((row) => row.id)).toEqual(["x3"]);
     expect(filterExpensesForList(EXPENSES, {}).map((row) => row.id)).toEqual(["x1", "x3", "x5", "x2", "x4"]);
     expect(filterExpensesForList(EXPENSES, { anno: "2024" })).toEqual([]);
+  });
+
+  it("cerca per descrizione, fornitore e documento e filtra per metodo", () => {
+    expect(filterExpensesForList(EXPENSES, { q: "maglie" }).map((row) => row.id)).toEqual(["x2"]);
+    expect(filterExpensesForList(EXPENSES, { q: "FCI" }).map((row) => row.id)).toEqual(["x1", "x4"]);
+    expect(filterExpensesForList(EXPENSES, { q: "ciclismo store" }).map((row) => row.id)).toEqual(["x2"]);
+    expect(filterExpensesForList(EXPENSES, { q: "ft-450" }).map((row) => row.id)).toEqual(["x2"]);
+    expect(filterExpensesForList(EXPENSES, { q: "doc-2025" }).map((row) => row.id)).toEqual(["x4"]);
+    expect(filterExpensesForList(EXPENSES, { q: "senza-500" }).map((row) => row.id)).toEqual(["x5"]);
+    expect(filterExpensesForList(EXPENSES, { metodo: "bonifico" }).map((row) => row.id)).toEqual(["x1", "x4"]);
+    expect(filterExpensesForList(EXPENSES, { metodo: "carta" }).map((row) => row.id)).toEqual(["x2"]);
+    expect(filterExpensesForList(EXPENSES, { metodo: "sconosciuto" }).map((row) => row.id)).toEqual([
+      "x1",
+      "x3",
+      "x5",
+      "x2",
+      "x4",
+    ]);
+    expect(filterExpensesForList(EXPENSES, { q: "inesistente" })).toEqual([]);
+  });
+
+  it("combina testo, metodo, anno e categoria", () => {
+    expect(
+      filterExpensesForList(EXPENSES, { anno: "2026", categoria: "quota_federale", q: "fci", metodo: "bonifico" }).map(
+        (row) => row.id,
+      ),
+    ).toEqual(["x1"]);
+    expect(filterExpensesForList(EXPENSES, { anno: "2026", q: "fci" }).map((row) => row.id)).toEqual(["x1"]);
+    expect(filterExpensesForList(EXPENSES, { anno: "2026", metodo: "bonifico" }).map((row) => row.id)).toEqual(["x1"]);
+    expect(filterExpensesForList(EXPENSES, { categoria: "eventi", metodo: "bonifico" })).toEqual([]);
+    expect(filterExpensesForList(EXPENSES, { q: "fci", metodo: "carta" })).toEqual([]);
   });
 });
 
