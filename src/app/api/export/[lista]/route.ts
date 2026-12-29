@@ -45,6 +45,7 @@ import {
   buildPrimaNotaSections,
 } from "@/lib/accounting-export";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
+import { EXPENSE_COLUMNS, buildExpensesExport } from "@/lib/expenses-export";
 import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
@@ -99,6 +100,16 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         anno: query.get("anno") || "",
         tipo: query.get("tipo") || "",
         metodo: query.get("metodo") || "",
+      }),
+    };
+  }
+  if (list === "spese") {
+    const expenses = await listAllDocs(COLLECTIONS.expenses, [], null, 5000);
+    return {
+      columns: EXPENSE_COLUMNS,
+      rows: buildExpensesExport(expenses, {
+        anno: query.get("anno") || "",
+        categoria: query.get("categoria") || "",
       }),
     };
   }
@@ -209,7 +220,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, registro spese, scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.

@@ -15,6 +15,7 @@ import {
   summarizeExpenses,
 } from "@/lib/expenses";
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import { exportUrl } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";
 
@@ -268,7 +269,15 @@ export default async function AdminExpensesPage({
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Spese registrate</h2>
-          <Badge tone="neutral">{filtered.length} risultati</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{filtered.length} risultati</Badge>
+            <a href={exportUrl("spese", "csv", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
+              <Icon name="download" /> CSV
+            </a>
+            <a href={exportUrl("spese", "xlsx", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
+              <Icon name="download" /> XLSX
+            </a>
+          </div>
         </div>
         {filtered.length ? (
           <div className="table-wrap">
