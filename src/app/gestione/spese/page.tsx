@@ -35,6 +35,8 @@ export default async function AdminExpensesPage({
   const filters = normalizeExpenseFilters({
     anno: requestedYear,
     categoria: typeof sp.categoria === "string" ? sp.categoria : "",
+    q: typeof sp.q === "string" ? sp.q : "",
+    metodo: typeof sp.metodo === "string" ? sp.metodo : "",
   });
   let expenses: any[] = [];
   let loadError = "";
@@ -54,6 +56,8 @@ export default async function AdminExpensesPage({
     const params = new URLSearchParams();
     if (typeof sp.anno === "string") params.set("anno", sp.anno);
     if (typeof sp.categoria === "string" && sp.categoria) params.set("categoria", sp.categoria);
+    if (filters.query) params.set("q", filters.query);
+    if (filters.method) params.set("metodo", filters.method);
     for (const [key, value] of Object.entries(extra)) {
       if (value) params.set(key, value);
     }
@@ -66,7 +70,7 @@ export default async function AdminExpensesPage({
       <PageHeader
         kicker="Uscite del club"
         title="Spese."
-        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: filtra per anno o categoria e controlla i totali."
+        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria e metodo e controlla i totali."
         actions={
           <>
             <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
@@ -84,7 +88,17 @@ export default async function AdminExpensesPage({
       {ok === "spesa-modificata" ? <Notice tone="ok" className="mb-6">Spesa aggiornata.</Notice> : null}
       {ok === "spesa-eliminata" ? <Notice tone="ok" className="mb-6">Spesa eliminata.</Notice> : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[180px_220px_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_150px_190px_160px_auto]">
+        <div>
+          <label htmlFor="expenses-q" className="label">Cerca</label>
+          <input
+            id="expenses-q"
+            name="q"
+            defaultValue={filters.query}
+            placeholder="Descrizione, fornitore o documento…"
+            className="input"
+          />
+        </div>
         <div>
           <label htmlFor="expenses-year" className="label">Anno</label>
           <select id="expenses-year" name="anno" defaultValue={filters.year} className="select">
@@ -100,6 +114,15 @@ export default async function AdminExpensesPage({
             <option value="">Tutte le categorie</option>
             {EXPENSE_CATEGORIES.map((category) => (
               <option key={category.value} value={category.value}>{category.label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="expenses-method" className="label">Metodo</label>
+          <select id="expenses-method" name="metodo" defaultValue={filters.method} className="select">
+            <option value="">Tutti i metodi</option>
+            {EXPENSE_PAYMENT_METHODS.map((method) => (
+              <option key={method} value={method}>{method}</option>
             ))}
           </select>
         </div>

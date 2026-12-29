@@ -1,7 +1,8 @@
 /**
- * Registro delle spese del club: categorie, filtri per anno e categoria e
- * totali per anno, per categoria e numero di movimenti. Funzioni pure senza
- * accesso a Firestore.
+ * Registro delle spese del club: categorie, filtri per anno, categoria, testo
+ * (descrizione, fornitore, documento) e metodo di pagamento, e totali per
+ * anno, per categoria e numero di movimenti. Funzioni pure senza accesso a
+ * Firestore.
  */
 
 export const EXPENSE_CATEGORIES = [
@@ -19,13 +20,19 @@ export const EXPENSE_PAYMENT_METHODS = ["bonifico", "contanti", "pos", "carta", 
 export type ExpenseFilters = {
   year?: string | number;
   category?: string;
+  query?: string;
+  method?: string;
   anno?: string | number;
   categoria?: string;
+  q?: string;
+  metodo?: string;
 };
 
 export type NormalizedExpenseFilters = {
   year: string;
   category: string;
+  query: string;
+  method: string;
 };
 
 export type ExpenseCategoryTotal = {
@@ -56,6 +63,11 @@ function cleanYear(value: any): string {
   return year >= 2000 && year <= 2100 ? raw : "";
 }
 
+function cleanMethod(value: any): string {
+  const raw = String(value ?? "").trim().toLowerCase();
+  return (EXPENSE_PAYMENT_METHODS as readonly string[]).includes(raw) ? raw : "";
+}
+
 /** Normalizza una categoria di spesa (accetta anche testo con spazi o maiuscole). */
 export function normalizeExpenseCategory(value: any): ExpenseCategory | "" {
   const raw = String(value ?? "").trim();
@@ -72,18 +84,20 @@ export function expenseCategoryLabel(value: any): string {
   return EXPENSE_CATEGORIES.find((item) => item.value === category)?.label || "Altro";
 }
 
-/** Normalizza i filtri delle spese: anno `AAAA` valido e categoria nota. */
+/** Normalizza i filtri delle spese: anno `AAAA`, categoria e metodo noti, testo senza spazi esterni. */
 export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedExpenseFilters {
   return {
     year: cleanYear(input.anno ?? input.year),
     category: normalizeExpenseCategory(input.categoria ?? input.category),
+    query: String(input.q ?? input.query ?? "").trim(),
+    method: cleanMethod(input.metodo ?? input.method),
   };
 }
 
 /** Vero se almeno un filtro delle spese è impostato. */
 export function hasExpenseFilters(filters: ExpenseFilters = {}): boolean {
   const normalized = normalizeExpenseFilters(filters);
-  return Boolean(normalized.year || normalized.category);
+  return Boolean(normalized.year || normalized.category || normalized.query || normalized.method);
 }
 
 /** Anno di una spesa dalla data `YYYY-MM-DD`, vuoto se non valida. */
@@ -112,14 +126,22 @@ export function availableExpenseYears(expenses: any[] = [], currentYear: any = "
   return [...years].sort((a, b) => Number(b) - Number(a));
 }
 
-/** Applica i filtri per anno e categoria e ordina le spese dalla più recente. */
+/** Applica i filtri per anno, categoria, testo, metodo e ordina le spese dalla più recente. */
 export function filterExpensesForList(expenses: any[] = [], filters: ExpenseFilters = {}): any[] {
   const normalized = normalizeExpenseFilters(filters);
+  const needle = normalized.query.toLowerCase();
   return (expenses || [])
     .filter((expense) => {
       if (!expense) return false;
       if (normalized.year && expenseYear(expense) !== normalized.year) return false;
       if (normalized.category && normalizeExpenseCategory(expense.category) !== normalized.category) return false;
+      if (normalized.method && String(expense.method || "").trim().toLowerCase() !== normalized.method) return false;
+      if (needle) {
+        const haystack = [expense.description, expense.supplier, expense.documentNumber, expense.document_number].map(
+          (value) => String(value || "").toLowerCase(),
+        );
+        if (!haystack.some((value) => value.includes(needle))) return false;
+      }
       return true;
     })
     .sort(
