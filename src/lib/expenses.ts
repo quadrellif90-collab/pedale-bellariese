@@ -1,8 +1,8 @@
 /**
  * Registro delle spese del club: categorie, filtri per anno, categoria, testo
- * (descrizione, fornitore, documento) e metodo di pagamento, e totali per
- * anno, per categoria e numero di movimenti. Funzioni pure senza accesso a
- * Firestore.
+ * (descrizione, fornitore, documento), metodo di pagamento e fornitore, e
+ * totali per anno, per categoria e numero di movimenti. Funzioni pure senza
+ * accesso a Firestore.
  */
 
 export const EXPENSE_CATEGORIES = [
@@ -22,10 +22,12 @@ export type ExpenseFilters = {
   category?: string;
   query?: string;
   method?: string;
+  supplier?: string;
   anno?: string | number;
   categoria?: string;
   q?: string;
   metodo?: string;
+  fornitore?: string;
 };
 
 export type NormalizedExpenseFilters = {
@@ -33,6 +35,7 @@ export type NormalizedExpenseFilters = {
   category: string;
   query: string;
   method: string;
+  supplier: string;
 };
 
 export type ExpenseCategoryTotal = {
@@ -84,20 +87,23 @@ export function expenseCategoryLabel(value: any): string {
   return EXPENSE_CATEGORIES.find((item) => item.value === category)?.label || "Altro";
 }
 
-/** Normalizza i filtri delle spese: anno `AAAA`, categoria e metodo noti, testo senza spazi esterni. */
+/** Normalizza i filtri delle spese: anno `AAAA`, categoria e metodo noti, testo e fornitore senza spazi esterni. */
 export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedExpenseFilters {
   return {
     year: cleanYear(input.anno ?? input.year),
     category: normalizeExpenseCategory(input.categoria ?? input.category),
     query: String(input.q ?? input.query ?? "").trim(),
     method: cleanMethod(input.metodo ?? input.method),
+    supplier: String(input.fornitore ?? input.supplier ?? "").trim(),
   };
 }
 
 /** Vero se almeno un filtro delle spese è impostato. */
 export function hasExpenseFilters(filters: ExpenseFilters = {}): boolean {
   const normalized = normalizeExpenseFilters(filters);
-  return Boolean(normalized.year || normalized.category || normalized.query || normalized.method);
+  return Boolean(
+    normalized.year || normalized.category || normalized.query || normalized.method || normalized.supplier,
+  );
 }
 
 /** Anno di una spesa dalla data `YYYY-MM-DD`, vuoto se non valida. */
@@ -126,16 +132,32 @@ export function availableExpenseYears(expenses: any[] = [], currentYear: any = "
   return [...years].sort((a, b) => Number(b) - Number(a));
 }
 
-/** Applica i filtri per anno, categoria, testo, metodo e ordina le spese dalla più recente. */
+/** Fornitori disponibili nel filtro: nomi presenti nelle spese, senza duplicati, più l'eventuale selezionato. */
+export function availableExpenseSuppliers(expenses: any[] = [], selectedSupplier: any = ""): string[] {
+  const byKey = new Map<string, string>();
+  const add = (value: any) => {
+    const name = String(value ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, name);
+  };
+  for (const expense of expenses || []) add(expense?.supplier);
+  add(selectedSupplier);
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, "it"));
+}
+
+/** Applica i filtri per anno, categoria, testo, metodo e fornitore e ordina le spese dalla più recente. */
 export function filterExpensesForList(expenses: any[] = [], filters: ExpenseFilters = {}): any[] {
   const normalized = normalizeExpenseFilters(filters);
   const needle = normalized.query.toLowerCase();
+  const supplierNeedle = normalized.supplier.toLowerCase();
   return (expenses || [])
     .filter((expense) => {
       if (!expense) return false;
       if (normalized.year && expenseYear(expense) !== normalized.year) return false;
       if (normalized.category && normalizeExpenseCategory(expense.category) !== normalized.category) return false;
       if (normalized.method && String(expense.method || "").trim().toLowerCase() !== normalized.method) return false;
+      if (supplierNeedle && String(expense.supplier ?? "").trim().toLowerCase() !== supplierNeedle) return false;
       if (needle) {
         const haystack = [expense.description, expense.supplier, expense.documentNumber, expense.document_number].map(
           (value) => String(value || "").toLowerCase(),
