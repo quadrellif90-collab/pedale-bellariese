@@ -75,6 +75,9 @@ export default async function AdminPaymentsPage({
             <Link href="/gestione/pagamenti/riepilogo" className="btn-outline btn-sm">
               <Icon name="chart" /> Riepilogo incassi
             </Link>
+            <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
+              <Icon name="chart" /> Bilancio
+            </Link>
           </>
         }
       />
