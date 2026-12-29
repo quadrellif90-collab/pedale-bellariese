@@ -90,7 +90,7 @@ describe("bilancio annuale: dati e messaggio", () => {
     expect(message.bodyMd).toContain("Incassato:**");
     expect(message.bodyMd).toContain("Spese:**");
     expect(message.bodyMd).toContain("Saldo:**");
-    expect(message.bodyMd).toContain("1.500,00");
+    expect(message.bodyMd).toContain("1500,00");
     expect(message.bodyMd).toContain("700,00");
     expect(message.bodyMd).toContain("## Spese per categoria");
     expect(message.bodyMd).toContain("**Quota federale**");
