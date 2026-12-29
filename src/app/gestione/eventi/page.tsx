@@ -28,6 +28,8 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const icsTrovati = Number(typeof sp.trovati === "string" ? sp.trovati : 0) || 0;
   const serieCreati = Number(typeof sp.creati === "string" && ok === "serie" ? sp.creati : 0) || 0;
   const serieAggiornati = Number(typeof sp.aggiornati === "string" ? sp.aggiornati : 0) || 0;
+  const avvisati = Number(typeof sp.avvisati === "string" ? sp.avvisati : 0) || 0;
+  const avvisatiNote = avvisati > 0 ? ` Avvisati ${avvisati} iscritti delle modifiche.` : "";
   const serie = typeof sp.serie === "string" ? sp.serie.trim() : "";
   const filters = normalizeEventFilters({
     testo: typeof sp.testo === "string" ? sp.testo : "",
@@ -69,19 +71,19 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {ok === "evento" ? <Notice tone="ok" className="mb-6">Evento salvato.</Notice> : null}
+      {ok === "evento" ? <Notice tone="ok" className="mb-6">Evento salvato.{avvisatiNote}</Notice> : null}
       {ok === "serie" && serieCreati > 0 ? (
         <Notice tone="ok" className="mb-6">
-          Evento salvato: create {serieCreati} occorrenze come bozze collegate alla serie.
+          Evento salvato: create {serieCreati} occorrenze come bozze collegate alla serie.{avvisatiNote}
         </Notice>
       ) : null}
       {ok === "serie" && serieAggiornati > 0 ? (
         <Notice tone="ok" className="mb-6">
-          Serie aggiornata: {serieAggiornati} occorrenze modificate.
+          Serie aggiornata: {serieAggiornati} occorrenze modificate.{avvisatiNote}
         </Notice>
       ) : null}
       {ok === "serie" && serieCreati === 0 && serieAggiornati === 0 ? (
-        <Notice tone="ok" className="mb-6">Evento salvato.</Notice>
+        <Notice tone="ok" className="mb-6">Evento salvato.{avvisatiNote}</Notice>
       ) : null}
       {serie ? (
         <Notice tone="info" className="mb-6">

@@ -114,6 +114,7 @@ import {
 } from "@/lib/season-closure";
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
+import { notifyEventChanges } from "@/lib/event-change-server";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -2607,6 +2608,7 @@ export async function saveEventAction(fd: FormData) {
   let id = str(fd, "event_id");
   let createdOccurrences = 0;
   let updatedSeriesCount = 0;
+  let notifiedRegistrants = 0;
   let recurrence: EventRecurrence | null = null;
   try {
     const session = await requirePermission("events.manage");
@@ -2689,6 +2691,8 @@ export async function saveEventAction(fd: FormData) {
     }
     if (editScope === "series" && existing?.seriesId) {
       const siblings = await listAllDocs(COLLECTIONS.events, [where("seriesId", "==", existing.seriesId)], null, 5000);
+      const changeEntries: Array<{ previous: any; event: any }> = [];
+      if (existing) changeEntries.push({ previous: existing, event: { ...existing, ...data, id } });
       await updateDoc(COLLECTIONS.events, id, data);
       updatedSeriesCount = 1;
       const shared: Record<string, any> = { ...data };
@@ -2708,10 +2712,9 @@ export async function saveEventAction(fd: FormData) {
       for (const sibling of siblings) {
         if (sibling.id === id) continue;
         const datePatch = shiftSeriesOccurrenceDates(sibling, existing, dateReference);
-        await updateDoc(COLLECTIONS.events, sibling.id, {
-          ...shared,
-          ...datePatch,
-        });
+        const patch = { ...shared, ...datePatch };
+        await updateDoc(COLLECTIONS.events, sibling.id, patch);
+        changeEntries.push({ previous: sibling, event: { ...sibling, ...patch } });
         updatedSeriesCount += 1;
       }
       await logAudit({
@@ -2722,6 +2725,15 @@ export async function saveEventAction(fd: FormData) {
         entityId: id,
         summary: `Modificata la serie di ${title}: ${updatedSeriesCount} occorrenze aggiornate`,
       });
+      try {
+        const notice = await notifyEventChanges(changeEntries, {
+          actorUserId: session.uid,
+          actorName: session.displayName || session.email || "",
+        });
+        notifiedRegistrants = notice.notified;
+      } catch (noticeError) {
+        console.warn("[evento] avviso modifiche:", getErrorMessage(noticeError));
+      }
     } else {
       if (id) await updateDoc(COLLECTIONS.events, id, data);
       else id = await createDoc(COLLECTIONS.events, data);
@@ -2759,6 +2771,20 @@ export async function saveEventAction(fd: FormData) {
         entityId: id,
         summary: `${existing ? "Modificato" : "Creato"} evento ${title}${createdOccurrences ? ` (${createdOccurrences} occorrenze create come bozze)` : ""}`,
       });
+      if (existing) {
+        try {
+          const notice = await notifyEventChanges(
+            [{ previous: existing, event: { ...existing, ...data, id } }],
+            {
+              actorUserId: session.uid,
+              actorName: session.displayName || session.email || "",
+            },
+          );
+          notifiedRegistrants = notice.notified;
+        } catch (noticeError) {
+          console.warn("[evento] avviso modifiche:", getErrorMessage(noticeError));
+        }
+      }
     }
     invalidateContent(["events"]);
   } catch (e) {
@@ -2766,11 +2792,12 @@ export async function saveEventAction(fd: FormData) {
   }
   revalidatePath("/gestione/eventi");
   revalidatePath("/eventi");
+  const notifiedQuery = notifiedRegistrants > 0 ? String(notifiedRegistrants) : "";
   if (error) redirect(withQuery("/gestione/eventi", { errore: error }));
-  if (updatedSeriesCount > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", aggiornati: String(updatedSeriesCount) }));
-  if (createdOccurrences > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", creati: String(createdOccurrences) }));
-  if (recurrence) redirect(withQuery("/gestione/eventi", { ok: "serie" }));
-  redirect(withQuery("/gestione/eventi", { ok: "evento" }));
+  if (updatedSeriesCount > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", aggiornati: String(updatedSeriesCount), avvisati: notifiedQuery }));
+  if (createdOccurrences > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", creati: String(createdOccurrences), avvisati: notifiedQuery }));
+  if (recurrence) redirect(withQuery("/gestione/eventi", { ok: "serie", avvisati: notifiedQuery }));
+  redirect(withQuery("/gestione/eventi", { ok: "evento", avvisati: notifiedQuery }));
 }
 
 /**
