@@ -72,6 +72,28 @@ function dedupeRecipients(list: Recipient[]): Recipient[] {
 }
 
 /**
+ * Iscritti confermati contattabili di un evento e relativi destinatari della
+ * coda notifiche (socio, account collegato, tutori con email), senza duplicati.
+ */
+export function resolveEventNotificationRecipients(input: {
+  eventId?: any;
+  registrations?: any[];
+  members?: any[];
+  today?: string;
+}): { members: any[]; recipients: Recipient[] } {
+  const today = input.today || todayInRome();
+  const selection = selectEventReminderRecipients({ ...input, today });
+  const recipients: Recipient[] = [];
+  for (const selected of selection.recipients) {
+    recipients.push(...memberRecipients(selected.member, today));
+  }
+  return {
+    members: selection.recipients.map((selected) => selected.member),
+    recipients: dedupeRecipients(recipients),
+  };
+}
+
+/**
  * Promemoria per gli eventi pubblicati in programma nelle prossime 48 ore:
  * accoda un'email e una notifica in-app agli iscritti confermati tramite la
  * coda notifiche, registra la deduplica in `reminder_dispatches` e scrive
@@ -104,12 +126,12 @@ export async function runEventReminders(now = new Date()): Promise<EventReminder
       result.skipped++;
       continue;
     }
-    const selection = selectEventReminderRecipients({ eventId, registrations, members, today });
-    const recipients: Recipient[] = [];
-    for (const selected of selection.recipients) {
-      recipients.push(...memberRecipients(selected.member, today));
-    }
-    const unique = dedupeRecipients(recipients);
+    const { recipients: unique } = resolveEventNotificationRecipients({
+      eventId,
+      registrations,
+      members,
+      today,
+    });
     if (!unique.length) {
       result.skipped++;
       continue;
