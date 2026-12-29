@@ -115,6 +115,7 @@ import {
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { notifyEventChanges } from "@/lib/event-change-server";
+import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitlist-promotion";
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
@@ -1129,12 +1130,14 @@ export async function cancelRegistrationAction(fd: FormData) {
     await updateDoc(COLLECTIONS.eventRegistrations, regId, { status: "annullata", cancelledAt: FieldValue.serverTimestamp() })
     if (wasConfirmed) {
       const wait = await listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", reg.eventId), where("status", "==", "lista_attesa")], orderBy("registeredAt", "asc"), 5000)
-      const promoted = wait[0]
+      const promoted = selectFirstWaitlisted(wait)
       if (promoted) {
         await updateDoc(COLLECTIONS.eventRegistrations, promoted.id, { status: "confermata" })
-        const pm = await getDoc(COLLECTIONS.members, promoted.memberId)
+        const [pm, event] = await Promise.all([
+          getDoc(COLLECTIONS.members, promoted.memberId),
+          getDoc(COLLECTIONS.events, reg.eventId),
+        ])
         if (pm?.userId) {
-          const event = await getDoc(COLLECTIONS.events, reg.eventId)
           await createNotification({
             userId: pm.userId,
             title: "Sei stato ammesso dall'elenco d'attesa",
@@ -1142,6 +1145,57 @@ export async function cancelRegistrationAction(fd: FormData) {
             link: "/area/eventi",
           })
         }
+        const emailMessage = buildWaitlistPromotionEmail({
+          event,
+          member: pm,
+          baseUrl: await getBaseUrl().catch(() => ""),
+        })
+        let emailMessageId = ""
+        let emailError = ""
+        if (emailMessage) {
+          try {
+            const res = await queueBulkMessage({
+              title: emailMessage.title,
+              subject: emailMessage.subject,
+              bodyMd: emailMessage.bodyMd,
+              category: "servizio",
+              channels: ["email"],
+              recipients: [
+                {
+                  type: "member",
+                  id: String(pm?.id || promoted.memberId || ""),
+                  name: emailMessage.name,
+                  email: emailMessage.email,
+                  userId: pm?.userId || undefined,
+                  prefs: mergePrefs(pm?.prefs),
+                },
+              ],
+              audience: { kind: "event_waitlist", eventId: String(reg.eventId || "") },
+              createdBy: session.uid,
+              processNow: false,
+            })
+            emailMessageId = res.messageId
+          } catch (e) {
+            emailError = getErrorMessage(e)
+            console.warn("[lista attesa] email:", emailError)
+          }
+        }
+        await logAudit({
+          actorUserId: session.uid,
+          actorName: session.displayName || session.email || "",
+          action: "evento.lista-attesa-promosso",
+          entityType: "event_registration",
+          entityId: promoted.id,
+          summary: `Promosso dalla lista d'attesa ${pm ? fullName(pm) : promoted.memberId} per l'evento «${event?.title || "Evento"}»`,
+          metadata: {
+            eventId: String(reg.eventId || ""),
+            registrationId: String(promoted.id || ""),
+            memberId: String(promoted.memberId || ""),
+            emailQueued: Boolean(emailMessageId),
+            messageId: emailMessageId,
+            ...(emailError ? { emailError } : {}),
+          },
+        })
         okMsg = "annullata-promosso"
       }
     }
