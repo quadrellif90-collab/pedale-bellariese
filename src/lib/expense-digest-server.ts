@@ -9,6 +9,9 @@ import {
   normalizeExpenseDigestSettings,
   previousMonthKey,
   resolveExpenseDigestRecipients,
+  type ExpenseDigestData,
+  type ExpenseDigestRecipient,
+  type ExpenseDigestSettings,
 } from "./expense-digest";
 import { queueBulkMessage } from "./notifications";
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
@@ -28,8 +31,55 @@ export type ExpenseDigestRunResult = {
   error?: string;
 };
 
+export type ExpenseDigestSnapshot = {
+  settings: ExpenseDigestSettings;
+  data: ExpenseDigestData;
+  recipients: ExpenseDigestRecipient[];
+  today: string;
+  monthKey: string;
+};
+
+export type ExpenseDigestPreview = ExpenseDigestSnapshot & {
+  title: string;
+  subject: string;
+  bodyMd: string;
+};
+
 function roleBootstrapExpected(): boolean {
   return Boolean(String(process.env.BOOTSTRAP_ADMIN_EMAIL || DEFAULT_BOOTSTRAP_ADMIN_EMAIL || "").trim());
+}
+
+/** Carica impostazioni, spese del mese precedente e destinatari per anteprima o invio. */
+export async function loadExpenseDigestSnapshot(
+  now = new Date(),
+  settingsOverride?: ExpenseDigestSettings,
+): Promise<ExpenseDigestSnapshot> {
+  const today = todayInRome(now);
+  const settings = settingsOverride || normalizeExpenseDigestSettings(await getSetting<any>("reminders", {}));
+  const monthKey = previousMonthKey(today);
+  const [expenses, roleDefinitions, rolePermissionRows, userRoles, users] = await Promise.all([
+    listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+    listAllDocs(COLLECTIONS.roles, [], null, 500),
+    listAllDocs(COLLECTIONS.rolePermissions, [], null, 2000),
+    listAllDocs(COLLECTIONS.userRoles, [], null, 500),
+    listAllDocs(COLLECTIONS.users, [], null, 500),
+  ]);
+  const data = buildExpenseDigest({ expenses, month: monthKey, today });
+  const recipients = resolveExpenseDigestRecipients({
+    userRoles,
+    users,
+    roleDefinitions,
+    rolePermissionRows,
+    bootstrapExpected: roleBootstrapExpected(),
+  });
+  return { settings, data, recipients, today, monthKey };
+}
+
+/** Anteprima completa del riepilogo mensile spese, senza inviare nulla. */
+export async function loadExpenseDigestPreview(now = new Date()): Promise<ExpenseDigestPreview> {
+  const snapshot = await loadExpenseDigestSnapshot(now);
+  const message = buildExpenseDigestMessage({ data: snapshot.data });
+  return { ...snapshot, title: message.title, subject: message.subject, bodyMd: message.bodyMd };
 }
 
 export function expenseDigestErrorResult(error: string, monthKey = ""): ExpenseDigestRunResult {
@@ -84,21 +134,9 @@ export async function runExpenseDigest(now = new Date()): Promise<ExpenseDigestR
     };
   }
 
-  const [expenses, roleDefinitions, rolePermissionRows, userRoles, users] = await Promise.all([
-    listAllDocs(COLLECTIONS.expenses, [], null, 5000),
-    listAllDocs(COLLECTIONS.roles, [], null, 500),
-    listAllDocs(COLLECTIONS.rolePermissions, [], null, 2000),
-    listAllDocs(COLLECTIONS.userRoles, [], null, 500),
-    listAllDocs(COLLECTIONS.users, [], null, 500),
-  ]);
-  const data = buildExpenseDigest({ expenses, month: monthKey, today });
-  const recipients = resolveExpenseDigestRecipients({
-    userRoles,
-    users,
-    roleDefinitions,
-    rolePermissionRows,
-    bootstrapExpected: roleBootstrapExpected(),
-  });
+  const snapshot = await loadExpenseDigestSnapshot(now, settings);
+  const data = snapshot.data;
+  const recipients = snapshot.recipients;
   if (!recipients.length) {
     return {
       ran: false,
