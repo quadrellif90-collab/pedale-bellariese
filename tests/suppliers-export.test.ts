@@ -101,6 +101,27 @@ describe("export anagrafica fornitori: colonne e righe", () => {
     expect(withoutExpenses.every((row) => row.spent === 0 && row.expenseCount === 0)).toBe(true);
     expect(buildSuppliersExport()).toEqual([]);
   });
+
+  it("filtra per testo e stato ed esporta le stesse righe filtrate", () => {
+    expect(buildSuppliersExport(SUPPLIERS, EXPENSES, { q: "ciclismo" }).map((row) => row.name)).toEqual([
+      "Ciclismo Store",
+    ]);
+    expect(
+      buildSuppliersExport(SUPPLIERS, EXPENSES, { q: "segreteria", stato: "active" }).map((row) => row.name),
+    ).toEqual(["FCI"]);
+    const inactive = buildSuppliersExport(SUPPLIERS, EXPENSES, { stato: "inactive" });
+    expect(inactive).toHaveLength(1);
+    expect(inactive[0]).toMatchObject({ name: "Fornitore Dismesso", active: "No" });
+    expect(buildSuppliersExport(SUPPLIERS, EXPENSES, { q: "fci", stato: "inactive" })).toEqual([]);
+    expect(buildSuppliersExport(SUPPLIERS, EXPENSES, { q: "fci", stato: "active" })[0]).toMatchObject({
+      name: "FCI",
+      spent: 230,
+      expenseCount: 2,
+    });
+    expect(exportUrl("fornitori", "csv", { q: "ciclismo", stato: "active" })).toBe(
+      "/api/export/fornitori?formato=csv&q=ciclismo&stato=active",
+    );
+  });
 });
 
 describe("export anagrafica fornitori: CSV, XLSX e link", () => {

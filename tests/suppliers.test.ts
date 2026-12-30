@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   activeSupplierNames,
   buildSupplierSummaries,
+  filterSuppliersForList,
+  hasSupplierFilters,
   normalizeSupplier,
+  normalizeSupplierFilters,
   supplierFilterOptions,
   supplierKey,
 } from "../src/lib/suppliers";
@@ -179,5 +182,64 @@ describe("fornitori: opzioni dei moduli", () => {
     ]);
     expect(activeSupplierNames([{ name: "Dismesso", active: false }, { name: "" }, null])).toEqual([]);
     expect(activeSupplierNames()).toEqual([]);
+  });
+});
+
+
+describe("fornitori: ricerca e filtro per stato", () => {
+  const rows = buildSupplierSummaries(SUPPLIERS, EXPENSES);
+
+  it("normalizza ricerca e stato", () => {
+    expect(normalizeSupplierFilters({ q: "  Ciclismo   Store  ", stato: "active" })).toEqual({
+      query: "Ciclismo Store",
+      status: "active",
+    });
+    expect(normalizeSupplierFilters({ query: "fci", status: "inactive" })).toEqual({
+      query: "fci",
+      status: "inactive",
+    });
+    expect(normalizeSupplierFilters({ stato: "attivi" })).toEqual({ query: "", status: "active" });
+    expect(normalizeSupplierFilters({ stato: "non attivi" })).toEqual({ query: "", status: "inactive" });
+    expect(normalizeSupplierFilters({ stato: "non-attivi" })).toEqual({ query: "", status: "inactive" });
+    expect(normalizeSupplierFilters({ stato: "sconosciuto" })).toEqual({ query: "", status: "" });
+    expect(normalizeSupplierFilters()).toEqual({ query: "", status: "" });
+    expect(hasSupplierFilters({ q: "ciclismo" })).toBe(true);
+    expect(hasSupplierFilters({ stato: "active" })).toBe(true);
+    expect(hasSupplierFilters({ stato: "inactive" })).toBe(true);
+    expect(hasSupplierFilters({ q: "   ", stato: "sconosciuto" })).toBe(false);
+    expect(hasSupplierFilters({})).toBe(false);
+  });
+
+  it("cerca per ragione sociale, referente, email e P.IVA/CF", () => {
+    expect(filterSuppliersForList(rows, { q: "ciclismo" }).map((row) => row.name)).toEqual(["Ciclismo Store"]);
+    expect(filterSuppliersForList(rows, { q: "mario rossi" }).map((row) => row.name)).toEqual(["Ciclismo Store"]);
+    expect(filterSuppliersForList(rows, { q: "segreteria@fci" }).map((row) => row.name)).toEqual(["FCI"]);
+    expect(filterSuppliersForList(rows, { q: "it01234567890" }).map((row) => row.name)).toEqual(["Ciclismo Store"]);
+    expect(filterSuppliersForList(rows, { q: "IT 01234567890" }).map((row) => row.name)).toEqual(["Ciclismo Store"]);
+    expect(filterSuppliersForList(rows, { q: "333 123" })).toEqual([]);
+    expect(filterSuppliersForList(rows, { q: "maglie" })).toEqual([]);
+    expect(filterSuppliersForList(rows, { q: "inesistente" })).toEqual([]);
+    expect(filterSuppliersForList(rows, {})).toHaveLength(3);
+  });
+
+  it("filtra per stato e combina ricerca e stato mantenendo l'ordine", () => {
+    expect(filterSuppliersForList(rows, { stato: "active" }).map((row) => row.name)).toEqual([
+      "Ciclismo Store",
+      "FCI",
+    ]);
+    expect(filterSuppliersForList(rows, { stato: "inactive" }).map((row) => row.name)).toEqual([
+      "Fornitore Dismesso",
+    ]);
+    expect(filterSuppliersForList(rows, { q: "fornitore", stato: "inactive" }).map((row) => row.name)).toEqual([
+      "Fornitore Dismesso",
+    ]);
+    expect(filterSuppliersForList(rows, { q: "fci", stato: "active" }).map((row) => row.name)).toEqual(["FCI"]);
+    expect(filterSuppliersForList(rows, { q: "fci", stato: "inactive" })).toEqual([]);
+    expect(
+      filterSuppliersForList(
+        [{ id: "r1", ragione_sociale: "Alfa Bike", referente: "Luca Bianchi", partitaIva: "it999" }],
+        { q: "luca" },
+      ).map((row) => row.id),
+    ).toEqual(["r1"]);
   });
 });

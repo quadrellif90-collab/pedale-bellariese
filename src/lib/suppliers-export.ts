@@ -1,11 +1,12 @@
 /**
  * Export dell'anagrafica fornitori: colonne e righe del file CSV/XLSX con gli
- * stessi dati della pagina /gestione/fornitori (anagrafica, stato attivo,
- * totale speso e numero movimenti). Funzione pura senza accesso a Firestore.
+ * stessi dati e filtri (testo e stato) della pagina /gestione/fornitori
+ * (anagrafica, stato attivo, totale speso e numero movimenti). Funzione pura
+ * senza accesso a Firestore.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";
-import { buildSupplierSummaries } from "./suppliers";
+import { buildSupplierSummaries, filterSuppliersForList, type SupplierFilters } from "./suppliers";
 
 export const SUPPLIER_COLUMNS: ExportColumn[] = [
   { header: "Ragione sociale", key: "name", width: 28 },
@@ -20,9 +21,13 @@ export const SUPPLIER_COLUMNS: ExportColumn[] = [
   { header: "Movimenti", key: "expenseCount", width: 12 },
 ];
 
-/** Righe dell'export fornitori: anagrafica registrata con stato attivo, totale speso e movimenti. */
-export function buildSuppliersExport(suppliers: any[] = [], expenses: any[] = []): ExportRow[] {
-  return buildSupplierSummaries(suppliers, expenses).map((row) => ({
+/** Righe dell'export fornitori: anagrafica registrata filtrata, con stato attivo, totale speso e movimenti. */
+export function buildSuppliersExport(
+  suppliers: any[] = [],
+  expenses: any[] = [],
+  filters: SupplierFilters = {},
+): ExportRow[] {
+  return filterSuppliersForList(buildSupplierSummaries(suppliers, expenses), filters).map((row) => ({
     name: row.name,
     contactName: row.contactName,
     email: row.email,

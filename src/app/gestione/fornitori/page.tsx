@@ -3,7 +3,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
-import { buildSupplierSummaries } from "@/lib/suppliers";
+import { buildSupplierSummaries, filterSuppliersForList, hasSupplierFilters, normalizeSupplierFilters } from "@/lib/suppliers";
 import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage } from "@/lib/utils";
 import { SupplierImportForm } from "@/components/client/SupplierImportForm";
@@ -34,9 +34,15 @@ export default async function SuppliersAdminPage({
   } catch (error) {
     loadError = getErrorMessage(error);
   }
-  const rows = buildSupplierSummaries(supplierDocs, expenses);
+  const filters = normalizeSupplierFilters({
+    q: typeof sp.q === "string" ? sp.q : "",
+    stato: typeof sp.stato === "string" ? sp.stato : "",
+  });
+  const allRows = buildSupplierSummaries(supplierDocs, expenses);
+  const rows = filterSuppliersForList(allRows, filters);
+  const hasFilters = hasSupplierFilters(filters);
   const editingId = typeof sp.modifica === "string" ? sp.modifica.trim() : "";
-  const editSupplier = editingId ? rows.find((row) => row.id === editingId) || null : null;
+  const editSupplier = editingId ? allRows.find((row) => row.id === editingId) || null : null;
   const expensesHref = (name: string): string => {
     const params = new URLSearchParams();
     params.set("anno", "");
@@ -49,7 +55,7 @@ export default async function SuppliersAdminPage({
       <PageHeader
         kicker="Anagrafica del club"
         title="Fornitori."
-        intro="Anagrafica dei fornitori del club con referente, contatti, P.IVA/CF, IBAN, note e stato attivo: ogni fornitore mostra il totale speso e il collegamento alle spese filtrate."
+        intro="Anagrafica dei fornitori del club con referente, contatti, P.IVA/CF, IBAN, note e stato attivo: cerca e filtra l'elenco, controlla il totale speso e apri le spese filtrate di ogni fornitore."
         actions={
           <>
             <Link href="/gestione/spese" className="btn-outline btn-sm">
@@ -196,15 +202,42 @@ export default async function SuppliersAdminPage({
         <SupplierImportForm />
       </section>
 
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_180px_auto]">
+        <div>
+          <label htmlFor="suppliers-q" className="label">Cerca</label>
+          <input
+            id="suppliers-q"
+            name="q"
+            defaultValue={filters.query}
+            placeholder="Ragione sociale, referente, email o P.IVA/CF…"
+            className="input"
+          />
+        </div>
+        <div>
+          <label htmlFor="suppliers-status" className="label">Stato</label>
+          <select id="suppliers-status" name="stato" defaultValue={filters.status} className="select">
+            <option value="">Tutti</option>
+            <option value="active">Attivi</option>
+            <option value="inactive">Non attivi</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <Link href="/gestione/fornitori" className="btn-ghost">Azzera filtri</Link>
+        </div>
+      </form>
+
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="panel-title">Fornitori registrati</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">{rows.length} fornitori</Badge>
-            <a href={exportUrl("fornitori", "csv")} className="btn-outline btn-sm">
+            <Badge tone="neutral">
+              {hasFilters ? `${rows.length} di ${allRows.length} fornitori` : `${rows.length} fornitori`}
+            </Badge>
+            <a href={exportUrl("fornitori", "csv", { q: filters.query, stato: filters.status })} className="btn-outline btn-sm">
               <Icon name="download" /> CSV
             </a>
-            <a href={exportUrl("fornitori", "xlsx")} className="btn-outline btn-sm">
+            <a href={exportUrl("fornitori", "xlsx", { q: filters.query, stato: filters.status })} className="btn-outline btn-sm">
               <Icon name="download" /> XLSX
             </a>
           </div>
@@ -273,7 +306,9 @@ export default async function SuppliersAdminPage({
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
-            Nessun fornitore registrato. Usa il modulo «Nuovo fornitore» per inserire il primo.
+            {hasFilters || allRows.length
+              ? "Nessun fornitore corrisponde ai filtri."
+              : "Nessun fornitore registrato. Usa il modulo «Nuovo fornitore» per inserire il primo."}
           </div>
         )}
       </section>

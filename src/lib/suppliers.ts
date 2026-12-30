@@ -1,8 +1,8 @@
 /**
  * Anagrafica fornitori del club: normalizzazione dei campi, chiave di
- * confronto senza distinzione maiuscole/minuscole, riepilogo delle spese per
- * fornitore registrato e opzioni dei fornitori nei moduli. Funzioni pure senza
- * accesso a Firestore.
+ * confronto senza distinzione maiuscole/minuscole, ricerca e filtro per stato,
+ * riepilogo delle spese per fornitore registrato e opzioni dei fornitori nei
+ * moduli. Funzioni pure senza accesso a Firestore.
  */
 
 export type NormalizedSupplier = {
@@ -21,6 +21,20 @@ export type SupplierSummary = NormalizedSupplier & {
   key: string;
   spentCents: number;
   expenseCount: number;
+};
+
+export type SupplierFilterStatus = "" | "active" | "inactive";
+
+export type SupplierFilters = {
+  query?: string;
+  status?: string;
+  q?: string;
+  stato?: string;
+};
+
+export type NormalizedSupplierFilters = {
+  query: string;
+  status: SupplierFilterStatus;
 };
 
 function cleanText(...values: any[]): string {
@@ -147,4 +161,67 @@ export function activeSupplierNames(suppliers: any[] = []): string[] {
     if (!byKey.has(key)) byKey.set(key, normalized.name);
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "it"));
+}
+
+function normalizeSupplierStatus(value: any): SupplierFilterStatus {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (!raw) return "";
+  if (["active", "attivo", "attivi", "si", "sì", "1", "true"].includes(raw)) return "active";
+  if (
+    [
+      "inactive",
+      "inattivo",
+      "inattivi",
+      "non attivo",
+      "non attivi",
+      "non_attivo",
+      "non_attivi",
+      "non-attivo",
+      "non-attivi",
+      "no",
+      "0",
+      "false",
+    ].includes(raw)
+  ) {
+    return "inactive";
+  }
+  return "";
+}
+
+/** Normalizza i filtri dell'anagrafica fornitori: testo senza spazi esterni e stato attivo/non attivo. */
+export function normalizeSupplierFilters(input: SupplierFilters = {}): NormalizedSupplierFilters {
+  return {
+    query: cleanText(input.q ?? input.query),
+    status: normalizeSupplierStatus(input.stato ?? input.status),
+  };
+}
+
+/** Vero se almeno un filtro dell'anagrafica fornitori è impostato. */
+export function hasSupplierFilters(filters: SupplierFilters = {}): boolean {
+  const normalized = normalizeSupplierFilters(filters);
+  return Boolean(normalized.query || normalized.status);
+}
+
+/**
+ * Applica la ricerca testuale su ragione sociale, referente, email e P.IVA/CF
+ * e il filtro per stato, mantenendo l'ordine dei fornitori ricevuto.
+ */
+export function filterSuppliersForList(suppliers: any[] = [], filters: SupplierFilters = {}): any[] {
+  const normalized = normalizeSupplierFilters(filters);
+  const needle = normalized.query.toLowerCase();
+  const compactNeedle = needle.replace(/\s+/g, "");
+  return (suppliers || []).filter((supplier) => {
+    if (!supplier) return false;
+    const row = normalizeSupplier(supplier);
+    if (normalized.status === "active" && !row.active) return false;
+    if (normalized.status === "inactive" && row.active) return false;
+    if (!needle) return true;
+    const name = row.name.toLowerCase();
+    const contactName = row.contactName.toLowerCase();
+    const email = row.email.toLowerCase();
+    if (name.includes(needle) || contactName.includes(needle) || email.includes(needle)) return true;
+    const taxId = row.taxId.toLowerCase();
+    if (!taxId) return false;
+    return taxId.includes(needle) || (compactNeedle !== "" && taxId.includes(compactNeedle));
+  });
 }
