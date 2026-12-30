@@ -1,11 +1,12 @@
 /**
  * Confronto tra due anni del bilancio del club: riusa `buildAnnualBalance` per
  * i due anni scelti e calcola differenze in euro e percentuale, totali delle
- * spese per categoria affiancati e variazioni mese per mese. Funzioni pure
- * senza accesso a Firestore.
+ * spese per categoria affiancati e variazioni mese per mese, limitati al
+ * periodo «Dal mese»/«Al mese» scelto. Funzioni pure senza accesso a Firestore.
  */
 
 import { buildAnnualBalance } from "./annual-balance";
+import type { BalancePeriod } from "./annual-balance-period";
 import type { ExpenseCategory } from "./expenses";
 
 export type BalanceCompareYearSummary = {
@@ -50,6 +51,7 @@ export type BalanceCompareMonth = {
 export type AnnualBalanceYearsComparison = {
   year: string;
   compareYear: string;
+  period: BalancePeriod;
   selected: BalanceCompareYearSummary;
   compare: BalanceCompareYearSummary;
   metrics: BalanceCompareMetric[];
@@ -63,6 +65,8 @@ export type AnnualBalanceCompareInput = {
   primaNotaRows?: any[];
   expenses?: any[];
   today?: string;
+  fromMonth?: any;
+  toMonth?: any;
 };
 
 function cleanYear(value: any): string {
@@ -97,7 +101,8 @@ function metric(
 /**
  * Calcola il confronto tra l'anno scelto e l'anno da confrontare (predefinito
  * l'anno precedente a quello scelto): riepilogo affiancato, differenze in euro
- * e percentuale, categorie di spesa e variazioni mese per mese.
+ * e percentuale, categorie di spesa e variazioni mese per mese, limitati al
+ * periodo scelto.
  */
 export function buildAnnualBalanceComparison(input: AnnualBalanceCompareInput = {}): AnnualBalanceYearsComparison {
   const selectedBalance = buildAnnualBalance({
@@ -105,6 +110,8 @@ export function buildAnnualBalanceComparison(input: AnnualBalanceCompareInput = 
     primaNotaRows: input?.primaNotaRows,
     expenses: input?.expenses,
     today: input?.today,
+    fromMonth: input?.fromMonth,
+    toMonth: input?.toMonth,
   });
   const requestedCompare = cleanYear(input?.compareYear);
   const fallbackCompare = selectedBalance.previousYear;
@@ -115,7 +122,10 @@ export function buildAnnualBalanceComparison(input: AnnualBalanceCompareInput = 
     primaNotaRows: input?.primaNotaRows,
     expenses: input?.expenses,
     today: input?.today,
+    fromMonth: input?.fromMonth,
+    toMonth: input?.toMonth,
   });
+  const period = selectedBalance.period;
 
   const selected: BalanceCompareYearSummary = {
     year: selectedBalance.year,
@@ -174,8 +184,8 @@ export function buildAnnualBalanceComparison(input: AnnualBalanceCompareInput = 
         a.label.localeCompare(b.label, "it"),
     );
 
-  const months: BalanceCompareMonth[] = selectedBalance.months.map((selectedMonth, index) => {
-    const compareMonth = compareBalance.months[index] || {
+  const months: BalanceCompareMonth[] = selectedBalance.months.map((selectedMonth) => {
+    const compareMonth = compareBalance.months.find((item) => item.month === selectedMonth.month) || {
       month: selectedMonth.month,
       monthLabel: selectedMonth.monthLabel,
       incomeCents: 0,
@@ -201,6 +211,7 @@ export function buildAnnualBalanceComparison(input: AnnualBalanceCompareInput = 
   return {
     year: selected.year,
     compareYear: compare.year,
+    period,
     selected,
     compare,
     metrics,
