@@ -120,6 +120,16 @@ import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitli
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import { buildExpenseReceiptFileName, validateExpenseReceiptFile } from "@/lib/expense-receipt";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
+import {
+  EXPENSE_IMPORT_MAX_BYTES,
+  EXPENSE_IMPORT_MAX_ROWS,
+  buildExpenseImportPreview,
+  countExpenseImportDuplicates,
+  emptyExpenseImportPreview,
+  parseExpenseImportFile,
+  validateExpenseImportDrafts,
+  type ExpenseImportPreview,
+} from "@/lib/expense-import";
 import { normalizeSupplier, supplierKey } from "@/lib/suppliers";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
@@ -2249,6 +2259,110 @@ export async function saveExpenseBudgetsAction(fd: FormData) {
   }
   revalidatePath("/gestione/spese");
   redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "budget" }));
+}
+
+/**
+ * Analizza un file CSV/XLSX di spese e restituisce l'anteprima con righe
+ * valide, avvisi, scarti e possibili duplicati, senza scrivere nulla.
+ */
+export async function previewExpenseImportAction(fd: FormData): Promise<ExpenseImportPreview> {
+  try {
+    await requirePermission("payments.manage");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Scegli un file CSV o XLSX da importare.");
+    if (Number(file.size || 0) > EXPENSE_IMPORT_MAX_BYTES) {
+      throw new Error("Il file supera il limite di 15 MB.");
+    }
+    const fileName = String(file.name || "");
+    if (!/\.(csv|xlsx)$/i.test(fileName)) {
+      throw new Error("Formato non supportato: carica un file CSV o XLSX.");
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!buffer.length) throw new Error("Il file scelto è vuoto.");
+    const table = await parseExpenseImportFile(buffer, fileName);
+    const existing = await listAllDocs(COLLECTIONS.expenses, [], null, 5000);
+    return buildExpenseImportPreview({ table, existingExpenses: existing, fileName });
+  } catch (e) {
+    return emptyExpenseImportPreview("", getErrorMessage(e));
+  }
+}
+
+/**
+ * Crea le spese confermate dall'anteprima in `expenses` e scrive l'audit
+ * `spesa.importa`; rivalida le righe ricevute prima di scrivere.
+ */
+export async function importExpensesAction(fd: FormData) {
+  let error = "";
+  let imported = 0;
+  let duplicates = 0;
+  let totalCents = 0;
+  const fileName = str(fd, "file_name") || "file";
+  try {
+    const session = await requirePermission("payments.manage");
+    let parsed: any = [];
+    try {
+      parsed = JSON.parse(String(fd.get("rows_json") || "[]"));
+    } catch {
+      throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    }
+    if (!Array.isArray(parsed)) throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    if (!parsed.length) throw new Error("Nessuna spesa valida da importare.");
+    if (parsed.length > EXPENSE_IMPORT_MAX_ROWS) {
+      throw new Error(`Massimo ${EXPENSE_IMPORT_MAX_ROWS} righe per importazione.`);
+    }
+    const { drafts, discarded } = validateExpenseImportDrafts(parsed);
+    if (!drafts.length) throw new Error("Nessuna spesa valida da importare.");
+    const existing = await listAllDocs(COLLECTIONS.expenses, [], null, 5000);
+    duplicates = countExpenseImportDuplicates(drafts, existing);
+    totalCents = drafts.reduce((sum, row) => sum + row.amountCents, 0);
+    const actorName = session.displayName || session.email || "";
+    const batchSize = 400;
+    for (let i = 0; i < drafts.length; i += batchSize) {
+      const batch = getBatch();
+      for (const draft of drafts.slice(i, i + batchSize)) {
+        const ref = docRef(COLLECTIONS.expenses);
+        batch.set(ref, {
+          ...draft,
+          createdBy: session.uid,
+          createdByName: actorName,
+          updatedBy: session.uid,
+          updatedByName: actorName,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    imported = drafts.length;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "spesa.importa",
+      entityType: "expense",
+      entityId: "import",
+      summary: `Importate ${imported} spese da ${fileName}${duplicates ? ` (${duplicates} possibili duplicati)` : ""}`,
+      metadata: {
+        fileName,
+        imported,
+        duplicates,
+        skipped: discarded.length,
+        totalCents,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(
+    error
+      ? withQuery("/gestione/spese", { errore: error })
+      : withQuery("/gestione/spese", {
+          ok: "spese-importate",
+          importate: String(imported),
+          duplicati: duplicates ? String(duplicates) : "",
+        }),
+  );
 }
 
 /**
