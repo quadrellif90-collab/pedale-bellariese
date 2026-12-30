@@ -122,6 +122,7 @@ export const COLLECTIONS = {
   memberships: "memberships",
   payments: "payments",
   expenses: "expenses",
+  suppliers: "suppliers",
   receiptClaims: "receipt_claims",
   garments: "garments",
   garmentVariants: "garment_variants",

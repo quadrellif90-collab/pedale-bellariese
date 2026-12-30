@@ -120,6 +120,7 @@ import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitli
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import { buildExpenseReceiptFileName, validateExpenseReceiptFile } from "@/lib/expense-receipt";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
+import { normalizeSupplier, supplierKey } from "@/lib/suppliers";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -2248,6 +2249,119 @@ export async function saveExpenseBudgetsAction(fd: FormData) {
   }
   revalidatePath("/gestione/spese");
   redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "budget" }));
+}
+
+/**
+ * Registra o modifica un fornitore dell'anagrafica in `suppliers`: ragione
+ * sociale univoca, referente, contatti, P.IVA/CF, IBAN, note e stato attivo;
+ * scrive l'audit `fornitore.crea` o `fornitore.modifica`.
+ */
+export async function saveSupplierAction(fd: FormData) {
+  let error = "";
+  let created = false;
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "supplier_id");
+    const normalized = normalizeSupplier({
+      name: fd.get("name"),
+      contactName: fd.get("contact_name"),
+      email: fd.get("email"),
+      phone: fd.get("phone"),
+      taxId: fd.get("tax_id"),
+      iban: fd.get("iban"),
+      notes: fd.get("notes"),
+      active: bool(fd, "active"),
+    });
+    if (!normalized.name) throw new Error("Indica la ragione sociale del fornitore.");
+    if (normalized.email && !isValidEmail(normalized.email)) {
+      throw new Error("Indica un indirizzo email valido per il fornitore.");
+    }
+    const existing = id ? await getDoc(COLLECTIONS.suppliers, id) : null;
+    if (id && !existing) throw new Error("Fornitore non trovato.");
+    const rows = await listAllDocs(COLLECTIONS.suppliers, [], null, 1000);
+    const key = supplierKey(normalized.name);
+    const duplicate = rows.find((row) => row.id !== id && supplierKey(row.name) === key);
+    if (duplicate) throw new Error("Esiste già un fornitore con questa ragione sociale.");
+    const data: Record<string, any> = {
+      name: normalized.name,
+      contactName: normalized.contactName,
+      email: normalized.email,
+      phone: normalized.phone,
+      taxId: normalized.taxId,
+      iban: normalized.iban,
+      notes: normalized.notes,
+      active: normalized.active,
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    };
+    let supplierId = id;
+    if (id) {
+      await updateDoc(COLLECTIONS.suppliers, id, data);
+    } else {
+      data.createdBy = session.uid;
+      data.createdByName = session.displayName || session.email || "";
+      supplierId = await createDoc(COLLECTIONS.suppliers, data);
+      created = true;
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: created ? "fornitore.crea" : "fornitore.modifica",
+      entityType: "supplier",
+      entityId: supplierId,
+      summary: `${created ? "Registrato" : "Modificato"} fornitore: ${normalized.name}`,
+      metadata: {
+        name: normalized.name,
+        email: normalized.email,
+        taxId: normalized.taxId,
+        iban: normalized.iban,
+        active: normalized.active,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/fornitori");
+  revalidatePath("/gestione/spese");
+  redirect(
+    error
+      ? withQuery("/gestione/fornitori", { errore: error })
+      : withQuery("/gestione/fornitori", { ok: created ? "fornitore-creato" : "fornitore-modificato" }),
+  );
+}
+
+/** Elimina un fornitore dall'anagrafica senza toccare le spese collegate e scrive l'audit `fornitore.elimina`. */
+export async function deleteSupplierAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "supplier_id");
+    if (!id) throw new Error("Fornitore mancante.");
+    const existing = await getDoc(COLLECTIONS.suppliers, id);
+    if (!existing) throw new Error("Fornitore non trovato.");
+    await deleteDoc(COLLECTIONS.suppliers, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "fornitore.elimina",
+      entityType: "supplier",
+      entityId: id,
+      summary: `Eliminato fornitore: ${existing.name || "fornitore"}`,
+      metadata: {
+        name: existing.name || "",
+        taxId: existing.taxId || "",
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/fornitori");
+  revalidatePath("/gestione/spese");
+  redirect(
+    error
+      ? withQuery("/gestione/fornitori", { errore: error })
+      : withQuery("/gestione/fornitori", { ok: "fornitore-eliminato" }),
+  );
 }
 
 export async function savePageAction(fd: FormData) {
