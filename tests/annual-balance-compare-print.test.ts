@@ -122,3 +122,42 @@ describe("stampa confronto bilancio: composizione del foglio", () => {
     expect(negative.months[3].selectedBalance).toContain("-25,00");
   });
 });
+
+
+describe("stampa confronto bilancio: filtro per periodo", () => {
+  const print = buildAnnualBalanceComparePrint({
+    comparison: buildAnnualBalanceComparison({
+      year: "2026",
+      compareYear: "2024",
+      primaNotaRows: ROWS,
+      expenses: EXPENSES,
+      fromMonth: 1,
+      toMonth: 2,
+    }),
+  });
+
+  it("limita riepilogo, categorie e variazioni ai mesi del periodo", () => {
+    expect(print.summary.map((row) => row.item)).toEqual(["Incassato", "Spese", "Saldo"]);
+    expect(print.summary[0].compare).toContain("0,00");
+    expect(print.summary[0].selected).toContain("100,00");
+    expect(print.summary[0].delta).toContain("+100,00");
+    expect(print.summary[0].percent).toBe("—");
+    expect(print.summary[1].selected).toContain("60,00");
+    expect(print.summary[2].selected).toContain("40,00");
+    expect(print.categories.map((row) => row.label)).toEqual(["Quota federale", "Materiale"]);
+    expect(print.categories[0].compare).toContain("0,00");
+    expect(print.categories[0].selected).toContain("40,00");
+    expect(print.categories[0].delta).toContain("+40,00");
+    expect(print.categories[1].selected).toContain("20,00");
+    expect(print.months.map((row) => row.month)).toEqual(["Gennaio", "Febbraio"]);
+    expect(print.months[0]).toMatchObject({ month: "Gennaio", negativeSelectedBalance: false });
+    expect(print.months[0].compareIncome).toContain("0,00");
+    expect(print.months[0].selectedIncome).toContain("100,00");
+    expect(print.months[0].selectedExpense).toContain("40,00");
+    expect(print.months[0].selectedBalance).toContain("60,00");
+    expect(print.months[1].selectedIncome).toContain("0,00");
+    expect(print.months[1].selectedExpense).toContain("20,00");
+    expect(print.months[1]).toMatchObject({ month: "Febbraio", negativeSelectedBalance: true });
+    expect(print.months[1].selectedBalance).toContain("-20,00");
+  });
+});

@@ -140,3 +140,62 @@ describe("export bilancio annuale: sezioni, CSV e XLSX", () => {
     expect(exportFilename("bilancio", "xlsx", "2026", "2026-12-28")).toBe("bilancio-2026-2026-12-28.xlsx");
   });
 });
+
+
+describe("export bilancio annuale: filtro per periodo", () => {
+  const balance = buildAnnualBalance({
+    year: 2026,
+    primaNotaRows: ROWS,
+    expenses: EXPENSES,
+    fromMonth: 2,
+    toMonth: 3,
+  });
+
+  it("limita mesi, categorie e confronto al periodo scelto", () => {
+    expect(balance.period).toEqual({ fromMonth: 2, toMonth: 3 });
+    expect(ANNUAL_BALANCE_MONTH_COLUMNS.map((column) => column.header)).toEqual(["Mese", "Incassi", "Spese", "Saldo"]);
+    expect(buildAnnualBalanceMonthRows(balance)).toEqual([
+      { month: "Febbraio", income: 0, expense: 20, balance: -20 },
+      { month: "Marzo", income: 50, expense: 0, balance: 50 },
+    ]);
+    expect(buildAnnualBalanceCategoryRows(balance)).toEqual([{ category: "Materiale", count: 1, total: 20 }]);
+    expect(buildAnnualBalanceComparisonRows(balance)).toEqual([
+      { item: "Incassato", previous: 0, current: 50, delta: 50, percent: "" },
+      { item: "Spese", previous: 0, current: 20, delta: 20, percent: "" },
+      { item: "Saldo", previous: 0, current: 30, delta: 30, percent: "" },
+    ]);
+  });
+
+  it("scrive sezioni, CSV e XLSX con le sole righe del periodo", async () => {
+    const sections = buildAnnualBalanceSections(balance);
+    expect(sections.map((section) => section.rows.length)).toEqual([2, 1, 3]);
+    const csv = toSectionedCsv(sections).split("\r\n");
+    expect(csv[1]).toBe("Mese;Incassi;Spese;Saldo");
+    expect(csv[2]).toBe("Febbraio;0,00;20,00;-20,00");
+    expect(csv[3]).toBe("Marzo;50,00;0,00;50,00");
+    expect(csv.join("\r\n")).not.toContain("Gennaio");
+    expect(csv.join("\r\n")).not.toContain("Quota federale");
+
+    const buffer = await buildXlsxWorkbook(
+      sections.map((section) => ({ name: section.title.slice(0, 31), columns: section.columns, rows: section.rows })),
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as any);
+    const months = wb.getWorksheet("Incassi e spese per mese");
+    expect(months!.getRow(2).getCell(1).value).toBe("Febbraio");
+    expect(months!.getRow(3).getCell(1).value).toBe("Marzo");
+    expect(months!.actualRowCount).toBe(3);
+    const categories = wb.getWorksheet("Spese per categoria");
+    expect(categories!.getRow(2).getCell(1).value).toBe("Materiale");
+    expect(categories!.actualRowCount).toBe(2);
+  });
+
+  it("riporta dal e al nei link di export", () => {
+    expect(exportUrl("bilancio", "csv", { anno: "2026", dal: 2, al: 3 })).toBe(
+      "/api/export/bilancio?formato=csv&anno=2026&dal=2&al=3",
+    );
+    expect(exportUrl("bilancio", "xlsx", { anno: "2026", confronta: "2024", dal: 2, al: 3 })).toBe(
+      "/api/export/bilancio?formato=xlsx&anno=2026&confronta=2024&dal=2&al=3",
+    );
+  });
+});

@@ -49,6 +49,7 @@ import { EXPENSE_COLUMNS, buildExpensesExport } from "@/lib/expenses-export";
 import { SUPPLIER_COLUMNS, buildSuppliersExport } from "@/lib/suppliers-export";
 import { buildAnnualBalance } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
+import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalanceCompareSections, buildAnnualBalanceSections } from "@/lib/annual-balance-export";
 import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
@@ -94,6 +95,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       listAllDocs(COLLECTIONS.expenses, [], null, 5000),
     ]);
     const primaNotaRows = primaNotaResult?.primaNota?.rows || [];
+    const period = normalizeBalancePeriod(query.get("dal"), query.get("al"));
     const compareYear = (query.get("confronta") || "").trim();
     if (compareYear) {
       const comparison = buildAnnualBalanceComparison({
@@ -101,6 +103,8 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         compareYear,
         primaNotaRows,
         expenses,
+        fromMonth: period.fromMonth,
+        toMonth: period.toMonth,
       });
       const sections = buildAnnualBalanceCompareSections(comparison);
       return {
@@ -114,6 +118,8 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       year: query.get("anno") || "",
       primaNotaRows,
       expenses,
+      fromMonth: period.fromMonth,
+      toMonth: period.toMonth,
     });
     const sections = buildAnnualBalanceSections(balance);
     return {
@@ -269,7 +275,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni, registro spese, anagrafica fornitori, scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni (anche filtrati per periodo con `dal`/`al`), registro spese, anagrafica fornitori, scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.

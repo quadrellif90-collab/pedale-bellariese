@@ -3,6 +3,7 @@ import { Icon, Notice, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { availableBalanceYears } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
+import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalanceComparePrint } from "@/lib/annual-balance-compare-print";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
@@ -47,7 +48,17 @@ export default async function AnnualBalanceComparePrintPage({
   const previousYear = String(Number(year) - 1);
   const compareYear =
     requestedCompareYear && requestedCompareYear !== year ? requestedCompareYear : previousYear;
-  const comparison = buildAnnualBalanceComparison({ year, compareYear, primaNotaRows, expenses });
+  const dalRaw = typeof sp.dal === "string" ? sp.dal.trim() : "";
+  const alRaw = typeof sp.al === "string" ? sp.al.trim() : "";
+  const period = normalizeBalancePeriod(dalRaw, alRaw);
+  const comparison = buildAnnualBalanceComparison({
+    year,
+    compareYear,
+    primaNotaRows,
+    expenses,
+    fromMonth: period.fromMonth,
+    toMonth: period.toMonth,
+  });
   const compareYears = Array.from(
     new Set([...years, previousYear, compareYear, comparison.compareYear].filter((item) => item && item !== comparison.year)),
   ).sort((a, b) => Number(b) - Number(a));
@@ -60,7 +71,7 @@ export default async function AnnualBalanceComparePrintPage({
     <div>
       <div className="no-print">
         <Link
-          href={`/gestione/pagamenti/bilancio?anno=${comparison.year}&confronta=${comparison.compareYear}`}
+          href={`/gestione/pagamenti/bilancio?anno=${comparison.year}&confronta=${comparison.compareYear}&dal=${period.fromMonth}&al=${period.toMonth}`}
           className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero"
         >
           <Icon name="arrow" className="rotate-180" /> Bilancio
@@ -93,6 +104,8 @@ export default async function AnnualBalanceComparePrintPage({
                     ))}
                   </select>
                 </div>
+                <input type="hidden" name="dal" value={period.fromMonth} />
+                <input type="hidden" name="al" value={period.toMonth} />
                 <button type="submit" className="btn-dark btn-sm">Mostra</button>
               </form>
               <PrintButton className="btn-primary btn-sm">
