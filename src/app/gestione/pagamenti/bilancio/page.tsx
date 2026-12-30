@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
+import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
@@ -52,6 +53,16 @@ export default async function AnnualBalancePage({
   const years = availableBalanceYears(primaNotaRows, expenses, currentYear, requestedYear);
   const year = requestedYear || currentYear;
   const balance = buildAnnualBalance({ year, primaNotaRows, expenses });
+  const confrontaRaw = typeof sp.confronta === "string" ? sp.confronta.trim() : "";
+  const requestedCompareYear =
+    /^\d{4}$/.test(confrontaRaw) && Number(confrontaRaw) >= 2000 && Number(confrontaRaw) <= 2100 ? confrontaRaw : "";
+  const previousYear = String(Number(year) - 1);
+  const compareYear =
+    requestedCompareYear && requestedCompareYear !== year ? requestedCompareYear : previousYear;
+  const comparison = buildAnnualBalanceComparison({ year, compareYear, primaNotaRows, expenses });
+  const compareYears = Array.from(
+    new Set([...years, previousYear, compareYear, comparison.compareYear].filter((item) => item && item !== comparison.year)),
+  ).sort((a, b) => Number(b) - Number(a));
 
   return (
     <div>
@@ -64,14 +75,22 @@ export default async function AnnualBalancePage({
       <PageHeader
         kicker="Incassi e spese"
         title="Bilancio."
-        intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con l'anno precedente."
+        intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con un altro anno a scelta."
         actions={
           <>
-            <form method="get" className="flex items-end gap-2">
+            <form method="get" className="flex flex-wrap items-end gap-2">
               <div>
                 <label htmlFor="balance-year" className="label">Anno</label>
                 <select id="balance-year" name="anno" defaultValue={year} className="select">
                   {years.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="balance-compare-year" className="label">Confronta con anno</label>
+                <select id="balance-compare-year" name="confronta" defaultValue={comparison.compareYear} className="select">
+                  {compareYears.map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
                 </select>
@@ -162,46 +181,121 @@ export default async function AnnualBalancePage({
       </section>
 
       <section className="card mt-8">
-        <h2 className="panel-title mb-4">Confronto con l&apos;anno precedente</h2>
+        <div className="mb-4">
+          <h2 className="panel-title">Confronto {comparison.compareYear} e {comparison.year}</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Differenze calcolate come {comparison.year} meno {comparison.compareYear}.
+          </p>
+        </div>
         <div className="table-wrap">
           <table className="table-pb">
             <thead>
               <tr>
                 <th>Voce</th>
-                <th>{balance.previousYear}</th>
-                <th>{balance.year}</th>
-                <th>Variazione</th>
+                <th>{comparison.compareYear}</th>
+                <th>{comparison.year}</th>
+                <th>Differenza €</th>
+                <th>Differenza %</th>
               </tr>
             </thead>
             <tbody>
+              {comparison.metrics.map((item) => (
+                <tr key={item.key}>
+                  <td className="font-semibold">{item.label}</td>
+                  <td className={`whitespace-nowrap ${item.key === "balance" ? balanceTone(item.compareCents) : ""}`}>
+                    {euro(item.compareCents)}
+                  </td>
+                  <td className={`whitespace-nowrap font-semibold ${item.key === "balance" ? balanceTone(item.selectedCents) : ""}`}>
+                    {euro(item.selectedCents)}
+                  </td>
+                  <td className="whitespace-nowrap">{signedEuro(item.deltaCents)}</td>
+                  <td className="whitespace-nowrap">{signedPercent(item.deltaPercent)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card mt-8">
+        <h2 className="panel-title mb-4">Spese per categoria a confronto</h2>
+        {comparison.categories.length ? (
+          <div className="table-wrap">
+            <table className="table-pb">
+              <thead>
+                <tr>
+                  <th>Categoria</th>
+                  <th>{comparison.compareYear}</th>
+                  <th>{comparison.year}</th>
+                  <th>Differenza €</th>
+                  <th>Differenza %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.categories.map((row) => (
+                  <tr key={row.category}>
+                    <td className="font-semibold">{row.label}</td>
+                    <td className="whitespace-nowrap">{euro(row.compareCents)}</td>
+                    <td className="whitespace-nowrap font-semibold">{euro(row.selectedCents)}</td>
+                    <td className="whitespace-nowrap">{signedEuro(row.deltaCents)}</td>
+                    <td className="whitespace-nowrap">{signedPercent(row.deltaPercent)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
+            Nessuna spesa registrata nei due anni confrontati.
+          </div>
+        )}
+      </section>
+
+      <section className="card mt-8">
+        <div className="mb-4">
+          <h2 className="panel-title">Variazioni per mese</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Incassi, spese e saldo di {comparison.compareYear} e {comparison.year} con la differenza mese per mese (
+            {comparison.year} meno {comparison.compareYear}).
+          </p>
+        </div>
+        <div className="table-wrap">
+          <table className="table-pb">
+            <thead>
               <tr>
-                <td className="font-semibold">Incassato</td>
-                <td className="whitespace-nowrap">{euro(balance.previous.incomeCents)}</td>
-                <td className="whitespace-nowrap">{euro(balance.incomeCents)}</td>
-                <td className="whitespace-nowrap">
-                  {signedEuro(balance.comparison.incomeDeltaCents)} · {signedPercent(balance.comparison.incomeDeltaPercent)}
-                </td>
+                <th>Mese</th>
+                <th>Incassi {comparison.compareYear}</th>
+                <th>Incassi {comparison.year}</th>
+                <th>Δ Incassi</th>
+                <th>Spese {comparison.compareYear}</th>
+                <th>Spese {comparison.year}</th>
+                <th>Δ Spese</th>
+                <th>Saldo {comparison.compareYear}</th>
+                <th>Saldo {comparison.year}</th>
+                <th>Δ Saldo</th>
               </tr>
-              <tr>
-                <td className="font-semibold">Spese</td>
-                <td className="whitespace-nowrap">{euro(balance.previous.expenseCents)}</td>
-                <td className="whitespace-nowrap">{euro(balance.expenseCents)}</td>
-                <td className="whitespace-nowrap">
-                  {signedEuro(balance.comparison.expenseDeltaCents)} · {signedPercent(balance.comparison.expenseDeltaPercent)}
-                </td>
-              </tr>
-              <tr>
-                <td className="font-semibold">Saldo</td>
-                <td className={`whitespace-nowrap ${balanceTone(balance.previous.balanceCents)}`}>
-                  {euro(balance.previous.balanceCents)}
-                </td>
-                <td className={`whitespace-nowrap font-semibold ${balanceTone(balance.balanceCents)}`}>
-                  {euro(balance.balanceCents)}
-                </td>
-                <td className="whitespace-nowrap">
-                  {signedEuro(balance.comparison.balanceDeltaCents)} · {signedPercent(balance.comparison.balanceDeltaPercent)}
-                </td>
-              </tr>
+            </thead>
+            <tbody>
+              {comparison.months.map((month) => (
+                <tr key={month.month}>
+                  <td className="font-semibold">{month.monthLabel}</td>
+                  <td className="whitespace-nowrap">{euro(month.compareIncomeCents)}</td>
+                  <td className="whitespace-nowrap font-semibold">{euro(month.selectedIncomeCents)}</td>
+                  <td className="whitespace-nowrap">{signedEuro(month.incomeDeltaCents)}</td>
+                  <td className="whitespace-nowrap">{euro(month.compareExpenseCents)}</td>
+                  <td className="whitespace-nowrap font-semibold">{euro(month.selectedExpenseCents)}</td>
+                  <td className="whitespace-nowrap">{signedEuro(month.expenseDeltaCents)}</td>
+                  <td className={`whitespace-nowrap ${balanceTone(month.compareBalanceCents)}`}>
+                    {euro(month.compareBalanceCents)}
+                  </td>
+                  <td className={`whitespace-nowrap font-semibold ${balanceTone(month.selectedBalanceCents)}`}>
+                    {euro(month.selectedBalanceCents)}
+                  </td>
+                  <td className={`whitespace-nowrap ${month.balanceDeltaCents ? balanceTone(month.balanceDeltaCents) : ""}`}>
+                    {signedEuro(month.balanceDeltaCents)}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
