@@ -120,6 +120,12 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 
 **Attività aperte**: la prova live di un incasso reale con sessione staff dopo le ultime modifiche (pagamento parziale, saldo, doppio invio, ricevuta unica) è in `docs/STATUS.md` §4 (P0); Stripe Checkout non è stato provato con chiavi di test né con pagamenti reali.
 
+**Stampa del bilancio annuale**
+
+1. Da Gestione → Pagamenti → «Bilancio» premere «Stampa bilancio» (oppure aprire `/gestione/pagamenti/bilancio/stampa?anno=…`, permesso `payments.manage`) e scegliere l'anno dal selettore.
+2. La pagina compone un foglio A4 verticale in bianco e nero con `buildAnnualBalancePrint` (`src/lib/annual-balance-print.ts`, test `tests/annual-balance-print.test.ts`): intestazione con logo e nome del club, titolo «Bilancio incassi e spese – anno …», riepilogo Incassato/Speso/Saldo (saldo negativo in rosso), tabella dei dodici mesi, spese per categoria, confronto con l'anno precedente e nota «Documento gestionale non fiscale».
+3. Il pulsante «Stampa bilancio» apre la finestra di stampa del browser (anche salvataggio in PDF) e viene nascosto in stampa insieme ai menu e al link di ritorno a Bilancio.
+
 ### 4. Invio email e notifiche
 
 **Configurare il provider email**
