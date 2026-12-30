@@ -12,7 +12,6 @@ import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_METHODS,
-  availableExpenseSuppliers,
   availableExpenseYears,
   expenseCategoryLabel,
   filterExpensesForList,
@@ -22,6 +21,7 @@ import {
   summarizeExpenses,
   summarizeExpensesBySupplier,
 } from "@/lib/expenses";
+import { activeSupplierNames, supplierFilterOptions } from "@/lib/suppliers";
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildExpenseBudgetSummary, normalizeExpenseBudgets } from "@/lib/expense-budget";
@@ -50,20 +50,24 @@ export default async function AdminExpensesPage({
     fornitore: typeof sp.fornitore === "string" ? sp.fornitore : "",
   });
   let expenses: any[] = [];
+  let supplierDocs: any[] = [];
   let budgetsRaw: any = {};
   let loadError = "";
   try {
-    const [expenseRows, budgetSetting] = await Promise.all([
+    const [expenseRows, supplierRows, budgetSetting] = await Promise.all([
       listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+      listAllDocs(COLLECTIONS.suppliers, [], null, 500),
       getSetting<any>("expense_budgets", {}),
     ]);
     expenses = expenseRows || [];
+    supplierDocs = supplierRows || [];
     budgetsRaw = budgetSetting || {};
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const years = availableExpenseYears(expenses, currentYear, filters.year);
-  const suppliers = availableExpenseSuppliers(expenses, filters.supplier);
+  const suppliers = supplierFilterOptions(supplierDocs, expenses, filters.supplier);
+  const supplierSuggestions = activeSupplierNames(supplierDocs);
   const selectedSupplier =
     suppliers.find((supplier) => supplier.toLowerCase() === filters.supplier.toLowerCase()) || filters.supplier;
   const filtered = filterExpensesForList(expenses, filters);
@@ -105,6 +109,9 @@ export default async function AdminExpensesPage({
         intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria, fornitore e metodo, controlla i totali e il budget mensile."
         actions={
           <>
+            <Link href="/gestione/fornitori" className="btn-outline btn-sm">
+              <Icon name="users" /> Fornitori
+            </Link>
             <Link href="/gestione/pagamenti/bilancio" className="btn-outline btn-sm">
               <Icon name="chart" /> Bilancio
             </Link>
@@ -384,9 +391,16 @@ export default async function AdminExpensesPage({
             <input
               id="f-expense-supplier"
               name="supplier"
+              list="expense-supplier-options"
               defaultValue={editExpense?.supplier || ""}
+              placeholder="Scegli un fornitore o scrivi un nome"
               className="input"
             />
+            <datalist id="expense-supplier-options">
+              {supplierSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label htmlFor="f-expense-amount" className="label">Importo € *</label>

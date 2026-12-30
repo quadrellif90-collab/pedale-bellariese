@@ -114,6 +114,14 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 8. Il pulsante «Stampa spese» apre `/gestione/spese/stampa` con gli stessi filtri correnti (anno, categoria, fornitore, testo, metodo) e un modulo per modificarli: la pagina compone con `buildExpensePrint` (`src/lib/expense-print.ts`, test `tests/expense-print.test.ts`) un foglio A4 verticale in bianco e nero con intestazione logo e nome del club, titolo «Riepilogo spese – …», totale spese, movimenti, categoria maggiore, totali per categoria, riepilogo per fornitore, tabella delle spese filtrate e nota «Documento gestionale non fiscale»; il pulsante «Stampa spese» e il link di ritorno a Spese sono nascosti in stampa.
 - **Attività aperte**: inserimento, modifica, eliminazione, caricamento e download delle ricevute, stampa del riepilogo, avviso di budget con invio reale e resa mobile non sono stati provati dal vivo con Firestore reale in questo ambiente.
 
+**Anagrafica fornitori**
+
+1. Da Gestione → Spese premere «Fornitori» (oppure aprire `/gestione/fornitori`, permesso `payments.manage`) per l'anagrafica in `suppliers`: ragione sociale, referente, email, telefono, P.IVA/CF, IBAN, note e stato attivo.
+2. «Nuovo fornitore» crea il documento con audit `fornitore.crea`; «Modifica» carica il fornitore nel modulo e salva con `fornitore.modifica`; «Elimina» rimuove il documento con `fornitore.elimina` senza modificare le spese collegate. La ragione sociale è obbligatoria e univoca senza distinzione maiuscole/minuscole; l'email è facoltativa ma deve essere valida.
+3. L'elenco mostra per ogni fornitore referente, contatti, P.IVA/CF, stato attivo, totale speso e collegamento alle spese filtrate (`/gestione/spese?anno=&fornitore=…`, tutti gli anni); lo stato vuoto è «Nessun fornitore registrato». Funzioni pure in `src/lib/suppliers.ts`, test in `tests/suppliers.test.ts`.
+4. In Gestione → Spese il filtro fornitore propone anche i fornitori dell'anagrafica e il campo fornitore della nuova spesa suggerisce i fornitori attivi, lasciando comunque inserire un nome libero per fornitori non registrati.
+- **Attività aperte**: creazione, modifica, eliminazione e resa mobile dell'anagrafica non sono state provate dal vivo con Firestore reale in questo ambiente.
+
 **Pagamento online con Stripe (opzionale)**
 
 Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e abilitazione. Dal punto di vista del ciclo: il webhook `/api/webhooks/stripe` verifica la firma, usa l'id deterministico `stripe_<sessionId>` (un secondo evento sulla stessa sessione non crea un altro pagamento), assegna il numero ricevuta nella stessa transazione, aggiorna tesseramento/quota o ordine e scrive `pagamento.stripe` e `pagamento.ricevuta-numero` nel registro attività; gli eventi di sessione scaduta o fallita scrivono `pagamento.stripe-scaduto` / `pagamento.stripe-fallito` senza cambiare lo stato del dovuto.
