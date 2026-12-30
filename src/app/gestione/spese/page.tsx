@@ -26,6 +26,7 @@ import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildExpenseBudgetSummary, normalizeExpenseBudgets } from "@/lib/expense-budget";
 import { EXPENSE_RECEIPT_ACCEPT } from "@/lib/expense-receipt";
+import { ExpenseImportForm } from "@/components/client/ExpenseImportForm";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ export default async function AdminExpensesPage({
   await requireStaffPage("payments.manage");
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const importCount = typeof sp.importate === "string" ? sp.importate.trim() : "";
+  const importDuplicates = typeof sp.duplicati === "string" ? sp.duplicati.trim() : "";
   const currentYear = todayInRome().slice(0, 4);
   const requestedYear = typeof sp.anno === "string" ? sp.anno : currentYear;
   const filters = normalizeExpenseFilters({
@@ -129,6 +132,12 @@ export default async function AdminExpensesPage({
       {ok === "budget" ? <Notice tone="ok" className="mb-6">Budget mensile salvato.</Notice> : null}
       {ok === "ricevuta" ? <Notice tone="ok" className="mb-6">Ricevuta allegata alla spesa.</Notice> : null}
       {ok === "ricevuta-rimossa" ? <Notice tone="ok" className="mb-6">Ricevuta rimossa dalla spesa.</Notice> : null}
+      {ok === "spese-importate" ? (
+        <Notice tone="ok" className="mb-6">
+          Spese importate{importCount ? `: ${importCount}` : ""}.
+          {importDuplicates ? ` Possibili duplicati segnalati: ${importDuplicates}.` : ""}
+        </Notice>
+      ) : null}
 
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_130px_160px_180px_160px_auto]">
         <div>
@@ -446,6 +455,19 @@ export default async function AdminExpensesPage({
             </button>
           </div>
         </form>
+      </section>
+
+      <section id="importa-spese" className="card mt-8">
+        <div className="mb-5">
+          <div className="kicker mb-1">Importazione</div>
+          <h2 className="panel-title">Importa spese</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Carica un file CSV o XLSX con colonne Data, Categoria, Descrizione, Fornitore, Importo, Metodo e Documento
+            (anche con intestazioni simili): l&apos;anteprima mostra righe valide, avvisi, scarti e possibili duplicati
+            prima di creare le spese in elenco.
+          </p>
+        </div>
+        <ExpenseImportForm />
       </section>
 
       <section className="card mt-8">
