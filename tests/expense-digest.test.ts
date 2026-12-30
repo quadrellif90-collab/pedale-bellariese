@@ -107,6 +107,57 @@ describe("riepilogo mensile spese: dati del mese", () => {
     expect(data.supplierCount).toBe(EXPENSE_DIGEST_TOP_SUPPLIERS + 2);
     expect(data.suppliers[0]).toMatchObject({ supplier: "Fornitore 7", totalCents: 7000 });
   });
+
+  it("include lo stato dei budget mensili solo per le categorie con budget impostato", () => {
+    const data = buildExpenseDigest({
+      expenses: EXPENSES,
+      budgets: { quota_federale: 10000, materiale: 4000, eventi: 10000, assicurazione: 6000 },
+      today: "2026-12-01",
+    });
+    expect(data.budgets.map((row) => row.category)).toEqual([
+      "quota_federale",
+      "materiale",
+      "eventi",
+      "assicurazione",
+    ]);
+    expect(data.budgets[0]).toMatchObject({
+      category: "quota_federale",
+      label: "Quota federale",
+      hasBudget: true,
+      budgetCents: 10000,
+      spentCents: 10000,
+      remainingCents: 0,
+      overBudget: false,
+    });
+    expect(data.budgets[1]).toMatchObject({
+      category: "materiale",
+      budgetCents: 4000,
+      spentCents: 4500,
+      remainingCents: -500,
+      overBudget: true,
+    });
+    expect(data.budgets[2]).toMatchObject({
+      category: "eventi",
+      budgetCents: 10000,
+      spentCents: 3000,
+      remainingCents: 7000,
+      overBudget: false,
+    });
+    expect(data.budgets[3]).toMatchObject({
+      category: "assicurazione",
+      budgetCents: 6000,
+      spentCents: 6000,
+      remainingCents: 0,
+      overBudget: false,
+    });
+    expect(data.budgets.some((row) => row.category === "altro")).toBe(false);
+  });
+
+  it("senza budget impostati lascia vuoto l'elenco dei budget", () => {
+    expect(buildExpenseDigest({ expenses: EXPENSES, today: "2026-12-01" }).budgets).toEqual([]);
+    expect(buildExpenseDigest({ expenses: EXPENSES, budgets: {}, month: "2026-11" }).budgets).toEqual([]);
+    expect(buildExpenseDigest({ expenses: EXPENSES, budgets: { materiale: 0 }, month: "2026-11" }).budgets).toEqual([]);
+  });
 });
 
 describe("riepilogo mensile spese: destinatari con permesso impostazioni", () => {
@@ -216,6 +267,49 @@ describe("riepilogo mensile spese: composizione del messaggio", () => {
     expect(message.bodyMd).toContain("## Fornitori principali");
     expect(message.bodyMd).toContain("**FCI**");
     expect(message.bodyMd).toContain("**Ferramenta**");
+    expect(message.bodyMd).not.toContain("## Budget mensile per categoria");
+    expect(message.bodyMd).toContain("[Apri Spese](/gestione/spese)");
+  });
+
+  it("evidenzia nel messaggio le categorie con budget e quelle che lo hanno superato", () => {
+    const data = buildExpenseDigest({
+      expenses: EXPENSES,
+      budgets: { quota_federale: 10000, materiale: 4000, eventi: 10000 },
+      today: "2026-12-01",
+    });
+    const message = buildExpenseDigestMessage({ data });
+    expect(message.bodyMd).toContain("## Budget mensile per categoria");
+    expect(message.bodyMd).toContain("**Quota federale** — Budget 100,00");
+    expect(message.bodyMd).toContain("Speso 100,00");
+    expect(message.bodyMd).toContain("Residuo 0,00");
+    expect(message.bodyMd).toContain("**Materiale** — Budget 40,00");
+    expect(message.bodyMd).toContain("Speso 45,00");
+    expect(message.bodyMd).toContain("Residuo -5,00");
+    expect(message.bodyMd).toContain("**Budget superato di 5,00");
+    expect(message.bodyMd).toContain("**Eventi** — Budget 100,00");
+    expect(message.bodyMd).toContain("Speso 30,00");
+    expect(message.bodyMd).toContain("Residuo 70,00");
+    expect(message.bodyMd).not.toContain("**Assicurazione** — Budget");
+    expect(message.bodyMd).toContain("[Apri Spese](/gestione/spese)");
+  });
+
+  it("con mese senza spese e budget impostati mostra comunque la sezione budget", () => {
+    const data = buildExpenseDigest({ expenses: [], budgets: { materiale: 50000 }, month: "2026-09" });
+    expect(data.count).toBe(0);
+    expect(data.budgets).toHaveLength(1);
+    expect(data.budgets[0]).toMatchObject({
+      category: "materiale",
+      budgetCents: 50000,
+      spentCents: 0,
+      remainingCents: 50000,
+      overBudget: false,
+    });
+    const message = buildExpenseDigestMessage({ data });
+    expect(message.bodyMd).toContain("Nessuna spesa registrata nel mese di Settembre 2026.");
+    expect(message.bodyMd).toContain("## Budget mensile per categoria");
+    expect(message.bodyMd).toContain("**Materiale** — Budget 500,00");
+    expect(message.bodyMd).toContain("Speso 0,00");
+    expect(message.bodyMd).toContain("Residuo 500,00");
     expect(message.bodyMd).toContain("[Apri Spese](/gestione/spese)");
   });
 
