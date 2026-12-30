@@ -5,6 +5,7 @@
  */
 
 import type { AnnualBalance } from "./annual-balance";
+import type { AnnualBalanceYearsComparison } from "./annual-balance-compare";
 import type { ExportColumn, ExportRow, ExportSection } from "./exports";
 
 export const ANNUAL_BALANCE_MONTH_COLUMNS: ExportColumn[] = [
@@ -99,6 +100,105 @@ export function buildAnnualBalanceSections(balance: AnnualBalance): ExportSectio
       title: "Confronto con l'anno precedente",
       columns: annualBalanceComparisonColumns(balance),
       rows: buildAnnualBalanceComparisonRows(balance),
+    },
+  ];
+}
+
+/* ------------------------- Confronto tra due anni scelti ------------------------- */
+
+/** Colonne del riepilogo affiancato dei due anni con differenze in euro e percentuale. */
+export function annualBalanceCompareSummaryColumns(comparison: AnnualBalanceYearsComparison): ExportColumn[] {
+  return [
+    { header: "Voce", key: "item", width: 18 },
+    { header: `Anno ${comparison.compareYear}`, key: "compare", width: 14, money: true },
+    { header: `Anno ${comparison.year}`, key: "selected", width: 14, money: true },
+    { header: "Differenza", key: "delta", width: 14, money: true },
+    { header: "Differenza %", key: "percent", width: 12 },
+  ];
+}
+
+/** Colonne delle spese per categoria affiancate tra i due anni. */
+export function annualBalanceCompareCategoryColumns(comparison: AnnualBalanceYearsComparison): ExportColumn[] {
+  return [
+    { header: "Categoria", key: "category", width: 24 },
+    { header: `Anno ${comparison.compareYear}`, key: "compare", width: 14, money: true },
+    { header: `Anno ${comparison.year}`, key: "selected", width: 14, money: true },
+    { header: "Differenza", key: "delta", width: 14, money: true },
+    { header: "Differenza %", key: "percent", width: 12 },
+  ];
+}
+
+/** Colonne delle variazioni mese per mese di incassi, spese e saldo tra i due anni. */
+export function annualBalanceCompareMonthColumns(comparison: AnnualBalanceYearsComparison): ExportColumn[] {
+  return [
+    { header: "Mese", key: "month", width: 14 },
+    { header: `Incassi ${comparison.compareYear}`, key: "compareIncome", width: 14, money: true },
+    { header: `Incassi ${comparison.year}`, key: "selectedIncome", width: 14, money: true },
+    { header: "Variazione incassi", key: "incomeDelta", width: 14, money: true },
+    { header: `Spese ${comparison.compareYear}`, key: "compareExpense", width: 14, money: true },
+    { header: `Spese ${comparison.year}`, key: "selectedExpense", width: 14, money: true },
+    { header: "Variazione spese", key: "expenseDelta", width: 14, money: true },
+    { header: `Saldo ${comparison.compareYear}`, key: "compareBalance", width: 14, money: true },
+    { header: `Saldo ${comparison.year}`, key: "selectedBalance", width: 14, money: true },
+    { header: "Variazione saldo", key: "balanceDelta", width: 14, money: true },
+  ];
+}
+
+/** Righe del riepilogo affiancato: Incassato, Spese e Saldo con differenze. */
+export function buildAnnualBalanceCompareSummaryRows(comparison: AnnualBalanceYearsComparison): ExportRow[] {
+  return (comparison.metrics || []).map((metric) => ({
+    item: metric.label,
+    compare: metric.compareCents / 100,
+    selected: metric.selectedCents / 100,
+    delta: metric.deltaCents / 100,
+    percent: percentText(metric.deltaPercent),
+  }));
+}
+
+/** Righe delle spese per categoria affiancate tra i due anni. */
+export function buildAnnualBalanceCompareCategoryRows(comparison: AnnualBalanceYearsComparison): ExportRow[] {
+  return (comparison.categories || []).map((row) => ({
+    category: row.label,
+    compare: row.compareCents / 100,
+    selected: row.selectedCents / 100,
+    delta: row.deltaCents / 100,
+    percent: percentText(row.deltaPercent),
+  }));
+}
+
+/** Righe delle variazioni mese per mese di incassi, spese e saldo. */
+export function buildAnnualBalanceCompareMonthRows(comparison: AnnualBalanceYearsComparison): ExportRow[] {
+  return (comparison.months || []).map((month) => ({
+    month: month.monthLabel,
+    compareIncome: month.compareIncomeCents / 100,
+    selectedIncome: month.selectedIncomeCents / 100,
+    incomeDelta: month.incomeDeltaCents / 100,
+    compareExpense: month.compareExpenseCents / 100,
+    selectedExpense: month.selectedExpenseCents / 100,
+    expenseDelta: month.expenseDeltaCents / 100,
+    compareBalance: month.compareBalanceCents / 100,
+    selectedBalance: month.selectedBalanceCents / 100,
+    balanceDelta: month.balanceDeltaCents / 100,
+  }));
+}
+
+/** Tre sezioni dell'export del confronto: riepilogo, categorie e variazioni mensili. */
+export function buildAnnualBalanceCompareSections(comparison: AnnualBalanceYearsComparison): ExportSection[] {
+  return [
+    {
+      title: "Riepilogo confronto",
+      columns: annualBalanceCompareSummaryColumns(comparison),
+      rows: buildAnnualBalanceCompareSummaryRows(comparison),
+    },
+    {
+      title: "Spese per categoria",
+      columns: annualBalanceCompareCategoryColumns(comparison),
+      rows: buildAnnualBalanceCompareCategoryRows(comparison),
+    },
+    {
+      title: "Variazioni per mese",
+      columns: annualBalanceCompareMonthColumns(comparison),
+      rows: buildAnnualBalanceCompareMonthRows(comparison),
     },
   ];
 }

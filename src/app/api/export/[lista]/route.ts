@@ -47,7 +47,8 @@ import {
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import { EXPENSE_COLUMNS, buildExpensesExport } from "@/lib/expenses-export";
 import { buildAnnualBalance } from "@/lib/annual-balance";
-import { buildAnnualBalanceSections } from "@/lib/annual-balance-export";
+import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
+import { buildAnnualBalanceCompareSections, buildAnnualBalanceSections } from "@/lib/annual-balance-export";
 import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
@@ -91,9 +92,26 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       loadPrimaNota({}),
       listAllDocs(COLLECTIONS.expenses, [], null, 5000),
     ]);
+    const primaNotaRows = primaNotaResult?.primaNota?.rows || [];
+    const compareYear = (query.get("confronta") || "").trim();
+    if (compareYear) {
+      const comparison = buildAnnualBalanceComparison({
+        year: query.get("anno") || "",
+        compareYear,
+        primaNotaRows,
+        expenses,
+      });
+      const sections = buildAnnualBalanceCompareSections(comparison);
+      return {
+        columns: sections[0].columns,
+        rows: sections[0].rows,
+        sections,
+        suffix: `${comparison.year}-confronto-${comparison.compareYear}`,
+      };
+    }
     const balance = buildAnnualBalance({
       year: query.get("anno") || "",
-      primaNotaRows: primaNotaResult?.primaNota?.rows || [],
+      primaNotaRows,
       expenses,
     });
     const sections = buildAnnualBalanceSections(balance);
@@ -240,7 +258,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, bilancio annuale, registro spese, scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni, registro spese, scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.
