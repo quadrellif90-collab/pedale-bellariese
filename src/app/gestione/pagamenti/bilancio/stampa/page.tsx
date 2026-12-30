@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Notice, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
+import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalancePrint } from "@/lib/annual-balance-print";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
@@ -40,7 +41,16 @@ export default async function AnnualBalancePrintPage({
   const settings = await getSiteSettings();
   const years = availableBalanceYears(primaNotaRows, expenses, currentYear, requestedYear);
   const year = requestedYear || currentYear;
-  const balance = buildAnnualBalance({ year, primaNotaRows, expenses });
+  const dalRaw = typeof sp.dal === "string" ? sp.dal.trim() : "";
+  const alRaw = typeof sp.al === "string" ? sp.al.trim() : "";
+  const period = normalizeBalancePeriod(dalRaw, alRaw);
+  const balance = buildAnnualBalance({
+    year,
+    primaNotaRows,
+    expenses,
+    fromMonth: period.fromMonth,
+    toMonth: period.toMonth,
+  });
   const sheet = buildAnnualBalancePrint({
     balance,
     clubName: settings.club_name || "Pedale Bellariese",
@@ -50,7 +60,7 @@ export default async function AnnualBalancePrintPage({
     <div>
       <div className="no-print">
         <Link
-          href={`/gestione/pagamenti/bilancio?anno=${balance.year}`}
+          href={`/gestione/pagamenti/bilancio?anno=${balance.year}&dal=${period.fromMonth}&al=${period.toMonth}`}
           className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65 hover:text-nero"
         >
           <Icon name="arrow" className="rotate-180" /> Bilancio
@@ -70,6 +80,8 @@ export default async function AnnualBalancePrintPage({
                     ))}
                   </select>
                 </div>
+                <input type="hidden" name="dal" value={period.fromMonth} />
+                <input type="hidden" name="al" value={period.toMonth} />
                 <button type="submit" className="btn-dark btn-sm">Mostra</button>
               </form>
               <PrintButton className="btn-primary btn-sm">

@@ -185,3 +185,84 @@ describe("export confronto bilancio: sezioni, CSV, XLSX e link", () => {
     );
   });
 });
+
+
+describe("export confronto bilancio: filtro per periodo", () => {
+  const filtered = buildAnnualBalanceComparison({
+    year: "2026",
+    compareYear: "2024",
+    primaNotaRows: ROWS,
+    expenses: EXPENSES,
+    fromMonth: 1,
+    toMonth: 2,
+  });
+
+  it("limita riepilogo, categorie e variazioni ai mesi del periodo", () => {
+    expect(filtered.period).toEqual({ fromMonth: 1, toMonth: 2 });
+    expect(buildAnnualBalanceCompareSummaryRows(filtered)).toEqual([
+      { item: "Incassato", compare: 0, selected: 100, delta: 100, percent: "" },
+      { item: "Spese", compare: 0, selected: 60, delta: 60, percent: "" },
+      { item: "Saldo", compare: 0, selected: 40, delta: 40, percent: "" },
+    ]);
+    expect(buildAnnualBalanceCompareCategoryRows(filtered)).toEqual([
+      { category: "Quota federale", compare: 0, selected: 40, delta: 40, percent: "" },
+      { category: "Materiale", compare: 0, selected: 20, delta: 20, percent: "" },
+    ]);
+    const rows = buildAnnualBalanceCompareMonthRows(filtered);
+    expect(rows).toEqual([
+      {
+        month: "Gennaio",
+        compareIncome: 0,
+        selectedIncome: 100,
+        incomeDelta: 100,
+        compareExpense: 0,
+        selectedExpense: 40,
+        expenseDelta: 40,
+        compareBalance: 0,
+        selectedBalance: 60,
+        balanceDelta: 60,
+      },
+      {
+        month: "Febbraio",
+        compareIncome: 0,
+        selectedIncome: 0,
+        incomeDelta: 0,
+        compareExpense: 0,
+        selectedExpense: 20,
+        expenseDelta: 20,
+        compareBalance: 0,
+        selectedBalance: -20,
+        balanceDelta: -20,
+      },
+    ]);
+  });
+
+  it("scrive sezioni, CSV e XLSX con le sole righe del periodo", async () => {
+    const sections = buildAnnualBalanceCompareSections(filtered);
+    expect(sections.map((section) => section.rows.length)).toEqual([3, 2, 2]);
+    const csv = toSectionedCsv(sections).split("\r\n");
+    expect(csv.join("\r\n")).toContain("Gennaio;0,00;100,00;100,00;0,00;40,00;40,00;0,00;60,00;60,00");
+    expect(csv.join("\r\n")).toContain("Febbraio;0,00;0,00;0,00;0,00;20,00;20,00;0,00;-20,00;-20,00");
+    expect(csv.join("\r\n")).not.toContain("Marzo");
+    expect(csv.join("\r\n")).not.toContain("Aprile");
+    expect(csv.join("\r\n")).not.toContain("Eventi");
+
+    const buffer = await buildXlsxWorkbook(
+      sections.map((section) => ({ name: section.title.slice(0, 31), columns: section.columns, rows: section.rows })),
+    );
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as any);
+    const months = wb.getWorksheet("Variazioni per mese");
+    expect(months!.getRow(2).getCell(1).value).toBe("Gennaio");
+    expect(months!.getRow(3).getCell(1).value).toBe("Febbraio");
+    expect(months!.actualRowCount).toBe(3);
+    const categories = wb.getWorksheet("Spese per categoria");
+    expect(categories!.actualRowCount).toBe(3);
+  });
+
+  it("riporta dal e al nei link del confronto", () => {
+    expect(exportUrl("bilancio", "csv", { anno: "2026", confronta: "2024", dal: 1, al: 2 })).toBe(
+      "/api/export/bilancio?formato=csv&anno=2026&confronta=2024&dal=1&al=2",
+    );
+  });
+});

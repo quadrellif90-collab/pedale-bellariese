@@ -104,3 +104,37 @@ describe("stampa bilancio annuale: composizione del foglio", () => {
     expect(negative.months[3].balance).toContain("-250,00");
   });
 });
+
+
+describe("stampa bilancio annuale: filtro per periodo", () => {
+  const print = buildAnnualBalancePrint({
+    balance: buildAnnualBalance({
+      year: "2026",
+      primaNotaRows: ROWS,
+      expenses: EXPENSES,
+      fromMonth: 2,
+      toMonth: 3,
+    }),
+  });
+
+  it("limita mesi, categorie e confronto al periodo scelto", () => {
+    expect(print.months.map((row) => row.month)).toEqual(["Febbraio", "Marzo"]);
+    expect(print.months[0]).toMatchObject({ month: "Febbraio", negativeBalance: true });
+    expect(print.months[0].income).toContain("0,00");
+    expect(print.months[0].expense).toContain("150,00");
+    expect(print.months[0].balance).toContain("-150,00");
+    expect(print.months[1]).toMatchObject({ month: "Marzo", negativeBalance: false });
+    expect(print.months[1].income).toContain("250,00");
+    expect(print.months[1].balance).toContain("250,00");
+    expect(print.income).toContain("250,00");
+    expect(print.expense).toContain("150,00");
+    expect(print.balance).toContain("100,00");
+    expect(print.categories.map((row) => ({ category: row.category, count: row.count }))).toEqual([
+      { category: "materiale", count: 1 },
+    ]);
+    expect(print.categories[0].total).toContain("150,00");
+    expect(print.comparison.map((row) => row.percent)).toEqual(["—", "—", "—"]);
+    expect(print.comparison[0].current).toContain("250,00");
+    expect(print.comparison[0].delta).toContain("+250,00");
+  });
+});

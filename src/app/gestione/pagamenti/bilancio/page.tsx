@@ -132,11 +132,14 @@ export default async function AnnualBalancePage({
               </div>
               <button type="submit" className="btn-dark btn-sm">Mostra</button>
             </form>
-            <Link href={`/gestione/pagamenti/bilancio/stampa?anno=${balance.year}`} className="btn-outline btn-sm">
+            <Link
+              href={`/gestione/pagamenti/bilancio/stampa?anno=${balance.year}&dal=${period.fromMonth}&al=${period.toMonth}`}
+              className="btn-outline btn-sm"
+            >
               <Icon name="download" /> Stampa bilancio
             </Link>
             <Link
-              href={`/gestione/pagamenti/bilancio/confronto/stampa?anno=${balance.year}&confronta=${comparison.compareYear}`}
+              href={`/gestione/pagamenti/bilancio/confronto/stampa?anno=${balance.year}&confronta=${comparison.compareYear}&dal=${period.fromMonth}&al=${period.toMonth}`}
               className="btn-outline btn-sm"
             >
               <Icon name="download" /> Stampa confronto
@@ -160,20 +163,44 @@ export default async function AnnualBalancePage({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Incassi e spese per mese · {balance.year} · {periodLabel}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <a href={exportUrl("bilancio", "csv", { anno: balance.year })} className="btn-outline btn-sm">
+            <a
+              href={exportUrl("bilancio", "csv", {
+                anno: balance.year,
+                dal: period.fromMonth,
+                al: period.toMonth,
+              })}
+              className="btn-outline btn-sm"
+            >
               <Icon name="download" /> CSV
             </a>
-            <a href={exportUrl("bilancio", "xlsx", { anno: balance.year })} className="btn-outline btn-sm">
+            <a
+              href={exportUrl("bilancio", "xlsx", {
+                anno: balance.year,
+                dal: period.fromMonth,
+                al: period.toMonth,
+              })}
+              className="btn-outline btn-sm"
+            >
               <Icon name="download" /> XLSX
             </a>
             <a
-              href={exportUrl("bilancio", "csv", { anno: balance.year, confronta: comparison.compareYear })}
+              href={exportUrl("bilancio", "csv", {
+                anno: balance.year,
+                confronta: comparison.compareYear,
+                dal: period.fromMonth,
+                al: period.toMonth,
+              })}
               className="btn-outline btn-sm"
             >
               <Icon name="download" /> CSV confronto
             </a>
             <a
-              href={exportUrl("bilancio", "xlsx", { anno: balance.year, confronta: comparison.compareYear })}
+              href={exportUrl("bilancio", "xlsx", {
+                anno: balance.year,
+                confronta: comparison.compareYear,
+                dal: period.fromMonth,
+                al: period.toMonth,
+              })}
               className="btn-outline btn-sm"
             >
               <Icon name="download" /> XLSX confronto
