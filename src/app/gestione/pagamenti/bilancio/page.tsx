@@ -100,6 +100,12 @@ export default async function AnnualBalancePage({
             <Link href={`/gestione/pagamenti/bilancio/stampa?anno=${balance.year}`} className="btn-outline btn-sm">
               <Icon name="download" /> Stampa bilancio
             </Link>
+            <Link
+              href={`/gestione/pagamenti/bilancio/confronto/stampa?anno=${balance.year}&confronta=${comparison.compareYear}`}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> Stampa confronto
+            </Link>
           </>
         }
       />
