@@ -367,7 +367,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <h2 className="panel-title">Anteprima del riepilogo mensile</h2>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-nero/65">
               Il primo giorno del mese invia agli utenti con permesso impostazioni una email con totale spese, numero
-              movimenti, totali per categoria e fornitori principali del mese precedente. L&apos;anteprima non invia nulla.
+              movimenti, totali per categoria, stato dei budget mensili e fornitori principali del mese precedente.
+              L&apos;anteprima non invia nulla.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -419,6 +420,35 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <p className="text-sm text-nero/65">Nessuna spesa registrata nel mese.</p>
                 )}
               </div>
+              {expenseDigest.data.budgets.length ? (
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Budget mensile</div>
+                  <ul className="space-y-2 text-sm">
+                    {expenseDigest.data.budgets.map((row) => (
+                      <li
+                        key={row.category}
+                        className={`rounded-xl border px-3 py-2 ${
+                          row.overBudget ? "border-danger/40 bg-danger/5" : "border-nero/10 bg-paper/60"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">{row.label}</span>
+                          <Badge tone={row.overBudget ? "danger" : "ok"}>
+                            {row.overBudget ? "Superato" : "Nel budget"}
+                          </Badge>
+                        </div>
+                        <div className="mt-1 text-xs text-nero/70">
+                          Budget <strong>{euro(row.budgetCents)}</strong> · Speso <strong>{euro(row.spentCents)}</strong>{" "}
+                          · Residuo{" "}
+                          <strong className={row.overBudget ? "text-danger" : "text-nero"}>
+                            {euro(row.remainingCents ?? 0)}
+                          </strong>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div>
                 <div className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-nero/60">Fornitori principali</div>
                 {expenseDigest.data.suppliers.length ? (

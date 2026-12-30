@@ -57,14 +57,15 @@ export async function loadExpenseDigestSnapshot(
   const today = todayInRome(now);
   const settings = settingsOverride || normalizeExpenseDigestSettings(await getSetting<any>("reminders", {}));
   const monthKey = previousMonthKey(today);
-  const [expenses, roleDefinitions, rolePermissionRows, userRoles, users] = await Promise.all([
+  const [expenses, budgets, roleDefinitions, rolePermissionRows, userRoles, users] = await Promise.all([
     listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+    getSetting<any>("expense_budgets", {}),
     listAllDocs(COLLECTIONS.roles, [], null, 500),
     listAllDocs(COLLECTIONS.rolePermissions, [], null, 2000),
     listAllDocs(COLLECTIONS.userRoles, [], null, 500),
     listAllDocs(COLLECTIONS.users, [], null, 500),
   ]);
-  const data = buildExpenseDigest({ expenses, month: monthKey, today });
+  const data = buildExpenseDigest({ expenses, budgets, month: monthKey, today });
   const recipients = resolveExpenseDigestRecipients({
     userRoles,
     users,

@@ -1,11 +1,12 @@
 /**
  * Riepilogo mensile delle spese per gli amministratori: impostazioni
  * (opzione in `settings/reminders`), mese precedente, dati del mese (totale,
- * movimenti, totali per categoria e fornitori principali), destinatari con
- * permesso `settings.manage` e composizione del messaggio. Funzioni pure
- * senza accesso a Firestore.
+ * movimenti, totali per categoria, stato dei budget mensili e fornitori
+ * principali), destinatari con permesso `settings.manage` e composizione del
+ * messaggio. Funzioni pure senza accesso a Firestore.
  */
 
+import { buildExpenseBudgetSummary, type ExpenseBudgetRow } from "./expense-budget";
 import { summarizeExpenses, type ExpenseCategoryTotal } from "./expenses";
 import { PAYMENT_SUMMARY_MONTHS } from "./payment-summary";
 import { resolveRolePermissions } from "./role-permissions";
@@ -87,12 +88,14 @@ export type ExpenseDigestData = {
   totalCents: number;
   count: number;
   byCategory: ExpenseCategoryTotal[];
+  budgets: ExpenseBudgetRow[];
   suppliers: ExpenseDigestSupplier[];
   supplierCount: number;
 };
 
 export type BuildExpenseDigestInput = {
   expenses?: any[];
+  budgets?: any;
   month?: string;
   today?: string;
 };
@@ -113,6 +116,12 @@ export function buildExpenseDigest(input: BuildExpenseDigestInput = {}): Expense
     (expense) => expense && String(expense.date ?? "").trim().slice(0, 7) === monthKey,
   );
   const summary = summarizeExpenses(monthExpenses);
+  const budgetSummary = buildExpenseBudgetSummary({
+    budgets: input?.budgets,
+    expenses: input?.expenses || [],
+    today: monthKey ? `${monthKey}-01` : today,
+  });
+  const budgets = budgetSummary.rows.filter((row) => row.hasBudget);
   const suppliersByKey = new Map<string, ExpenseDigestSupplier>();
   for (const expense of monthExpenses) {
     const supplier = String(expense.supplier ?? "").trim();
@@ -132,6 +141,7 @@ export function buildExpenseDigest(input: BuildExpenseDigestInput = {}): Expense
     totalCents: summary.totalCents,
     count: summary.count,
     byCategory: summary.byCategory,
+    budgets,
     suppliers: allSuppliers.slice(0, EXPENSE_DIGEST_TOP_SUPPLIERS),
     supplierCount: allSuppliers.length,
   };
@@ -229,7 +239,8 @@ export function buildExpenseDigestMessage(input: { data: ExpenseDigestData }): E
   const data = input.data;
   const title = "Riepilogo mensile spese";
   const subject = `Pedale Bellariese · riepilogo spese ${data.monthLabel}`;
-  if (data.count === 0) {
+  const budgetRows = data.budgets || [];
+  if (data.count === 0 && !budgetRows.length) {
     return {
       title,
       subject,
@@ -238,15 +249,26 @@ export function buildExpenseDigestMessage(input: { data: ExpenseDigestData }): E
       count: 0,
     };
   }
-  const parts: string[] = [
-    `Ecco il riepilogo delle spese di **${data.monthLabel}**.`,
-    `- **Totale spese:** ${euro(data.totalCents)}\n- **Movimenti:** ${movementsLabel(data.count)}`,
-  ];
+  const parts: string[] = [];
+  if (data.count === 0) {
+    parts.push(`Nessuna spesa registrata nel mese di ${data.monthLabel}.`);
+  } else {
+    parts.push(`Ecco il riepilogo delle spese di **${data.monthLabel}**.`);
+    parts.push(`- **Totale spese:** ${euro(data.totalCents)}\n- **Movimenti:** ${movementsLabel(data.count)}`);
+  }
   if (data.byCategory.length) {
     const lines = data.byCategory.map(
       (row) => `- **${row.label}** — ${euro(row.totalCents)} (${movementsLabel(row.count)})`,
     );
     parts.push(`## Spese per categoria\n\n${lines.join("\n")}`);
+  }
+  if (budgetRows.length) {
+    const lines = budgetRows.map((row) => {
+      const remaining = row.remainingCents ?? 0;
+      const over = row.overBudget ? ` · **Budget superato di ${euro(Math.abs(remaining))}**` : "";
+      return `- **${row.label}** — Budget ${euro(row.budgetCents)} · Speso ${euro(row.spentCents)} · Residuo ${euro(remaining)}${over}`;
+    });
+    parts.push(`## Budget mensile per categoria\n\n${lines.join("\n")}`);
   }
   if (data.suppliers.length) {
     const lines = data.suppliers.map(
