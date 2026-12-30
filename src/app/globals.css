@@ -2229,3 +2229,237 @@ body::before {
     page-break-after: avoid;
   }
 }
+
+
+
+/* ------------------------- Stampa riepilogo spese ------------------------- */
+
+.expense-print-sheet {
+  width: 100%;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 22px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 12px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.expense-print-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #000000;
+}
+.expense-print-club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.expense-print-logo {
+  flex: none;
+  width: 34px;
+  height: auto;
+  filter: grayscale(1) brightness(0.45);
+}
+.expense-print-club-name {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.expense-print-kicker {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.expense-print-year {
+  flex: none;
+  min-width: 70px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 10px;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.expense-print-year strong {
+  display: block;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.expense-print-title {
+  margin: 12px 0 4px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.expense-print-filters {
+  margin: 0 0 10px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.expense-print-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.expense-print-summary-box {
+  min-width: 0;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.expense-print-summary-label {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.expense-print-summary-value {
+  display: block;
+  margin-top: 2px;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+.expense-print-summary-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.expense-print-section {
+  margin-top: 14px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.expense-print-section-rows {
+  break-inside: auto;
+  page-break-inside: auto;
+}
+.expense-print-section h2 {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #000000;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.expense-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+.expense-print-table th,
+.expense-print-table td {
+  border: 1px solid #000000;
+  padding: 3px 5px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.expense-print-table th {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.expense-print-table tbody tr {
+  height: 6mm;
+}
+.expense-print-table-rows {
+  font-size: 8px;
+}
+.expense-print-table-rows td {
+  padding: 2px 4px;
+}
+.expense-print-num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.expense-print-nowrap {
+  white-space: nowrap;
+}
+.expense-print-empty {
+  border: 1px dashed #000000;
+  padding: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.expense-print-note {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid #000000;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Stampa del riepilogo spese: solo il foglio A4 verticale, in bianco e nero. */
+@media print {
+  @page expense-print {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .expense-print-sheet {
+    page: expense-print;
+    max-width: none;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 9pt;
+  }
+  .expense-print-sheet,
+  .expense-print-sheet * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .expense-print-logo {
+    filter: grayscale(1) brightness(0.4) !important;
+  }
+  .expense-print-table,
+  .expense-print-table-rows {
+    font-size: 7.5pt;
+  }
+  .expense-print-table th,
+  .expense-print-table td {
+    border: 1px solid #000000 !important;
+    padding: 2px 4px !important;
+  }
+  .expense-print-table thead {
+    display: table-header-group;
+  }
+  .expense-print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .expense-print-title,
+  .expense-print-section h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

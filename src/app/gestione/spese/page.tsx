@@ -89,6 +89,13 @@ export default async function AdminExpensesPage({
     return query ? `/gestione/spese?${query}` : "/gestione/spese";
   };
   const pageHref = listHref(editingId ? { modifica: editingId } : {});
+  const printParams = new URLSearchParams();
+  printParams.set("anno", filters.year);
+  if (filters.category) printParams.set("categoria", filters.category);
+  if (selectedSupplier) printParams.set("fornitore", selectedSupplier);
+  if (filters.query) printParams.set("q", filters.query);
+  if (filters.method) printParams.set("metodo", filters.method);
+  const printHref = `/gestione/spese/stampa?${printParams.toString()}`;
 
   return (
     <div>
@@ -433,6 +440,9 @@ export default async function AdminExpensesPage({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-nero/60">Ricevute: PDF, JPG o PNG · max 10 MB</span>
             <Badge tone="neutral">{filtered.length} risultati</Badge>
+            <Link href={printHref} className="btn-outline btn-sm">
+              <Icon name="download" /> Stampa spese
+            </Link>
             <a href={exportUrl("spese", "csv", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
               <Icon name="download" /> CSV
             </a>
