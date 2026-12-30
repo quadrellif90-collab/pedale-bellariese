@@ -1,9 +1,15 @@
 /**
  * Bilancio annuale del club: funzioni pure che aggregano per mese gli incassi
  * della prima nota e le spese registrate, calcolano saldo, totali per
- * categoria e confronto con l'anno precedente. Nessun accesso a Firestore.
+ * categoria e confronto con l'anno precedente. Il periodo «Dal mese»/«Al
+ * mese» limita totali, categorie, mesi e confronto. Nessun accesso a Firestore.
  */
 
+import {
+  monthInBalancePeriod,
+  normalizeBalancePeriod,
+  type BalancePeriod,
+} from "./annual-balance-period";
 import { summarizeExpenses, type ExpenseCategoryTotal } from "./expenses";
 import { PAYMENT_SUMMARY_MONTHS } from "./payment-summary";
 import { todayInRome } from "./utils";
@@ -37,6 +43,7 @@ export type AnnualBalanceComparison = {
 export type AnnualBalance = {
   year: string;
   previousYear: string;
+  period: BalancePeriod;
   incomeCents: number;
   expenseCents: number;
   balanceCents: number;
@@ -51,6 +58,8 @@ export type AnnualBalanceInput = {
   primaNotaRows?: any[];
   expenses?: any[];
   today?: string;
+  fromMonth?: any;
+  toMonth?: any;
 };
 
 function cleanYear(value: any): string {
@@ -111,16 +120,18 @@ function deltaPercent(deltaCents: number, previousCents: number): number | null 
 
 /**
  * Costruisce il bilancio dell'anno scelto: incassi dalla prima nota, spese
- * registrate, saldo per mese, spese per categoria e confronto con l'anno precedente.
+ * registrate, saldo per mese, spese per categoria e confronto con l'anno
+ * precedente, limitati ai mesi del periodo scelto (predefinito gennaio–dicembre).
  */
 export function buildAnnualBalance(input: AnnualBalanceInput = {}): AnnualBalance {
   const fallbackYear = String(input?.today || todayInRome()).slice(0, 4);
   const year = cleanYear(input?.year) || cleanYear(fallbackYear) || String(new Date().getUTCFullYear());
   const previousYear = String(Number(year) - 1);
+  const period = normalizeBalancePeriod(input?.fromMonth, input?.toMonth);
   const rows = input?.primaNotaRows || [];
   const expenses = input?.expenses || [];
 
-  const months: AnnualBalanceMonth[] = PAYMENT_SUMMARY_MONTHS.map((monthLabel, index) => ({
+  const allMonths: AnnualBalanceMonth[] = PAYMENT_SUMMARY_MONTHS.map((monthLabel, index) => ({
     month: index + 1,
     monthLabel,
     incomeCents: 0,
@@ -128,6 +139,7 @@ export function buildAnnualBalance(input: AnnualBalanceInput = {}): AnnualBalanc
     balanceCents: 0,
     barPercent: 0,
   }));
+  const months = allMonths.filter((month) => monthInBalancePeriod(month.month, period.fromMonth, period.toMonth));
 
   let previousIncomeCents = 0;
   for (const row of rows) {
@@ -135,23 +147,31 @@ export function buildAnnualBalance(input: AnnualBalanceInput = {}): AnnualBalanc
     const date = String(row.date ?? "").trim().slice(0, 10);
     const rowYear = date.slice(0, 4);
     const amount = rowAmountCents(row);
+    if (rowYear !== previousYear && rowYear !== year) continue;
+    const index = monthIndex(date);
+    if (index < 0) continue;
+    const monthNumber = index + 1;
+    if (!monthInBalancePeriod(monthNumber, period.fromMonth, period.toMonth)) continue;
     if (rowYear === previousYear) {
       previousIncomeCents += amount;
       continue;
     }
-    if (rowYear !== year) continue;
-    const index = monthIndex(date);
-    if (index < 0) continue;
-    months[index].incomeCents += amount;
+    allMonths[index].incomeCents += amount;
   }
 
-  const currentExpenses = expensesForYear(expenses, year);
-  const previousExpenses = expensesForYear(expenses, previousYear);
-  for (const expense of currentExpenses) {
+  const currentYearExpenses = expensesForYear(expenses, year);
+  const previousYearExpenses = expensesForYear(expenses, previousYear);
+  for (const expense of currentYearExpenses) {
     const index = monthIndex(expense?.date);
-    if (index < 0) continue;
-    months[index].expenseCents += expenseAmountCents(expense);
+    if (index < 0 || !monthInBalancePeriod(index + 1, period.fromMonth, period.toMonth)) continue;
+    allMonths[index].expenseCents += expenseAmountCents(expense);
   }
+  const inPeriod = (expense: any): boolean => {
+    const index = monthIndex(expense?.date);
+    return index >= 0 && monthInBalancePeriod(index + 1, period.fromMonth, period.toMonth);
+  };
+  const currentExpenses = currentYearExpenses.filter(inPeriod);
+  const previousExpenses = previousYearExpenses.filter(inPeriod);
 
   const maxActivity = months.reduce((max, month) => Math.max(max, month.incomeCents + month.expenseCents), 0);
   for (const month of months) {
@@ -178,6 +198,7 @@ export function buildAnnualBalance(input: AnnualBalanceInput = {}): AnnualBalanc
   return {
     year,
     previousYear,
+    period,
     incomeCents,
     expenseCents,
     balanceCents,

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
+import { balancePeriodLabel, normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { PAYMENT_SUMMARY_MONTHS } from "@/lib/payment-summary";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage, todayInRome } from "@/lib/utils";
@@ -52,14 +54,31 @@ export default async function AnnualBalancePage({
   }
   const years = availableBalanceYears(primaNotaRows, expenses, currentYear, requestedYear);
   const year = requestedYear || currentYear;
-  const balance = buildAnnualBalance({ year, primaNotaRows, expenses });
+  const dalRaw = typeof sp.dal === "string" ? sp.dal.trim() : "";
+  const alRaw = typeof sp.al === "string" ? sp.al.trim() : "";
+  const period = normalizeBalancePeriod(dalRaw, alRaw);
+  const periodLabel = balancePeriodLabel(period.fromMonth, period.toMonth);
+  const balance = buildAnnualBalance({
+    year,
+    primaNotaRows,
+    expenses,
+    fromMonth: period.fromMonth,
+    toMonth: period.toMonth,
+  });
   const confrontaRaw = typeof sp.confronta === "string" ? sp.confronta.trim() : "";
   const requestedCompareYear =
     /^\d{4}$/.test(confrontaRaw) && Number(confrontaRaw) >= 2000 && Number(confrontaRaw) <= 2100 ? confrontaRaw : "";
   const previousYear = String(Number(year) - 1);
   const compareYear =
     requestedCompareYear && requestedCompareYear !== year ? requestedCompareYear : previousYear;
-  const comparison = buildAnnualBalanceComparison({ year, compareYear, primaNotaRows, expenses });
+  const comparison = buildAnnualBalanceComparison({
+    year,
+    compareYear,
+    primaNotaRows,
+    expenses,
+    fromMonth: period.fromMonth,
+    toMonth: period.toMonth,
+  });
   const compareYears = Array.from(
     new Set([...years, previousYear, compareYear, comparison.compareYear].filter((item) => item && item !== comparison.year)),
   ).sort((a, b) => Number(b) - Number(a));
@@ -75,7 +94,7 @@ export default async function AnnualBalancePage({
       <PageHeader
         kicker="Incassi e spese"
         title="Bilancio."
-        intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con un altro anno a scelta."
+        intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con un altro anno a scelta. I selettori Dal mese e Al mese limitano totali, categorie e variazioni al periodo scelto."
         actions={
           <>
             <form method="get" className="flex flex-wrap items-end gap-2">
@@ -92,6 +111,22 @@ export default async function AnnualBalancePage({
                 <select id="balance-compare-year" name="confronta" defaultValue={comparison.compareYear} className="select">
                   {compareYears.map((item) => (
                     <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="balance-from-month" className="label">Dal mese</label>
+                <select id="balance-from-month" name="dal" defaultValue={period.fromMonth} className="select">
+                  {PAYMENT_SUMMARY_MONTHS.map((label, index) => (
+                    <option key={label} value={index + 1}>{label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="balance-to-month" className="label">Al mese</label>
+                <select id="balance-to-month" name="al" defaultValue={period.toMonth} className="select">
+                  {PAYMENT_SUMMARY_MONTHS.map((label, index) => (
+                    <option key={label} value={index + 1}>{label}</option>
                   ))}
                 </select>
               </div>
@@ -112,18 +147,18 @@ export default async function AnnualBalancePage({
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Incassato" value={euro(balance.incomeCents)} hint={`Prima nota · ${balance.year}`} />
-        <StatCard label="Speso" value={euro(balance.expenseCents)} hint={`Spese registrate · ${balance.year}`} />
+        <StatCard label="Incassato" value={euro(balance.incomeCents)} hint={`Prima nota · ${balance.year} · ${periodLabel}`} />
+        <StatCard label="Speso" value={euro(balance.expenseCents)} hint={`Spese registrate · ${balance.year} · ${periodLabel}`} />
         <StatCard
           label="Saldo"
           value={<span className={balanceTone(balance.balanceCents)}>{euro(balance.balanceCents)}</span>}
-          hint="Incassi meno spese"
+          hint={`Incassi meno spese · ${periodLabel}`}
         />
       </div>
 
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="panel-title">Incassi e spese per mese · {balance.year}</h2>
+          <h2 className="panel-title">Incassi e spese per mese · {balance.year} · {periodLabel}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <a href={exportUrl("bilancio", "csv", { anno: balance.year })} className="btn-outline btn-sm">
               <Icon name="download" /> CSV
@@ -178,7 +213,7 @@ export default async function AnnualBalancePage({
       </section>
 
       <section className="card mt-8">
-        <h2 className="panel-title mb-4">Spese per categoria · {balance.year}</h2>
+        <h2 className="panel-title mb-4">Spese per categoria · {balance.year} · {periodLabel}</h2>
         {balance.expenseCategories.length ? (
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {balance.expenseCategories.map((row) => (
@@ -193,16 +228,16 @@ export default async function AnnualBalancePage({
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
-            Nessuna spesa registrata nel {balance.year}.
+            Nessuna spesa registrata nel {balance.year} nel periodo {periodLabel}.
           </div>
         )}
       </section>
 
       <section className="card mt-8">
         <div className="mb-4">
-          <h2 className="panel-title">Confronto {comparison.compareYear} e {comparison.year}</h2>
+          <h2 className="panel-title">Confronto {comparison.compareYear} e {comparison.year} · {periodLabel}</h2>
           <p className="mt-1 text-sm text-nero/65">
-            Differenze calcolate come {comparison.year} meno {comparison.compareYear}.
+            Periodo {periodLabel} in entrambi gli anni. Differenze calcolate come {comparison.year} meno {comparison.compareYear}.
           </p>
         </div>
         <div className="table-wrap">
@@ -236,7 +271,7 @@ export default async function AnnualBalancePage({
       </section>
 
       <section className="card mt-8">
-        <h2 className="panel-title mb-4">Spese per categoria a confronto</h2>
+        <h2 className="panel-title mb-4">Spese per categoria a confronto · {periodLabel}</h2>
         {comparison.categories.length ? (
           <div className="table-wrap">
             <table className="table-pb">
@@ -264,7 +299,7 @@ export default async function AnnualBalancePage({
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">
-            Nessuna spesa registrata nei due anni confrontati.
+            Nessuna spesa registrata nei due anni confrontati nel periodo {periodLabel}.
           </div>
         )}
       </section>
@@ -273,8 +308,8 @@ export default async function AnnualBalancePage({
         <div className="mb-4">
           <h2 className="panel-title">Variazioni per mese</h2>
           <p className="mt-1 text-sm text-nero/65">
-            Incassi, spese e saldo di {comparison.compareYear} e {comparison.year} con la differenza mese per mese (
-            {comparison.year} meno {comparison.compareYear}).
+            Incassi, spese e saldo di {comparison.compareYear} e {comparison.year} nel periodo {periodLabel} con la
+            differenza mese per mese ({comparison.year} meno {comparison.compareYear}).
           </p>
         </div>
         <div className="table-wrap">
