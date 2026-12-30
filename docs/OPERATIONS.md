@@ -135,8 +135,15 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 
 1. Aprire Gestione → Pagamenti → «Bilancio» (`/gestione/pagamenti/bilancio`, permesso `payments.manage`): il selettore «Anno» sceglie l'anno principale e «Confronta con anno» (predefinito l'anno precedente) il secondo anno da confrontare; entrambi restano compilati dopo l'invio.
 2. La pagina mostra il riepilogo affiancato dei due anni con Incassato, Spese e Saldo, differenze in euro e percentuale (calcolate come anno principale meno anno di confronto), i totali delle spese per categoria affiancati e le variazioni mese per mese di incassi, spese e saldo.
-3. I calcoli sono in `buildAnnualBalanceComparison` (`src/lib/annual-balance-compare.ts`, test `tests/annual-balance-compare.test.ts`), che riusa `buildAnnualBalance` di `src/lib/annual-balance.ts`; i pulsanti «CSV confronto» e «XLSX confronto» accanto agli export del bilancio scaricano da `/api/export/bilancio?anno=…&confronta=…` (permesso `payments.manage`) tre sezioni/fogli con il riepilogo affiancato e le differenze, le spese per categoria e le variazioni mensili (`src/lib/annual-balance-export.ts`, test `tests/annual-balance-compare-export.test.ts`). Gli export CSV/XLSX senza `confronta` e la stampa A4 restano quelli dell'anno principale.
+3. I calcoli sono in `buildAnnualBalanceComparison` (`src/lib/annual-balance-compare.ts`, test `tests/annual-balance-compare.test.ts`), che riusa `buildAnnualBalance` di `src/lib/annual-balance.ts`; i pulsanti «CSV confronto» e «XLSX confronto» accanto agli export del bilancio scaricano da `/api/export/bilancio?anno=…&confronta=…` (permesso `payments.manage`) tre sezioni/fogli con il riepilogo affiancato e le differenze, le spese per categoria e le variazioni mensili (`src/lib/annual-balance-export.ts`, test `tests/annual-balance-compare-export.test.ts`). Gli export CSV/XLSX senza `confronta` e la stampa del bilancio restano quelli dell'anno principale.
 - **Attività aperte**: il confronto e il download del confronto con dati Firestore reali non sono stati provati dal vivo in questo ambiente.
+
+**Stampa del confronto tra due anni**
+
+1. Da Gestione → Pagamenti → «Bilancio» premere «Stampa confronto» (oppure aprire `/gestione/pagamenti/bilancio/confronto/stampa?anno=…&confronta=…`, permesso `payments.manage`) e scegliere Anno e Confronta con anno dai selettori.
+2. La pagina compone con `buildAnnualBalanceComparePrint` (`src/lib/annual-balance-compare-print.ts`, test `tests/annual-balance-compare-print.test.ts`) un foglio A4 verticale in bianco e nero con intestazione logo PB e nome del club, titolo «Confronto bilancio – anni …», riepilogo affiancato Incassato/Spese/Saldo con differenze in euro e percentuale, spese per categoria affiancate, variazioni per mese e nota «Documento gestionale non fiscale»; lo stile è in `src/app/globals.css`.
+3. Il pulsante «Stampa confronto» apre la finestra di stampa del browser (anche salvataggio in PDF) e viene nascosto in stampa insieme ai menu e al link di ritorno a Bilancio.
+- **Attività aperte**: resa di stampa reale, salvataggio PDF e verifica con dati Firestore reali non eseguiti in questo ambiente.
 
 **Stampa del bilancio annuale**
 

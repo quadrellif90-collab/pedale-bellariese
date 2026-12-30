@@ -2232,6 +2232,37 @@ body::before {
 
 
 
+.annual-balance-sheet-hint {
+  margin: 0 0 6px;
+  font-size: 9px;
+  font-weight: 600;
+}
+.annual-balance-compare-table {
+  table-layout: fixed;
+  font-size: 8.5px;
+}
+.annual-balance-compare-table th {
+  font-size: 7px;
+  line-height: 1.2;
+  white-space: normal;
+}
+.annual-balance-compare-table th,
+.annual-balance-compare-table td {
+  padding: 3px 4px;
+}
+@media print {
+  .annual-balance-sheet-table.annual-balance-compare-table {
+    font-size: 7.2pt;
+  }
+  .annual-balance-compare-table th {
+    font-size: 6.2pt !important;
+  }
+  .annual-balance-compare-table th,
+  .annual-balance-compare-table td {
+    padding: 2px 3px !important;
+  }
+}
+
 /* ------------------------- Stampa riepilogo spese ------------------------- */
 
 .expense-print-sheet {
