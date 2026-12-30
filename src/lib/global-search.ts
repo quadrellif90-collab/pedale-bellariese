@@ -1,16 +1,24 @@
 /**
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
- * risultati per sezione (soci, eventi, ordini, pagamenti, news), limiti e
- * permessi. Funzioni pure senza accesso a Firestore.
+ * risultati per sezione (soci, eventi, ordini, pagamenti, spese, fornitori,
+ * news), limiti e permessi. Funzioni pure senza accesso a Firestore.
  */
 
 import { paymentReasonLabel } from "./exports";
+import { normalizeSupplier } from "./suppliers";
 import { fullName } from "./utils";
 
 export const GLOBAL_SEARCH_LIMIT = 10;
 export const GLOBAL_SEARCH_QUERY_MAX = 120;
 
-export type GlobalSearchSectionKey = "members" | "events" | "orders" | "payments" | "news";
+export type GlobalSearchSectionKey =
+  | "members"
+  | "events"
+  | "orders"
+  | "payments"
+  | "expenses"
+  | "suppliers"
+  | "news";
 
 export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   key: GlobalSearchSectionKey;
@@ -21,6 +29,8 @@ export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   { key: "events", label: "Eventi", permission: "events.manage" },
   { key: "orders", label: "Ordini", permission: "clothing.manage" },
   { key: "payments", label: "Pagamenti", permission: "payments.manage" },
+  { key: "expenses", label: "Spese", permission: "payments.manage" },
+  { key: "suppliers", label: "Fornitori", permission: "payments.manage" },
   { key: "news", label: "News", permission: "content.manage" },
 ];
 
@@ -44,6 +54,8 @@ export type GlobalSearchInput = {
   events?: any[];
   orders?: any[];
   payments?: any[];
+  expenses?: any[];
+  suppliers?: any[];
   news?: any[];
   limit?: number;
 };
@@ -179,6 +191,47 @@ export function searchPayments(payments: any[] = [], query: any, limit: any = GL
   return sliceMatches(matched, limit);
 }
 
+/** Cerca spese per descrizione, fornitore o numero documento. */
+export function searchExpenses(expenses: any[] = [], query: any, limit: any = GLOBAL_SEARCH_LIMIT): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const matched = (expenses || [])
+    .filter(
+      (expense) =>
+        expense?.id &&
+        matchesQuery(
+          [expense.description, expense.supplier, expense.documentNumber, expense.document_number],
+          normalizeSearchQuery(query),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        String(b.date || "").localeCompare(String(a.date || "")) ||
+        String(b.createdAt || b.created_at || "").localeCompare(String(a.createdAt || a.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")),
+    );
+  return sliceMatches(matched, limit);
+}
+
+/** Cerca fornitori per ragione sociale, referente o P.IVA/CF. */
+export function searchSuppliers(suppliers: any[] = [], query: any, limit: any = GLOBAL_SEARCH_LIMIT): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const matched = (suppliers || [])
+    .filter((supplier) => {
+      if (!supplier?.id) return false;
+      const normalized = normalizeSupplier(supplier);
+      return matchesQuery(
+        [normalized.name, normalized.contactName, normalized.taxId],
+        normalizeSearchQuery(query),
+      );
+    })
+    .sort((a, b) => {
+      const nameA = normalizeSupplier(a).name;
+      const nameB = normalizeSupplier(b).name;
+      return nameA.localeCompare(nameB, "it") || String(a.id || "").localeCompare(String(b.id || ""));
+    });
+  return sliceMatches(matched, limit);
+}
+
 /** Cerca news per titolo. */
 export function searchNews(posts: any[] = [], query: any, limit: any = GLOBAL_SEARCH_LIMIT): GlobalSearchMatches {
   if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
@@ -219,6 +272,12 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   }
   if (hasSectionPermission("payments", permissions, isAdmin)) {
     add("payments", searchPayments(input.payments || [], query, input.limit));
+  }
+  if (hasSectionPermission("expenses", permissions, isAdmin)) {
+    add("expenses", searchExpenses(input.expenses || [], query, input.limit));
+  }
+  if (hasSectionPermission("suppliers", permissions, isAdmin)) {
+    add("suppliers", searchSuppliers(input.suppliers || [], query, input.limit));
   }
   if (hasSectionPermission("news", permissions, isAdmin)) {
     add("news", searchNews(input.news || [], query, input.limit));

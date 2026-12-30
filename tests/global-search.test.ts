@@ -4,10 +4,12 @@ import {
   buildGlobalSearchResults,
   normalizeSearchQuery,
   searchEvents,
+  searchExpenses,
   searchMembers,
   searchNews,
   searchOrders,
   searchPayments,
+  searchSuppliers,
 } from "../src/lib/global-search";
 
 const MEMBERS = [
@@ -38,6 +40,50 @@ const PAYMENTS = [
 const NEWS = [
   { id: "n1", title: "Giro di primavera", bodyMd: "Testo segreto", status: "published", publishedAt: "2026-04-01T08:00:00Z" },
   { id: "n2", title: "Assemblea soci", bodyMd: "Altro testo", status: "draft", publishedAt: "2026-03-01T08:00:00Z" },
+];
+
+const EXPENSES = [
+  {
+    id: "x1",
+    date: "2026-03-10",
+    description: "Quota federale 2026",
+    supplier: "FCI",
+    documentNumber: "DOC-2026-01",
+    amountCents: 12000,
+    category: "quota_federale",
+  },
+  {
+    id: "x2",
+    date: "2026-02-01",
+    description: "Maglie squadra",
+    supplier: "Ciclismo Store",
+    documentNumber: "FT-450",
+    amountCents: 4500,
+    category: "materiale",
+  },
+  {
+    id: "x3",
+    date: "2026-02-20",
+    description: "Ristori evento",
+    supplier: "Panificio Rossi",
+    document_number: "SENZA-500",
+    amountCents: 3000,
+    category: "eventi",
+  },
+  { date: "2026-01-01", description: "Spesa senza id", supplier: "FCI" },
+];
+
+const SUPPLIERS = [
+  {
+    id: "s1",
+    name: "Ciclismo Store",
+    contactName: "Mario Rossi",
+    taxId: "IT01234567890",
+    email: "info@ciclismostore.it",
+  },
+  { id: "s2", name: "FCI", contact_name: "Segreteria federale", tax_id: "IT99887766554" },
+  { id: "s3", ragione_sociale: "Fornitore Dismesso", referente: "Luca Bianchi", partitaIva: "CFDISM01" },
+  { name: "Fornitore senza id", contactName: "Nessuno" },
 ];
 
 describe("ricerca globale: normalizzazione query", () => {
@@ -114,6 +160,45 @@ describe("ricerca globale: filtri per sezione", () => {
     expect(ordered.items.map((p) => p.id)).toEqual(["new", "old"]);
   });
 
+  it("cerca spese per descrizione, fornitore o numero documento", () => {
+    expect(searchExpenses(EXPENSES, "maglie").items.map((e) => e.id)).toEqual(["x2"]);
+    expect(searchExpenses(EXPENSES, "ciclismo").items.map((e) => e.id)).toEqual(["x2"]);
+    expect(searchExpenses(EXPENSES, "panificio").items.map((e) => e.id)).toEqual(["x3"]);
+    expect(searchExpenses(EXPENSES, "DOC-2026-01").items.map((e) => e.id)).toEqual(["x1"]);
+    expect(searchExpenses(EXPENSES, "senza-500").items.map((e) => e.id)).toEqual(["x3"]);
+    expect(searchExpenses(EXPENSES, "materiale").total).toBe(0);
+    expect(searchExpenses(EXPENSES, "senza id").total).toBe(0);
+    expect(searchExpenses(EXPENSES, "").total).toBe(0);
+    const ordered = searchExpenses(
+      [
+        { id: "old", date: "2025-05-01", description: "Quota 2025" },
+        { id: "new", date: "2026-05-01", description: "Quota 2026" },
+      ],
+      "quota",
+    );
+    expect(ordered.items.map((e) => e.id)).toEqual(["new", "old"]);
+  });
+
+  it("cerca fornitori per ragione sociale, referente o P.IVA/CF", () => {
+    expect(searchSuppliers(SUPPLIERS, "ciclismo").items.map((s) => s.id)).toEqual(["s1"]);
+    expect(searchSuppliers(SUPPLIERS, "mario rossi").items.map((s) => s.id)).toEqual(["s1"]);
+    expect(searchSuppliers(SUPPLIERS, "segreteria").items.map((s) => s.id)).toEqual(["s2"]);
+    expect(searchSuppliers(SUPPLIERS, "IT01234567890").items.map((s) => s.id)).toEqual(["s1"]);
+    expect(searchSuppliers(SUPPLIERS, "CFDISM01").items.map((s) => s.id)).toEqual(["s3"]);
+    expect(searchSuppliers(SUPPLIERS, "IT9988").items.map((s) => s.id)).toEqual(["s2"]);
+    expect(searchSuppliers(SUPPLIERS, "info@ciclismostore").total).toBe(0);
+    expect(searchSuppliers(SUPPLIERS, "senza id").total).toBe(0);
+    expect(searchSuppliers(SUPPLIERS, "").total).toBe(0);
+    const ordered = searchSuppliers(
+      [
+        { id: "b", name: "Zeta Bike" },
+        { id: "a", name: "Alfa Bike" },
+      ],
+      "bike",
+    );
+    expect(ordered.items.map((s) => s.id)).toEqual(["a", "b"]);
+  });
+
   it("cerca news solo per titolo", () => {
     expect(searchNews(NEWS, "primavera").items.map((n) => n.id)).toEqual(["n1"]);
     expect(searchNews(NEWS, "assemblea").items.map((n) => n.id)).toEqual(["n2"]);
@@ -178,5 +263,49 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     const custom = buildGlobalSearchResults({ query: "mario", isAdmin: true, members: many, limit: 3 });
     expect(custom.sections[0].items).toHaveLength(3);
     expect(custom.sections[0].total).toBe(12);
+  });
+
+  it("mostra Spese e Fornitori solo con permesso payments.manage", () => {
+    const payload = {
+      query: "ciclismo",
+      expenses: [{ id: "x1", date: "2026-02-01", description: "Maglie", supplier: "Ciclismo Store", amountCents: 4500 }],
+      suppliers: [{ id: "s1", name: "Ciclismo Store", contactName: "Mario Rossi", taxId: "IT01234567890" }],
+    };
+    const allowed = buildGlobalSearchResults({ ...payload, permissions: ["payments.manage"] });
+    expect(allowed.sections.map((section) => section.key)).toEqual(["expenses", "suppliers"]);
+    expect(allowed.total).toBe(2);
+    const denied = buildGlobalSearchResults({ ...payload, permissions: ["members.read", "events.manage"] });
+    expect(denied.sections).toEqual([]);
+    expect(denied.total).toBe(0);
+    const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
+    expect(admin.sections.map((section) => section.key)).toEqual(["expenses", "suppliers"]);
+  });
+
+  it("applica il limite di 10 risultati anche a Spese e Fornitori", () => {
+    const expenses = Array.from({ length: 12 }, (_, index) => ({
+      id: `x${index}`,
+      date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+      description: "Spesa test",
+      supplier: "Fornitore test",
+      amountCents: 100,
+    }));
+    const suppliers = Array.from({ length: 12 }, (_, index) => ({
+      id: `s${index}`,
+      name: `Fornitore test ${index}`,
+      taxId: `IT${index}`,
+    }));
+    const result = buildGlobalSearchResults({
+      query: "test",
+      permissions: ["payments.manage"],
+      expenses,
+      suppliers,
+    });
+    const expenseSection = result.sections.find((section) => section.key === "expenses");
+    const supplierSection = result.sections.find((section) => section.key === "suppliers");
+    expect(expenseSection?.items).toHaveLength(10);
+    expect(expenseSection?.total).toBe(12);
+    expect(supplierSection?.items).toHaveLength(10);
+    expect(supplierSection?.total).toBe(12);
+    expect(result.total).toBe(24);
   });
 });

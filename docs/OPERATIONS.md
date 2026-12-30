@@ -72,6 +72,11 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 
 **Riferimenti**: `src/lib/permissions.ts`, `src/lib/role-permissions.ts`, `src/lib/operator-invites.ts`, `src/lib/firebase/auth.ts`, `src/lib/auth.ts`, `src/lib/firebase/bootstrap.ts`, `src/app/gestione/utenti/page.tsx`, `src/app/invito/[token]/page.tsx`, `src/app/gestione/layout.tsx`, `src/app/actions.ts` (`inviteOperatorAction`, `revokeOperatorInviteAction`, `renewOperatorInviteAction`, `acceptOperatorInviteAction`, `createRoleAction`, `saveRolePermissionsAction`, `removeUserRoleAction`), test `tests/role-permissions.test.ts`, `tests/operator-invites.test.ts`.
 
+**Ricerca globale**
+
+1. La barra in alto nel gestionale apre `/gestione/cerca?q=…` (permesso `admin.access`): cerca soci, eventi, ordini, pagamenti, spese e fornitori con al massimo 10 risultati per sezione e conteggio totale; le sezioni sono filtrate in base ai permessi dell'operatore.
+2. Le sezioni «Spese» (descrizione, fornitore, numero documento) e «Fornitori» (ragione sociale, referente, P.IVA/CF) richiedono il permesso `payments.manage` e i risultati aprono `/gestione/spese?modifica=…` e `/gestione/fornitori?modifica=…`. Funzioni pure in `src/lib/global-search.ts` (`searchExpenses`, `searchSuppliers`, `buildGlobalSearchResults`), test in `tests/global-search.test.ts`.
+
 **Attività aperte**: la rimozione di un ruolo non aggiorna i custom claims (non usati per l'autorizzazione dell'app). Prova live di invito operatore, attivazione con Firebase Auth, reset password e MFA con account reali: `docs/STATUS.md` §4.
 
 ### 3. Ciclo pagamento e ricevuta

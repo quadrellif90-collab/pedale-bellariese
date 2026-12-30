@@ -9,6 +9,7 @@ import {
   type GlobalSearchSectionKey,
 } from "@/lib/global-search";
 import { paymentReasonLabel } from "@/lib/exports";
+import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -35,15 +36,19 @@ export default async function AdminGlobalSearchPage({
   let events: any[] = [];
   let orders: any[] = [];
   let payments: any[] = [];
+  let expenses: any[] = [];
+  let suppliers: any[] = [];
   let news: any[] = [];
   let loadError = "";
   if (query) {
     try {
-      [members, events, orders, payments, news] = await Promise.all([
+      [members, events, orders, payments, expenses, suppliers, news] = await Promise.all([
         needMembers ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
         canEvents ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
         canOrders ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.payments, [], null, 5000) : Promise.resolve([]),
+        canPayments ? listAllDocs(COLLECTIONS.expenses, [], null, 5000) : Promise.resolve([]),
+        canPayments ? listAllDocs(COLLECTIONS.suppliers, [], null, 500) : Promise.resolve([]),
         canNews ? listAllDocs(COLLECTIONS.newsPosts, [], null, 1000) : Promise.resolve([]),
       ]);
     } catch (error) {
@@ -62,6 +67,8 @@ export default async function AdminGlobalSearchPage({
     events,
     orders,
     payments,
+    expenses,
+    suppliers,
     news,
   });
 
@@ -73,6 +80,14 @@ export default async function AdminGlobalSearchPage({
       return memberId ? `/gestione/vestiario/ritiri/${encodeURIComponent(memberId)}` : "/gestione/vestiario";
     }
     if (key === "payments") return `/gestione/pagamenti/${encodeURIComponent(String(item.id))}/ricevuta`;
+    if (key === "expenses") {
+      const id = String(item.id || "").trim();
+      return id ? `/gestione/spese?modifica=${encodeURIComponent(id)}` : "/gestione/spese";
+    }
+    if (key === "suppliers") {
+      const id = String(item.id || "").trim();
+      return id ? `/gestione/fornitori?modifica=${encodeURIComponent(id)}` : "/gestione/fornitori";
+    }
     return `/gestione/contenuti/news/${encodeURIComponent(String(item.id))}`;
   };
 
@@ -106,6 +121,21 @@ export default async function AdminGlobalSearchPage({
       ]
         .filter(Boolean)
         .join(" · ");
+    } else if (key === "expenses") {
+      title = String(item.description || "Spesa");
+      const documentNumber = item.documentNumber || item.document_number || "";
+      subtitle = [
+        item.supplier ? String(item.supplier) : "",
+        documentNumber ? `Doc. ${documentNumber}` : "",
+        item.date ? formatDate(item.date) : "",
+        item.amountCents !== undefined && item.amountCents !== null ? euro(item.amountCents) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    } else if (key === "suppliers") {
+      const supplier = normalizeSupplier(item);
+      title = supplier.name || "Fornitore";
+      subtitle = [supplier.contactName, supplier.taxId].filter(Boolean).join(" · ");
     } else {
       title = String(item.title || "News");
       subtitle = [
@@ -136,7 +166,7 @@ export default async function AdminGlobalSearchPage({
       <PageHeader
         kicker="Ricerca"
         title="Cerca nel gestionale."
-        intro="Cerca in un unico posto soci, eventi, ordini, pagamenti e news. I risultati rispettano i permessi del tuo ruolo."
+        intro="Cerca in un unico posto soci, eventi, ordini, pagamenti, spese, fornitori e news. I risultati rispettano i permessi del tuo ruolo."
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 
@@ -149,7 +179,7 @@ export default async function AdminGlobalSearchPage({
             type="search"
             defaultValue={rawQuery}
             maxLength={GLOBAL_SEARCH_QUERY_MAX}
-            placeholder="Nome, codice fiscale, luogo, ricevuta, titolo…"
+            placeholder="Nome, codice fiscale, luogo, ricevuta, titolo, descrizione, fornitore…"
             className="input"
           />
         </div>
