@@ -5,6 +5,7 @@ import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { buildSupplierSummaries } from "@/lib/suppliers";
 import { euro, getErrorMessage } from "@/lib/utils";
+import { SupplierImportForm } from "@/components/client/SupplierImportForm";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ export default async function SuppliersAdminPage({
   await requireStaffPage("payments.manage");
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const importCount = typeof sp.importate === "string" ? sp.importate.trim() : "";
+  const importDuplicates = typeof sp.duplicati === "string" ? sp.duplicati.trim() : "";
   let supplierDocs: any[] = [];
   let expenses: any[] = [];
   let loadError = "";
@@ -62,6 +65,12 @@ export default async function SuppliersAdminPage({
       {ok === "fornitore-creato" ? <Notice tone="ok" className="mb-6">Fornitore registrato.</Notice> : null}
       {ok === "fornitore-modificato" ? <Notice tone="ok" className="mb-6">Fornitore aggiornato.</Notice> : null}
       {ok === "fornitore-eliminato" ? <Notice tone="ok" className="mb-6">Fornitore eliminato.</Notice> : null}
+      {ok === "fornitori-importati" ? (
+        <Notice tone="ok" className="mb-6">
+          Fornitori importati{importCount ? `: ${importCount}` : ""}.
+          {importDuplicates ? ` Possibili duplicati segnalati: ${importDuplicates}.` : ""}
+        </Notice>
+      ) : null}
 
       <section id="nuovo-fornitore" className="card">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -171,6 +180,19 @@ export default async function SuppliersAdminPage({
             </button>
           </div>
         </form>
+      </section>
+
+      <section id="importa-fornitori" className="card mt-8">
+        <div className="mb-5">
+          <div className="kicker mb-1">Importazione</div>
+          <h2 className="panel-title">Importa fornitori</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Carica un file CSV o XLSX con colonne Ragione sociale, Referente, Email, Telefono, P.IVA/CF, IBAN, Note e
+            Attivo (anche con intestazioni simili): l&apos;anteprima mostra righe valide, avvisi, scarti e possibili
+            duplicati per ragione sociale o P.IVA/CF prima di creare i fornitori in anagrafica.
+          </p>
+        </div>
+        <SupplierImportForm />
       </section>
 
       <section className="card mt-8">
