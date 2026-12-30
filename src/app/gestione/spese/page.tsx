@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { deleteExpenseAction, saveExpenseAction, saveExpenseBudgetsAction } from "@/app/actions";
+import {
+  deleteExpenseAction,
+  removeExpenseReceiptAction,
+  saveExpenseAction,
+  saveExpenseBudgetsAction,
+  uploadExpenseReceiptAction,
+} from "@/app/actions";
 import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
 import {
   EXPENSE_CATEGORIES,
@@ -19,6 +25,7 @@ import {
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
 import { buildExpenseBudgetSummary, normalizeExpenseBudgets } from "@/lib/expense-budget";
+import { EXPENSE_RECEIPT_ACCEPT } from "@/lib/expense-receipt";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +88,7 @@ export default async function AdminExpensesPage({
     const query = params.toString();
     return query ? `/gestione/spese?${query}` : "/gestione/spese";
   };
+  const pageHref = listHref(editingId ? { modifica: editingId } : {});
 
   return (
     <div>
@@ -105,6 +113,8 @@ export default async function AdminExpensesPage({
       {ok === "spesa-modificata" ? <Notice tone="ok" className="mb-6">Spesa aggiornata.</Notice> : null}
       {ok === "spesa-eliminata" ? <Notice tone="ok" className="mb-6">Spesa eliminata.</Notice> : null}
       {ok === "budget" ? <Notice tone="ok" className="mb-6">Budget mensile salvato.</Notice> : null}
+      {ok === "ricevuta" ? <Notice tone="ok" className="mb-6">Ricevuta allegata alla spesa.</Notice> : null}
+      {ok === "ricevuta-rimossa" ? <Notice tone="ok" className="mb-6">Ricevuta rimossa dalla spesa.</Notice> : null}
 
       <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_130px_160px_180px_160px_auto]">
         <div>
@@ -421,6 +431,7 @@ export default async function AdminExpensesPage({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Spese registrate</h2>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-nero/60">Ricevute: PDF, JPG o PNG · max 10 MB</span>
             <Badge tone="neutral">{filtered.length} risultati</Badge>
             <a href={exportUrl("spese", "csv", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
               <Icon name="download" /> CSV
@@ -441,6 +452,7 @@ export default async function AdminExpensesPage({
                   <th>Fornitore</th>
                   <th>Metodo</th>
                   <th>Documento</th>
+                  <th>Ricevuta</th>
                   <th>Importo</th>
                   <th>Azione</th>
                 </tr>
@@ -456,6 +468,55 @@ export default async function AdminExpensesPage({
                     <td className="text-sm">{expense.supplier || "—"}</td>
                     <td className="text-sm capitalize">{expense.method || "—"}</td>
                     <td className="text-sm">{expense.documentNumber || expense.document_number || "—"}</td>
+                    <td className="align-top">
+                      <div className="min-w-[180px] space-y-1.5">
+                        {expense.receiptFileId ? (
+                          <>
+                            <a
+                              href={`/api/documenti?tipo=spesa&id=${encodeURIComponent(String(expense.id))}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.08em] text-nero underline decoration-cyano underline-offset-4"
+                              title={expense.receiptName || "Apri ricevuta"}
+                            >
+                              Apri ricevuta <Icon name="external" />
+                            </a>
+                            <form action={uploadExpenseReceiptAction} className="space-y-1">
+                              <input type="hidden" name="expense_id" value={expense.id} />
+                              <input type="hidden" name="back" value={pageHref} />
+                              <input
+                                type="file"
+                                name="file"
+                                accept={EXPENSE_RECEIPT_ACCEPT}
+                                required
+                                aria-label={`Sostituisci ricevuta per ${expense.description || "spesa"}`}
+                                className="input max-w-[190px] py-1 text-xs"
+                              />
+                              <button type="submit" className="btn-outline btn-sm">Sostituisci</button>
+                            </form>
+                            <form action={removeExpenseReceiptAction}>
+                              <input type="hidden" name="expense_id" value={expense.id} />
+                              <input type="hidden" name="back" value={pageHref} />
+                              <button type="submit" className="btn-ghost btn-sm">Rimuovi</button>
+                            </form>
+                          </>
+                        ) : (
+                          <form action={uploadExpenseReceiptAction} className="space-y-1">
+                            <input type="hidden" name="expense_id" value={expense.id} />
+                            <input type="hidden" name="back" value={pageHref} />
+                            <input
+                              type="file"
+                              name="file"
+                              accept={EXPENSE_RECEIPT_ACCEPT}
+                              required
+                              aria-label={`Ricevuta per ${expense.description || "spesa"}`}
+                              className="input max-w-[190px] py-1 text-xs"
+                            />
+                            <button type="submit" className="btn-outline btn-sm">Carica</button>
+                          </form>
+                        )}
+                      </div>
+                    </td>
                     <td className="whitespace-nowrap font-semibold">{euro(expense.amountCents)}</td>
                     <td className="whitespace-nowrap">
                       <div className="flex flex-wrap items-center gap-2">
