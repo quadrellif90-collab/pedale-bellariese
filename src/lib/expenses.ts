@@ -1,8 +1,8 @@
 /**
  * Registro delle spese del club: categorie, filtri per anno, categoria, testo
- * (descrizione, fornitore, documento), metodo di pagamento e fornitore, e
- * totali per anno, per categoria e numero di movimenti. Funzioni pure senza
- * accesso a Firestore.
+ * (descrizione, fornitore, documento), metodo di pagamento, fornitore e
+ * intervallo di date («Dal»/«Al»), e totali per anno, per categoria e numero
+ * di movimenti. Funzioni pure senza accesso a Firestore.
  */
 
 export const EXPENSE_CATEGORIES = [
@@ -23,11 +23,15 @@ export type ExpenseFilters = {
   query?: string;
   method?: string;
   supplier?: string;
+  from?: string;
+  to?: string;
   anno?: string | number;
   categoria?: string;
   q?: string;
   metodo?: string;
   fornitore?: string;
+  dal?: string;
+  al?: string;
 };
 
 export type NormalizedExpenseFilters = {
@@ -36,6 +40,8 @@ export type NormalizedExpenseFilters = {
   query: string;
   method: string;
   supplier: string;
+  from: string;
+  to: string;
 };
 
 export type ExpenseCategoryTotal = {
@@ -66,6 +72,14 @@ function cleanYear(value: any): string {
   return year >= 2000 && year <= 2100 ? raw : "";
 }
 
+function cleanDate(value: any): string {
+  const raw = String(value ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+  const dt = new Date(`${raw}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toISOString().slice(0, 10) === raw ? raw : "";
+}
+
 function cleanMethod(value: any): string {
   const raw = String(value ?? "").trim().toLowerCase();
   return (EXPENSE_PAYMENT_METHODS as readonly string[]).includes(raw) ? raw : "";
@@ -87,7 +101,7 @@ export function expenseCategoryLabel(value: any): string {
   return EXPENSE_CATEGORIES.find((item) => item.value === category)?.label || "Altro";
 }
 
-/** Normalizza i filtri delle spese: anno `AAAA`, categoria e metodo noti, testo e fornitore senza spazi esterni. */
+/** Normalizza i filtri delle spese: anno `AAAA`, categoria e metodo noti, testo, fornitore e date `YYYY-MM-DD` senza spazi esterni. */
 export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedExpenseFilters {
   return {
     year: cleanYear(input.anno ?? input.year),
@@ -95,6 +109,8 @@ export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedE
     query: String(input.q ?? input.query ?? "").trim(),
     method: cleanMethod(input.metodo ?? input.method),
     supplier: String(input.fornitore ?? input.supplier ?? "").trim(),
+    from: cleanDate(input.dal ?? input.from),
+    to: cleanDate(input.al ?? input.to),
   };
 }
 
@@ -102,15 +118,25 @@ export function normalizeExpenseFilters(input: ExpenseFilters = {}): NormalizedE
 export function hasExpenseFilters(filters: ExpenseFilters = {}): boolean {
   const normalized = normalizeExpenseFilters(filters);
   return Boolean(
-    normalized.year || normalized.category || normalized.query || normalized.method || normalized.supplier,
+    normalized.year ||
+      normalized.category ||
+      normalized.query ||
+      normalized.method ||
+      normalized.supplier ||
+      normalized.from ||
+      normalized.to,
   );
+}
+
+function expenseDay(expense: any): string {
+  const raw = String(expense?.date ?? "").trim().slice(0, 10);
+  return cleanDate(raw);
 }
 
 /** Anno di una spesa dalla data `YYYY-MM-DD`, vuoto se non valida. */
 export function expenseYear(expense: any): string {
-  const raw = String(expense?.date ?? "").trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
-  return cleanYear(raw.slice(0, 4));
+  const day = expenseDay(expense);
+  return day ? cleanYear(day.slice(0, 4)) : "";
 }
 
 function expenseAmountCents(expense: any): number {
@@ -146,7 +172,7 @@ export function availableExpenseSuppliers(expenses: any[] = [], selectedSupplier
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "it"));
 }
 
-/** Applica i filtri per anno, categoria, testo, metodo e fornitore e ordina le spese dalla più recente. */
+/** Applica i filtri per anno, periodo (dal/al), categoria, testo, metodo e fornitore e ordina le spese dalla più recente. */
 export function filterExpensesForList(expenses: any[] = [], filters: ExpenseFilters = {}): any[] {
   const normalized = normalizeExpenseFilters(filters);
   const needle = normalized.query.toLowerCase();
@@ -154,6 +180,12 @@ export function filterExpensesForList(expenses: any[] = [], filters: ExpenseFilt
   return (expenses || [])
     .filter((expense) => {
       if (!expense) return false;
+      if (normalized.from || normalized.to) {
+        const day = expenseDay(expense);
+        if (!day) return false;
+        if (normalized.from && day < normalized.from) return false;
+        if (normalized.to && day > normalized.to) return false;
+      }
       if (normalized.year && expenseYear(expense) !== normalized.year) return false;
       if (normalized.category && normalizeExpenseCategory(expense.category) !== normalized.category) return false;
       if (normalized.method && String(expense.method || "").trim().toLowerCase() !== normalized.method) return false;

@@ -51,6 +51,8 @@ export default async function AdminExpensesPage({
     q: typeof sp.q === "string" ? sp.q : "",
     metodo: typeof sp.metodo === "string" ? sp.metodo : "",
     fornitore: typeof sp.fornitore === "string" ? sp.fornitore : "",
+    dal: typeof sp.dal === "string" ? sp.dal : "",
+    al: typeof sp.al === "string" ? sp.al : "",
   });
   let expenses: any[] = [];
   let supplierDocs: any[] = [];
@@ -89,6 +91,8 @@ export default async function AdminExpensesPage({
     if (filters.query) params.set("q", filters.query);
     if (filters.method) params.set("metodo", filters.method);
     if (selectedSupplier) params.set("fornitore", selectedSupplier);
+    if (filters.from) params.set("dal", filters.from);
+    if (filters.to) params.set("al", filters.to);
     for (const [key, value] of Object.entries(extra)) {
       if (value) params.set(key, value);
     }
@@ -103,13 +107,22 @@ export default async function AdminExpensesPage({
   if (filters.query) printParams.set("q", filters.query);
   if (filters.method) printParams.set("metodo", filters.method);
   const printHref = `/gestione/spese/stampa?${printParams.toString()}`;
+  const exportParams = {
+    anno: filters.year,
+    categoria: filters.category,
+    fornitore: selectedSupplier,
+    q: filters.query,
+    metodo: filters.method,
+    dal: filters.from,
+    al: filters.to,
+  };
 
   return (
     <div>
       <PageHeader
         kicker="Uscite del club"
         title="Spese."
-        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, categoria, fornitore e metodo, controlla i totali e il budget mensile."
+        intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, periodo, categoria, fornitore e metodo, controlla i totali e il budget mensile."
         actions={
           <>
             <Link href="/gestione/fornitori" className="btn-outline btn-sm">
@@ -139,7 +152,7 @@ export default async function AdminExpensesPage({
         </Notice>
       ) : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_130px_160px_180px_160px_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div>
           <label htmlFor="expenses-q" className="label">Cerca</label>
           <input
@@ -185,6 +198,14 @@ export default async function AdminExpensesPage({
               <option key={method} value={method}>{method}</option>
             ))}
           </select>
+        </div>
+        <div>
+          <label htmlFor="expenses-from" className="label">Dal</label>
+          <input id="expenses-from" name="dal" type="date" defaultValue={filters.from} className="input" />
+        </div>
+        <div>
+          <label htmlFor="expenses-to" className="label">Al</label>
+          <input id="expenses-to" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
@@ -479,10 +500,10 @@ export default async function AdminExpensesPage({
             <Link href={printHref} className="btn-outline btn-sm">
               <Icon name="download" /> Stampa spese
             </Link>
-            <a href={exportUrl("spese", "csv", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
+            <a href={exportUrl("spese", "csv", exportParams)} className="btn-outline btn-sm">
               <Icon name="download" /> CSV
             </a>
-            <a href={exportUrl("spese", "xlsx", { anno: filters.year, categoria: filters.category })} className="btn-outline btn-sm">
+            <a href={exportUrl("spese", "xlsx", exportParams)} className="btn-outline btn-sm">
               <Icon name="download" /> XLSX
             </a>
           </div>
