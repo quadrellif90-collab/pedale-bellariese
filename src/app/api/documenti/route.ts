@@ -7,18 +7,46 @@ import { logAudit } from "@/lib/audit";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** Download privato di certificati e documenti del socio.
+/** Download privato di certificati, documenti del socio e ricevute di spesa.
  *  Proprietario (scheda socio collegata all'account) oppure operatore con permesso:
- *  certificato → `certificates.verify`, altro documento → `members.read`.
+ *  certificato → `certificates.verify`, altro documento → `members.read`,
+ *  ricevuta di spesa → `payments.manage`.
  *  Ogni accesso è registrato nel registro attività. */
 export async function GET(req: NextRequest) {
   const session = await getSessionUser();
   if (!session) return new NextResponse("Accesso richiesto", { status: 401 });
   const kind = req.nextUrl.searchParams.get("tipo") || "";
   const id = req.nextUrl.searchParams.get("id") || "";
-  if (!id || !["certificato", "documento"].includes(kind)) return new NextResponse("Richiesta non valida", { status: 400 });
+  if (!id || !["certificato", "documento", "spesa"].includes(kind)) {
+    return new NextResponse("Richiesta non valida", { status: 400 });
+  }
 
   try {
+    if (kind === "spesa") {
+      if (!hasPermission(session, "payments.manage")) return new NextResponse("Non autorizzato", { status: 403 });
+      const expense = await getDoc(COLLECTIONS.expenses, id);
+      if (!expense || !expense.receiptFileId) return new NextResponse("File non trovato", { status: 404 });
+      const buffer = await downloadPrivateFile(expense.receiptFileId);
+      const name = String(expense.receiptName || `ricevuta-${id}.pdf`).replace(/["\r\n]/g, "_");
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email,
+        action: "spesa.ricevuta-download",
+        entityType: "expense",
+        entityId: id,
+        summary: `Accesso alla ricevuta della spesa ${name}`,
+      });
+      return new NextResponse(buffer, {
+        status: 200,
+        headers: {
+          "Content-Type": expense.receiptMime || "application/pdf",
+          "Content-Disposition": `inline; filename="${name}"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
     const collection = kind === "certificato" ? COLLECTIONS.medicalCertificates : COLLECTIONS.memberDocuments;
     const row = await getDoc(collection, id);
     if (!row || !row.fileId) return new NextResponse("File non trovato", { status: 404 });

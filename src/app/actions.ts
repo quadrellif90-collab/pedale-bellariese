@@ -118,6 +118,7 @@ import { notifyEventChanges } from "@/lib/event-change-server";
 import { notifyExpenseBudgetOverrun } from "@/lib/expense-budget-alert-server";
 import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitlist-promotion";
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
+import { buildExpenseReceiptFileName, validateExpenseReceiptFile } from "@/lib/expense-receipt";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
@@ -2077,7 +2078,13 @@ export async function deleteExpenseAction(fd: FormData) {
     if (!id) throw new Error("Spesa mancante.");
     const existing = await getDoc(COLLECTIONS.expenses, id);
     if (!existing) throw new Error("Spesa non trovata.");
+    const receiptFileId = String(existing.receiptFileId || "");
     await deleteDoc(COLLECTIONS.expenses, id);
+    if (receiptFileId) {
+      await deleteStoredFile(receiptFileId).catch((fileError) =>
+        console.warn("[spese] ricevuta eliminata:", getErrorMessage(fileError)),
+      );
+    }
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -2097,6 +2104,116 @@ export async function deleteExpenseAction(fd: FormData) {
   revalidatePath("/gestione/spese");
   revalidatePath("/gestione/pagamenti");
   redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "spesa-eliminata" }));
+}
+
+/**
+ * Carica o sostituisce la ricevuta di una spesa nel namespace privato
+ * `documents/`: valida tipo e dimensione, compone il nome file, aggiorna i
+ * riferimenti sulla spesa e scrive l'audit `spesa.ricevuta`.
+ */
+export async function uploadExpenseReceiptAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/spese");
+  let error = "";
+  let uploadedFileId = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "expense_id");
+    if (!id) throw new Error("Spesa mancante.");
+    const existing = await getDoc(COLLECTIONS.expenses, id);
+    if (!existing) throw new Error("Spesa non trovata.");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Seleziona il file della ricevuta (PDF, JPG o PNG).");
+    const validation = validateExpenseReceiptFile({ name: file.name, type: file.type, size: file.size });
+    if (validation.ok === false) throw new Error(validation.error);
+    const receiptName = buildExpenseReceiptFileName({
+      date: existing.date,
+      description: existing.description,
+      originalName: file.name,
+    });
+    if (!receiptName) throw new Error("Formato non supportato: carica un PDF, JPG o PNG.");
+    const uploaded = await uploadPrivateFile(Buffer.from(await file.arrayBuffer()), receiptName, validation.mime);
+    uploadedFileId = uploaded.fileId;
+    const previousFileId = String(existing.receiptFileId || "");
+    await updateDoc(COLLECTIONS.expenses, id, {
+      receiptFileId: uploaded.fileId,
+      receiptName: uploaded.name,
+      receiptMime: validation.mime,
+      receiptSize: Number(file.size || 0),
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    });
+    uploadedFileId = "";
+    if (previousFileId && previousFileId !== uploaded.fileId) {
+      await deleteStoredFile(previousFileId).catch((fileError) =>
+        console.warn("[spese] vecchia ricevuta:", getErrorMessage(fileError)),
+      );
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "spesa.ricevuta",
+      entityType: "expense",
+      entityId: id,
+      summary: `${previousFileId ? "Sostituita" : "Caricata"} ricevuta della spesa: ${existing.description || "spesa"} · ${uploaded.name}`,
+      metadata: {
+        expenseId: id,
+        receiptName: uploaded.name,
+        receiptMime: validation.mime,
+        receiptSize: Number(file.size || 0),
+        replaced: Boolean(previousFileId),
+      },
+    });
+  } catch (e) {
+    if (uploadedFileId) await deleteStoredFile(uploadedFileId).catch(() => undefined);
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "ricevuta" }));
+}
+
+/** Rimuove la ricevuta di una spesa dal documento e dall'archivio privato. */
+export async function removeExpenseReceiptAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/spese");
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "expense_id");
+    if (!id) throw new Error("Spesa mancante.");
+    const existing = await getDoc(COLLECTIONS.expenses, id);
+    if (!existing) throw new Error("Spesa non trovata.");
+    const receiptFileId = String(existing.receiptFileId || "");
+    if (!receiptFileId) throw new Error("Nessuna ricevuta da rimuovere.");
+    await updateDoc(COLLECTIONS.expenses, id, {
+      receiptFileId: FieldValue.delete(),
+      receiptName: FieldValue.delete(),
+      receiptMime: FieldValue.delete(),
+      receiptSize: FieldValue.delete(),
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    });
+    await deleteStoredFile(receiptFileId).catch((fileError) =>
+      console.warn("[spese] rimozione ricevuta:", getErrorMessage(fileError)),
+    );
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "spesa.ricevuta",
+      entityType: "expense",
+      entityId: id,
+      summary: `Rimossa ricevuta della spesa: ${existing.description || "spesa"} · ${existing.receiptName || "file"}`,
+      metadata: {
+        expenseId: id,
+        receiptName: existing.receiptName || "",
+        removed: true,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "ricevuta-rimossa" }));
 }
 
 /**
