@@ -105,6 +105,18 @@ describe("export registro spese", () => {
     expect(buildExpensesExport(EXPENSES, { anno: "2024" })).toEqual([]);
   });
 
+  it("filtra per intervallo di date e riporta dal/al nei link di export", () => {
+    expect(
+      buildExpensesExport(EXPENSES, { dal: "2026-02-01", al: "2026-02-28" }).map((row) => row.description),
+    ).toEqual(["Ristori evento", "Altro", "Maglie"]);
+    expect(
+      buildExpensesExport(EXPENSES, { anno: "2026", dal: "2026-02-10", al: "2026-02-28" }).map((row) => row.description),
+    ).toEqual(["Ristori evento"]);
+    expect(
+      exportUrl("spese", "csv", { anno: "2026", categoria: "materiale", dal: "2026-02-01", al: "2026-02-28" }),
+    ).toBe("/api/export/spese?formato=csv&anno=2026&categoria=materiale&dal=2026-02-01&al=2026-02-28");
+  });
+
   it("scrive CSV e XLSX con le stesse righe", async () => {
     const rows = buildExpensesExport(EXPENSES, { anno: "2026" });
     const csv = toCsv(EXPENSE_COLUMNS, rows).split("\r\n");
