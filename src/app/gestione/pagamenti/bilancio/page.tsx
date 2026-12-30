@@ -125,6 +125,18 @@ export default async function AnnualBalancePage({
             <a href={exportUrl("bilancio", "xlsx", { anno: balance.year })} className="btn-outline btn-sm">
               <Icon name="download" /> XLSX
             </a>
+            <a
+              href={exportUrl("bilancio", "csv", { anno: balance.year, confronta: comparison.compareYear })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> CSV confronto
+            </a>
+            <a
+              href={exportUrl("bilancio", "xlsx", { anno: balance.year, confronta: comparison.compareYear })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> XLSX confronto
+            </a>
           </div>
         </div>
         <div className="table-wrap">
