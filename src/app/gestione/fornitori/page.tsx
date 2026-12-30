@@ -4,6 +4,7 @@ import { requireStaffPage } from "@/lib/auth";
 import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { buildSupplierSummaries } from "@/lib/suppliers";
+import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage } from "@/lib/utils";
 import { SupplierImportForm } from "@/components/client/SupplierImportForm";
 
@@ -198,7 +199,15 @@ export default async function SuppliersAdminPage({
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="panel-title">Fornitori registrati</h2>
-          <Badge tone="neutral">{rows.length} fornitori</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{rows.length} fornitori</Badge>
+            <a href={exportUrl("fornitori", "csv")} className="btn-outline btn-sm">
+              <Icon name="download" /> CSV
+            </a>
+            <a href={exportUrl("fornitori", "xlsx")} className="btn-outline btn-sm">
+              <Icon name="download" /> XLSX
+            </a>
+          </div>
         </div>
         {rows.length ? (
           <div className="table-wrap">

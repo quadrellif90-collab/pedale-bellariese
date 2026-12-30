@@ -46,6 +46,7 @@ import {
 } from "@/lib/accounting-export";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import { EXPENSE_COLUMNS, buildExpensesExport } from "@/lib/expenses-export";
+import { SUPPLIER_COLUMNS, buildSuppliersExport } from "@/lib/suppliers-export";
 import { buildAnnualBalance } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
 import { buildAnnualBalanceCompareSections, buildAnnualBalanceSections } from "@/lib/annual-balance-export";
@@ -149,6 +150,16 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         anno: query.get("anno") || "",
         categoria: query.get("categoria") || "",
       }),
+    };
+  }
+  if (list === "fornitori") {
+    const [suppliers, expenses] = await Promise.all([
+      listAllDocs(COLLECTIONS.suppliers, [], null, 500),
+      listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+    ]);
+    return {
+      columns: SUPPLIER_COLUMNS,
+      rows: buildSuppliersExport(suppliers, expenses),
     };
   }
   if (list === "primanota") {
@@ -258,7 +269,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni, registro spese, scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni, registro spese, anagrafica fornitori, scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.
