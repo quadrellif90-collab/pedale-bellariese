@@ -66,17 +66,22 @@ export default async function AnnualBalancePage({
         title="Bilancio."
         intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con l'anno precedente."
         actions={
-          <form method="get" className="flex items-end gap-2">
-            <div>
-              <label htmlFor="balance-year" className="label">Anno</label>
-              <select id="balance-year" name="anno" defaultValue={year} className="select">
-                {years.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </select>
-            </div>
-            <button type="submit" className="btn-dark btn-sm">Mostra</button>
-          </form>
+          <>
+            <form method="get" className="flex items-end gap-2">
+              <div>
+                <label htmlFor="balance-year" className="label">Anno</label>
+                <select id="balance-year" name="anno" defaultValue={year} className="select">
+                  {years.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="btn-dark btn-sm">Mostra</button>
+            </form>
+            <Link href={`/gestione/pagamenti/bilancio/stampa?anno=${balance.year}`} className="btn-outline btn-sm">
+              <Icon name="download" /> Stampa bilancio
+            </Link>
+          </>
         }
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
