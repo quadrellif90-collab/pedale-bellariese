@@ -131,6 +131,16 @@ import {
   type ExpenseImportPreview,
 } from "@/lib/expense-import";
 import { normalizeSupplier, supplierKey } from "@/lib/suppliers";
+import {
+  SUPPLIER_IMPORT_MAX_BYTES,
+  SUPPLIER_IMPORT_MAX_ROWS,
+  buildSupplierImportPreview,
+  countSupplierImportDuplicates,
+  emptySupplierImportPreview,
+  parseSupplierImportFile,
+  validateSupplierImportDrafts,
+  type SupplierImportPreview,
+} from "@/lib/supplier-import";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -2359,6 +2369,114 @@ export async function importExpensesAction(fd: FormData) {
       ? withQuery("/gestione/spese", { errore: error })
       : withQuery("/gestione/spese", {
           ok: "spese-importate",
+          importate: String(imported),
+          duplicati: duplicates ? String(duplicates) : "",
+        }),
+  );
+}
+
+/**
+ * Analizza un file CSV/XLSX di fornitori e restituisce l'anteprima con righe
+ * valide, avvisi, scarti e possibili duplicati, senza scrivere nulla.
+ */
+export async function previewSupplierImportAction(fd: FormData): Promise<SupplierImportPreview> {
+  try {
+    await requirePermission("payments.manage");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Scegli un file CSV o XLSX da importare.");
+    if (Number(file.size || 0) > SUPPLIER_IMPORT_MAX_BYTES) {
+      throw new Error("Il file supera il limite di 15 MB.");
+    }
+    const fileName = String(file.name || "");
+    if (!/\.(csv|xlsx)$/i.test(fileName)) {
+      throw new Error("Formato non supportato: carica un file CSV o XLSX.");
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!buffer.length) throw new Error("Il file scelto è vuoto.");
+    const table = await parseSupplierImportFile(buffer, fileName);
+    const existing = await listAllDocs(COLLECTIONS.suppliers, [], null, 1000);
+    return buildSupplierImportPreview({ table, existingSuppliers: existing, fileName });
+  } catch (e) {
+    return emptySupplierImportPreview("", getErrorMessage(e));
+  }
+}
+
+/**
+ * Crea i fornitori confermati dall'anteprima in `suppliers` e scrive l'audit
+ * `fornitore.importa`; rivalida le righe ricevute prima di scrivere.
+ */
+export async function importSuppliersAction(fd: FormData) {
+  let error = "";
+  let imported = 0;
+  let duplicates = 0;
+  const fileName = str(fd, "file_name") || "file";
+  try {
+    const session = await requirePermission("payments.manage");
+    let parsed: any = [];
+    try {
+      parsed = JSON.parse(String(fd.get("rows_json") || "[]"));
+    } catch {
+      throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    }
+    if (!Array.isArray(parsed)) throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    if (!parsed.length) throw new Error("Nessun fornitore valido da importare.");
+    if (parsed.length > SUPPLIER_IMPORT_MAX_ROWS) {
+      throw new Error(`Massimo ${SUPPLIER_IMPORT_MAX_ROWS} righe per importazione.`);
+    }
+    const { drafts, discarded } = validateSupplierImportDrafts(parsed);
+    if (!drafts.length) throw new Error("Nessun fornitore valido da importare.");
+    const existing = await listAllDocs(COLLECTIONS.suppliers, [], null, 1000);
+    duplicates = countSupplierImportDuplicates(drafts, existing);
+    const actorName = session.displayName || session.email || "";
+    const batchSize = 400;
+    for (let i = 0; i < drafts.length; i += batchSize) {
+      const batch = getBatch();
+      for (const draft of drafts.slice(i, i + batchSize)) {
+        const ref = docRef(COLLECTIONS.suppliers);
+        batch.set(ref, {
+          name: draft.name,
+          contactName: draft.contactName,
+          email: draft.email,
+          phone: draft.phone,
+          taxId: draft.taxId,
+          iban: draft.iban,
+          notes: draft.notes,
+          active: draft.active,
+          createdBy: session.uid,
+          createdByName: actorName,
+          updatedBy: session.uid,
+          updatedByName: actorName,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    imported = drafts.length;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "fornitore.importa",
+      entityType: "supplier",
+      entityId: "import",
+      summary: `Importati ${imported} fornitori da ${fileName}${duplicates ? ` (${duplicates} possibili duplicati)` : ""}`,
+      metadata: {
+        fileName,
+        imported,
+        duplicates,
+        skipped: discarded.length,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/fornitori");
+  revalidatePath("/gestione/spese");
+  redirect(
+    error
+      ? withQuery("/gestione/fornitori", { errore: error })
+      : withQuery("/gestione/fornitori", {
+          ok: "fornitori-importati",
           importate: String(imported),
           duplicati: duplicates ? String(duplicates) : "",
         }),
