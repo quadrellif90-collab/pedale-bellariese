@@ -4,6 +4,7 @@ import {
   buildGlobalSearchResults,
   normalizeSearchQuery,
   searchEvents,
+  searchEventRegistrations,
   searchExpenses,
   searchMeetingMinutes,
   searchMembers,
@@ -25,6 +26,14 @@ const EVENTS = [
   { id: "e1", title: "Giro delle colline", locationName: "Bellaria", address: "Via Roma 1", startAt: "2026-06-14T07:00:00Z" },
   { id: "e2", title: "Cena sociale", locationName: "Rimini", address: "", startAt: "2026-07-01T18:00:00Z" },
   { id: "e3", title: "Festa del club", locationName: "Sede", address: "", description: "Giro e cena", startAt: "2026-08-01T18:00:00Z" },
+];
+
+const EVENT_REGISTRATIONS = [
+  { id: "er1", eventId: "e1", memberId: "m1", status: "confermata", registeredAt: "2026-05-10T10:00:00Z" },
+  { id: "er2", eventId: "e1", memberId: "m2", status: "lista_attesa", registeredAt: "2026-05-12T10:00:00Z" },
+  { id: "er3", eventId: "e2", memberId: "m1", status: "annullata", registeredAt: "2026-05-11T10:00:00Z" },
+  { id: "er4", eventId: "mancante", memberId: "mancante", status: "confermata", registeredAt: "2026-05-09T10:00:00Z" },
+  { eventId: "e1", memberId: "m1", status: "confermata" },
 ];
 
 const ORDERS = [
@@ -177,6 +186,29 @@ describe("ricerca globale: filtri per sezione", () => {
       "evento",
     );
     expect(ordered.items.map((e) => e.id)).toEqual(["b", "a"]);
+  });
+
+  it("cerca iscrizioni eventi per titolo dell'evento, nome del socio o stato", () => {
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "giro").items.map((r) => r.id)).toEqual([
+      "er2",
+      "er1",
+    ]);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "mario rossi").items.map((r) => r.id)).toEqual([
+      "er3",
+      "er1",
+    ]);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "lista d'attesa").items.map((r) => r.id)).toEqual([
+      "er2",
+    ]);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "annullata").items.map((r) => r.id)).toEqual([
+      "er3",
+    ]);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "confermata").items.map((r) => r.id)).toEqual([
+      "er1",
+      "er4",
+    ]);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "senza id").total).toBe(0);
+    expect(searchEventRegistrations(EVENT_REGISTRATIONS, EVENTS, MEMBERS, "").total).toBe(0);
   });
 
   it("cerca ordini per numero ordine o nome del socio", () => {
@@ -407,6 +439,45 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
     expect(admin.sections.map((section) => section.key)).toEqual(["memberships", "meetingMinutes"]);
     expect(admin.total).toBe(2);
+  });
+
+  it("mostra Iscrizioni eventi solo con permesso events.manage", () => {
+    const payload = {
+      query: "giro",
+      events: EVENTS,
+      members: MEMBERS,
+      eventRegistrations: EVENT_REGISTRATIONS,
+    };
+    const allowed = buildGlobalSearchResults({ ...payload, permissions: ["events.manage"] });
+    expect(allowed.sections.map((section) => section.key)).toEqual(["events", "eventRegistrations"]);
+    expect(allowed.sections[1].total).toBe(2);
+    expect(allowed.total).toBe(3);
+    const denied = buildGlobalSearchResults({ ...payload, permissions: ["members.read", "payments.manage"] });
+    expect(denied.sections).toEqual([]);
+    expect(denied.total).toBe(0);
+    const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
+    expect(admin.sections.map((section) => section.key)).toEqual(["events", "eventRegistrations"]);
+  });
+
+  it("applica il limite di 10 risultati anche a Iscrizioni eventi", () => {
+    const registrations = Array.from({ length: 12 }, (_, index) => ({
+      id: `er${index}`,
+      eventId: "e1",
+      memberId: "m1",
+      status: "lista_attesa",
+      registeredAt: `2026-05-${String(index + 1).padStart(2, "0")}T10:00:00Z`,
+    }));
+    const result = buildGlobalSearchResults({
+      query: "lista",
+      permissions: ["events.manage"],
+      events: [{ id: "e1", title: "Evento test" }],
+      members: MEMBERS,
+      eventRegistrations: registrations,
+    });
+    expect(result.sections.map((section) => section.key)).toEqual(["eventRegistrations"]);
+    expect(result.sections[0].items).toHaveLength(10);
+    expect(result.sections[0].total).toBe(12);
+    expect(result.total).toBe(12);
   });
 
   it("applica il limite di 10 risultati anche a Tesseramenti e Verbali", () => {

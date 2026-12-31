@@ -9,6 +9,7 @@ import {
   type GlobalSearchSectionKey,
 } from "@/lib/global-search";
 import { paymentReasonLabel } from "@/lib/exports";
+import { registrationStatusLabel } from "@/lib/domain";
 import { meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
@@ -32,11 +33,12 @@ export default async function AdminGlobalSearchPage({
   const canOrders = hasPermission(session, "clothing.manage");
   const canPayments = hasPermission(session, "payments.manage");
   const canNews = hasPermission(session, "content.manage");
-  const needMembers = canMembers || canMemberships || canOrders || canPayments;
+  const needMembers = canMembers || canMemberships || canOrders || canPayments || canEvents;
 
   let members: any[] = [];
   let memberships: any[] = [];
   let events: any[] = [];
+  let eventRegistrations: any[] = [];
   let orders: any[] = [];
   let payments: any[] = [];
   let expenses: any[] = [];
@@ -46,10 +48,11 @@ export default async function AdminGlobalSearchPage({
   let loadError = "";
   if (query) {
     try {
-      [members, memberships, events, orders, payments, expenses, suppliers, news, meetingMinutes] = await Promise.all([
+      [members, memberships, events, eventRegistrations, orders, payments, expenses, suppliers, news, meetingMinutes] = await Promise.all([
         needMembers ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
         canMemberships ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
         canEvents ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
+        canEvents ? listAllDocs(COLLECTIONS.eventRegistrations, [], null, 5000) : Promise.resolve([]),
         canOrders ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.payments, [], null, 5000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.expenses, [], null, 5000) : Promise.resolve([]),
@@ -64,6 +67,8 @@ export default async function AdminGlobalSearchPage({
 
   const membersById: Record<string, any> = {};
   for (const member of members) if (member?.id) membersById[String(member.id)] = member;
+  const eventsById: Record<string, any> = {};
+  for (const event of events) if (event?.id) eventsById[String(event.id)] = event;
 
   const results = buildGlobalSearchResults({
     query,
@@ -72,6 +77,7 @@ export default async function AdminGlobalSearchPage({
     members,
     memberships,
     events,
+    eventRegistrations,
     orders,
     payments,
     expenses,
@@ -84,6 +90,10 @@ export default async function AdminGlobalSearchPage({
     if (key === "members") return `/gestione/soci/${encodeURIComponent(String(item.id))}`;
     if (key === "memberships") return "/gestione/tesseramenti";
     if (key === "events") return `/gestione/eventi/${encodeURIComponent(String(item.id))}`;
+    if (key === "eventRegistrations") {
+      const eventId = String(item.eventId ?? item.event_id ?? "").trim();
+      return eventId ? `/gestione/eventi/${encodeURIComponent(eventId)}` : "/gestione/eventi";
+    }
     if (key === "orders") {
       const memberId = String(item.memberId ?? item.member_id ?? "").trim();
       return memberId ? `/gestione/vestiario/ritiri/${encodeURIComponent(memberId)}` : "/gestione/vestiario";
@@ -119,6 +129,17 @@ export default async function AdminGlobalSearchPage({
       title = String(item.title || "Evento");
       const place = [item.locationName, item.address].filter(Boolean).join(" — ");
       subtitle = [item.startAt ? formatDateTime(item.startAt) : "", place].filter(Boolean).join(" · ");
+    } else if (key === "eventRegistrations") {
+      const event = eventsById[String(item.eventId ?? item.event_id ?? "")];
+      const member = membersById[String(item.memberId ?? item.member_id ?? "")];
+      title = String(event?.title || item.eventTitle || "Iscrizione evento");
+      subtitle = [
+        member ? fullName(member) : String(item.memberName || ""),
+        registrationStatusLabel(item.status),
+        item.registeredAt || item.createdAt ? formatDateTime(item.registeredAt || item.createdAt) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
     } else if (key === "orders") {
       const member = membersById[String(item.memberId || "")];
       title = String(item.orderNumber || item.order_number || "Ordine");
@@ -188,7 +209,7 @@ export default async function AdminGlobalSearchPage({
       <PageHeader
         kicker="Ricerca"
         title="Cerca nel gestionale."
-        intro="Cerca in un unico posto soci, tesseramenti, eventi, ordini, pagamenti, spese, fornitori, news e verbali. I risultati rispettano i permessi del tuo ruolo."
+        intro="Cerca in un unico posto soci, tesseramenti, eventi, iscrizioni eventi, ordini, pagamenti, spese, fornitori, news e verbali. I risultati rispettano i permessi del tuo ruolo."
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 

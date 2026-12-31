@@ -1,10 +1,11 @@
 /**
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
- * risultati per sezione (soci, tesseramenti, eventi, ordini, pagamenti, spese,
- * fornitori, news, verbali), limiti e permessi. Funzioni pure senza accesso a
- * Firestore.
+ * risultati per sezione (soci, tesseramenti, eventi, iscrizioni eventi,
+ * ordini, pagamenti, spese, fornitori, news, verbali), limiti e permessi.
+ * Funzioni pure senza accesso a Firestore.
  */
 
+import { registrationStatusLabel } from "./domain";
 import { paymentReasonLabel } from "./exports";
 import { meetingMinutesTypeLabel } from "./meeting-minutes";
 import { normalizeSupplier } from "./suppliers";
@@ -17,6 +18,7 @@ export type GlobalSearchSectionKey =
   | "members"
   | "memberships"
   | "events"
+  | "eventRegistrations"
   | "orders"
   | "payments"
   | "expenses"
@@ -32,6 +34,7 @@ export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   { key: "members", label: "Soci", permission: "members.read" },
   { key: "memberships", label: "Tesseramenti", permission: "memberships.manage" },
   { key: "events", label: "Eventi", permission: "events.manage" },
+  { key: "eventRegistrations", label: "Iscrizioni eventi", permission: "events.manage" },
   { key: "orders", label: "Ordini", permission: "clothing.manage" },
   { key: "payments", label: "Pagamenti", permission: "payments.manage" },
   { key: "expenses", label: "Spese", permission: "payments.manage" },
@@ -59,6 +62,7 @@ export type GlobalSearchInput = {
   members?: any[];
   memberships?: any[];
   events?: any[];
+  eventRegistrations?: any[];
   orders?: any[];
   payments?: any[];
   expenses?: any[];
@@ -157,6 +161,46 @@ export function searchEvents(events: any[] = [], query: any, limit: any = GLOBAL
       (a, b) =>
         String(b.startAt || b.start_at || "").localeCompare(String(a.startAt || a.start_at || "")) ||
         String(a.title || "").localeCompare(String(b.title || ""), "it"),
+    );
+  return sliceMatches(matched, limit);
+}
+
+/** Cerca iscrizioni eventi per titolo dell'evento, nome del socio o stato dell'iscrizione. */
+export function searchEventRegistrations(
+  registrations: any[] = [],
+  events: any[] = [],
+  members: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const eventsById: Record<string, any> = {};
+  for (const event of events || []) {
+    if (event?.id) eventsById[String(event.id)] = event;
+  }
+  const byId = membersById(members);
+  const matched = (registrations || [])
+    .filter((registration) => {
+      if (!registration?.id) return false;
+      const event = eventsById[String(registration.eventId ?? registration.event_id ?? "")];
+      const member = byId[String(registration.memberId ?? registration.member_id ?? "")];
+      return matchesQuery(
+        [
+          event?.title,
+          registration.eventTitle,
+          member ? fullName(member) : "",
+          registration.memberName,
+          registration.status,
+          registrationStatusLabel(registration.status),
+        ],
+        normalizeSearchQuery(query),
+      );
+    })
+    .sort(
+      (a, b) =>
+        String(b.registeredAt || b.registered_at || b.createdAt || b.created_at || "").localeCompare(
+          String(a.registeredAt || a.registered_at || a.createdAt || a.created_at || ""),
+        ) || String(a.id || "").localeCompare(String(b.id || "")),
     );
   return sliceMatches(matched, limit);
 }
@@ -357,6 +401,18 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   }
   if (hasSectionPermission("events", permissions, isAdmin)) {
     add("events", searchEvents(input.events || [], query, input.limit));
+  }
+  if (hasSectionPermission("eventRegistrations", permissions, isAdmin)) {
+    add(
+      "eventRegistrations",
+      searchEventRegistrations(
+        input.eventRegistrations || [],
+        input.events || [],
+        input.members || [],
+        query,
+        input.limit,
+      ),
+    );
   }
   if (hasSectionPermission("orders", permissions, isAdmin)) {
     add("orders", searchOrders(input.orders || [], input.members || [], query, input.limit));
