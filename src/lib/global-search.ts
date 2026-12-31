@@ -1,10 +1,12 @@
 /**
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
- * risultati per sezione (soci, eventi, ordini, pagamenti, spese, fornitori,
- * news), limiti e permessi. Funzioni pure senza accesso a Firestore.
+ * risultati per sezione (soci, tesseramenti, eventi, ordini, pagamenti, spese,
+ * fornitori, news, verbali), limiti e permessi. Funzioni pure senza accesso a
+ * Firestore.
  */
 
 import { paymentReasonLabel } from "./exports";
+import { meetingMinutesTypeLabel } from "./meeting-minutes";
 import { normalizeSupplier } from "./suppliers";
 import { fullName } from "./utils";
 
@@ -13,12 +15,14 @@ export const GLOBAL_SEARCH_QUERY_MAX = 120;
 
 export type GlobalSearchSectionKey =
   | "members"
+  | "memberships"
   | "events"
   | "orders"
   | "payments"
   | "expenses"
   | "suppliers"
-  | "news";
+  | "news"
+  | "meetingMinutes";
 
 export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   key: GlobalSearchSectionKey;
@@ -26,12 +30,14 @@ export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   permission: string;
 }> = [
   { key: "members", label: "Soci", permission: "members.read" },
+  { key: "memberships", label: "Tesseramenti", permission: "memberships.manage" },
   { key: "events", label: "Eventi", permission: "events.manage" },
   { key: "orders", label: "Ordini", permission: "clothing.manage" },
   { key: "payments", label: "Pagamenti", permission: "payments.manage" },
   { key: "expenses", label: "Spese", permission: "payments.manage" },
   { key: "suppliers", label: "Fornitori", permission: "payments.manage" },
   { key: "news", label: "News", permission: "content.manage" },
+  { key: "meetingMinutes", label: "Verbali", permission: "members.read" },
 ];
 
 export type GlobalSearchMatches = {
@@ -51,12 +57,14 @@ export type GlobalSearchInput = {
   permissions?: string[];
   isAdmin?: boolean;
   members?: any[];
+  memberships?: any[];
   events?: any[];
   orders?: any[];
   payments?: any[];
   expenses?: any[];
   suppliers?: any[];
   news?: any[];
+  meetingMinutes?: any[];
   limit?: number;
 };
 
@@ -153,6 +161,47 @@ export function searchEvents(events: any[] = [], query: any, limit: any = GLOBAL
   return sliceMatches(matched, limit);
 }
 
+/** Cerca tesseramenti per stagione, tipo di tesseramento, numero tessera o nome del socio. */
+export function searchMemberships(
+  memberships: any[] = [],
+  members: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const byId = membersById(members);
+  const matched = (memberships || [])
+    .filter((membership) => {
+      if (!membership?.id) return false;
+      const member = byId[String(membership.memberId ?? membership.member_id ?? "")];
+      return matchesQuery(
+        [
+          membership.seasonYear,
+          membership.season_year,
+          membership.membershipTypeName,
+          membership.membership_type_name,
+          membership.cardNumber,
+          membership.card_number,
+          member ? fullName(member) : "",
+        ],
+        normalizeSearchQuery(query),
+      );
+    })
+    .sort((a, b) => {
+      const seasonCmp = String(b.seasonYear ?? b.season_year ?? "").localeCompare(
+        String(a.seasonYear ?? a.season_year ?? ""),
+      );
+      if (seasonCmp) return seasonCmp;
+      const memberA = byId[String(a.memberId ?? a.member_id ?? "")];
+      const memberB = byId[String(b.memberId ?? b.member_id ?? "")];
+      return (
+        (memberA ? fullName(memberA) : "").localeCompare(memberB ? fullName(memberB) : "", "it") ||
+        String(a.id || "").localeCompare(String(b.id || ""))
+      );
+    });
+  return sliceMatches(matched, limit);
+}
+
 /** Cerca ordini per numero ordine o socio. */
 export function searchOrders(
   orders: any[] = [],
@@ -243,6 +292,45 @@ export function searchNews(posts: any[] = [], query: any, limit: any = GLOBAL_SE
   return sliceMatches(matched, limit);
 }
 
+/** Cerca verbali per titolo, tipo e ordine del giorno o testo. */
+export function searchMeetingMinutes(
+  minutes: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const matched = (minutes || [])
+    .filter(
+      (minute) =>
+        minute?.id &&
+        matchesQuery(
+          [
+            minute.title,
+            minute.titolo,
+            minute.type,
+            minute.tipo,
+            meetingMinutesTypeLabel(minute.type ?? minute.tipo),
+            minute.agenda,
+            minute.ordineDelGiorno,
+            minute.ordine_giorno,
+            minute.body,
+            minute.text,
+            minute.testo,
+            minute.content,
+          ],
+          normalizeSearchQuery(query),
+        ),
+    )
+    .sort((a, b) => {
+      const dateCmp = String(b.date ?? b.data ?? "").localeCompare(String(a.date ?? a.data ?? ""));
+      if (dateCmp) return dateCmp;
+      const createdCmp = String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+      if (createdCmp) return createdCmp;
+      return String(a.title ?? a.titolo ?? "").localeCompare(String(b.title ?? b.titolo ?? ""), "it");
+    });
+  return sliceMatches(matched, limit);
+}
+
 function hasSectionPermission(key: GlobalSearchSectionKey, permissions: Set<string>, isAdmin: boolean): boolean {
   if (isAdmin) return true;
   const section = GLOBAL_SEARCH_SECTIONS.find((item) => item.key === key);
@@ -264,6 +352,9 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   if (hasSectionPermission("members", permissions, isAdmin)) {
     add("members", searchMembers(input.members || [], query, input.limit));
   }
+  if (hasSectionPermission("memberships", permissions, isAdmin)) {
+    add("memberships", searchMemberships(input.memberships || [], input.members || [], query, input.limit));
+  }
   if (hasSectionPermission("events", permissions, isAdmin)) {
     add("events", searchEvents(input.events || [], query, input.limit));
   }
@@ -281,6 +372,9 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   }
   if (hasSectionPermission("news", permissions, isAdmin)) {
     add("news", searchNews(input.news || [], query, input.limit));
+  }
+  if (hasSectionPermission("meetingMinutes", permissions, isAdmin)) {
+    add("meetingMinutes", searchMeetingMinutes(input.meetingMinutes || [], query, input.limit));
   }
   const total = sections.reduce((sum, section) => sum + section.total, 0);
   return { query, sections, total };

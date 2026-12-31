@@ -5,7 +5,9 @@ import {
   normalizeSearchQuery,
   searchEvents,
   searchExpenses,
+  searchMeetingMinutes,
   searchMembers,
+  searchMemberships,
   searchNews,
   searchOrders,
   searchPayments,
@@ -40,6 +42,47 @@ const PAYMENTS = [
 const NEWS = [
   { id: "n1", title: "Giro di primavera", bodyMd: "Testo segreto", status: "published", publishedAt: "2026-04-01T08:00:00Z" },
   { id: "n2", title: "Assemblea soci", bodyMd: "Altro testo", status: "draft", publishedAt: "2026-03-01T08:00:00Z" },
+];
+
+const MEMBERSHIPS = [
+  { id: "ms1", seasonYear: "2026", membershipTypeName: "Ordinario", cardNumber: "T-001", memberId: "m1" },
+  { id: "ms2", seasonYear: "2025", membershipTypeName: "Giovani", cardNumber: "T-002", memberId: "m2" },
+  { id: "ms3", seasonYear: "2026", membershipTypeName: "Federale", cardNumber: "FCI-900", memberId: "mancante" },
+  { seasonYear: "2026", membershipTypeName: "Ordinario", memberId: "m1" },
+];
+
+const MEETING_MINUTES = [
+  {
+    id: "v1",
+    type: "assemblea",
+    title: "Assemblea ordinaria 2026",
+    date: "2026-03-15",
+    place: "Sede",
+    participants: "Mario Rossi",
+    agenda: "Approvazione bilancio",
+    body: "Discussione quote",
+    createdAt: "2026-03-16T10:00:00Z",
+  },
+  {
+    id: "v2",
+    type: "consiglio",
+    title: "Consiglio di maggio",
+    date: "2026-05-10",
+    place: "Sede",
+    participants: "Anna Bianchi",
+    agenda: "Organizzazione eventi",
+    body: "Calendario uscite",
+    createdAt: "2026-05-11T10:00:00Z",
+  },
+  {
+    id: "v3",
+    titolo: "Verbale storico",
+    tipo: "assemblea",
+    data: "2025-02-01",
+    ordine_giorno: "Tesseramenti",
+    testo: "Resoconto finale",
+  },
+  { title: "Senza id", type: "assemblea" },
 ];
 
 const EXPENSES = [
@@ -205,6 +248,38 @@ describe("ricerca globale: filtri per sezione", () => {
     expect(searchNews(NEWS, "segreto").total).toBe(0);
     expect(searchNews(NEWS, "").total).toBe(0);
   });
+
+  it("cerca tesseramenti per stagione, tipo, numero tessera o nome del socio", () => {
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "ordinario").items.map((m) => m.id)).toEqual(["ms1"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "giovani").items.map((m) => m.id)).toEqual(["ms2"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "T-002").items.map((m) => m.id)).toEqual(["ms2"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "FCI-900").items.map((m) => m.id)).toEqual(["ms3"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "mario rossi").items.map((m) => m.id)).toEqual(["ms1"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "2025").items.map((m) => m.id)).toEqual(["ms2"]);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "senza id").total).toBe(0);
+    expect(searchMemberships(MEMBERSHIPS, MEMBERS, "").total).toBe(0);
+    const ordered = searchMemberships(
+      [
+        { id: "old", seasonYear: "2025", membershipTypeName: "Ordinario", memberId: "m1" },
+        { id: "new", seasonYear: "2026", membershipTypeName: "Ordinario", memberId: "m1" },
+      ],
+      MEMBERS,
+      "ordinario",
+    );
+    expect(ordered.items.map((m) => m.id)).toEqual(["new", "old"]);
+  });
+
+  it("cerca verbali per titolo, tipo, ordine del giorno o testo", () => {
+    expect(searchMeetingMinutes(MEETING_MINUTES, "bilancio").items.map((m) => m.id)).toEqual(["v1"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "quote").items.map((m) => m.id)).toEqual(["v1"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "consiglio").items.map((m) => m.id)).toEqual(["v2"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "tesseramenti").items.map((m) => m.id)).toEqual(["v3"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "resoconto").items.map((m) => m.id)).toEqual(["v3"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "assemblea").items.map((m) => m.id)).toEqual(["v1", "v3"]);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "mario rossi").total).toBe(0);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "senza id").total).toBe(0);
+    expect(searchMeetingMinutes(MEETING_MINUTES, "").total).toBe(0);
+  });
 });
 
 describe("ricerca globale: sezioni, permessi e limite", () => {
@@ -306,6 +381,64 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     expect(expenseSection?.total).toBe(12);
     expect(supplierSection?.items).toHaveLength(10);
     expect(supplierSection?.total).toBe(12);
+    expect(result.total).toBe(24);
+  });
+
+  it("mostra Tesseramenti e Verbali solo con i permessi previsti", () => {
+    const payload = {
+      query: "ordinario",
+      members: MEMBERS,
+      memberships: [
+        { id: "ms1", seasonYear: "2026", membershipTypeName: "Ordinario", cardNumber: "T-001", memberId: "m1" },
+      ],
+      meetingMinutes: [
+        { id: "v1", type: "assemblea", title: "Verbale ordinario", date: "2026-03-15", agenda: "Ordine", body: "Testo" },
+      ],
+    };
+    const membershipsOnly = buildGlobalSearchResults({ ...payload, permissions: ["memberships.manage"] });
+    expect(membershipsOnly.sections.map((section) => section.key)).toEqual(["memberships"]);
+    expect(membershipsOnly.total).toBe(1);
+    const minutesOnly = buildGlobalSearchResults({ ...payload, permissions: ["members.read"] });
+    expect(minutesOnly.sections.map((section) => section.key)).toEqual(["meetingMinutes"]);
+    expect(minutesOnly.total).toBe(1);
+    const denied = buildGlobalSearchResults({ ...payload, permissions: ["events.manage", "content.manage"] });
+    expect(denied.sections).toEqual([]);
+    expect(denied.total).toBe(0);
+    const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
+    expect(admin.sections.map((section) => section.key)).toEqual(["memberships", "meetingMinutes"]);
+    expect(admin.total).toBe(2);
+  });
+
+  it("applica il limite di 10 risultati anche a Tesseramenti e Verbali", () => {
+    const members = [{ id: "m1", firstName: "Mario", lastName: "Rossi" }];
+    const memberships = Array.from({ length: 12 }, (_, index) => ({
+      id: `ms${index}`,
+      seasonYear: "2026",
+      membershipTypeName: "Tipo test",
+      cardNumber: `T-${index}`,
+      memberId: "m1",
+    }));
+    const meetingMinutes = Array.from({ length: 12 }, (_, index) => ({
+      id: `v${index}`,
+      type: "assemblea",
+      title: `Verbale test ${index}`,
+      date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+      agenda: "Ordine del giorno",
+      body: "Testo",
+    }));
+    const result = buildGlobalSearchResults({
+      query: "test",
+      permissions: ["memberships.manage", "members.read"],
+      members,
+      memberships,
+      meetingMinutes,
+    });
+    const membershipSection = result.sections.find((section) => section.key === "memberships");
+    const minutesSection = result.sections.find((section) => section.key === "meetingMinutes");
+    expect(membershipSection?.items).toHaveLength(10);
+    expect(membershipSection?.total).toBe(12);
+    expect(minutesSection?.items).toHaveLength(10);
+    expect(minutesSection?.total).toBe(12);
     expect(result.total).toBe(24);
   });
 });
