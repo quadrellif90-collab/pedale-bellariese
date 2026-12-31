@@ -9,6 +9,7 @@ import {
   type GlobalSearchSectionKey,
 } from "@/lib/global-search";
 import { paymentReasonLabel } from "@/lib/exports";
+import { meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
 
@@ -26,30 +27,35 @@ export default async function AdminGlobalSearchPage({
   const rawQuery = typeof sp.q === "string" ? sp.q.trim().slice(0, GLOBAL_SEARCH_QUERY_MAX) : "";
   const query = normalizeSearchQuery(rawQuery);
   const canMembers = hasPermission(session, "members.read");
+  const canMemberships = hasPermission(session, "memberships.manage");
   const canEvents = hasPermission(session, "events.manage");
   const canOrders = hasPermission(session, "clothing.manage");
   const canPayments = hasPermission(session, "payments.manage");
   const canNews = hasPermission(session, "content.manage");
-  const needMembers = canMembers || canOrders || canPayments;
+  const needMembers = canMembers || canMemberships || canOrders || canPayments;
 
   let members: any[] = [];
+  let memberships: any[] = [];
   let events: any[] = [];
   let orders: any[] = [];
   let payments: any[] = [];
   let expenses: any[] = [];
   let suppliers: any[] = [];
   let news: any[] = [];
+  let meetingMinutes: any[] = [];
   let loadError = "";
   if (query) {
     try {
-      [members, events, orders, payments, expenses, suppliers, news] = await Promise.all([
+      [members, memberships, events, orders, payments, expenses, suppliers, news, meetingMinutes] = await Promise.all([
         needMembers ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
+        canMemberships ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
         canEvents ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
         canOrders ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.payments, [], null, 5000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.expenses, [], null, 5000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.suppliers, [], null, 500) : Promise.resolve([]),
         canNews ? listAllDocs(COLLECTIONS.newsPosts, [], null, 1000) : Promise.resolve([]),
+        canMembers ? listAllDocs(COLLECTIONS.meetingMinutes, [], null, 1000) : Promise.resolve([]),
       ]);
     } catch (error) {
       loadError = getErrorMessage(error);
@@ -64,16 +70,19 @@ export default async function AdminGlobalSearchPage({
     permissions: session.permissions || [],
     isAdmin: session.isAdmin === true,
     members,
+    memberships,
     events,
     orders,
     payments,
     expenses,
     suppliers,
     news,
+    meetingMinutes,
   });
 
   const sectionHref = (key: GlobalSearchSectionKey, item: any): string => {
     if (key === "members") return `/gestione/soci/${encodeURIComponent(String(item.id))}`;
+    if (key === "memberships") return "/gestione/tesseramenti";
     if (key === "events") return `/gestione/eventi/${encodeURIComponent(String(item.id))}`;
     if (key === "orders") {
       const memberId = String(item.memberId ?? item.member_id ?? "").trim();
@@ -88,6 +97,7 @@ export default async function AdminGlobalSearchPage({
       const id = String(item.id || "").trim();
       return id ? `/gestione/fornitori?modifica=${encodeURIComponent(id)}` : "/gestione/fornitori";
     }
+    if (key === "meetingMinutes") return `/gestione/verbali/${encodeURIComponent(String(item.id))}`;
     return `/gestione/contenuti/news/${encodeURIComponent(String(item.id))}`;
   };
 
@@ -98,6 +108,13 @@ export default async function AdminGlobalSearchPage({
     if (key === "members") {
       title = fullName(item);
       subtitle = [item.email, item.fiscalCode || item.fiscal_code].filter(Boolean).join(" · ");
+    } else if (key === "memberships") {
+      const member = membersById[String(item.memberId ?? item.member_id ?? "")];
+      const cardNumber = item.cardNumber ?? item.card_number ?? "";
+      title = `${item.seasonYear ?? item.season_year ?? "—"} · ${item.membershipTypeName ?? item.membership_type_name ?? "Tesseramento"}`;
+      subtitle = [member ? fullName(member) : "", cardNumber ? `Tessera ${cardNumber}` : ""]
+        .filter(Boolean)
+        .join(" · ");
     } else if (key === "events") {
       title = String(item.title || "Evento");
       const place = [item.locationName, item.address].filter(Boolean).join(" — ");
@@ -136,6 +153,11 @@ export default async function AdminGlobalSearchPage({
       const supplier = normalizeSupplier(item);
       title = supplier.name || "Fornitore";
       subtitle = [supplier.contactName, supplier.taxId].filter(Boolean).join(" · ");
+    } else if (key === "meetingMinutes") {
+      title = String(item.title ?? item.titolo ?? "Verbale");
+      subtitle = [meetingMinutesTypeLabel(item.type ?? item.tipo), item.date ? formatDate(item.date) : ""]
+        .filter(Boolean)
+        .join(" · ");
     } else {
       title = String(item.title || "News");
       subtitle = [
@@ -166,7 +188,7 @@ export default async function AdminGlobalSearchPage({
       <PageHeader
         kicker="Ricerca"
         title="Cerca nel gestionale."
-        intro="Cerca in un unico posto soci, eventi, ordini, pagamenti, spese, fornitori e news. I risultati rispettano i permessi del tuo ruolo."
+        intro="Cerca in un unico posto soci, tesseramenti, eventi, ordini, pagamenti, spese, fornitori, news e verbali. I risultati rispettano i permessi del tuo ruolo."
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 
@@ -179,7 +201,7 @@ export default async function AdminGlobalSearchPage({
             type="search"
             defaultValue={rawQuery}
             maxLength={GLOBAL_SEARCH_QUERY_MAX}
-            placeholder="Nome, codice fiscale, luogo, ricevuta, titolo, descrizione, fornitore…"
+            placeholder="Nome, codice fiscale, luogo, ricevuta, titolo, descrizione, fornitore, tessera…"
             className="input"
           />
         </div>

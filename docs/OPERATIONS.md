@@ -76,6 +76,7 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 
 1. La barra in alto nel gestionale apre `/gestione/cerca?q=…` (permesso `admin.access`): cerca soci, eventi, ordini, pagamenti, spese e fornitori con al massimo 10 risultati per sezione e conteggio totale; le sezioni sono filtrate in base ai permessi dell'operatore.
 2. Le sezioni «Spese» (descrizione, fornitore, numero documento) e «Fornitori» (ragione sociale, referente, P.IVA/CF) richiedono il permesso `payments.manage` e i risultati aprono `/gestione/spese?modifica=…` e `/gestione/fornitori?modifica=…`. Funzioni pure in `src/lib/global-search.ts` (`searchExpenses`, `searchSuppliers`, `buildGlobalSearchResults`), test in `tests/global-search.test.ts`.
+3. Le sezioni «Tesseramenti» (stagione, tipo di tesseramento, numero tessera e nome del socio) e «Verbali» (titolo, tipo e ordine del giorno o testo) richiedono rispettivamente i permessi `memberships.manage` e `members.read`; i risultati aprono `/gestione/tesseramenti` e `/gestione/verbali/[id]`. Funzioni pure `searchMemberships` e `searchMeetingMinutes` in `src/lib/global-search.ts`, test unitari in `tests/global-search.test.ts`.
 
 **Attività aperte**: la rimozione di un ruolo non aggiorna i custom claims (non usati per l'autorizzazione dell'app). Prova live di invito operatore, attivazione con Firebase Auth, reset password e MFA con account reali: `docs/STATUS.md` §4.
 
