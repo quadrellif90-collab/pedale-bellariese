@@ -3,6 +3,7 @@ import {
   GLOBAL_SEARCH_LIMIT,
   buildGlobalSearchResults,
   normalizeSearchQuery,
+  searchCommunications,
   searchEvents,
   searchEventRegistrations,
   searchExpenses,
@@ -12,6 +13,7 @@ import {
   searchNews,
   searchOrders,
   searchPayments,
+  searchReimbursements,
   searchSuppliers,
 } from "../src/lib/global-search";
 
@@ -136,6 +138,72 @@ const SUPPLIERS = [
   { id: "s2", name: "FCI", contact_name: "Segreteria federale", tax_id: "IT99887766554" },
   { id: "s3", ragione_sociale: "Fornitore Dismesso", referente: "Luca Bianchi", partitaIva: "CFDISM01" },
   { name: "Fornitore senza id", contactName: "Nessuno" },
+];
+
+const REIMBURSEMENTS = [
+  {
+    id: "rb1",
+    date: "2026-03-10",
+    memberId: "m1",
+    memberName: "Mario Rossi",
+    description: "Trasferta gara",
+    amountCents: 4500,
+    method: "bonifico",
+    notes: "Carburante",
+    status: "da_rimborsare",
+  },
+  {
+    id: "rb2",
+    date: "2026-02-01",
+    memberId: "m2",
+    memberName: "Lucia Bianchi",
+    description: "Materiale gara",
+    amountCents: 12000,
+    method: "contanti",
+    notes: "",
+    status: "rimborsato",
+    expenseId: "e1",
+  },
+  {
+    id: "rb3",
+    date: "2026-01-15",
+    memberId: "m1",
+    memberName: "Mario Rossi",
+    description: "Quota percorso",
+    amountCents: 3000,
+    method: "carta",
+    notes: "Rimborso approvato",
+    status: "rimborsato",
+  },
+  { date: "2026-01-01", memberName: "Senza id", description: "Senza id" },
+];
+
+const COMMUNICATIONS = [
+  {
+    id: "c1",
+    title: "Assemblea soci",
+    subject: "Convocazione assemblea",
+    bodyMd: "Ordine del giorno: approvazione bilancio",
+    status: "inviata",
+    createdAt: "2026-03-10T10:00:00Z",
+  },
+  {
+    id: "c2",
+    title: "Giro di primavera",
+    subject: "Iscrizioni aperte",
+    bodyMd: "Le iscrizioni al giro sono aperte",
+    status: "programmata",
+    createdAt: "2026-03-12T10:00:00Z",
+  },
+  {
+    id: "c3",
+    title: "Cena sociale",
+    subject: "Menu",
+    body_md: "Cena e premiazioni",
+    status: "bozza",
+    createdAt: "2026-03-11T10:00:00Z",
+  },
+  { title: "Senza id", subject: "Senza id", bodyMd: "Testo" },
 ];
 
 describe("ricerca globale: normalizzazione query", () => {
@@ -272,6 +340,48 @@ describe("ricerca globale: filtri per sezione", () => {
       "bike",
     );
     expect(ordered.items.map((s) => s.id)).toEqual(["a", "b"]);
+  });
+
+  it("cerca rimborsi per socio, causale, note, metodo o stato", () => {
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "mario rossi").items.map((r) => r.id)).toEqual([
+      "rb1",
+      "rb3",
+    ]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "trasferta").items.map((r) => r.id)).toEqual(["rb1"]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "carburante").items.map((r) => r.id)).toEqual(["rb1"]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "contanti").items.map((r) => r.id)).toEqual(["rb2"]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "da rimborsare").items.map((r) => r.id)).toEqual(["rb1"]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "rimborsato").items.map((r) => r.id)).toEqual([
+      "rb2",
+      "rb3",
+    ]);
+    expect(
+      searchReimbursements(
+        [{ id: "rb9", date: "2026-01-01", memberId: "m1", description: "Senza nome", amountCents: 100 }],
+        MEMBERS,
+        "mario",
+      ).items.map((r) => r.id),
+    ).toEqual(["rb9"]);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "senza id").total).toBe(0);
+    expect(searchReimbursements(REIMBURSEMENTS, MEMBERS, "").total).toBe(0);
+  });
+
+  it("cerca comunicazioni per titolo, oggetto o testo", () => {
+    expect(searchCommunications(COMMUNICATIONS, "assemblea").items.map((c) => c.id)).toEqual(["c1"]);
+    expect(searchCommunications(COMMUNICATIONS, "iscrizioni").items.map((c) => c.id)).toEqual(["c2"]);
+    expect(searchCommunications(COMMUNICATIONS, "bilancio").items.map((c) => c.id)).toEqual(["c1"]);
+    expect(searchCommunications(COMMUNICATIONS, "premiazioni").items.map((c) => c.id)).toEqual(["c3"]);
+    expect(searchCommunications(COMMUNICATIONS, "mario").total).toBe(0);
+    expect(searchCommunications(COMMUNICATIONS, "senza id").total).toBe(0);
+    expect(searchCommunications(COMMUNICATIONS, "").total).toBe(0);
+    const ordered = searchCommunications(
+      [
+        { id: "old", title: "Comunicazione vecchia", createdAt: "2025-05-01T10:00:00Z" },
+        { id: "new", title: "Comunicazione nuova", createdAt: "2026-05-01T10:00:00Z" },
+      ],
+      "comunicazione",
+    );
+    expect(ordered.items.map((c) => c.id)).toEqual(["new", "old"]);
   });
 
   it("cerca news solo per titolo", () => {
@@ -478,6 +588,76 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     expect(result.sections[0].items).toHaveLength(10);
     expect(result.sections[0].total).toBe(12);
     expect(result.total).toBe(12);
+  });
+
+  it("mostra Rimborsi e Comunicazioni solo con i permessi previsti", () => {
+    const payload = {
+      query: "test",
+      reimbursements: [
+        {
+          id: "rb1",
+          date: "2026-03-10",
+          memberName: "Mario Rossi",
+          description: "Test rimborso",
+          amountCents: 100,
+          method: "bonifico",
+          status: "da_rimborsare",
+        },
+      ],
+      communications: [
+        {
+          id: "c1",
+          title: "Test comunicazione",
+          subject: "Test",
+          bodyMd: "Testo",
+          createdAt: "2026-03-10T10:00:00Z",
+        },
+      ],
+    };
+    const reimbursementsOnly = buildGlobalSearchResults({ ...payload, permissions: ["payments.manage"] });
+    expect(reimbursementsOnly.sections.map((section) => section.key)).toEqual(["reimbursements"]);
+    expect(reimbursementsOnly.total).toBe(1);
+    const communicationsOnly = buildGlobalSearchResults({ ...payload, permissions: ["communications.send"] });
+    expect(communicationsOnly.sections.map((section) => section.key)).toEqual(["communications"]);
+    expect(communicationsOnly.total).toBe(1);
+    const denied = buildGlobalSearchResults({ ...payload, permissions: ["members.read", "events.manage"] });
+    expect(denied.sections).toEqual([]);
+    expect(denied.total).toBe(0);
+    const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
+    expect(admin.sections.map((section) => section.key)).toEqual(["reimbursements", "communications"]);
+    expect(admin.total).toBe(2);
+  });
+
+  it("applica il limite di 10 risultati anche a Rimborsi e Comunicazioni", () => {
+    const reimbursements = Array.from({ length: 12 }, (_, index) => ({
+      id: `rb${index}`,
+      date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+      memberName: "Socio test",
+      description: "Rimborso test",
+      amountCents: 100,
+      method: "bonifico",
+      status: "da_rimborsare",
+    }));
+    const communications = Array.from({ length: 12 }, (_, index) => ({
+      id: `c${index}`,
+      title: `Comunicazione test ${index}`,
+      subject: "Oggetto test",
+      bodyMd: "Testo test",
+      createdAt: `2026-01-${String(index + 1).padStart(2, "0")}T10:00:00Z`,
+    }));
+    const result = buildGlobalSearchResults({
+      query: "test",
+      permissions: ["payments.manage", "communications.send"],
+      reimbursements,
+      communications,
+    });
+    const reimbursementSection = result.sections.find((section) => section.key === "reimbursements");
+    const communicationSection = result.sections.find((section) => section.key === "communications");
+    expect(reimbursementSection?.items).toHaveLength(10);
+    expect(reimbursementSection?.total).toBe(12);
+    expect(communicationSection?.items).toHaveLength(10);
+    expect(communicationSection?.total).toBe(12);
+    expect(result.total).toBe(24);
   });
 
   it("applica il limite di 10 risultati anche a Tesseramenti e Verbali", () => {
