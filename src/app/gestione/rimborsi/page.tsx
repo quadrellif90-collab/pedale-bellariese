@@ -86,6 +86,10 @@ export default async function AdminReimbursementsPage({
     const query = params.toString();
     return query ? `/gestione/rimborsi?${query}` : "/gestione/rimborsi";
   };
+  const printParams = new URLSearchParams();
+  printParams.set("anno", filters.year);
+  if (filters.status) printParams.set("stato", filters.status);
+  const printHref = `/gestione/rimborsi/stampa?${printParams.toString()}`;
 
   return (
     <div>
@@ -259,6 +263,9 @@ export default async function AdminReimbursementsPage({
           <h2 className="panel-title">Rimborsi registrati</h2>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="neutral">{filtered.length} risultati</Badge>
+            <Link href={printHref} className="btn-outline btn-sm">
+              <Icon name="download" /> Stampa distinta
+            </Link>
             <a
               href={exportUrl("rimborsi", "csv", { anno: filters.year, stato: filters.status })}
               className="btn-outline btn-sm"
