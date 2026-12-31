@@ -9,6 +9,7 @@ import { orphanCommunicationImages } from "@/lib/communication-images";
 import { orphanCommunicationAttachments } from "@/lib/communication-attachments";
 import { engagementPercent } from "@/lib/communication-metrics";
 import { segmentToAudience } from "@/lib/audience-segments";
+import { exportUrl } from "@/lib/exports";
 import { mediaUrl } from "@/lib/storage";
 import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
 import { CommunicationAttachments, type ComposerAttachment } from "@/components/client/CommunicationAttachments";
@@ -691,7 +692,21 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Comunicazioni inviate</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredMessages.length} risultati</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredMessages.length} risultati</span>
+            <a
+              href={exportUrl("comunicazioni", "csv", { stato: filters.status, testo: filters.q })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> CSV
+            </a>
+            <a
+              href={exportUrl("comunicazioni", "xlsx", { stato: filters.status, testo: filters.q })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> XLSX
+            </a>
+          </div>
         </div>
         {filteredMessages.length ? (
           <div className="table-wrap">
