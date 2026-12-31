@@ -43,6 +43,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   const filters = normalizeCampaignFilters({
     testo: typeof sp.testo === "string" ? sp.testo : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
+    dal: typeof sp.dal === "string" ? sp.dal : "",
+    al: typeof sp.al === "string" ? sp.al : "",
   });
   let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [], attachments: any[] = [], segments: any[] = [];
   let loadError = "";
@@ -663,7 +665,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         </section>
       ) : null}
 
-      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_170px_150px_150px_auto]">
         <div>
           <label className="label" htmlFor="comm-q">Cerca</label>
           <input
@@ -682,6 +684,14 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <option key={status.value} value={status.value}>{status.label}</option>
             ))}
           </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="comm-dal">Dal</label>
+          <input id="comm-dal" name="dal" type="date" defaultValue={filters.from} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="comm-al">Al</label>
+          <input id="comm-al" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
