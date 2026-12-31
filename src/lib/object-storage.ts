@@ -45,6 +45,7 @@ const MEDIA_TYPES: Record<string, string> = {
   ".gif": "image/gif",
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
+  ".pdf": "application/pdf",
   ".png": "image/png",
   ".webp": "image/webp",
 };

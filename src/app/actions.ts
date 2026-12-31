@@ -58,6 +58,15 @@ import {
   cleanImageAlt,
   orphanCommunicationImages,
 } from "@/lib/communication-images";
+import {
+  COMMUNICATION_ATTACHMENT_MAX_BYTES,
+  COMMUNICATION_ATTACHMENT_MAX_COUNT,
+  normalizeCommunicationAttachmentIds,
+  normalizeCommunicationAttachmentRefs,
+  orphanCommunicationAttachments,
+  validateCommunicationAttachmentFile,
+  type CommunicationAttachmentRef,
+} from "@/lib/communication-attachments";
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import {
   operatorInviteDisplayStatus,
@@ -255,6 +264,17 @@ function withQuery(path: string, params: Record<string, string | undefined | nul
 function safeBack(input: any, fallback: string): string {
   const value = String(input || "");
   return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+}
+
+async function loadCampaignAttachments(fd: FormData): Promise<CommunicationAttachmentRef[]> {
+  const ids = normalizeCommunicationAttachmentIds(fd.getAll("attachment_ids"));
+  if (!ids.length) return [];
+  if (ids.length > COMMUNICATION_ATTACHMENT_MAX_COUNT) {
+    throw new Error(`Puoi allegare al massimo ${COMMUNICATION_ATTACHMENT_MAX_COUNT} documenti PDF a una comunicazione.`);
+  }
+  const rows = await Promise.all(ids.map((id) => getDoc(COLLECTIONS.communicationAttachments, id)));
+  if (rows.some((row) => !row)) throw new Error("Un allegato selezionato non è più disponibile: ricaricalo.");
+  return normalizeCommunicationAttachmentRefs(rows.filter(Boolean));
 }
 
 function friendlyAuthError(error: any): string {
@@ -3606,10 +3626,11 @@ export async function sendCampaignAction(fd: FormData) {
     const bodyMd = str(fd, "body_md");
     if (!title || !bodyMd) throw new Error("Titolo e testo sono obbligatori.");
     const category = (str(fd, "category") || "informativa") as "servizio" | "informativa" | "marketing";
+    const attachments = await loadCampaignAttachments(fd);
     if (mode === "test") {
       const to = normalizeEmail(fd.get("test_email")) || session.email || "";
       if (!emailOk(to)) throw new Error("Email di prova non valida.");
-      await sendTestEmail(to, session.displayName || to, subject, bodyMd);
+      await sendTestEmail(to, session.displayName || to, subject, bodyMd, attachments);
       ok = "test-inviato";
     } else {
       const kind = str(fd, "audience_kind") || "members";
@@ -3646,6 +3667,7 @@ export async function sendCampaignAction(fd: FormData) {
         scheduledAt,
         telegramChannel,
         createdBy: session.uid,
+        attachments,
       });
       await logAudit({
         actorUserId: session.uid,
@@ -3859,6 +3881,113 @@ export async function deleteCommunicationImageAction(fd: FormData) {
   }
   revalidatePath("/gestione/comunicazioni");
   redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "immagine-eliminata" }));
+}
+
+export async function uploadCommunicationAttachmentAction(fd: FormData): Promise<{
+  ok: boolean;
+  error?: string;
+  attachment?: { id: string; fileId: string; name: string; sizeBytes: number };
+}> {
+  try {
+    const session = await requirePermission("communications.send");
+    const file = getFile(fd, "attachment");
+    if (!file) throw new Error("Scegli un documento PDF da caricare.");
+    const initial = validateCommunicationAttachmentFile({ name: file.name, type: file.type, size: file.size });
+    if (!initial.ok) throw new Error(initial.error);
+    const [existing, messages] = await Promise.all([
+      listAllDocs(COLLECTIONS.communicationAttachments, [], null, 500),
+      listAllDocs(COLLECTIONS.messages, [], null, 2000),
+    ]);
+    const pending = orphanCommunicationAttachments(existing, messages);
+    if (pending.length >= COMMUNICATION_ATTACHMENT_MAX_COUNT) {
+      throw new Error(
+        `Puoi tenere al massimo ${COMMUNICATION_ATTACHMENT_MAX_COUNT} documenti PDF in attesa: invia o elimina quelli già caricati.`,
+      );
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const checked = validateCommunicationAttachmentFile({ name: file.name, type: file.type, size: buffer.length });
+    if (!checked.ok) throw new Error(checked.error);
+    if (buffer.length > COMMUNICATION_ATTACHMENT_MAX_BYTES) throw new Error("Il documento supera il limite di 10 MB.");
+    // Stessi controlli dei contenuti del sito: estensione, tipo e firma binaria.
+    const uploaded = await uploadMedia(buffer, checked.name, checked.mime);
+    const id = await createDoc(COLLECTIONS.communicationAttachments, {
+      fileId: uploaded.fileId,
+      name: checked.name,
+      sizeBytes: buffer.length,
+      uploadedBy: session.uid,
+      uploadedByName: session.displayName || session.email || "",
+      uploadedAt: new Date().toISOString(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.allegato",
+      entityType: "communication_attachment",
+      entityId: uploaded.fileId,
+      summary: `Caricato allegato PDF per le comunicazioni: ${checked.name}`,
+    });
+    revalidatePath("/gestione/comunicazioni");
+    return { ok: true, attachment: { id, fileId: uploaded.fileId, name: checked.name, sizeBytes: buffer.length } };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
+}
+
+export async function deleteCommunicationAttachmentAction(fd: FormData): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await requirePermission("communications.send");
+    const attachmentId = str(fd, "attachment_id");
+    if (!attachmentId) throw new Error("Allegato mancante.");
+    const attachment = await getDoc(COLLECTIONS.communicationAttachments, attachmentId);
+    if (!attachment) throw new Error("Allegato non trovato.");
+    const messages = await listAllDocs(COLLECTIONS.messages, [], null, 2000);
+    if (!orphanCommunicationAttachments([attachment], messages).length) {
+      throw new Error("L'allegato è già stato inviato in una comunicazione: non si può eliminare.");
+    }
+    if (attachment.fileId) await deleteStoredFile(attachment.fileId).catch(() => undefined);
+    await deleteDoc(COLLECTIONS.communicationAttachments, attachmentId);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.allegato-eliminato",
+      entityType: "communication_attachment",
+      entityId: attachment.fileId || attachmentId,
+      summary: `Eliminato allegato PDF dalle comunicazioni: ${attachment.name || attachment.fileId || attachmentId}`,
+    });
+    revalidatePath("/gestione/comunicazioni");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
+}
+
+export async function deleteOrphanCommunicationAttachmentsAction(): Promise<{ ok: boolean; error?: string; deleted?: number }> {
+  try {
+    const session = await requirePermission("communications.send");
+    const [attachments, messages] = await Promise.all([
+      listAllDocs(COLLECTIONS.communicationAttachments, [], null, 500),
+      listAllDocs(COLLECTIONS.messages, [], null, 2000),
+    ]);
+    const orphans = orphanCommunicationAttachments(attachments, messages);
+    for (const orphan of orphans) {
+      if (orphan.fileId) await deleteStoredFile(String(orphan.fileId)).catch(() => undefined);
+      if (orphan.id) await deleteDoc(COLLECTIONS.communicationAttachments, String(orphan.id));
+    }
+    if (orphans.length) {
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "comunicazione.allegati-orfani",
+        entityType: "communication_attachment",
+        entityId: "orphans",
+        summary: `Eliminati ${orphans.length} allegati PDF orfani dalle comunicazioni`,
+      });
+      revalidatePath("/gestione/comunicazioni");
+    }
+    return { ok: true, deleted: orphans.length };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
 }
 
 export async function runImportAction(fd: FormData) {

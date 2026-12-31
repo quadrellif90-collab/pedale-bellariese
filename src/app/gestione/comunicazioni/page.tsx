@@ -6,10 +6,12 @@ import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sen
 import { formatDateTime, getBaseUrl, getErrorMessage, euro, parseJson, renderMarkdown, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
+import { orphanCommunicationAttachments } from "@/lib/communication-attachments";
 import { engagementPercent } from "@/lib/communication-metrics";
 import { segmentToAudience } from "@/lib/audience-segments";
 import { mediaUrl } from "@/lib/storage";
 import { CommunicationImages, type ComposerImage } from "@/components/client/CommunicationImages";
+import { CommunicationAttachments, type ComposerAttachment } from "@/components/client/CommunicationAttachments";
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
 import { loadStaffDigestPreview } from "@/lib/staff-digest-server";
@@ -29,15 +31,16 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   await requireStaffPage("communications.send");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
-  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [], segments: any[] = [];
+  let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [], attachments: any[] = [], segments: any[] = [];
   let loadError = "";
   try {
-    [messages, failed, templates, events, images, segments] = await Promise.all([
+    [messages, failed, templates, events, images, attachments, segments] = await Promise.all([
       listAllDocs(COLLECTIONS.messages, [], null, 1000),
       listAllDocs(COLLECTIONS.messageDeliveries, [], null, 5000).then((rows) => rows.filter((r) => r.status === "fallita" || (r.status === "in_coda" && Number(r.attempts || 0) > 0)).slice(0, 40)),
       listAllDocs(COLLECTIONS.communicationTemplates, [], null, 100),
       listAllDocs(COLLECTIONS.events, [], null, 500).catch(() => []),
       listAllDocs(COLLECTIONS.communicationImages, [], null, 500).catch(() => []),
+      listAllDocs(COLLECTIONS.communicationAttachments, [], null, 500).catch(() => []),
       listAllDocs(COLLECTIONS.audienceSegments, [], null, 200).catch(() => []),
     ]);
   } catch (error) {
@@ -47,6 +50,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   images.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
+  attachments.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
   segments.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   const segmentItems: AudienceSegmentItem[] = segments
     .map((s) => ({
@@ -77,6 +81,17 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       orphan: orphanIds.has(img.id),
     }))
     .filter((img) => img.id && img.url);
+  const orphanAttachmentIds = new Set(orphanCommunicationAttachments(attachments, messages).map((item) => item.id));
+  const composerAttachments: ComposerAttachment[] = attachments
+    .map((item) => ({
+      id: String(item.id || ""),
+      fileId: String(item.fileId || ""),
+      url: mediaUrl(String(item.fileId || "")),
+      name: String(item.name || "Documento"),
+      sizeBytes: Number(item.sizeBytes || 0),
+      orphan: orphanAttachmentIds.has(item.id),
+    }))
+    .filter((item) => item.id && item.url);
   const baseUrl = await getBaseUrl();
   const templateId = typeof sp.template === "string" ? sp.template : "";
   const selectedTemplate = templates.find((t) => t.id === templateId) || null;
@@ -249,6 +264,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 </label>
               ))}
             </div>
+          </div>
+
+          <div className="border-t border-nero/10 pt-4">
+            <CommunicationAttachments attachments={composerAttachments} />
           </div>
 
           <div className="grid gap-4 border-t border-nero/10 pt-4 sm:grid-cols-2">

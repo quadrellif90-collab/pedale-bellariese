@@ -59,7 +59,8 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 - `[x]` **Riepilogo nuclei familiari e quote**: pagina `/gestione/famiglie` con raggruppamento dei soci minorenni per tutore in comune, contatti dei tutori, minori collegati, dovuto/pagato/saldo per stagione e link alle schede socio.
 - `[ ]` **Famiglia e tutori**: quote familiari (sconto o quota unica per nucleo).
 - `[ ]` **i18n EN** per il sito pubblico (il gestionale resta italiano) e miglioramenti UX da smoke test reali.
-- `[ ]` **Allegati non immagine** nelle comunicazioni e ottimizzazione dei loghi sponsor/rifiniture PWA.
+- `[x]` **Allegati PDF nelle comunicazioni**: fino a tre documenti PDF (massimo 10 MB ciascuno) caricati nel namespace `media/` dal composer, mostrati nell'anteprima e nell'email con nome e link di download da `/api/media`, riferimenti in `messages.attachments` e pulizia degli allegati orfani.
+- `[ ]` **Altri allegati non immagine** nelle comunicazioni (oltre ai PDF) e ottimizzazione dei loghi sponsor/rifiniture PWA.
 - `[ ]` **Cloud Scheduler** come alternativa al cron GitHub, se il club attiva la fatturazione Google Cloud; **dominio proprietario** se il club lo richiede.
 
 ## 4. Completato nel codice (riferimento)

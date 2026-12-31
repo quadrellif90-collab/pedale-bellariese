@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { emailContent } from "@/lib/notifications";
 import { getBaseUrl } from "@/lib/utils";
+import { COLLECTIONS, getDoc } from "@/lib/firebase/firestore";
+import { normalizeCommunicationAttachmentIds, normalizeCommunicationAttachmentRefs } from "@/lib/communication-attachments";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,10 +23,16 @@ export async function POST(req: NextRequest) {
   const bodyMd = String(fd.get("body_md") || "");
   const category = String(fd.get("category") || "");
   const baseUrl = await getBaseUrl();
+  const attachmentIds = normalizeCommunicationAttachmentIds(fd.getAll("attachment_ids")).slice(0, 3);
+  const attachmentRows = await Promise.all(
+    attachmentIds.map((id) => getDoc(COLLECTIONS.communicationAttachments, id).catch(() => null)),
+  );
+  const attachments = normalizeCommunicationAttachmentRefs(attachmentRows.filter(Boolean));
   const html = emailContent({
     title,
     bodyMd,
     baseUrl,
+    attachments,
     unsubscribeUrl: category === "marketing" ? `${baseUrl}/disiscrizione` : undefined,
   });
   return new NextResponse(html, {
