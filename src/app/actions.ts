@@ -68,6 +68,7 @@ import {
   type CommunicationAttachmentRef,
 } from "@/lib/communication-attachments";
 import { buildAudienceSegment } from "@/lib/audience-segments";
+import { canCancelScheduledMessage } from "@/lib/campaign-status";
 import {
   operatorInviteDisplayStatus,
   parseOperatorInviteToken,
@@ -4187,6 +4188,54 @@ export async function sendCampaignAction(fd: FormData) {
   }
   revalidatePath("/gestione/comunicazioni");
   redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok }));
+}
+
+/**
+ * Annulla una comunicazione programmata: in transazione verifica che sia
+ * ancora in stato `programmata`, la imposta ad `annullata` con `cancelledAt` e
+ * `cancelledBy` e scrive l'audit `comunicazione.annulla`.
+ */
+export async function cancelScheduledMessageAction(fd: FormData) {
+  let error = "";
+  let title = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "message_id");
+    if (!id) throw new Error("Comunicazione mancante.");
+    const ref = docRef(COLLECTIONS.messages, id);
+    await runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Comunicazione non trovata.");
+      const data = snap.data() || {};
+      if (!canCancelScheduledMessage(data)) {
+        throw new Error("La comunicazione non è più programmata e non può essere annullata.");
+      }
+      title = String(data.title || "comunicazione");
+      tx.update(ref, {
+        status: "annullata",
+        cancelledAt: new Date().toISOString(),
+        cancelledBy: session.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "comunicazione.annulla",
+      entityType: "message",
+      entityId: id,
+      summary: `Annullata comunicazione programmata "${title}"`,
+      metadata: { messageId: id, title },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(
+    error
+      ? withQuery("/gestione/comunicazioni", { errore: error })
+      : withQuery("/gestione/comunicazioni", { ok: "annullata" }),
+  );
 }
 
 export async function saveCommunicationTemplateAction(fd: FormData) {

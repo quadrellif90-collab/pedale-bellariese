@@ -17,6 +17,7 @@ import {
   FieldValue,
 } from "@/lib/firebase/firestore";
 import { isStaleClaim } from "./queue-claim";
+import { isCancelledMessage, isScheduledMessage, isScheduledMessageDue } from "./campaign-status";
 import { emptyMessageStats, messageStatsFromDeliveries } from "./communication-metrics";
 import {
   emailAttachmentsHtml,
@@ -770,14 +771,16 @@ export async function releaseScheduledMessages(): Promise<number> {
   const scheduled = await listAllDocs(COLLECTIONS.messages, [where("status", "==", "programmata")], null, 200).catch(() => []);
   let released = 0;
   for (const message of scheduled) {
-    if (!message.scheduledAt || new Date(message.scheduledAt).getTime() > now) continue;
+    if (!isScheduledMessageDue(message, now)) continue;
     // Il passaggio a «in_invio» avviene in transazione: se un altro ciclo (cron o
-    // «Esegui ciclo ora») ha già preso in carico il messaggio, le consegne non si duplicano.
+    // «Esegui ciclo ora») ha già preso in carico il messaggio o lo ha annullato,
+    // le consegne non si duplicano e il messaggio annullato resta tale.
     const claimed = await runTransaction(async (tx) => {
       const ref = docRef(COLLECTIONS.messages, message.id);
       const snap = await tx.get(ref);
+      if (!snap.exists) return false;
       const data = snap.data() as any;
-      if (!snap.exists || data?.status !== "programmata") return false;
+      if (!isScheduledMessage(data)) return false;
       tx.update(ref, { status: "in_invio", releasedAt: new Date().toISOString(), updatedAt: FieldValue.serverTimestamp() });
       return true;
     }).catch(() => false);
@@ -983,7 +986,7 @@ export async function processQueue(limit = 30): Promise<{ processed: number; sen
       summary.failed++;
       continue;
     }
-    if (message.status === "annullata") {
+    if (isCancelledMessage(message)) {
       await updateDoc(COLLECTIONS.messageDeliveries, delivery.id, {
         status: "saltata",
         lastError: "Campagna annullata",

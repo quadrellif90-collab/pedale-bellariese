@@ -14,6 +14,8 @@ import { CommunicationImages, type ComposerImage } from "@/components/client/Com
 import { CommunicationAttachments, type ComposerAttachment } from "@/components/client/CommunicationAttachments";
 import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
+import { CancelScheduledMessageButton } from "@/components/client/CancelScheduledMessageButton";
+import { canCancelScheduledMessage } from "@/lib/campaign-status";
 import { loadStaffDigestPreview } from "@/lib/staff-digest-server";
 import { loadExpenseDigestPreview } from "@/lib/expense-digest-server";
 import {
@@ -142,6 +144,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
       {ok === "test-inviato" ? <Notice tone="ok" className="mb-6">Email di prova inviata al tuo indirizzo.</Notice> : null}
       {ok === "inviata" ? <Notice tone="ok" className="mb-6">Comunicazione messa in coda e inviata ai destinatari selezionati. Controlla il riepilogo qui sotto.</Notice> : null}
       {ok === "programmata" ? <Notice tone="ok" className="mb-6">Comunicazione programmata: verrà inviata alla data indicata dal cron del club.</Notice> : null}
+      {ok === "annullata" ? <Notice tone="ok" className="mb-6">Comunicazione annullata: non verrà inviata.</Notice> : null}
       {ok === "template" ? <Notice tone="ok" className="mb-6">Template salvato.</Notice> : null}
       {ok === "template-eliminato" ? <Notice tone="ok" className="mb-6">Template eliminato.</Notice> : null}
       {ok === "immagine-eliminata" ? <Notice tone="ok" className="mb-6">Immagine orfana eliminata.</Notice> : null}
@@ -665,6 +668,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                   <th>Consegne</th>
                   <th>Aperture / click</th>
                   <th>Data</th>
+                  <th>Azioni</th>
                 </tr>
               </thead>
               <tbody>
@@ -699,6 +703,13 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                         )}
                       </td>
                       <td className="whitespace-nowrap text-xs text-nero/65">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
+                      <td className="whitespace-nowrap">
+                        {canCancelScheduledMessage(m) ? (
+                          <CancelScheduledMessageButton messageId={String(m.id)} title={String(m.title || "")} />
+                        ) : (
+                          <span className="text-xs text-nero/35">—</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
