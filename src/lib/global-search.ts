@@ -1,13 +1,14 @@
 /**
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
  * risultati per sezione (soci, tesseramenti, eventi, iscrizioni eventi,
- * ordini, pagamenti, spese, fornitori, news, verbali), limiti e permessi.
- * Funzioni pure senza accesso a Firestore.
+ * ordini, pagamenti, spese, fornitori, rimborsi, news, verbali, comunicazioni),
+ * limiti e permessi. Funzioni pure senza accesso a Firestore.
  */
 
 import { registrationStatusLabel } from "./domain";
 import { paymentReasonLabel } from "./exports";
 import { meetingMinutesTypeLabel } from "./meeting-minutes";
+import { normalizeReimbursement, reimbursementStatusLabel } from "./reimbursements";
 import { normalizeSupplier } from "./suppliers";
 import { fullName } from "./utils";
 
@@ -23,8 +24,10 @@ export type GlobalSearchSectionKey =
   | "payments"
   | "expenses"
   | "suppliers"
+  | "reimbursements"
   | "news"
-  | "meetingMinutes";
+  | "meetingMinutes"
+  | "communications";
 
 export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   key: GlobalSearchSectionKey;
@@ -39,8 +42,10 @@ export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   { key: "payments", label: "Pagamenti", permission: "payments.manage" },
   { key: "expenses", label: "Spese", permission: "payments.manage" },
   { key: "suppliers", label: "Fornitori", permission: "payments.manage" },
+  { key: "reimbursements", label: "Rimborsi", permission: "payments.manage" },
   { key: "news", label: "News", permission: "content.manage" },
   { key: "meetingMinutes", label: "Verbali", permission: "members.read" },
+  { key: "communications", label: "Comunicazioni", permission: "communications.send" },
 ];
 
 export type GlobalSearchMatches = {
@@ -67,8 +72,10 @@ export type GlobalSearchInput = {
   payments?: any[];
   expenses?: any[];
   suppliers?: any[];
+  reimbursements?: any[];
   news?: any[];
   meetingMinutes?: any[];
+  communications?: any[];
   limit?: number;
 };
 
@@ -325,6 +332,66 @@ export function searchSuppliers(suppliers: any[] = [], query: any, limit: any = 
   return sliceMatches(matched, limit);
 }
 
+/** Cerca rimborsi per socio, causale, note, metodo o stato. */
+export function searchReimbursements(
+  reimbursements: any[] = [],
+  members: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const byId = membersById(members);
+  const matched = (reimbursements || [])
+    .filter((reimbursement) => {
+      if (!reimbursement?.id) return false;
+      const row = normalizeReimbursement(reimbursement);
+      const member = byId[String(row.memberId || "")];
+      return matchesQuery(
+        [
+          row.memberName,
+          member ? fullName(member) : "",
+          row.description,
+          row.notes,
+          row.method,
+          row.status,
+          reimbursementStatusLabel(row.status),
+        ],
+        normalizeSearchQuery(query),
+      );
+    })
+    .sort(
+      (a, b) =>
+        String(b.date || b.data || "").localeCompare(String(a.date || a.data || "")) ||
+        String(b.createdAt || b.created_at || "").localeCompare(String(a.createdAt || a.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")),
+    );
+  return sliceMatches(matched, limit);
+}
+
+/** Cerca comunicazioni per titolo, oggetto o testo. */
+export function searchCommunications(
+  communications: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const matched = (communications || [])
+    .filter(
+      (communication) =>
+        communication?.id &&
+        matchesQuery(
+          [communication.title, communication.subject, communication.bodyMd, communication.body_md],
+          normalizeSearchQuery(query),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        String(b.createdAt || b.created_at || "").localeCompare(String(a.createdAt || a.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")),
+    );
+  return sliceMatches(matched, limit);
+}
+
 /** Cerca news per titolo. */
 export function searchNews(posts: any[] = [], query: any, limit: any = GLOBAL_SEARCH_LIMIT): GlobalSearchMatches {
   if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
@@ -426,11 +493,20 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   if (hasSectionPermission("suppliers", permissions, isAdmin)) {
     add("suppliers", searchSuppliers(input.suppliers || [], query, input.limit));
   }
+  if (hasSectionPermission("reimbursements", permissions, isAdmin)) {
+    add(
+      "reimbursements",
+      searchReimbursements(input.reimbursements || [], input.members || [], query, input.limit),
+    );
+  }
   if (hasSectionPermission("news", permissions, isAdmin)) {
     add("news", searchNews(input.news || [], query, input.limit));
   }
   if (hasSectionPermission("meetingMinutes", permissions, isAdmin)) {
     add("meetingMinutes", searchMeetingMinutes(input.meetingMinutes || [], query, input.limit));
+  }
+  if (hasSectionPermission("communications", permissions, isAdmin)) {
+    add("communications", searchCommunications(input.communications || [], query, input.limit));
   }
   const total = sections.reduce((sum, section) => sum + section.total, 0);
   return { query, sections, total };

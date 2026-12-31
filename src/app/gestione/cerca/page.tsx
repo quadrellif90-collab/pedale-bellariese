@@ -11,6 +11,7 @@ import {
 import { paymentReasonLabel } from "@/lib/exports";
 import { registrationStatusLabel } from "@/lib/domain";
 import { meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
+import { normalizeReimbursement, reimbursementStatusLabel } from "@/lib/reimbursements";
 import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ export default async function AdminGlobalSearchPage({
   const canOrders = hasPermission(session, "clothing.manage");
   const canPayments = hasPermission(session, "payments.manage");
   const canNews = hasPermission(session, "content.manage");
+  const canCommunications = hasPermission(session, "communications.send");
   const needMembers = canMembers || canMemberships || canOrders || canPayments || canEvents;
 
   let members: any[] = [];
@@ -43,12 +45,27 @@ export default async function AdminGlobalSearchPage({
   let payments: any[] = [];
   let expenses: any[] = [];
   let suppliers: any[] = [];
+  let reimbursements: any[] = [];
   let news: any[] = [];
   let meetingMinutes: any[] = [];
+  let communications: any[] = [];
   let loadError = "";
   if (query) {
     try {
-      [members, memberships, events, eventRegistrations, orders, payments, expenses, suppliers, news, meetingMinutes] = await Promise.all([
+      [
+        members,
+        memberships,
+        events,
+        eventRegistrations,
+        orders,
+        payments,
+        expenses,
+        suppliers,
+        reimbursements,
+        news,
+        meetingMinutes,
+        communications,
+      ] = await Promise.all([
         needMembers ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
         canMemberships ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
         canEvents ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
@@ -57,8 +74,10 @@ export default async function AdminGlobalSearchPage({
         canPayments ? listAllDocs(COLLECTIONS.payments, [], null, 5000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.expenses, [], null, 5000) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.suppliers, [], null, 500) : Promise.resolve([]),
+        canPayments ? listAllDocs(COLLECTIONS.reimbursements, [], null, 5000) : Promise.resolve([]),
         canNews ? listAllDocs(COLLECTIONS.newsPosts, [], null, 1000) : Promise.resolve([]),
         canMembers ? listAllDocs(COLLECTIONS.meetingMinutes, [], null, 1000) : Promise.resolve([]),
+        canCommunications ? listAllDocs(COLLECTIONS.messages, [], null, 1000) : Promise.resolve([]),
       ]);
     } catch (error) {
       loadError = getErrorMessage(error);
@@ -82,8 +101,10 @@ export default async function AdminGlobalSearchPage({
     payments,
     expenses,
     suppliers,
+    reimbursements,
     news,
     meetingMinutes,
+    communications,
   });
 
   const sectionHref = (key: GlobalSearchSectionKey, item: any): string => {
@@ -107,7 +128,12 @@ export default async function AdminGlobalSearchPage({
       const id = String(item.id || "").trim();
       return id ? `/gestione/fornitori?modifica=${encodeURIComponent(id)}` : "/gestione/fornitori";
     }
+    if (key === "reimbursements") {
+      const id = String(item.id || "").trim();
+      return id ? `/gestione/rimborsi?modifica=${encodeURIComponent(id)}` : "/gestione/rimborsi";
+    }
     if (key === "meetingMinutes") return `/gestione/verbali/${encodeURIComponent(String(item.id))}`;
+    if (key === "communications") return "/gestione/comunicazioni";
     return `/gestione/contenuti/news/${encodeURIComponent(String(item.id))}`;
   };
 
@@ -174,9 +200,33 @@ export default async function AdminGlobalSearchPage({
       const supplier = normalizeSupplier(item);
       title = supplier.name || "Fornitore";
       subtitle = [supplier.contactName, supplier.taxId].filter(Boolean).join(" · ");
+    } else if (key === "reimbursements") {
+      const reimbursement = normalizeReimbursement(item);
+      const member = membersById[String(reimbursement.memberId || "")];
+      title = reimbursement.memberName || (member ? fullName(member) : "") || "Rimborso";
+      subtitle = [
+        reimbursement.description,
+        reimbursement.method,
+        reimbursement.date ? formatDate(reimbursement.date) : "",
+        euro(reimbursement.amountCents),
+        reimbursementStatusLabel(reimbursement.status),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     } else if (key === "meetingMinutes") {
       title = String(item.title ?? item.titolo ?? "Verbale");
       subtitle = [meetingMinutesTypeLabel(item.type ?? item.tipo), item.date ? formatDate(item.date) : ""]
+        .filter(Boolean)
+        .join(" · ");
+    } else if (key === "communications") {
+      title = String(item.title || item.subject || "Comunicazione");
+      subtitle = [
+        item.subject && item.subject !== item.title ? String(item.subject) : "",
+        item.status ? String(item.status) : "",
+        item.sentAt || item.scheduledAt || item.createdAt
+          ? formatDateTime(item.sentAt || item.scheduledAt || item.createdAt)
+          : "",
+      ]
         .filter(Boolean)
         .join(" · ");
     } else {
@@ -209,7 +259,7 @@ export default async function AdminGlobalSearchPage({
       <PageHeader
         kicker="Ricerca"
         title="Cerca nel gestionale."
-        intro="Cerca in un unico posto soci, tesseramenti, eventi, iscrizioni eventi, ordini, pagamenti, spese, fornitori, news e verbali. I risultati rispettano i permessi del tuo ruolo."
+        intro="Cerca in un unico posto soci, tesseramenti, eventi, iscrizioni eventi, ordini, pagamenti, spese, fornitori, rimborsi, news, verbali e comunicazioni. I risultati rispettano i permessi del tuo ruolo."
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 
