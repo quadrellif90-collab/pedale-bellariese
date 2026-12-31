@@ -16,6 +16,12 @@ import { CommunicationPreview } from "@/components/client/CommunicationPreview";
 import { AudienceSegments, type AudienceSegmentItem } from "@/components/client/AudienceSegments";
 import { CancelScheduledMessageButton } from "@/components/client/CancelScheduledMessageButton";
 import { canCancelScheduledMessage } from "@/lib/campaign-status";
+import {
+  CAMPAIGN_STATUSES,
+  filterCampaigns,
+  hasCampaignFilters,
+  normalizeCampaignFilters,
+} from "@/lib/campaign-filters";
 import { loadStaffDigestPreview } from "@/lib/staff-digest-server";
 import { loadExpenseDigestPreview } from "@/lib/expense-digest-server";
 import {
@@ -33,6 +39,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   await requireStaffPage("communications.send");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const filters = normalizeCampaignFilters({
+    testo: typeof sp.testo === "string" ? sp.testo : "",
+    stato: typeof sp.stato === "string" ? sp.stato : "",
+  });
   let messages: any[] = [], failed: any[] = [], templates: any[] = [], events: any[] = [], images: any[] = [], attachments: any[] = [], segments: any[] = [];
   let loadError = "";
   try {
@@ -49,6 +59,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
   }
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const filteredMessages = filterCampaigns(messages, filters);
+  const hasFilters = hasCampaignFilters(filters);
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   images.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
@@ -650,12 +662,38 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         </section>
       ) : null}
 
-      <section className="card mt-8">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
+        <div>
+          <label className="label" htmlFor="comm-q">Cerca</label>
+          <input
+            id="comm-q"
+            name="testo"
+            defaultValue={filters.q}
+            className="input"
+            placeholder="Titolo o oggetto"
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="comm-status">Stato</label>
+          <select id="comm-status" name="stato" defaultValue={filters.status} className="select">
+            <option value="">Tutti</option>
+            {CAMPAIGN_STATUSES.map((status) => (
+              <option key={status.value} value={status.value}>{status.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <a href="/gestione/comunicazioni" className="btn-ghost">Azzera filtri</a>
+        </div>
+      </form>
+
+      <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Comunicazioni inviate</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{messages.length} messaggi</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredMessages.length} risultati</span>
         </div>
-        {messages.length ? (
+        {filteredMessages.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -672,7 +710,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                 </tr>
               </thead>
               <tbody>
-                {messages.slice(0, 100).map((m) => {
+                {filteredMessages.slice(0, 100).map((m) => {
                   const stats = parseJson<any>(m.stats, {});
                   const emailSent = Number(stats.emailSent ?? stats.sent ?? 0);
                   const openRate = engagementPercent(Number(stats.opened || 0), emailSent);
@@ -716,7 +754,13 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               </tbody>
             </table>
           </div>
-        ) : <p className="text-sm text-nero/65">Nessuna comunicazione inviata finora.</p>}
+        ) : (
+          <p className="text-sm text-nero/65">
+            {hasFilters
+              ? "Nessuna comunicazione corrisponde ai filtri."
+              : "Nessuna comunicazione inviata finora."}
+          </p>
+        )}
       </section>
     </div>
   );
