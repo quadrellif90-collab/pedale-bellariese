@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildEventChangeMessage, detectEventChanges } from "../src/lib/event-change-notices";
+import {
+  buildEventCancellationMessage,
+  buildEventChangeMessage,
+  detectEventCancellation,
+  detectEventChanges,
+} from "../src/lib/event-change-notices";
 
 const PREVIOUS = {
   id: "ev1",
@@ -107,5 +112,93 @@ describe("avviso modifica evento: messaggio", () => {
   it("restituisce null senza evento o senza modifiche", () => {
     expect(buildEventChangeMessage(null, [])).toBeNull();
     expect(buildEventChangeMessage(PREVIOUS, [])).toBeNull();
+  });
+});
+
+describe("avviso annullamento evento: rilevamento", () => {
+  const CANCELLED = { ...PREVIOUS, status: "cancelled" };
+
+  it("rileva solo il passaggio da pubblicato ad annullato non ancora avvisato", () => {
+    expect(detectEventCancellation(PREVIOUS, CANCELLED)).toBe(true);
+    expect(detectEventCancellation({ ...PREVIOUS, status: "draft" }, CANCELLED)).toBe(false);
+    expect(detectEventCancellation(PREVIOUS, { ...PREVIOUS, status: "published" })).toBe(false);
+    expect(detectEventCancellation(CANCELLED, CANCELLED)).toBe(false);
+    expect(detectEventCancellation(null, CANCELLED)).toBe(false);
+    expect(detectEventCancellation(PREVIOUS, null)).toBe(false);
+  });
+
+  it("non ripete l'avviso se l'evento ha già registrato l'annullamento", () => {
+    expect(
+      detectEventCancellation(
+        { ...PREVIOUS, cancellationNotifiedAt: "2026-06-01T10:00:00.000Z" },
+        CANCELLED,
+      ),
+    ).toBe(false);
+    expect(
+      detectEventCancellation(PREVIOUS, { ...CANCELLED, cancellationNotifiedAt: "2026-06-01T10:00:00.000Z" }),
+    ).toBe(false);
+    expect(
+      detectEventCancellation(
+        { ...PREVIOUS, cancellation_notified_at: "2026-06-01T10:00:00.000Z" },
+        CANCELLED,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("avviso annullamento evento: messaggio", () => {
+  it("compone titolo, oggetto e testo con data e ora di Roma, luogo e link all'evento", () => {
+    const message = buildEventCancellationMessage(
+      { ...PREVIOUS, status: "cancelled" },
+      { baseUrl: "https://esempio.it/" },
+    );
+    expect(message).not.toBeNull();
+    if (!message) return;
+    expect(message.title).toBe("Evento annullato: Uscita domenicale");
+    expect(message.subject).toBe("Evento annullato: Uscita domenicale · Pedale Bellariese");
+    expect(message.eventId).toBe("ev1");
+    expect(message.startAt).toBe("2026-06-14T07:00:00.000Z");
+    expect(message.whenLabel).toContain("14 giugno 2026");
+    expect(message.whenLabel).toContain("09:00");
+    expect(message.whenLabel).toContain("ora italiana");
+    expect(message.locationLabel).toBe("Piazza del paese — Via Roma 1");
+    expect(message.eventUrl).toBe("https://esempio.it/eventi/uscita-domenicale");
+    expect(message.bodyMd).toContain("**Uscita domenicale**");
+    expect(message.bodyMd).toContain("è stato annullato");
+    expect(message.bodyMd).toContain("09:00");
+    expect(message.bodyMd).toContain("Piazza del paese — Via Roma 1");
+    expect(message.bodyMd).toContain("[Apri l'evento](https://esempio.it/eventi/uscita-domenicale)");
+    expect(message.bodyMd).not.toContain("undefined");
+  });
+
+  it("uscita invernale, giornata intera, dati mancanti e link di riserva", () => {
+    const winter = buildEventCancellationMessage(
+      { id: "ev2", title: "Uscita invernale", startAt: "2026-01-10T08:00:00Z" },
+      { baseUrl: "https://esempio.it", clubName: "Club Test" },
+    );
+    expect(winter).not.toBeNull();
+    if (winter) {
+      expect(winter.whenLabel).toContain("10 gennaio 2026");
+      expect(winter.whenLabel).toContain("09:00");
+      expect(winter.locationLabel).toBe("Luogo da definire");
+      expect(winter.eventUrl).toBe("https://esempio.it/eventi/ev2");
+      expect(winter.subject).toBe("Evento annullato: Uscita invernale · Club Test");
+    }
+    const allDay = buildEventCancellationMessage({ ...PREVIOUS, allDay: true }, { baseUrl: "https://esempio.it" });
+    expect(allDay).not.toBeNull();
+    if (allDay) {
+      expect(allDay.whenLabel).toContain("giornata intera");
+      expect(allDay.bodyMd).not.toContain("09:00");
+    }
+    const minimal = buildEventCancellationMessage({ id: "ev3", title: "" });
+    expect(minimal).not.toBeNull();
+    if (minimal) {
+      expect(minimal.title).toBe("Evento annullato: Evento");
+      expect(minimal.whenLabel).toBe("Data da definire");
+      expect(minimal.locationLabel).toBe("Luogo da definire");
+      expect(minimal.eventUrl).toBe("/eventi/ev3");
+      expect(minimal.bodyMd).toContain("[Apri l'evento](/eventi/ev3)");
+    }
+    expect(buildEventCancellationMessage(null)).toBeNull();
   });
 });
