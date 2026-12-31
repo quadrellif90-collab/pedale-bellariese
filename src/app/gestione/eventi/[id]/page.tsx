@@ -5,7 +5,7 @@ import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 // tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
-import { adminRecordPaymentAction, duplicateEventAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
+import { adminRecordPaymentAction, duplicateEventAction, promoteWaitlistedRegistrationAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, groupEventRegistrations } from "@/lib/exports";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
@@ -53,6 +53,7 @@ export default async function AdminEventDetailPage({
   const customFields = parseCustomFields(event.customFields);
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
 
   const renderReg = (r: any) => {
     const member = membersById[r.memberId];
@@ -72,9 +73,19 @@ export default async function AdminEventDetailPage({
               </ul>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
-            <Badge tone={r.paymentStatus === "pagato" || r.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(r.paymentStatus)}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={r.status === "confermata" ? "ok" : r.status === "lista_attesa" ? "warn" : "neutral"}>{registrationStatusLabel(r.status)}</Badge>
+              <Badge tone={r.paymentStatus === "pagato" || r.paymentStatus === "esente" ? "ok" : "warn"}>{paymentStatusLabel(r.paymentStatus)}</Badge>
+            </div>
+            {r.status === "lista_attesa" ? (
+              <form action={promoteWaitlistedRegistrationAction}>
+                <input type="hidden" name="registration_id" value={r.id} />
+                <input type="hidden" name="event_id" value={event.id} />
+                <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
+                <button type="submit" className="btn-primary btn-sm"><Icon name="arrow" className="-rotate-90" /> Promuovi</button>
+              </form>
+            ) : null}
           </div>
         </div>
         <details className="mt-3">
@@ -186,7 +197,11 @@ export default async function AdminEventDetailPage({
         }
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
-      {ok ? <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice> : null}
+      {ok && msg ? (
+        <Notice tone={ok === "promozione-saltata" ? "warn" : "ok"} className="mb-6">{msg}</Notice>
+      ) : ok ? (
+        <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice>
+      ) : null}
       {event.seriesId ? (
         <Notice tone="info" className="mb-6">
           <div className="space-y-1">

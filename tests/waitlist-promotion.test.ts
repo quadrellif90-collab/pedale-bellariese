@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "../src/lib/waitlist-promotion";
+import {
+  buildWaitlistPromotionEmail,
+  isWaitlistRegistration,
+  selectFirstWaitlisted,
+  selectWaitlistPromotionTarget,
+} from "../src/lib/waitlist-promotion";
 
 const EVENT = {
   id: "e1",
@@ -85,5 +90,56 @@ describe("promozione lista d'attesa: composizione dell'email", () => {
     expect(buildWaitlistPromotionEmail({ event: EVENT, member: null })).toBeNull();
     expect(buildWaitlistPromotionEmail({ event: null, member: MEMBER })).toBeNull();
     expect(buildWaitlistPromotionEmail()).toBeNull();
+  });
+});
+
+describe("promozione manuale dalla lista d'attesa", () => {
+  it("riconosce le iscrizioni in lista d'attesa", () => {
+    expect(isWaitlistRegistration({ status: "lista_attesa" })).toBe(true);
+    expect(isWaitlistRegistration({ status: " Lista_Attesa " })).toBe(true);
+    expect(isWaitlistRegistration({ status: "confermata" })).toBe(false);
+    expect(isWaitlistRegistration({ status: "annullata" })).toBe(false);
+    expect(isWaitlistRegistration({})).toBe(false);
+    expect(isWaitlistRegistration(null)).toBe(false);
+  });
+
+  it("seleziona il socio destinatario solo se l'iscrizione è ancora in attesa", () => {
+    const member = { ...MEMBER, id: "m1", userId: "u1" };
+    expect(selectWaitlistPromotionTarget({ id: "r2", memberId: "m1", status: "lista_attesa" }, member)).toEqual({
+      registrationId: "r2",
+      memberId: "m1",
+      memberName: "Anna Bianchi",
+      email: "anna@example.it",
+      userId: "u1",
+    });
+    expect(selectWaitlistPromotionTarget({ id: "r2", memberId: "m1", status: "confermata" }, member)).toBeNull();
+    expect(selectWaitlistPromotionTarget({ id: "r2", memberId: "m1", status: "annullata" }, member)).toBeNull();
+    expect(selectWaitlistPromotionTarget({ id: "r2", memberId: "m1", status: "lista_attesa" }, null)).toMatchObject({
+      registrationId: "r2",
+      memberId: "m1",
+      memberName: "",
+      email: "",
+      userId: "",
+    });
+    expect(selectWaitlistPromotionTarget({ id: "r2", status: "lista_attesa" }, null)).toBeNull();
+    expect(selectWaitlistPromotionTarget(null, member)).toBeNull();
+  });
+
+  it("compone il messaggio per il destinatario selezionato", () => {
+    const registration = { id: "r2", memberId: "m1", status: "lista_attesa" };
+    const member = { ...MEMBER, id: "m1", userId: "u1" };
+    const target = selectWaitlistPromotionTarget(registration, member);
+    const message = buildWaitlistPromotionEmail({
+      event: EVENT,
+      member,
+      baseUrl: "https://club.example",
+    });
+    expect(target).toMatchObject({ registrationId: "r2", memberId: "m1", email: "anna@example.it" });
+    expect(message).toMatchObject({
+      email: target?.email,
+      name: target?.memberName,
+      subject: "Posto confermato: Giro delle Colline · Pedale Bellariese",
+    });
+    expect(message?.bodyMd).toContain("[Apri l'evento](https://club.example/eventi/giro-colline)");
   });
 });

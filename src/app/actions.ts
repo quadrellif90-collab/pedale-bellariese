@@ -126,7 +126,12 @@ import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
 import { notifyEventChanges } from "@/lib/event-change-server";
 import { notifyExpenseBudgetOverrun } from "@/lib/expense-budget-alert-server";
-import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitlist-promotion";
+import {
+  buildWaitlistPromotionEmail,
+  isWaitlistRegistration,
+  selectFirstWaitlisted,
+  selectWaitlistPromotionTarget,
+} from "@/lib/waitlist-promotion";
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
 import {
   buildReimbursementExpenseDescription,
@@ -4056,6 +4061,133 @@ export async function updateRegistrationAdminAction(fd: FormData) {
   }
   revalidatePath(back);
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "iscrizione" }));
+}
+
+/**
+ * Promuove manualmente un iscritto dalla lista d'attesa: in transazione verifica
+ * che sia ancora in `lista_attesa`, lo porta a `confermata` con `promotedAt`,
+ * accoda via coda notifiche email e notifica in-app con
+ * `buildWaitlistPromotionEmail` e scrive l'audit `evento.lista-attesa-promosso`;
+ * chi non è più in lista d'attesa viene saltato.
+ */
+export async function promoteWaitlistedRegistrationAction(fd: FormData) {
+  const eventId = str(fd, "event_id");
+  const regId = str(fd, "registration_id");
+  const back = safeBack(fd.get("back"), eventId ? `/gestione/eventi/${eventId}` : "/gestione/eventi");
+  let error = "";
+  let okCode = "promosso";
+  let msg = "";
+  try {
+    const session = await requirePermission("events.manage");
+    if (!regId) throw new Error("Iscrizione mancante.");
+    const ref = docRef(COLLECTIONS.eventRegistrations, regId);
+    let promoted: any = null;
+    await runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error("Iscrizione non trovata.");
+      const current = { id: snap.id, ...(snap.data() || {}) };
+      if (!isWaitlistRegistration(current)) return;
+      tx.update(ref, {
+        status: "confermata",
+        promotedAt: new Date().toISOString(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      promoted = current;
+    });
+    if (!promoted) {
+      okCode = "promozione-saltata";
+      msg = "L'iscrizione non è più in lista d'attesa: nessuna promozione eseguita.";
+    } else {
+      const promotedEventId = String(promoted.eventId || eventId || "");
+      const memberId = String(promoted.memberId || "");
+      const [member, event] = await Promise.all([
+        memberId ? getDoc(COLLECTIONS.members, memberId) : Promise.resolve(null),
+        promotedEventId ? getDoc(COLLECTIONS.events, promotedEventId) : Promise.resolve(null),
+      ]);
+      const target = selectWaitlistPromotionTarget(promoted, member);
+      const displayName = target?.memberName || (member ? fullName(member) : "") || memberId || "socio";
+      const emailMessage = buildWaitlistPromotionEmail({
+        event,
+        member,
+        baseUrl: await getBaseUrl().catch(() => ""),
+      });
+      let emailMessageId = "";
+      let emailError = "";
+      let inappFallback = false;
+      if (emailMessage && target) {
+        try {
+          const res = await queueBulkMessage({
+            title: emailMessage.title,
+            subject: emailMessage.subject,
+            bodyMd: emailMessage.bodyMd,
+            category: "servizio",
+            channels: ["email", "inapp"],
+            recipients: [
+              {
+                type: "member",
+                id: target.memberId,
+                name: emailMessage.name,
+                email: emailMessage.email,
+                userId: target.userId || member?.userId || undefined,
+                prefs: mergePrefs(member?.prefs),
+              },
+            ],
+            audience: { kind: "event_waitlist", eventId: promotedEventId },
+            link: "/area/eventi",
+            createdBy: session.uid,
+            processNow: false,
+          });
+          emailMessageId = res.messageId;
+        } catch (e) {
+          emailError = getErrorMessage(e);
+          console.warn("[lista attesa] notifica:", emailError);
+        }
+      }
+      if (!emailMessageId) {
+        const userId = target?.userId || String(member?.userId || "");
+        if (userId) {
+          await createNotification({
+            userId,
+            title: "Sei stato ammesso dall'elenco d'attesa",
+            body: `Il tuo posto per ${event?.title || "l'evento"} è stato confermato.`,
+            link: "/area/eventi",
+          });
+          inappFallback = true;
+        }
+      }
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "evento.lista-attesa-promosso",
+        entityType: "event_registration",
+        entityId: regId,
+        summary: `Promosso manualmente dalla lista d'attesa ${displayName} per l'evento «${event?.title || "Evento"}»`,
+        metadata: {
+          eventId: promotedEventId,
+          registrationId: regId,
+          memberId,
+          emailQueued: Boolean(emailMessageId),
+          messageId: emailMessageId,
+          inappQueued: Boolean(emailMessageId || inappFallback),
+          ...(emailError ? { emailError } : {}),
+        },
+      });
+      if (emailMessageId) {
+        msg = `Promosso dalla lista d'attesa: ${displayName}. Email e notifica in-app accodate.`;
+      } else if (inappFallback) {
+        msg = `Promosso dalla lista d'attesa: ${displayName}. Notifica in-app inviata; email non accodata.`;
+      } else {
+        msg = `Promosso dalla lista d'attesa: ${displayName}.`;
+      }
+      if (promotedEventId) revalidatePath(`/gestione/eventi/${promotedEventId}`);
+    }
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath(back);
+  revalidatePath("/gestione/eventi");
+  revalidatePath("/area/eventi");
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: okCode, msg }));
 }
 
 /**
