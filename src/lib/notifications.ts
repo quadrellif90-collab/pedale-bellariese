@@ -19,6 +19,12 @@ import {
 import { isStaleClaim } from "./queue-claim";
 import { emptyMessageStats, messageStatsFromDeliveries } from "./communication-metrics";
 import {
+  emailAttachmentsHtml,
+  emailAttachmentsText,
+  normalizeCommunicationAttachmentRefs,
+  type CommunicationAttachmentRef,
+} from "./communication-attachments";
+import {
   DEFAULT_EMAIL,
   DEFAULT_MEMBER_PREFS,
   DEFAULT_TELEGRAM,
@@ -68,6 +74,7 @@ export type CampaignInput = {
   scheduledAt?: string;
   telegramChannel?: boolean;
   createdBy?: string;
+  attachments?: CommunicationAttachmentRef[];
 };
 
 /* ------------------------------- Configurazione ------------------------------ */
@@ -129,12 +136,15 @@ export type EmailLayoutOptions = {
   preheader?: string;
   /** URL pubblico del sito: rende assoluti link e immagini relativi del corpo. */
   baseUrl?: string;
+  /** Documenti PDF allegati alla comunicazione, mostrati con nome e link di download. */
+  attachments?: CommunicationAttachmentRef[];
 };
 
 /** Contenuto HTML dell'email (tabelle e stili inline): è quello che si vede
  *  nell'anteprima del composer e dentro il documento completo di emailLayout. */
 export function emailContent(opts: EmailLayoutOptions): string {
   const content = renderMarkdown(opts.bodyMd, { baseUrl: opts.baseUrl });
+  const attachments = emailAttachmentsHtml(opts.attachments, opts.baseUrl);
   const unsub = opts.unsubscribeUrl
     ? `<p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#4c5a61">Non vuoi ricevere queste comunicazioni? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:#0a7a88">Disiscriviti</a>.</p>`
     : "";
@@ -148,6 +158,7 @@ export function emailContent(opts: EmailLayoutOptions): string {
         <tr><td style="padding:30px 28px 26px">
           <h1 style="margin:0 0 18px;font-family:Impact,'Arial Narrow',sans-serif;font-size:30px;line-height:1.05;text-transform:uppercase;color:#001319">${escapeHtml(opts.title)}</h1>
           <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#26323c">${content}</div>
+          ${attachments}
           ${unsub}
         </td></tr>
         <tr><td style="padding:18px 28px;background:#eef1f2;font-size:11px;line-height:1.6;color:#4c5a61">
@@ -249,15 +260,23 @@ export async function sendEmailNow(opts: {
   }
 }
 
-export async function sendTestEmail(toEmail: string, name: string, subject: string, bodyMd: string) {
+export async function sendTestEmail(
+  toEmail: string,
+  name: string,
+  subject: string,
+  bodyMd: string,
+  attachments: CommunicationAttachmentRef[] = [],
+) {
   const cfg = await getEmailConfig();
   const baseUrl = await getBaseUrl();
+  const refs = normalizeCommunicationAttachmentRefs(attachments);
+  const text = [markdownToText(bodyMd), emailAttachmentsText(refs, baseUrl)].filter(Boolean).join("\n\n");
   await sendEmailNow({
     to: toEmail,
     name,
     subject: `[TEST] ${subject}`,
-    html: emailLayout({ title: subject, bodyMd, preheader: "Invio di prova dal gestionale", baseUrl }),
-    text: markdownToText(bodyMd),
+    html: emailLayout({ title: subject, bodyMd, preheader: "Invio di prova dal gestionale", baseUrl, attachments: refs }),
+    text,
     replyTo: cfg.reply_to || undefined,
   });
 }
@@ -645,6 +664,7 @@ async function createMessageRow(input: {
   status: string;
   scheduledAt?: string;
   createdBy?: string;
+  attachments?: CommunicationAttachmentRef[];
 }): Promise<string> {
   return createDoc(COLLECTIONS.messages, {
     title: input.title,
@@ -656,6 +676,7 @@ async function createMessageRow(input: {
     status: input.status,
     scheduledAt: input.scheduledAt || null,
     createdBy: input.createdBy || "",
+    attachments: normalizeCommunicationAttachmentRefs(input.attachments),
     stats: JSON.stringify(emptyMessageStats()),
   });
 }
@@ -671,6 +692,7 @@ export async function queueBulkMessage(opts: {
   telegramChannel?: boolean;
   createdBy?: string;
   processNow?: boolean;
+  attachments?: CommunicationAttachmentRef[];
 }): Promise<{ messageId: string; queued: number }> {
   const messageId = await createMessageRow({
     title: opts.title,
@@ -681,6 +703,7 @@ export async function queueBulkMessage(opts: {
     audience: opts.audience || { resolved: opts.recipients.length },
     status: "in_invio",
     createdBy: opts.createdBy,
+    attachments: opts.attachments,
   });
   const queued = await queueDeliveriesForRecipients({
     messageId,
@@ -718,6 +741,7 @@ export async function dispatchCampaign(input: CampaignInput & { createdBy?: stri
       status: "programmata",
       scheduledAt: input.scheduledAt,
       createdBy: input.createdBy,
+      attachments: input.attachments,
     });
     return { messageId, queued: 0, recipients: recipients.length, message: "Campagna programmata." };
   }
@@ -732,6 +756,7 @@ export async function dispatchCampaign(input: CampaignInput & { createdBy?: stri
     telegramChannel: input.telegramChannel,
     createdBy: input.createdBy,
     processNow: true,
+    attachments: input.attachments,
   });
   return { messageId: res.messageId, queued: res.queued, recipients: recipients.length, message: "Campagna messa in coda." };
 }
@@ -835,13 +860,15 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
   if (channel === "email") {
     const unsub = category === "marketing" ? await unsubscribeUrlForRecipient(delivery.recipientType, delivery.recipientId, "email") : undefined;
     const baseUrl = await getBaseUrl();
-    const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject, baseUrl });
+    const attachments = normalizeCommunicationAttachmentRefs(message.attachments);
+    const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject, baseUrl, attachments });
+    const text = [markdownToText(bodyMd), emailAttachmentsText(attachments, baseUrl)].filter(Boolean).join("\n\n");
     await sendEmailNow({
       to: delivery.address,
       name: delivery.recipientName || delivery.address,
       subject,
       html,
-      text: markdownToText(bodyMd),
+      text,
       marketing: category === "marketing",
       unsubscribeUrl: unsub,
       deliveryId: delivery.id,

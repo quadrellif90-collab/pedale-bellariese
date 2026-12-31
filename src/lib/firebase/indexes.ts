@@ -144,6 +144,7 @@ export const COLLECTIONS = {
   messageDeliveries: "message_deliveries",
   communicationTemplates: "communication_templates",
   communicationImages: "communication_images",
+  communicationAttachments: "communication_attachments",
   audienceSegments: "audience_segments",
   mailingSubscribers: "mailing_subscribers",
   telegramLinks: "telegram_links",

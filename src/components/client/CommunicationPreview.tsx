@@ -26,6 +26,9 @@ export function CommunicationPreview() {
       fd.set("subject", fieldValue("msg-subject"));
       fd.set("category", fieldValue("msg-category"));
       fd.set("body_md", fieldValue("msg-body"));
+      document.querySelectorAll<HTMLInputElement>('input[name="attachment_ids"]').forEach((input) => {
+        if (input.value) fd.append("attachment_ids", input.value);
+      });
       const res = await fetch("/gestione/comunicazioni/anteprima", { method: "POST", body: fd });
       if (!res.ok) {
         const detail = await res.text().catch(() => "");
