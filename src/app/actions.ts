@@ -4310,9 +4310,11 @@ export async function saveSettingsAction(fd: FormData) {
         "club_name", "city", "tagline", "hero_kicker", "hero_title", "hero_text", "about_short",
         "email", "phone", "address", "instagram", "facebook", "strava", "youtube", "iban",
         "iban_holder", "payment_instructions", "membership_note", "weekly_ride", "founded_year", "newsletter_text",
+        "public_balance_note",
       ];
       const next: Record<string, any> = { ...current };
       for (const k of keys) next[k] = str(fd, k);
+      next.public_balance_enabled = bool(fd, "public_balance_enabled");
       await setSetting("site", next);
       invalidateContent(["site"]);
     } else if (section === "email") {

@@ -4,6 +4,7 @@ import { MobileMenu } from "@/components/client/MobileMenu";
 import { NavLink } from "@/components/client/NavLink";
 import { SiteHeaderActions } from "@/components/client/SiteSession";
 import type { SiteSettings } from "@/lib/defaults";
+import { normalizePublicBalanceSettings } from "@/lib/public-balance";
 import { subscribeMailingAction } from "@/app/actions";
 
 const NAV = [
@@ -40,6 +41,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 }
 
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
+  const publicBalanceEnabled = normalizePublicBalanceSettings(settings).enabled;
   const socials = [
     { href: settings.instagram, label: "Instagram" },
     { href: settings.facebook, label: "Facebook" },
@@ -91,6 +93,13 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
                 Guida
               </Link>
             </li>
+            {publicBalanceEnabled ? (
+              <li>
+                <Link href="/trasparenza" className="text-paper/70 transition-colors hover:text-paper">
+                  Rendiconto annuale
+                </Link>
+              </li>
+            ) : null}
             <li>
               <Link href="/privacy" className="text-paper/70 transition-colors hover:text-paper">
                 Privacy e consensi

@@ -293,6 +293,13 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 
 **Attività aperte**: l'export del registro non applica i filtri della pagina; non sono configurati Sentry né monitoraggio uptime esterno; la consultazione live del registro e degli export non è stata eseguita in questo ambiente (le verifiche sono su codice e test unitari).
 
+### 7. Rendiconto pubblico (/trasparenza)
+
+1. In Gestione → Impostazioni → Sito pubblico attivare «Rendiconto pubblico» (spento di default) e, se serve, compilare la nota del club; i campi stanno in `settings/site` (`public_balance_enabled`, `public_balance_note`) e si salvano con «Salva impostazioni sito» (permesso `settings.manage`). Il salvataggio invalida la cache `site`, quindi footer e pagina si aggiornano subito.
+2. Quando è attivo, il footer del sito mostra il link «Rendiconto annuale» e la pagina pubblica `/trasparenza` mostra incassi dalla prima nota, spese, saldo e spese per categoria (con percentuale) dell'anno scelto, con selettore anno; nessun dato personale viene pubblicato. Se l'opzione è spenta o non ci sono incassi/spese registrati, la pagina mostra «Rendiconto non disponibile».
+3. La composizione è in `buildPublicBalanceReport` e `normalizePublicBalanceSettings` (`src/lib/public-balance.ts`, test `tests/public-balance.test.ts`); la pagina riusa `buildAnnualBalance` e `loadPrimaNota`. La pagina è in `src/app/(sito)/trasparenza/page.tsx` e il link condizionale nel footer in `src/components/site/SiteChrome.tsx`.
+- **Attività aperte**: pubblicazione e verifica dal vivo della pagina con dati Firestore reali e del link nel footer non eseguite in questo ambiente.
+
 ## Supabase (Postgres, Auth, Realtime, Edge Functions) — scaffold non usato per i dati del club
 
 - **Progetto**: progetto Supabase in regione UE, lo stesso dell'archivio file; URL e chiave pubblicabile sono valori pubblici predefiniti in `src/lib/project-defaults.ts` e sovrascrivibili da ambiente. I dati del club restano su Firestore; il login resta Firebase.

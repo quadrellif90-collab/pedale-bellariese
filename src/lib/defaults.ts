@@ -20,6 +20,8 @@
   weekly_ride: string;
   founded_year: string;
   newsletter_text: string;
+  public_balance_enabled: boolean;
+  public_balance_note: string;
 };
 
 export const DEFAULT_SITE: SiteSettings = {
@@ -47,6 +49,8 @@ export const DEFAULT_SITE: SiteSettings = {
   weekly_ride: "Domenica mattina · ritrovo al lungomare",
   founded_year: "1987",
   newsletter_text: "Una email al mese con uscite, eventi e vita del club. Niente spam.",
+  public_balance_enabled: false,
+  public_balance_note: "",
 };
 
 export type EmailSettings = {
