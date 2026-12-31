@@ -165,6 +165,14 @@ import {
   planBulkMembershipReminders,
 } from "@/lib/membership-reminder-bulk";
 import {
+  PUBLIC_BALANCE_SEND_RULE,
+  buildPublicBalanceReportMessage,
+  buildPublicBalanceSendSummary,
+  planPublicBalanceReportRecipients,
+} from "@/lib/public-balance-send";
+import { buildPublicBalanceReport, normalizePublicBalanceSettings } from "@/lib/public-balance";
+import { loadPrimaNota } from "@/lib/prima-nota-server";
+import {
   dispatchCampaign,
   emailLayout,
   getEmailConfig,
@@ -1965,6 +1973,131 @@ export async function sendBulkMembershipRemindersAction(fd: FormData) {
   }
   revalidatePath("/gestione/tesseramenti")
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "solleciti", msg }))
+}
+
+/**
+ * Invia il rendiconto annuale pubblico ai soci attivi con email valida tramite
+ * la coda notifiche (email e notifica in-app), deduplicando per socio e anno
+ * in reminder_dispatches e mostrando l'esito con inviati, già inviati e saltati.
+ */
+export async function sendPublicBalanceReportAction(fd: FormData) {
+  const back = "/gestione/pagamenti/bilancio"
+  let error = ""
+  let msg = ""
+  let year = ""
+  try {
+    const session = await requirePermission("payments.manage")
+    year = str(fd, "anno")
+    if (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 2100) {
+      throw new Error("Anno non valido.")
+    }
+    const site = await getSetting<any>("site", {})
+    const publicBalance = normalizePublicBalanceSettings(site)
+    if (!publicBalance.enabled) {
+      throw new Error("Il rendiconto pubblico non è attivo: attivalo in Impostazioni → Sito pubblico.")
+    }
+    const [primaNotaResult, expenses, members, dispatches, baseUrl] = await Promise.all([
+      loadPrimaNota({}),
+      listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.reminderDispatches, [where("ruleKey", "==", PUBLIC_BALANCE_SEND_RULE)], null, 5000).catch(() => []),
+      getBaseUrl(),
+    ])
+    const report = buildPublicBalanceReport({
+      enabled: true,
+      note: publicBalance.note,
+      year,
+      primaNotaRows: primaNotaResult?.primaNota?.rows || [],
+      expenses: expenses || [],
+      clubName: site.club_name,
+    })
+    if (!report.available || report.year !== year) {
+      throw new Error(`Nessun rendiconto pubblico disponibile per l'anno ${year}.`)
+    }
+    const plan = planPublicBalanceReportRecipients({ year, members, dispatches })
+    let sent = 0
+    let queued = 0
+    let messageId = ""
+    if (plan.toSend.length) {
+      const message = buildPublicBalanceReportMessage({
+        year,
+        incomeCents: report.incomeCents,
+        expenseCents: report.expenseCents,
+        balanceCents: report.balanceCents,
+        note: report.note,
+        clubName: report.clubName,
+        baseUrl,
+      })
+      const recipients = plan.toSend.map((item) => ({
+        type: "member" as const,
+        id: String(item.member.id || ""),
+        name: item.name,
+        email: item.email,
+        userId: item.member.userId || undefined,
+        prefs: mergePrefs(item.member.prefs),
+      }))
+      const res = await queueBulkMessage({
+        title: message.title,
+        subject: message.subject,
+        bodyMd: message.bodyMd,
+        category: "servizio",
+        channels: ["inapp", "email"],
+        recipients,
+        audience: { kind: "public_balance_report", year },
+        link: `/trasparenza?anno=${encodeURIComponent(year)}`,
+        createdBy: session.uid,
+        processNow: false,
+      })
+      if (!res.queued) {
+        throw new Error("Nessun canale disponibile per inviare il rendiconto ai soci selezionati.")
+      }
+      sent = plan.toSend.length
+      queued = res.queued
+      messageId = res.messageId || ""
+      const sentAt = new Date().toISOString()
+      for (const item of plan.toSend) {
+        await createDoc(COLLECTIONS.reminderDispatches, {
+          ruleKey: PUBLIC_BALANCE_SEND_RULE,
+          entityType: "member",
+          entityId: String(item.member.id),
+          dueKey: year,
+          sentAt,
+        })
+      }
+      await processQueue(500).catch((e) => console.warn("[rendiconto] coda:", getErrorMessage(e)))
+    }
+    const summary = buildPublicBalanceSendSummary({
+      year,
+      sent,
+      alreadySent: plan.alreadySent.length,
+      skipped: plan.skipped.length,
+    })
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "rendiconto.invio-soci",
+      entityType: "message",
+      entityId: messageId || year,
+      summary: summary.message,
+      metadata: {
+        year,
+        sent,
+        alreadySent: plan.alreadySent.length,
+        skipped: plan.skipped.length,
+        queued,
+        messageId,
+        incomeCents: report.incomeCents,
+        expenseCents: report.expenseCents,
+        balanceCents: report.balanceCents,
+      },
+    })
+    msg = summary.message
+  } catch (e) {
+    error = getErrorMessage(e)
+  }
+  revalidatePath("/gestione/pagamenti/bilancio")
+  const base = year ? withQuery(back, { anno: year }) : back
+  redirect(error ? withQuery(base, { errore: error }) : withQuery(base, { ok: "rendiconto", msg }))
 }
 
 /* ---------------------- Azioni ripristinate (Firebase) ---------------------- */

@@ -665,6 +665,7 @@ async function createMessageRow(input: {
   scheduledAt?: string;
   createdBy?: string;
   attachments?: CommunicationAttachmentRef[];
+  link?: string;
 }): Promise<string> {
   return createDoc(COLLECTIONS.messages, {
     title: input.title,
@@ -677,6 +678,7 @@ async function createMessageRow(input: {
     scheduledAt: input.scheduledAt || null,
     createdBy: input.createdBy || "",
     attachments: normalizeCommunicationAttachmentRefs(input.attachments),
+    ...(input.link ? { link: String(input.link).trim() } : {}),
     stats: JSON.stringify(emptyMessageStats()),
   });
 }
@@ -693,6 +695,7 @@ export async function queueBulkMessage(opts: {
   createdBy?: string;
   processNow?: boolean;
   attachments?: CommunicationAttachmentRef[];
+  link?: string;
 }): Promise<{ messageId: string; queued: number }> {
   const messageId = await createMessageRow({
     title: opts.title,
@@ -704,6 +707,7 @@ export async function queueBulkMessage(opts: {
     status: "in_invio",
     createdBy: opts.createdBy,
     attachments: opts.attachments,
+    link: opts.link,
   });
   const queued = await queueDeliveriesForRecipients({
     messageId,
@@ -829,7 +833,7 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
       userId: delivery.recipientId,
       title,
       body: truncate(markdownToText(bodyMd), 600),
-      link: "/area/comunicazioni",
+      link: message.link || "/area/comunicazioni",
       category,
     });
     return { status: "inviata" };
