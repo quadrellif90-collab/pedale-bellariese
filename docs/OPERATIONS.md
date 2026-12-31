@@ -147,7 +147,8 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 3. «Nuovo rimborso» crea il documento con audit `rimborso.crea`; «Modifica» carica il rimborso nel modulo e salva con `rimborso.modifica`; «Elimina» rimuove il documento con `rimborso.elimina` senza cancellare l'eventuale spesa collegata.
 4. «Segna rimborsato» salva `reimbursedAt` (data odierna a Roma) e `reimbursedBy`/`reimbursedByName` in transazione e crea una sola spesa collegata in `expenses` con categoria `altro`, descrizione «Rimborso a <socio>: <causale>», stesso importo, metodo e data del rimborso e campo `reimbursementId`; una seconda esecuzione sullo stesso rimborso viene rifiutata. L'azione scrive l'audit `rimborso.rimborsato`.
 5. Normalizzazione, filtri, totali, stato e composizione della descrizione sono in `src/lib/reimbursements.ts` con test in `tests/reimbursements.test.ts`.
-- **Attività aperte**: creazione, modifica, eliminazione, segna rimborsato con spesa collegata e blocco del doppio rimborso non sono stati provati dal vivo con Firestore reale in questo ambiente.
+6. I pulsanti CSV e XLSX della sezione «Rimborsi registrati» scaricano da `/api/export/rimborsi` (permesso `payments.manage`) le stesse righe filtrate per anno e stato, con colonne Data, Socio, Causale, Importo, Metodo, Note e Stato; colonne e righe sono in `src/lib/reimbursements-export.ts` (`REIMBURSEMENT_COLUMNS`, `buildReimbursementsExport`) con test in `tests/reimbursements-export.test.ts`.
+- **Attività aperte**: creazione, modifica, eliminazione, segna rimborsato con spesa collegata, blocco del doppio rimborso e download CSV/XLSX non sono stati provati dal vivo con Firestore reale in questo ambiente.
 
 **Pagamento online con Stripe (opzionale)**
 
