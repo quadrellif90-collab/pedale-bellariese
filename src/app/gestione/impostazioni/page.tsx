@@ -30,6 +30,7 @@ import { normalizeStripeSettings, stripeAvailability, stripeEnvConfig } from "@/
 import { normalizeStaffDigestSettings, STAFF_DIGEST_WEEKDAYS } from "@/lib/staff-digest";
 import { normalizeExpenseDigestSettings } from "@/lib/expense-digest";
 import { normalizeAnnualBalanceDigestSettings } from "@/lib/annual-balance-digest";
+import { normalizePublicBalanceSettings } from "@/lib/public-balance";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     getSystemConfig().catch(() => ({})),
   ]);
   const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
+  const publicBalance = normalizePublicBalanceSettings(site);
   const email = { ...DEFAULT_EMAIL, ...(emailRaw || {}) };
   const telegram = { ...DEFAULT_TELEGRAM, ...(telegramRaw || {}) };
   const reminders = { ...DEFAULT_REMINDERS, ...(remindersRaw || {}) };
@@ -496,6 +498,34 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="sm:col-span-2">
               <label htmlFor="f-payment-instructions" className="label">Istruzioni pagamenti</label>
               <textarea id="f-payment-instructions" name="payment_instructions" defaultValue={site.payment_instructions} className="textarea" />
+            </div>
+            <div className="rounded-xl border border-nero/10 bg-paper/60 p-4 sm:col-span-2">
+              <div className="eyebrow mb-2">Rendiconto pubblico</div>
+              <label className="flex items-start gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  name="public_balance_enabled"
+                  defaultChecked={publicBalance.enabled}
+                  className="checkbox mt-0.5"
+                />
+                <span>Abilita la pagina pubblica «Rendiconto annuale» (/trasparenza) e il link nel footer del sito</span>
+              </label>
+              <p className="mt-2 text-xs leading-relaxed text-nero/65">
+                Quando è attiva, la pagina <code>/trasparenza</code> mostra incassi, spese, saldo e spese per categoria
+                dell&apos;anno scelto, senza dati personali dei soci. Se non ci sono dati o l&apos;opzione è spenta mostra
+                «Rendiconto non disponibile».
+              </p>
+              <div className="mt-3">
+                <label htmlFor="f-public-balance-note" className="label">Nota del club (facoltativa)</label>
+                <textarea
+                  id="f-public-balance-note"
+                  name="public_balance_note"
+                  rows={2}
+                  defaultValue={publicBalance.note}
+                  placeholder="Es. Documento riepilogativo approvato dall'assemblea dei soci."
+                  className="textarea"
+                />
+              </div>
             </div>
             <div className="sm:col-span-2">
               <button type="submit" className="btn-primary">Salva impostazioni sito <Icon name="check" /></button>
