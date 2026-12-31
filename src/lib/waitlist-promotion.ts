@@ -37,6 +37,39 @@ export function selectFirstWaitlisted(registrations: any[] = []): any | null {
   return waiting[0] || null;
 }
 
+/** Vero se l'iscrizione è ancora in lista d'attesa. */
+export function isWaitlistRegistration(registration: any): boolean {
+  return Boolean(registration) && cleanText(registration?.status).toLowerCase() === "lista_attesa";
+}
+
+export type WaitlistPromotionTarget = {
+  registrationId: string;
+  memberId: string;
+  memberName: string;
+  email: string;
+  userId: string;
+};
+
+/**
+ * Seleziona il destinatario della promozione manuale dalla lista d'attesa:
+ * restituisce i dati di iscrizione e socio solo se l'iscrizione è ancora in
+ * `lista_attesa` e ha un socio collegato; altrimenti null.
+ */
+export function selectWaitlistPromotionTarget(registration: any, member: any = null): WaitlistPromotionTarget | null {
+  if (!isWaitlistRegistration(registration)) return null;
+  const memberId = cleanText(member?.id ?? memberIdOf(registration));
+  if (!memberId) return null;
+  const email = normalizeEmail(member?.email);
+  const memberName = member ? fullName(member).trim() || email : "";
+  return {
+    registrationId: cleanText(registration?.id),
+    memberId,
+    memberName,
+    email,
+    userId: cleanText(member?.userId ?? member?.user_id),
+  };
+}
+
 export type WaitlistPromotionEmail = {
   email: string;
   name: string;
