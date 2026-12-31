@@ -2180,6 +2180,15 @@ body::before {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.annual-balance-sheet-club-note {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
 
 /* Stampa del bilancio: solo il foglio A4 verticale, saldo negativo in rosso. */
 @media print {

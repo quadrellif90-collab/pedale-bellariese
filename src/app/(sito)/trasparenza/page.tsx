@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { getSiteSettings } from "@/lib/content";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
@@ -64,17 +65,25 @@ export default async function TransparencyPage({
             </p>
           </div>
           {report.available ? (
-            <form method="get" action="/trasparenza" className="flex flex-wrap items-end gap-2">
-              <div>
-                <label htmlFor="transparency-year" className="label">Anno</label>
-                <select id="transparency-year" name="anno" defaultValue={report.year} className="select">
-                  {report.years.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit" className="btn-dark btn-sm">Mostra</button>
-            </form>
+            <div className="flex flex-wrap items-end gap-2">
+              <form method="get" action="/trasparenza" className="flex flex-wrap items-end gap-2">
+                <div>
+                  <label htmlFor="transparency-year" className="label">Anno</label>
+                  <select id="transparency-year" name="anno" defaultValue={report.year} className="select">
+                    {report.years.map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className="btn-dark btn-sm">Mostra</button>
+              </form>
+              <Link
+                href={`/trasparenza/stampa?anno=${encodeURIComponent(report.year)}`}
+                className="btn-outline btn-sm"
+              >
+                <Icon name="download" /> Stampa rendiconto
+              </Link>
+            </div>
           ) : null}
         </div>
       </section>
