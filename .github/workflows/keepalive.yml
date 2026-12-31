@@ -2,16 +2,17 @@ name: Ping del sito
 
 # Ping del sito.
 #
-# In origine teneva sveglio il servizio Render (piano Free, che si spegne dopo
-# 15 minuti senza richieste) con una chiamata pubblica a GET /api/ping ogni
-# 5 minuti. La pianificazione è sospesa temporaneamente perché l'hosting Render
-# non è raggiungibile: il workflow resta avviabile a mano da «Run workflow» e
-# per riattivarlo basta togliere il commento al blocco `schedule` qui sotto.
-# Usa la variable APP_URL già presente nel repository, la stessa del cron.
+# Tiene sveglio il servizio Render (piano Free, che si spegne dopo 15 minuti
+# senza richieste) con una chiamata pubblica a GET /api/ping ogni 5 minuti,
+# nella finestra serale: 19:00–22:00 ora italiana d'inverno (18:00–20:55 UTC;
+# d'estate slitta di un'ora: 20:00–23:00). ~3 ore al giorno = ~98 h/mese, più
+# le sveglie del cron orario che restano (~200 h/mese): dentro le 750 ore del
+# workspace. Usa la variable APP_URL già presente nel repository, la stessa del
+# cron.
 
 on:
-  # schedule:
-  #   - cron: "*/5 * * * *"
+  schedule:
+    - cron: "*/5 18-20 * * *"
   workflow_dispatch:
 
 permissions:
