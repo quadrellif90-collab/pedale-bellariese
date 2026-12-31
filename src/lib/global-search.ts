@@ -1,8 +1,8 @@
 /**
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
  * risultati per sezione (soci, tesseramenti, eventi, iscrizioni eventi,
- * ordini, pagamenti, spese, fornitori, rimborsi, news, verbali, comunicazioni),
- * limiti e permessi. Funzioni pure senza accesso a Firestore.
+ * ordini, pagamenti, spese, fornitori, rimborsi, news, messaggi dal sito,
+ * verbali, comunicazioni), limiti e permessi. Funzioni pure senza accesso a Firestore.
  */
 
 import { registrationStatusLabel } from "./domain";
@@ -26,6 +26,7 @@ export type GlobalSearchSectionKey =
   | "suppliers"
   | "reimbursements"
   | "news"
+  | "contactMessages"
   | "meetingMinutes"
   | "communications";
 
@@ -44,6 +45,7 @@ export const GLOBAL_SEARCH_SECTIONS: ReadonlyArray<{
   { key: "suppliers", label: "Fornitori", permission: "payments.manage" },
   { key: "reimbursements", label: "Rimborsi", permission: "payments.manage" },
   { key: "news", label: "News", permission: "content.manage" },
+  { key: "contactMessages", label: "Messaggi dal sito", permission: "content.manage" },
   { key: "meetingMinutes", label: "Verbali", permission: "members.read" },
   { key: "communications", label: "Comunicazioni", permission: "communications.send" },
 ];
@@ -74,6 +76,7 @@ export type GlobalSearchInput = {
   suppliers?: any[];
   reimbursements?: any[];
   news?: any[];
+  contactMessages?: any[];
   meetingMinutes?: any[];
   communications?: any[];
   limit?: number;
@@ -392,6 +395,30 @@ export function searchCommunications(
   return sliceMatches(matched, limit);
 }
 
+/** Cerca messaggi dal sito per nome, email, oggetto o testo del messaggio. */
+export function searchContactMessages(
+  messages: any[] = [],
+  query: any,
+  limit: any = GLOBAL_SEARCH_LIMIT,
+): GlobalSearchMatches {
+  if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
+  const matched = (messages || [])
+    .filter(
+      (message) =>
+        message?.id &&
+        matchesQuery(
+          [message.name, message.email, message.subject, message.message],
+          normalizeSearchQuery(query),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        String(b.createdAt || b.created_at || "").localeCompare(String(a.createdAt || a.created_at || "")) ||
+        String(a.id || "").localeCompare(String(b.id || "")),
+    );
+  return sliceMatches(matched, limit);
+}
+
 /** Cerca news per titolo. */
 export function searchNews(posts: any[] = [], query: any, limit: any = GLOBAL_SEARCH_LIMIT): GlobalSearchMatches {
   if (!normalizeSearchQuery(query)) return { items: [], total: 0 };
@@ -501,6 +528,9 @@ export function buildGlobalSearchResults(input: GlobalSearchInput = {}): GlobalS
   }
   if (hasSectionPermission("news", permissions, isAdmin)) {
     add("news", searchNews(input.news || [], query, input.limit));
+  }
+  if (hasSectionPermission("contactMessages", permissions, isAdmin)) {
+    add("contactMessages", searchContactMessages(input.contactMessages || [], query, input.limit));
   }
   if (hasSectionPermission("meetingMinutes", permissions, isAdmin)) {
     add("meetingMinutes", searchMeetingMinutes(input.meetingMinutes || [], query, input.limit));
