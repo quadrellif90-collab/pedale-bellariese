@@ -124,7 +124,7 @@ import {
 } from "@/lib/season-closure";
 import { loadSeasonClosureSources } from "@/lib/season-closure-server";
 import { buildEventDuplicate } from "@/lib/event-duplicate";
-import { notifyEventChanges } from "@/lib/event-change-server";
+import { notifyEventCancellation, notifyEventChanges } from "@/lib/event-change-server";
 import { notifyExpenseBudgetOverrun } from "@/lib/expense-budget-alert-server";
 import {
   buildWaitlistPromotionEmail,
@@ -3801,6 +3801,7 @@ export async function saveEventAction(fd: FormData) {
   let createdOccurrences = 0;
   let updatedSeriesCount = 0;
   let notifiedRegistrants = 0;
+  let notifiedKind = "";
   let recurrence: EventRecurrence | null = null;
   try {
     const session = await requirePermission("events.manage");
@@ -3862,6 +3863,9 @@ export async function saveEventAction(fd: FormData) {
       status,
       publishedAt: status === "published" ? existing?.publishedAt || new Date().toISOString() : existing?.publishedAt || null,
     };
+    if (status !== "cancelled" && existing?.cancellationNotifiedAt) {
+      data.cancellationNotifiedAt = FieldValue.delete();
+    }
     if (fd.has("custom_fields_json")) {
       data.customFields = serializeCustomFields(fd.get("custom_fields_json"));
     }
@@ -3895,6 +3899,7 @@ export async function saveEventAction(fd: FormData) {
       delete shared.regClosesAt;
       delete shared.publishedAt;
       delete shared.status;
+      delete shared.cancellationNotifiedAt;
       const dateReference = {
         startAt,
         endAt: data.endAt,
@@ -3917,12 +3922,29 @@ export async function saveEventAction(fd: FormData) {
         entityId: id,
         summary: `Modificata la serie di ${title}: ${updatedSeriesCount} occorrenze aggiornate`,
       });
+      if (existing) {
+        try {
+          const cancellation = await notifyEventCancellation(
+            { previous: existing, event: { ...existing, ...data, id } },
+            {
+              actorUserId: session.uid,
+              actorName: session.displayName || session.email || "",
+            },
+          );
+          if (cancellation.notified > 0) {
+            notifiedRegistrants += cancellation.notified;
+            notifiedKind = "annullamento";
+          }
+        } catch (noticeError) {
+          console.warn("[evento] avviso annullamento:", getErrorMessage(noticeError));
+        }
+      }
       try {
         const notice = await notifyEventChanges(changeEntries, {
           actorUserId: session.uid,
           actorName: session.displayName || session.email || "",
         });
-        notifiedRegistrants = notice.notified;
+        notifiedRegistrants += notice.notified;
       } catch (noticeError) {
         console.warn("[evento] avviso modifiche:", getErrorMessage(noticeError));
       }
@@ -3964,15 +3986,31 @@ export async function saveEventAction(fd: FormData) {
         summary: `${existing ? "Modificato" : "Creato"} evento ${title}${createdOccurrences ? ` (${createdOccurrences} occorrenze create come bozze)` : ""}`,
       });
       if (existing) {
+        const nextEvent = { ...existing, ...data, id };
         try {
-          const notice = await notifyEventChanges(
-            [{ previous: existing, event: { ...existing, ...data, id } }],
+          const cancellation = await notifyEventCancellation(
+            { previous: existing, event: nextEvent },
             {
               actorUserId: session.uid,
               actorName: session.displayName || session.email || "",
             },
           );
-          notifiedRegistrants = notice.notified;
+          if (cancellation.notified > 0) {
+            notifiedRegistrants += cancellation.notified;
+            notifiedKind = "annullamento";
+          }
+        } catch (noticeError) {
+          console.warn("[evento] avviso annullamento:", getErrorMessage(noticeError));
+        }
+        try {
+          const notice = await notifyEventChanges(
+            [{ previous: existing, event: nextEvent }],
+            {
+              actorUserId: session.uid,
+              actorName: session.displayName || session.email || "",
+            },
+          );
+          notifiedRegistrants += notice.notified;
         } catch (noticeError) {
           console.warn("[evento] avviso modifiche:", getErrorMessage(noticeError));
         }
@@ -3985,11 +4023,12 @@ export async function saveEventAction(fd: FormData) {
   revalidatePath("/gestione/eventi");
   revalidatePath("/eventi");
   const notifiedQuery = notifiedRegistrants > 0 ? String(notifiedRegistrants) : "";
+  const notifiedReason = notifiedKind || "";
   if (error) redirect(withQuery("/gestione/eventi", { errore: error }));
-  if (updatedSeriesCount > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", aggiornati: String(updatedSeriesCount), avvisati: notifiedQuery }));
-  if (createdOccurrences > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", creati: String(createdOccurrences), avvisati: notifiedQuery }));
-  if (recurrence) redirect(withQuery("/gestione/eventi", { ok: "serie", avvisati: notifiedQuery }));
-  redirect(withQuery("/gestione/eventi", { ok: "evento", avvisati: notifiedQuery }));
+  if (updatedSeriesCount > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", aggiornati: String(updatedSeriesCount), avvisati: notifiedQuery, avviso: notifiedReason }));
+  if (createdOccurrences > 0) redirect(withQuery("/gestione/eventi", { ok: "serie", creati: String(createdOccurrences), avvisati: notifiedQuery, avviso: notifiedReason }));
+  if (recurrence) redirect(withQuery("/gestione/eventi", { ok: "serie", avvisati: notifiedQuery, avviso: notifiedReason }));
+  redirect(withQuery("/gestione/eventi", { ok: "evento", avvisati: notifiedQuery, avviso: notifiedReason }));
 }
 
 /**

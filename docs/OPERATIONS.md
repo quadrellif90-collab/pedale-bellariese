@@ -240,6 +240,12 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 2. Per gli iscritti confermati accoda via coda notifiche (`queueBulkMessage`, canali `inapp` e `email`, categoria `servizio`) un avviso con i valori precedenti e nuovi (data e ora in Europe/Rome) e il link all'evento; l'esito del salvataggio nella pagina Eventi mostra quanti iscritti sono stati avvisati.
 3. Ogni avviso inviato o fallito scrive la voce di audit `evento.avviso-modifica` con le modifiche e il numero di iscritti. La composizione del messaggio è in `src/lib/event-change-notices.ts` (test `tests/event-change-notices.test.ts`), l'invio in `src/lib/event-change-server.ts`.
 
+**Avviso annullamento evento**
+
+1. Quando dalla scheda evento (`saveEventAction`) un evento pubblicato viene salvato con stato `cancelled`, `detectEventCancellation` in `src/lib/event-change-notices.ts` rileva il passaggio (prima non annullato e senza avviso già registrato) e `notifyEventCancellation` accoda via coda notifiche (`queueBulkMessage`, canali `inapp` e `email`, categoria `servizio`) un avviso agli iscritti confermati contattabili, saltando chi non ha email, account collegato né tutori con email.
+2. Il messaggio composto da `buildEventCancellationMessage` contiene titolo dell'evento, data e ora in Europe/Rome, luogo e link alla pagina pubblica dell'evento; l'esito del salvataggio nella pagina Eventi mostra quanti iscritti sono stati avvisati dell'annullamento.
+3. Dopo l'invio l'evento registra `cancellationNotifiedAt` (rimosso quando torna pubblicato o in bozza) per non ripetere l'avviso; ogni invio riuscito o fallito scrive la voce di audit `evento.avviso-annullamento` con esito, destinatari e identificativo del messaggio. Test unitari in `tests/event-change-notices.test.ts`.
+
 **Webhook email (rimbalzi, disiscrizioni, aperture e click)**
 
 1. L'URL da registrare nel provider è `{APP_URL}/api/webhooks/brevo?token={brevo_webhook_secret}` (lo mostra Impostazioni → Sistema); la stessa route accetta anche gli eventi SendGrid. Il token è `settings/system.sendgrid_webhook_secret` o `brevo_webhook_secret` (condivisi); un token errato dà 401. Si può configurare a mano nel pannello del provider oppure con «Allinea tutti i servizi» (sezione «Allineamento servizi»).

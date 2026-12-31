@@ -29,7 +29,13 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const serieCreati = Number(typeof sp.creati === "string" && ok === "serie" ? sp.creati : 0) || 0;
   const serieAggiornati = Number(typeof sp.aggiornati === "string" ? sp.aggiornati : 0) || 0;
   const avvisati = Number(typeof sp.avvisati === "string" ? sp.avvisati : 0) || 0;
-  const avvisatiNote = avvisati > 0 ? ` Avvisati ${avvisati} iscritti delle modifiche.` : "";
+  const avvisatiTipo = typeof sp.avviso === "string" ? sp.avviso : "";
+  const avvisatiNote =
+    avvisati > 0
+      ? avvisatiTipo === "annullamento"
+        ? ` Avvisati ${avvisati} iscritti dell'annullamento.`
+        : ` Avvisati ${avvisati} iscritti delle modifiche.`
+      : "";
   const serie = typeof sp.serie === "string" ? sp.serie.trim() : "";
   const filters = normalizeEventFilters({
     testo: typeof sp.testo === "string" ? sp.testo : "",

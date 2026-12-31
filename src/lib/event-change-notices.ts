@@ -1,11 +1,11 @@
 /**
- * Avviso agli iscritti quando cambia data, ora o luogo di un evento
- * pubblicato: funzioni pure che rilevano le differenze tra prima e dopo e
- * compongono titolo, oggetto e testo del messaggio con i valori precedenti e
- * nuovi (data e ora in Europe/Rome) e il link all'evento. Nessun accesso a Firestore.
+ * Avvisi agli iscritti di un evento pubblicato: funzioni pure che rilevano le
+ * modifiche a data, ora o luogo tra prima e dopo e l'eventuale annullamento, e
+ * compongono titolo, oggetto e testo dei messaggi con data e ora in
+ * Europe/Rome, luogo e link all'evento. Nessun accesso a Firestore.
  */
 
-import { asDate, formatDateTime } from "./utils";
+import { asDate, formatDateLong, formatDateTime, formatTime } from "./utils";
 
 const DEFAULT_CLUB_NAME = "Pedale Bellariese";
 
@@ -26,6 +26,18 @@ export type EventChangeNoticeMessage = {
   eventTitle: string;
   eventUrl: string;
   changes: EventChange[];
+};
+
+export type EventCancellationMessage = {
+  title: string;
+  subject: string;
+  bodyMd: string;
+  eventId: string;
+  eventTitle: string;
+  startAt: string;
+  whenLabel: string;
+  locationLabel: string;
+  eventUrl: string;
 };
 
 function cleanText(value: any): string {
@@ -100,6 +112,65 @@ function eventPublicUrl(event: any, baseUrl: string): string {
   const key = cleanText(event?.slug || event?.id);
   if (!base) return key ? `/eventi/${encodeURIComponent(key)}` : "/eventi";
   return key ? `${base}/eventi/${encodeURIComponent(key)}` : `${base}/eventi`;
+}
+
+/**
+ * Vero se il salvataggio porta un evento da pubblicato ad annullato e
+ * l'avviso di annullamento non è ancora stato registrato sull'evento.
+ */
+export function detectEventCancellation(previous: any, next: any): boolean {
+  if (!previous || !next) return false;
+  if (!isPublishedEvent(previous)) return false;
+  if (cleanText(next?.status).toLowerCase() !== "cancelled") return false;
+  if (cleanText(previous?.cancellationNotifiedAt ?? previous?.cancellation_notified_at)) return false;
+  if (cleanText(next?.cancellationNotifiedAt ?? next?.cancellation_notified_at)) return false;
+  return true;
+}
+
+/**
+ * Compone titolo, oggetto e testo dell'avviso di annullamento con titolo,
+ * data e ora in Europe/Rome, luogo e link alla pagina pubblica dell'evento.
+ */
+export function buildEventCancellationMessage(
+  event: any,
+  options: { baseUrl?: string; clubName?: string } = {},
+): EventCancellationMessage | null {
+  if (!event) return null;
+  const clubName = cleanText(options.clubName) || DEFAULT_CLUB_NAME;
+  const eventTitle = cleanText(event.title) || "Evento";
+  const eventUrl = eventPublicUrl(event, options.baseUrl || "");
+  const locationLabel = eventLocationText(event) || "Luogo da definire";
+  const start = asDate(event.startAt ?? event.start_at);
+  const startAt = start ? start.toISOString() : "";
+  const allDay = event.allDay === true || event.all_day === true;
+  const whenLabel = start
+    ? allDay
+      ? `${formatDateLong(startAt)} (giornata intera)`
+      : `${formatDateLong(startAt)} alle ${formatTime(startAt)} (ora italiana)`
+    : "Data da definire";
+  const title = `Evento annullato: ${eventTitle}`;
+  const subject = `${title} · ${clubName}`;
+  const bodyMd = `Ciao,
+
+ti informiamo che l'evento **${eventTitle}** è stato annullato.
+
+- **Data e ora**: ${whenLabel}
+- **Luogo**: ${locationLabel}
+- **Dettagli**: [Apri l'evento](${eventUrl})
+
+A presto,
+${clubName}`;
+  return {
+    title,
+    subject,
+    bodyMd,
+    eventId: cleanText(event.id),
+    eventTitle,
+    startAt,
+    whenLabel,
+    locationLabel,
+    eventUrl,
+  };
 }
 
 /**
