@@ -125,6 +125,9 @@ export default async function AdminExpensesPage({
         intro="Registro delle spese del club con categoria, fornitore, metodo di pagamento e documento: cerca per testo, filtra per anno, periodo, categoria, fornitore e metodo, controlla i totali e il budget mensile."
         actions={
           <>
+            <Link href="/gestione/rimborsi" className="btn-outline btn-sm">
+              <Icon name="users" /> Rimborsi
+            </Link>
             <Link href="/gestione/fornitori" className="btn-outline btn-sm">
               <Icon name="users" /> Fornitori
             </Link>

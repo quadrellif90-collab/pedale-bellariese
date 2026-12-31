@@ -24,7 +24,7 @@ npm run typecheck && npm run test && npm run build
 ## Cosa è completo nel codice
 
 - Autenticazione Firebase lato server con sessione `fb_session`, registrazione, verifica email, reset password, primo admin da `BOOTSTRAP_ADMIN_EMAIL`, MFA TOTP applicativa.
-- Firestore con 45 collezioni (`src/lib/firebase/indexes.ts`), regole deny-by-default, indici in `firestore.indexes.json`, deploy regole/indici dall'app o dal workflow manuale.
+- Firestore con 46 collezioni (`src/lib/firebase/indexes.ts`), regole deny-by-default, indici in `firestore.indexes.json`, deploy regole/indici dall'app o dal workflow manuale.
 - Sito pubblico, area soci, gestionale completo: soci e certificati, tesseramenti/rate/pagamenti/ricevute/730, vestiario con consegne, eventi con ricorrenze/iscrizioni/check-in/export/stampe, iscrizioni pubbliche con consensi e firma, comunicazioni multi-canale con coda/statistiche/segmenti, mailing, contenuti, import/export, stagioni, verbali, libro soci, guida `/guida` e `/llms.txt`, permessi fail-closed.
 - Pagamenti manuali atomici sul residuo con idempotenza e ricevute numerate protette da `receipt_claims`; Stripe Checkout opzionale con webhook idempotente.
 - Backup ZIP completo (Firestore + file) con ripristino guidato, pianificazione e ritenzione ultimi 7; export completo NDJSON.

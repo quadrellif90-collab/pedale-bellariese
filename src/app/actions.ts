@@ -127,6 +127,11 @@ import { notifyEventChanges } from "@/lib/event-change-server";
 import { notifyExpenseBudgetOverrun } from "@/lib/expense-budget-alert-server";
 import { buildWaitlistPromotionEmail, selectFirstWaitlisted } from "@/lib/waitlist-promotion";
 import { EXPENSE_CATEGORIES, EXPENSE_PAYMENT_METHODS, normalizeExpenseCategory } from "@/lib/expenses";
+import {
+  buildReimbursementExpenseDescription,
+  isReimbursementPaid,
+  normalizeReimbursement,
+} from "@/lib/reimbursements";
 import { buildExpenseReceiptFileName, validateExpenseReceiptFile } from "@/lib/expense-receipt";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
 import {
@@ -2278,6 +2283,229 @@ export async function deleteExpenseAction(fd: FormData) {
   revalidatePath("/gestione/spese");
   revalidatePath("/gestione/pagamenti");
   redirect(error ? withQuery("/gestione/spese", { errore: error }) : withQuery("/gestione/spese", { ok: "spesa-eliminata" }));
+}
+
+/**
+ * Registra o modifica un rimborso spese a un socio in `reimbursements`: data,
+ * socio, causale, importo in centesimi, metodo di pagamento e note; scrive
+ * l'audit `rimborso.crea` o `rimborso.modifica`.
+ */
+export async function saveReimbursementAction(fd: FormData) {
+  let error = "";
+  let created = false;
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "reimbursement_id");
+    const date = parseDateFlexible(fd.get("date"));
+    if (!date) throw new Error("Indica una data valida per il rimborso.");
+    const memberId = str(fd, "member_id");
+    if (!memberId) throw new Error("Scegli il socio da rimborsare.");
+    const member = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Socio selezionato non trovato.");
+    const amountCents = cents(fd, "amount");
+    if (!Number.isFinite(amountCents) || amountCents <= 0) {
+      throw new Error("Indica un importo valido maggiore di zero.");
+    }
+    const normalized = normalizeReimbursement({
+      date,
+      memberId,
+      memberName: fullName(member),
+      description: fd.get("description"),
+      amountCents,
+      method: fd.get("method"),
+      notes: fd.get("notes"),
+    });
+    if (!normalized.description) throw new Error("Indica la causale del rimborso.");
+    const existing = id ? await getDoc(COLLECTIONS.reimbursements, id) : null;
+    if (id && !existing) throw new Error("Rimborso non trovato.");
+    const data: Record<string, any> = {
+      date: normalized.date,
+      memberId: normalized.memberId,
+      memberName: normalized.memberName,
+      description: normalized.description,
+      amountCents: normalized.amountCents,
+      method: normalized.method,
+      notes: normalized.notes,
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    };
+    let reimbursementId = id;
+    if (id) {
+      await updateDoc(COLLECTIONS.reimbursements, id, data);
+    } else {
+      data.status = "da_rimborsare";
+      data.createdBy = session.uid;
+      data.createdByName = session.displayName || session.email || "";
+      reimbursementId = await createDoc(COLLECTIONS.reimbursements, data);
+      created = true;
+    }
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: created ? "rimborso.crea" : "rimborso.modifica",
+      entityType: "reimbursement",
+      entityId: reimbursementId,
+      summary: `${created ? "Registrato" : "Modificato"} rimborso: ${normalized.memberName} · ${normalized.description} · ${euro(normalized.amountCents)}`,
+      metadata: {
+        date: normalized.date,
+        memberId: normalized.memberId,
+        memberName: normalized.memberName,
+        description: normalized.description,
+        amountCents: normalized.amountCents,
+        method: normalized.method,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/rimborsi");
+  revalidatePath("/gestione/spese");
+  redirect(
+    error
+      ? withQuery("/gestione/rimborsi", { errore: error })
+      : withQuery("/gestione/rimborsi", { ok: created ? "rimborso-creato" : "rimborso-modificato" }),
+  );
+}
+
+/** Elimina un rimborso spese ai soci e scrive l'audit `rimborso.elimina`. */
+export async function deleteReimbursementAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "reimbursement_id");
+    if (!id) throw new Error("Rimborso mancante.");
+    const existing = await getDoc(COLLECTIONS.reimbursements, id);
+    if (!existing) throw new Error("Rimborso non trovato.");
+    await deleteDoc(COLLECTIONS.reimbursements, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "rimborso.elimina",
+      entityType: "reimbursement",
+      entityId: id,
+      summary: `Eliminato rimborso: ${existing.memberName || "socio"} · ${existing.description || "rimborso"} · ${euro(existing.amountCents)}`,
+      metadata: {
+        date: existing.date || "",
+        memberId: existing.memberId || "",
+        memberName: existing.memberName || "",
+        amountCents: Number(existing.amountCents || 0),
+        status: existing.status || "",
+        expenseId: existing.expenseId || "",
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/rimborsi");
+  revalidatePath("/gestione/spese");
+  redirect(
+    error
+      ? withQuery("/gestione/rimborsi", { errore: error })
+      : withQuery("/gestione/rimborsi", { ok: "rimborso-eliminato" }),
+  );
+}
+
+/**
+ * Segna rimborsato un rimborso in transazione: salva data e autore, crea una
+ * sola spesa collegata in `expenses` (`category: "altro"`, descrizione
+ * «Rimborso a <socio>: <causale>», `reimbursementId`) e impedisce di
+ * rimborsare due volte lo stesso rimborso; scrive l'audit `rimborso.rimborsato`.
+ */
+export async function markReimbursementPaidAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("payments.manage");
+    const id = str(fd, "reimbursement_id");
+    if (!id) throw new Error("Rimborso mancante.");
+    const today = todayInRome();
+    const actorName = session.displayName || session.email || "";
+    const reimbursementRef = docRef(COLLECTIONS.reimbursements, id);
+    const expenseRef = docRef(COLLECTIONS.expenses);
+    let outcome = {
+      expenseId: "",
+      memberId: "",
+      memberName: "",
+      description: "",
+      amountCents: 0,
+      method: "altro",
+      date: today,
+    };
+    await runTransaction(async (tx) => {
+      const snap = await tx.get(reimbursementRef);
+      if (!snap.exists) throw new Error("Rimborso non trovato.");
+      const current = { id: snap.id, ...(snap.data() || {}) };
+      if (isReimbursementPaid(current)) throw new Error("Questo rimborso è già stato segnato come rimborsato.");
+      const normalized = normalizeReimbursement(current);
+      if (!Number.isFinite(normalized.amountCents) || normalized.amountCents <= 0) {
+        throw new Error("Importo del rimborso non valido.");
+      }
+      const description = buildReimbursementExpenseDescription(normalized.memberName, normalized.description);
+      const date = normalized.date || today;
+      const expenseId = expenseRef.id;
+      tx.set(expenseRef, {
+        date,
+        category: "altro",
+        description,
+        supplier: "",
+        amountCents: normalized.amountCents,
+        method: normalized.method,
+        documentNumber: "",
+        reimbursementId: id,
+        createdBy: session.uid,
+        createdByName: actorName,
+        updatedBy: session.uid,
+        updatedByName: actorName,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      tx.update(reimbursementRef, {
+        status: "rimborsato",
+        reimbursedAt: today,
+        reimbursedBy: session.uid,
+        reimbursedByName: actorName,
+        expenseId,
+        updatedBy: session.uid,
+        updatedByName: actorName,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      outcome = {
+        expenseId,
+        memberId: normalized.memberId,
+        memberName: normalized.memberName,
+        description,
+        amountCents: normalized.amountCents,
+        method: normalized.method,
+        date,
+      };
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "rimborso.rimborsato",
+      entityType: "reimbursement",
+      entityId: id,
+      summary: `Segnato rimborsato: ${outcome.description} · ${euro(outcome.amountCents)}`,
+      metadata: {
+        reimbursementId: id,
+        expenseId: outcome.expenseId,
+        memberId: outcome.memberId,
+        memberName: outcome.memberName,
+        date: outcome.date,
+        amountCents: outcome.amountCents,
+        method: outcome.method,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/rimborsi");
+  revalidatePath("/gestione/spese");
+  revalidatePath("/gestione/pagamenti");
+  redirect(
+    error
+      ? withQuery("/gestione/rimborsi", { errore: error })
+      : withQuery("/gestione/rimborsi", { ok: "rimborso-rimborsato" }),
+  );
 }
 
 /**
