@@ -155,6 +155,16 @@ import {
   validateSupplierImportDrafts,
   type SupplierImportPreview,
 } from "@/lib/supplier-import";
+import {
+  MEMBERSHIP_IMPORT_MAX_BYTES,
+  MEMBERSHIP_IMPORT_MAX_ROWS,
+  buildMembershipImportPreview,
+  countMembershipImportDuplicates,
+  emptyMembershipImportPreview,
+  parseMembershipImportFile,
+  validateMembershipImportDrafts,
+  type MembershipImportPreview,
+} from "@/lib/membership-import";
 import { buildMeetingMinutes, meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { saveGuideMarkdown } from "@/lib/guide-server";
 import {
@@ -2858,6 +2868,139 @@ export async function importSuppliersAction(fd: FormData) {
       ? withQuery("/gestione/fornitori", { errore: error })
       : withQuery("/gestione/fornitori", {
           ok: "fornitori-importati",
+          importate: String(imported),
+          duplicati: duplicates ? String(duplicates) : "",
+        }),
+  );
+}
+
+/**
+ * Analizza un file CSV/XLSX di tesseramenti e restituisce l'anteprima con
+ * righe valide, avvisi, scarti e possibili duplicati per socio e stagione,
+ * senza scrivere nulla.
+ */
+export async function previewMembershipImportAction(fd: FormData): Promise<MembershipImportPreview> {
+  try {
+    await requirePermission("memberships.manage");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Scegli un file CSV o XLSX da importare.");
+    if (Number(file.size || 0) > MEMBERSHIP_IMPORT_MAX_BYTES) {
+      throw new Error("Il file supera il limite di 15 MB.");
+    }
+    const fileName = String(file.name || "");
+    if (!/\.(csv|xlsx)$/i.test(fileName)) {
+      throw new Error("Formato non supportato: carica un file CSV o XLSX.");
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!buffer.length) throw new Error("Il file scelto è vuoto.");
+    const table = await parseMembershipImportFile(buffer, fileName);
+    const [existing, members] = await Promise.all([
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+    ]);
+    return buildMembershipImportPreview({
+      table,
+      existingMemberships: existing,
+      members,
+      fileName,
+    });
+  } catch (e) {
+    return emptyMembershipImportPreview("", getErrorMessage(e));
+  }
+}
+
+/**
+ * Crea i tesseramenti confermati dall'anteprima in `memberships` e scrive
+ * l'audit `tesseramento.importa`; rivalida le righe e riabbina i soci prima
+ * di scrivere.
+ */
+export async function importMembershipsAction(fd: FormData) {
+  let error = "";
+  let imported = 0;
+  let duplicates = 0;
+  let totalCents = 0;
+  const fileName = str(fd, "file_name") || "file";
+  try {
+    const session = await requirePermission("memberships.manage");
+    let parsed: any = [];
+    try {
+      parsed = JSON.parse(String(fd.get("rows_json") || "[]"));
+    } catch {
+      throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    }
+    if (!Array.isArray(parsed)) throw new Error("Anteprima non valida: ripeti l'analisi del file.");
+    if (!parsed.length) throw new Error("Nessun tesseramento valido da importare.");
+    if (parsed.length > MEMBERSHIP_IMPORT_MAX_ROWS) {
+      throw new Error(`Massimo ${MEMBERSHIP_IMPORT_MAX_ROWS} righe per importazione.`);
+    }
+    const [existing, members] = await Promise.all([
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+    ]);
+    const { drafts, discarded } = validateMembershipImportDrafts(parsed, members);
+    if (!drafts.length) throw new Error("Nessun tesseramento valido da importare.");
+    duplicates = countMembershipImportDuplicates(drafts, existing);
+    totalCents = drafts.reduce((sum, row) => sum + row.feeCents, 0);
+    const actorName = session.displayName || session.email || "";
+    const today = todayInRome();
+    const batchSize = 400;
+    for (let i = 0; i < drafts.length; i += batchSize) {
+      const batch = getBatch();
+      for (const draft of drafts.slice(i, i + batchSize)) {
+        const ref = docRef(COLLECTIONS.memberships);
+        batch.set(ref, {
+          memberId: draft.memberId,
+          seasonYear: draft.seasonYear,
+          membershipTypeId: "",
+          membershipTypeName: draft.membershipTypeName,
+          federation: "",
+          cardNumber: draft.cardNumber,
+          status: "attiva",
+          issuedOn: today,
+          validFrom: `${draft.seasonYear}-01-01`,
+          validUntil: `${draft.seasonYear}-12-31`,
+          feeCents: draft.feeCents,
+          paymentStatus: draft.paymentStatus,
+          paidOn: "",
+          paymentMethod: "",
+          receiptNo: "",
+          notes: draft.notes,
+          createdBy: session.uid,
+          createdByName: actorName,
+          updatedBy: session.uid,
+          updatedByName: actorName,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    imported = drafts.length;
+    await logAudit({
+      actorUserId: session.uid,
+      actorName,
+      action: "tesseramento.importa",
+      entityType: "membership",
+      entityId: "import",
+      summary: `Importati ${imported} tesseramenti da ${fileName}${duplicates ? ` (${duplicates} possibili duplicati)` : ""}`,
+      metadata: {
+        fileName,
+        imported,
+        duplicates,
+        skipped: discarded.length,
+        totalCents,
+      },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/tesseramenti");
+  revalidatePath("/gestione/soci");
+  redirect(
+    error
+      ? withQuery("/gestione/tesseramenti", { errore: error })
+      : withQuery("/gestione/tesseramenti", {
+          ok: "tesseramenti-importati",
           importate: String(imported),
           duplicati: duplicates ? String(duplicates) : "",
         }),

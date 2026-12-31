@@ -19,6 +19,7 @@ import {
 import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { remainingCentsForTarget } from "@/lib/payment-balance";
+import { MembershipImportForm } from "@/components/client/MembershipImportForm";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
+  const importCount = typeof sp.importate === "string" ? sp.importate.trim() : "";
+  const importDuplicates = typeof sp.duplicati === "string" ? sp.duplicati.trim() : "";
   const canPay = hasPermission(session, "payments.manage");
   const filters = normalizeMembershipFilters({
     stagione: typeof sp.stagione === "string" ? sp.stagione : String(activeYear),
@@ -116,6 +119,12 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
       {ok === "sollecito" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
       {ok === "solleciti" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
       {ok === "tipo" ? <Notice tone="ok" className="mb-6">Nuovo tipo di tesseramento aggiunto.</Notice> : null}
+      {ok === "tesseramenti-importati" ? (
+        <Notice tone="ok" className="mb-6">
+          Tesseramenti importati{importCount ? `: ${importCount}` : ""}.
+          {importDuplicates ? ` Possibili duplicati segnalati: ${importDuplicates}.` : ""}
+        </Notice>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={`Tesseramenti ${year}`} value={String(current.length)} hint={`${active.length} attivi`} />
@@ -294,6 +303,20 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           </div>
         )}
       </div>
+
+      <section id="importa-tesseramenti" className="card mt-6">
+        <div className="mb-5">
+          <div className="kicker mb-1">Importazione</div>
+          <h2 className="panel-title">Importa tesseramenti</h2>
+          <p className="mt-1 text-sm text-nero/65">
+            Carica un file CSV o XLSX con colonne Stagione, Socio (codice fiscale o email), Tipo di tesseramento, Numero
+            tessera, Quota, Stato pagamento e Note (anche con intestazioni simili): l&apos;anteprima abbina i soci,
+            valida stagione, quota e stato pagamento e mostra righe valide, avvisi, scarti e possibili duplicati per socio
+            e stagione prima di creare i tesseramenti in elenco.
+          </p>
+        </div>
+        <MembershipImportForm />
+      </section>
 
       {unpaidMembers.length ? (
         <section className="card mt-6">
