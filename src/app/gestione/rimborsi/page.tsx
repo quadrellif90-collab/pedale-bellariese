@@ -7,6 +7,7 @@ import {
   saveReimbursementAction,
 } from "@/app/actions";
 import { COLLECTIONS, listAllDocs, orderBy } from "@/lib/firebase";
+import { exportUrl } from "@/lib/exports";
 import { EXPENSE_PAYMENT_METHODS } from "@/lib/expenses";
 import {
   REIMBURSEMENT_STATUSES,
@@ -256,7 +257,21 @@ export default async function AdminReimbursementsPage({
       <section className="card mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="panel-title">Rimborsi registrati</h2>
-          <Badge tone="neutral">{filtered.length} risultati</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{filtered.length} risultati</Badge>
+            <a
+              href={exportUrl("rimborsi", "csv", { anno: filters.year, stato: filters.status })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> CSV
+            </a>
+            <a
+              href={exportUrl("rimborsi", "xlsx", { anno: filters.year, stato: filters.status })}
+              className="btn-outline btn-sm"
+            >
+              <Icon name="download" /> XLSX
+            </a>
+          </div>
         </div>
         {filtered.length ? (
           <div className="table-wrap">
