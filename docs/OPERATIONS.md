@@ -131,6 +131,15 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 6. I pulsanti CSV e XLSX della sezione «Fornitori registrati» scaricano da `/api/export/fornitori` (permesso `payments.manage`) l'elenco dei fornitori con ragione sociale, referente, email, telefono, P.IVA/CF, IBAN, note, stato attivo, totale speso e numero movimenti, applicando gli stessi filtri `q` e `stato` della pagina; il totale e i movimenti sono calcolati con `buildSupplierSummaries` come nella pagina e le righe sono filtrate con `filterSuppliersForList`. Funzioni pure e colonne in `src/lib/suppliers-export.ts` (`buildSuppliersExport`), test in `tests/suppliers-export.test.ts`.
 - **Attività aperte**: creazione, modifica, eliminazione, importazione, download e resa mobile dell'anagrafica non sono state provate dal vivo con Firestore reale in questo ambiente.
 
+**Rimborsi spese ai soci**
+
+1. Da Gestione → Spese premere «Rimborsi» (oppure aprire `/gestione/rimborsi`, permesso `payments.manage`): il registro conserva in `reimbursements` data, socio, causale, importo in centesimi, metodo di pagamento, note e stato (`da_rimborsare` o `rimborsato`).
+2. I selettori Anno e Stato in alto a destra filtrano l'elenco; i tre riquadri mostrano il totale da rimborsare, il totale rimborsato e il numero di rimborsi filtrati, e lo stato vuoto è «Nessun rimborso registrato» (o «Nessun rimborso corrisponde ai filtri.» con filtri attivi).
+3. «Nuovo rimborso» crea il documento con audit `rimborso.crea`; «Modifica» carica il rimborso nel modulo e salva con `rimborso.modifica`; «Elimina» rimuove il documento con `rimborso.elimina` senza cancellare l'eventuale spesa collegata.
+4. «Segna rimborsato» salva `reimbursedAt` (data odierna a Roma) e `reimbursedBy`/`reimbursedByName` in transazione e crea una sola spesa collegata in `expenses` con categoria `altro`, descrizione «Rimborso a <socio>: <causale>», stesso importo, metodo e data del rimborso e campo `reimbursementId`; una seconda esecuzione sullo stesso rimborso viene rifiutata. L'azione scrive l'audit `rimborso.rimborsato`.
+5. Normalizzazione, filtri, totali, stato e composizione della descrizione sono in `src/lib/reimbursements.ts` con test in `tests/reimbursements.test.ts`.
+- **Attività aperte**: creazione, modifica, eliminazione, segna rimborsato con spesa collegata e blocco del doppio rimborso non sono stati provati dal vivo con Firestore reale in questo ambiente.
+
 **Pagamento online con Stripe (opzionale)**
 
 Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e abilitazione. Dal punto di vista del ciclo: il webhook `/api/webhooks/stripe` verifica la firma, usa l'id deterministico `stripe_<sessionId>` (un secondo evento sulla stessa sessione non crea un altro pagamento), assegna il numero ricevuta nella stessa transazione, aggiorna tesseramento/quota o ordine e scrive `pagamento.stripe` e `pagamento.ricevuta-numero` nel registro attività; gli eventi di sessione scaduta o fallita scrivono `pagamento.stripe-scaduto` / `pagamento.stripe-fallito` senza cambiare lo stato del dovuto.
