@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { sendPublicBalanceReportAction } from "@/app/actions";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
 import { balancePeriodLabel, normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
 import { PAYMENT_SUMMARY_MONTHS } from "@/lib/payment-summary";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
+import { normalizePublicBalanceSettings } from "@/lib/public-balance";
 import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage, todayInRome } from "@/lib/utils";
 
@@ -35,23 +37,30 @@ export default async function AnnualBalancePage({
 }) {
   const sp = await searchParams;
   await requireStaffPage("payments.manage");
+  const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const okParam = typeof sp.ok === "string" ? sp.ok : "";
+  const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const currentYear = todayInRome().slice(0, 4);
   const annoRaw = typeof sp.anno === "string" ? sp.anno.trim() : "";
   const requestedYear =
     /^\d{4}$/.test(annoRaw) && Number(annoRaw) >= 2000 && Number(annoRaw) <= 2100 ? annoRaw : "";
   let primaNotaRows: any[] = [];
   let expenses: any[] = [];
+  let siteSettings: any = {};
   let loadError = "";
   try {
-    const [primaNotaResult, expenseRows] = await Promise.all([
+    const [primaNotaResult, expenseRows, siteRow] = await Promise.all([
       loadPrimaNota({}),
       listAllDocs(COLLECTIONS.expenses, [], null, 5000),
+      getSetting<any>("site", {}).catch(() => ({})),
     ]);
     primaNotaRows = primaNotaResult?.primaNota?.rows || [];
     expenses = expenseRows || [];
+    siteSettings = siteRow || {};
   } catch (error) {
     loadError = getErrorMessage(error);
   }
+  const publicBalance = normalizePublicBalanceSettings(siteSettings);
   const years = availableBalanceYears(primaNotaRows, expenses, currentYear, requestedYear);
   const year = requestedYear || currentYear;
   const dalRaw = typeof sp.dal === "string" ? sp.dal.trim() : "";
@@ -97,6 +106,12 @@ export default async function AnnualBalancePage({
         intro="Incassi dalla prima nota e spese registrate nell'anno scelto, mese per mese, con saldo, categorie di spesa e confronto con un altro anno a scelta. I selettori Dal mese e Al mese limitano totali, categorie e variazioni al periodo scelto."
         actions={
           <>
+            <form action={sendPublicBalanceReportAction}>
+              <input type="hidden" name="anno" value={balance.year} />
+              <button type="submit" className="btn-outline btn-sm">
+                <Icon name="send" /> Invia rendiconto ai soci
+              </button>
+            </form>
             <form method="get" className="flex flex-wrap items-end gap-2">
               <div>
                 <label htmlFor="balance-year" className="label">Anno</label>
@@ -148,6 +163,17 @@ export default async function AnnualBalancePage({
         }
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
+      {!publicBalance.enabled ? (
+        <Notice tone="warn" className="mb-6">
+          Il rendiconto pubblico non è attivo: attivalo in{" "}
+          <Link href="/gestione/impostazioni" className="font-semibold underline">
+            Gestione → Impostazioni
+          </Link>{" "}
+          (Sito pubblico → Rendiconto pubblico) prima di inviarlo ai soci.
+        </Notice>
+      ) : null}
+      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {okParam === "rendiconto" && msg ? <Notice tone="ok" className="mb-6">{msg}</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Incassato" value={euro(balance.incomeCents)} hint={`Prima nota · ${balance.year} · ${periodLabel}`} />
