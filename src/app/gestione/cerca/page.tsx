@@ -47,6 +47,7 @@ export default async function AdminGlobalSearchPage({
   let suppliers: any[] = [];
   let reimbursements: any[] = [];
   let news: any[] = [];
+  let contactMessages: any[] = [];
   let meetingMinutes: any[] = [];
   let communications: any[] = [];
   let loadError = "";
@@ -63,6 +64,7 @@ export default async function AdminGlobalSearchPage({
         suppliers,
         reimbursements,
         news,
+        contactMessages,
         meetingMinutes,
         communications,
       ] = await Promise.all([
@@ -76,6 +78,7 @@ export default async function AdminGlobalSearchPage({
         canPayments ? listAllDocs(COLLECTIONS.suppliers, [], null, 500) : Promise.resolve([]),
         canPayments ? listAllDocs(COLLECTIONS.reimbursements, [], null, 5000) : Promise.resolve([]),
         canNews ? listAllDocs(COLLECTIONS.newsPosts, [], null, 1000) : Promise.resolve([]),
+        canNews ? listAllDocs(COLLECTIONS.contactMessages, [], null, 2000) : Promise.resolve([]),
         canMembers ? listAllDocs(COLLECTIONS.meetingMinutes, [], null, 1000) : Promise.resolve([]),
         canCommunications ? listAllDocs(COLLECTIONS.messages, [], null, 1000) : Promise.resolve([]),
       ]);
@@ -103,6 +106,7 @@ export default async function AdminGlobalSearchPage({
     suppliers,
     reimbursements,
     news,
+    contactMessages,
     meetingMinutes,
     communications,
   });
@@ -132,6 +136,7 @@ export default async function AdminGlobalSearchPage({
       const id = String(item.id || "").trim();
       return id ? `/gestione/rimborsi?modifica=${encodeURIComponent(id)}` : "/gestione/rimborsi";
     }
+    if (key === "contactMessages") return `/gestione/messaggi?testo=${encodeURIComponent(rawQuery)}`;
     if (key === "meetingMinutes") return `/gestione/verbali/${encodeURIComponent(String(item.id))}`;
     if (key === "communications") return "/gestione/comunicazioni";
     return `/gestione/contenuti/news/${encodeURIComponent(String(item.id))}`;
@@ -229,6 +234,17 @@ export default async function AdminGlobalSearchPage({
       ]
         .filter(Boolean)
         .join(" · ");
+    } else if (key === "contactMessages") {
+      const status = item.status === "letto" ? "Letto" : item.status === "archiviato" ? "Archiviato" : "Nuovo";
+      title = String(item.subject || "Messaggio dal sito");
+      subtitle = [
+        item.name ? String(item.name) : "",
+        item.email ? String(item.email) : "",
+        status,
+        item.createdAt ? formatDateTime(item.createdAt) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
     } else {
       title = String(item.title || "News");
       subtitle = [
@@ -259,7 +275,7 @@ export default async function AdminGlobalSearchPage({
       <PageHeader
         kicker="Ricerca"
         title="Cerca nel gestionale."
-        intro="Cerca in un unico posto soci, tesseramenti, eventi, iscrizioni eventi, ordini, pagamenti, spese, fornitori, rimborsi, news, verbali e comunicazioni. I risultati rispettano i permessi del tuo ruolo."
+        intro="Cerca in un unico posto soci, tesseramenti, eventi, iscrizioni eventi, ordini, pagamenti, spese, fornitori, rimborsi, news, messaggi dal sito, verbali e comunicazioni. I risultati rispettano i permessi del tuo ruolo."
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 

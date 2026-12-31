@@ -4,6 +4,7 @@ import {
   buildGlobalSearchResults,
   normalizeSearchQuery,
   searchCommunications,
+  searchContactMessages,
   searchEvents,
   searchEventRegistrations,
   searchExpenses,
@@ -206,6 +207,37 @@ const COMMUNICATIONS = [
   { title: "Senza id", subject: "Senza id", bodyMd: "Testo" },
 ];
 
+const CONTACT_MESSAGES = [
+  {
+    id: "cm1",
+    name: "Mario Rossi",
+    email: "mario@example.it",
+    subject: "Informazioni tesseramento",
+    message: "Vorrei iscrivermi al club",
+    status: "nuovo",
+    createdAt: "2026-03-10T10:00:00Z",
+  },
+  {
+    id: "cm2",
+    name: "Anna Bianchi",
+    email: "anna@example.it",
+    subject: "Disdetta newsletter",
+    message: "Non voglio più ricevere email",
+    status: "letto",
+    createdAt: "2026-03-12T10:00:00Z",
+  },
+  {
+    id: "cm3",
+    name: "Luca Verdi",
+    email: "luca@example.it",
+    subject: "Sponsor",
+    message: "Proposta di collaborazione",
+    status: "archiviato",
+    createdAt: "2026-03-11T10:00:00Z",
+  },
+  { name: "Senza id", email: "nessuno@example.it", subject: "Senza id", message: "Testo" },
+];
+
 describe("ricerca globale: normalizzazione query", () => {
   it("normalizza maiuscole, accenti e spazi", () => {
     expect(normalizeSearchQuery("  Città   di  Rimini ")).toBe("citta di rimini");
@@ -389,6 +421,25 @@ describe("ricerca globale: filtri per sezione", () => {
     expect(searchNews(NEWS, "assemblea").items.map((n) => n.id)).toEqual(["n2"]);
     expect(searchNews(NEWS, "segreto").total).toBe(0);
     expect(searchNews(NEWS, "").total).toBe(0);
+  });
+
+  it("cerca messaggi dal sito per nome, email, oggetto o testo del messaggio", () => {
+    expect(searchContactMessages(CONTACT_MESSAGES, "mario rossi").items.map((m) => m.id)).toEqual(["cm1"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "anna@example").items.map((m) => m.id)).toEqual(["cm2"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "sponsor").items.map((m) => m.id)).toEqual(["cm3"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "iscrivermi").items.map((m) => m.id)).toEqual(["cm1"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "collaborazione").items.map((m) => m.id)).toEqual(["cm3"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "newsletter").items.map((m) => m.id)).toEqual(["cm2"]);
+    expect(searchContactMessages(CONTACT_MESSAGES, "senza id").total).toBe(0);
+    expect(searchContactMessages(CONTACT_MESSAGES, "").total).toBe(0);
+    const ordered = searchContactMessages(
+      [
+        { id: "old", subject: "Messaggio vecchio", createdAt: "2025-05-01T10:00:00Z" },
+        { id: "new", subject: "Messaggio nuovo", createdAt: "2026-05-01T10:00:00Z" },
+      ],
+      "messaggio",
+    );
+    expect(ordered.items.map((m) => m.id)).toEqual(["new", "old"]);
   });
 
   it("cerca tesseramenti per stagione, tipo, numero tessera o nome del socio", () => {
@@ -658,6 +709,53 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     expect(communicationSection?.items).toHaveLength(10);
     expect(communicationSection?.total).toBe(12);
     expect(result.total).toBe(24);
+  });
+
+  it("mostra Messaggi dal sito solo con permesso content.manage", () => {
+    const payload = {
+      query: "messaggio",
+      contactMessages: [
+        {
+          id: "cm1",
+          name: "Mario Rossi",
+          email: "mario@example.it",
+          subject: "Messaggio di prova",
+          message: "Testo del messaggio",
+          status: "nuovo",
+          createdAt: "2026-03-10T10:00:00Z",
+        },
+      ],
+    };
+    const allowed = buildGlobalSearchResults({ ...payload, permissions: ["content.manage"] });
+    expect(allowed.sections.map((section) => section.key)).toEqual(["contactMessages"]);
+    expect(allowed.sections[0].label).toBe("Messaggi dal sito");
+    expect(allowed.total).toBe(1);
+    const denied = buildGlobalSearchResults({ ...payload, permissions: ["members.read", "payments.manage"] });
+    expect(denied.sections).toEqual([]);
+    expect(denied.total).toBe(0);
+    const admin = buildGlobalSearchResults({ ...payload, isAdmin: true });
+    expect(admin.sections.map((section) => section.key)).toEqual(["contactMessages"]);
+  });
+
+  it("applica il limite di 10 risultati anche a Messaggi dal sito", () => {
+    const contactMessages = Array.from({ length: 12 }, (_, index) => ({
+      id: `cm${index}`,
+      name: `Utente test ${index}`,
+      email: `utente${index}@example.it`,
+      subject: `Messaggio test ${index}`,
+      message: "Testo del messaggio",
+      status: "nuovo",
+      createdAt: `2026-01-${String(index + 1).padStart(2, "0")}T10:00:00Z`,
+    }));
+    const result = buildGlobalSearchResults({
+      query: "messaggio",
+      permissions: ["content.manage"],
+      contactMessages,
+    });
+    expect(result.sections.map((section) => section.key)).toEqual(["contactMessages"]);
+    expect(result.sections[0].items).toHaveLength(10);
+    expect(result.sections[0].total).toBe(12);
+    expect(result.total).toBe(12);
   });
 
   it("applica il limite di 10 risultati anche a Tesseramenti e Verbali", () => {
