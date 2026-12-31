@@ -108,6 +108,14 @@ Queste procedure valgono per il lavoro quotidiano e per gli ambienti di prova. O
 4. I totali sono mostrati nella pagina (movimenti, lordo, netto, conti movimentati) e nel **riepilogo per conto**; il download CSV e XLSX contiene sia le righe filtrate sia il riepilogo per conto: nel CSV come sezioni «Prima nota» e «Riepilogo per conto», nell'XLSX come due fogli. I link scaricano `/api/export/primanota?formato=csv|xlsx&stagione=…&dal=…&al=…` (stesso elenco export del gestionale, permesso `payments.manage`). La pagina è raggiungibile da Pagamenti → «Prima nota» e dal menu «Altro» di Tesseramenti; i pulsanti CSV/XLSX sono nella pagina della prima nota.
 - **Attività aperte**: il formato di prima nota va confermato con il commercialista del club; il download con dati reali non è stato provato in questo ambiente (verifiche su codice e test unitari `tests/accounting-export.test.ts`).
 
+**Importazione tesseramenti da CSV/XLSX**
+
+1. Nella pagina Gestione → Tesseramenti (`/gestione/tesseramenti`, permesso `memberships.manage`) la sezione «Importa tesseramenti» accetta un file CSV o XLSX (massimo 15 MB e 1000 righe) con colonne Stagione, Socio (codice fiscale o email), Tipo di tesseramento, Numero tessera, Quota, Stato pagamento e Note, riconosciute anche con sinonimi (per esempio Anno, CF/Email, Tessera, Importo, Pagamento).
+2. L'anteprima abbina ogni riga a un socio esistente per codice fiscale o email, valida stagione (anno di quattro cifre), quota in euro non negativa e stato pagamento (`da_pagare`, `pagato`, `parziale`, `esente`, `rimborsato`, con sinonimi come Non pagato, Sì, Acconto, Gratuito), imposta tipo «Ordinario» e stato pagamento «Da pagare» con avviso se mancanti, e segnala come possibili duplicati i tesseramenti per lo stesso socio e la stessa stagione già presenti in `memberships`, senza scrivere nulla.
+3. «Conferma importazione» rivalida le righe, riabbina i soci e crea i tesseramenti in `memberships` (stato `attiva`, validità dal 1° gennaio al 31 dicembre della stagione, quota in centesimi, stato pagamento, tessera e note) con audit `tesseramento.importa`.
+4. Parsing, validazione e anteprima sono in `src/lib/membership-import.ts` con test in `tests/membership-import.test.ts`.
+- **Attività aperte**: importazione reale con file e Firestore non verificata dal vivo in questo ambiente.
+
 **Spese del club**
 
 1. Aprire Gestione → Pagamenti → «Spese» (`/gestione/spese`, permesso `payments.manage`): il registro conserva data, categoria (quota federale, materiale, eventi, assicurazione, altro), descrizione, fornitore, importo in centesimi, metodo di pagamento e numero documento facoltativo in `expenses`.
