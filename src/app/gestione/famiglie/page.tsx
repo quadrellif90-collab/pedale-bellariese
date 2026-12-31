@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { exportUrl } from "@/lib/exports";
 import { buildFamilyHouseholds } from "@/lib/families";
 import { collectSeasonYears, isValidSeasonYear } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
@@ -55,17 +56,25 @@ export default async function FamiliesAdminPage({
         title="Famiglie."
         intro="Soci minorenni raggruppati per tutore in comune, con i contatti del nucleo e il riepilogo delle quote della stagione selezionata."
         actions={
-          <form method="get" className="flex items-end gap-2">
-            <div>
-              <label className="label" htmlFor="fam-season">Stagione</label>
-              <select id="fam-season" name="stagione" defaultValue={String(seasonYear)} className="select min-w-[120px]">
-                {seasonYears.map((year) => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-            </div>
-            <button type="submit" className="btn-outline btn-sm">Mostra</button>
-          </form>
+          <>
+            <form method="get" className="flex items-end gap-2">
+              <div>
+                <label className="label" htmlFor="fam-season">Stagione</label>
+                <select id="fam-season" name="stagione" defaultValue={String(seasonYear)} className="select min-w-[120px]">
+                  {seasonYears.map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="btn-outline btn-sm">Mostra</button>
+            </form>
+            <a href={exportUrl("famiglie", "csv", { stagione: seasonYear })} className="btn-outline btn-sm">
+              <Icon name="download" /> CSV
+            </a>
+            <a href={exportUrl("famiglie", "xlsx", { stagione: seasonYear })} className="btn-outline btn-sm">
+              <Icon name="download" /> XLSX
+            </a>
+          </>
         }
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}

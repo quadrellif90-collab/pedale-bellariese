@@ -53,6 +53,8 @@ import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalanceCompareSections, buildAnnualBalanceSections } from "@/lib/annual-balance-export";
 import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
+import { FAMILY_COLUMNS, buildFamiliesExport } from "@/lib/families-export";
+import { isValidSeasonYear } from "@/lib/seasons";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +80,22 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       columns: MEMBERS_BOOK_COLUMNS,
       rows: buildMembersBookExportRows(book.rows),
       suffix: String(book.seasonYear),
+    };
+  }
+  if (list === "famiglie") {
+    const [members, memberships, payments] = await Promise.all([
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.memberships, [], null, 5000),
+      listAllDocs(COLLECTIONS.payments, [], null, 5000),
+    ]);
+    const requestedSeason = Number(query.get("stagione"));
+    const seasonYear = isValidSeasonYear(requestedSeason)
+      ? Math.trunc(requestedSeason)
+      : await getActiveSeasonYear();
+    return {
+      columns: FAMILY_COLUMNS,
+      rows: buildFamiliesExport({ members, memberships, payments, seasonYear }),
+      suffix: String(seasonYear),
     };
   }
   if (list === "riepilogo") {
@@ -283,7 +301,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni (anche filtrati per periodo con `dal`/`al`), registro spese (con filtri per anno, periodo, categoria, fornitore, testo e metodo), anagrafica fornitori (con ricerca e filtro per stato), scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni (anche filtrati per periodo con `dal`/`al`), registro spese (con filtri per anno, periodo, categoria, fornitore, testo e metodo), anagrafica fornitori (con ricerca e filtro per stato), nuclei familiari (per stagione), scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.
