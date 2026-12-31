@@ -300,10 +300,11 @@ describe("import tesseramenti: anteprima, avvisi, scarti e duplicati", () => {
   });
 
   it("segnala le colonne non riconosciute come avviso", () => {
-    const table = parseMembershipCsv("Stagione;Socio;Quota;Stato pagamento;Extra\n2026;RSSMRA85M01H294X;10;Pagato;x\n");
+    const table = parseMembershipCsv("Stagione;Socio;Tipo;Quota;Stato pagamento;Extra\n2026;RSSMRA85M01H294X;Ordinario;10;Pagato;x\n");
     const preview = buildMembershipImportPreview({ table, existingMemberships: [], members: MEMBERS, fileName: "t.csv" });
     expect(preview.ok).toBe(true);
     expect(preview.warnings).toEqual([{ row: 1, message: "Colonne non riconosciute: Extra" }]);
+    expect(preview.discardedRows).toBe(0);
     expect(preview.unmappedColumns).toEqual(["Extra"]);
   });
 

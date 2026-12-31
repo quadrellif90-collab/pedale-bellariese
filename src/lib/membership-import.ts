@@ -71,8 +71,10 @@ export const MEMBERSHIP_IMPORT_SYNONYMS: Record<MembershipImportField, string[]>
   ],
   type: [
     "tipo_tesseramento",
+    "tipo_di_tesseramento",
     "tipo",
     "tipo_tessera",
+    "tipo_di_tessera",
     "tipologia",
     "tipo_socio",
     "membership_type",
