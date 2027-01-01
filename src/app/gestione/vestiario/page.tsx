@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
@@ -150,7 +150,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <input id="f-max-per-member" name="max_per_member" type="number" min={0} defaultValue={0} className="input" />
                       </div>
                       <div className="flex items-end">
-                        <button type="submit" className="btn-dark btn-sm w-full">Aggiungi</button>
+                        <SubmitButton variant="dark" className="btn-sm w-full">Aggiungi</SubmitButton>
                       </div>
                     </form>
                   </details>
@@ -196,7 +196,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <textarea id="f-terms-md" name="terms_md" defaultValue={c.termsMd || ""} className="textarea" />
                       </div>
                       <div className="sm:col-span-2">
-                        <button type="submit" className="btn-primary btn-sm">Salva campagna</button>
+                        <SubmitButton variant="primary" className="btn-sm">Salva campagna</SubmitButton>
                       </div>
                     </form>
                   </details>
@@ -243,7 +243,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                 <textarea id="f-description-2" name="description" className="textarea" />
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary">Crea campagna <Icon name="arrow" /></button>
+                <SubmitButton variant="primary">Crea campagna <Icon name="arrow" /></SubmitButton>
               </div>
             </form>
           </details>
@@ -282,7 +282,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <label htmlFor={`stock_${v.id}`} className="label">{v.label || [v.size, v.color].filter(Boolean).join(" · ") || "Variante"} · Giacenza</label>
                               <input id={`stock_${v.id}`} name="stock_qty" type="number" min={0} defaultValue={Number(v.stockQty || 0)} className="input" />
                             </div>
-                            <button type="submit" className="btn-dark btn-sm">Salva</button>
+                            <SubmitButton variant="dark" className="btn-sm">Salva</SubmitButton>
                           </form>
                         ))}
                       </div>
@@ -320,7 +320,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attiva</label>
                       </div>
                       <div className="sm:col-span-2">
-                        <button type="submit" className="btn-dark btn-sm w-full">Aggiungi variante</button>
+                        <SubmitButton variant="dark" className="btn-sm w-full">Aggiungi variante</SubmitButton>
                       </div>
                     </form>
                   </details>
@@ -357,7 +357,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </div>
               <div className="sm:col-span-2 flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo</label>
-                <button type="submit" className="btn-primary">Crea capo <Icon name="arrow" /></button>
+                <SubmitButton variant="primary">Crea capo <Icon name="arrow" /></SubmitButton>
               </div>
             </form>
           </details>
@@ -384,7 +384,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
           </select>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/vestiario" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>
@@ -460,7 +460,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               <label htmlFor="f-notes" className="label">Note</label>
                               <textarea id="f-notes" name="notes" defaultValue={o.notes || ""} className="textarea min-h-[70px]" />
                             </div>
-                            <button type="submit" className="btn-primary btn-sm">Aggiorna ordine</button>
+                            <SubmitButton variant="primary" className="btn-sm">Aggiorna ordine</SubmitButton>
                           </form>
                           {canPay && !["pagato", "esente"].includes(o.paymentStatus) && Number(o.totalCents || 0) > 0 ? (
                             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4">
@@ -499,7 +499,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 <label htmlFor="f-receipt-no" className="label">Ricevuta</label>
                                 <input id="f-receipt-no" name="receipt_no" className="input" />
                               </div>
-                              <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                              <SubmitButton variant="primary" className="btn-sm">Registra incasso</SubmitButton>
                             </form>
                           ) : null}
                           <div className="mt-4 border-t border-nero/10 pt-3 text-xs text-nero/65">

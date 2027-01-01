@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { sendPublicBalanceReportAction } from "@/app/actions";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
@@ -108,9 +108,9 @@ export default async function AnnualBalancePage({
           <>
             <form action={sendPublicBalanceReportAction}>
               <input type="hidden" name="anno" value={balance.year} />
-              <button type="submit" className="btn-outline btn-sm">
+              <SubmitButton variant="outline" className="btn-sm">
                 <Icon name="send" /> Invia rendiconto ai soci
-              </button>
+              </SubmitButton>
             </form>
             <form method="get" className="flex flex-wrap items-end gap-2">
               <div>
@@ -145,7 +145,7 @@ export default async function AnnualBalancePage({
                   ))}
                 </select>
               </div>
-              <button type="submit" className="btn-dark btn-sm">Mostra</button>
+              <SubmitButton variant="dark" className="btn-sm">Mostra</SubmitButton>
             </form>
             <Link
               href={`/gestione/pagamenti/bilancio/stampa?anno=${balance.year}&dal=${period.fromMonth}&al=${period.toMonth}`}

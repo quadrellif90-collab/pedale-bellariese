@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
 import { mediaUrl } from "@/lib/storage";
@@ -88,12 +88,12 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
                         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={s.active !== false} className="checkbox" /> Attivo nella home</label>
                       </div>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
-                        <button type="submit" className="btn-primary btn-sm">Salva sponsor</button>
+                        <SubmitButton variant="primary" className="btn-sm">Salva sponsor</SubmitButton>
                       </div>
                     </form>
                     <form action={deleteSponsorAction} className="mt-2">
                       <input type="hidden" name="sponsor_id" value={s.id} />
-                      <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina sponsor</button>
+                      <SubmitButton variant="ghost" className="btn-sm text-cyano-dark"><Icon name="trash" /> Elimina sponsor</SubmitButton>
                     </form>
                   </details>
                 </article>
@@ -135,7 +135,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo nella home</label>
           </div>
           <div className="sm:col-span-2">
-            <button type="submit" className="btn-primary">Crea sponsor <Icon name="arrow" /></button>
+            <SubmitButton variant="primary">Crea sponsor <Icon name="arrow" /></SubmitButton>
           </div>
         </form>
       </details>

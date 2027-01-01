@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getMyNotifications } from "@/lib/content";
 import { markNotificationsReadAction } from "@/app/actions";
@@ -24,7 +24,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           unread > 0 ? (
             <form action={markNotificationsReadAction}>
               <input type="hidden" name="back" value="/area/comunicazioni" />
-              <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Segna tutte come lette</button>
+              <SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Segna tutte come lette</SubmitButton>
             </form>
           ) : (
             <Badge tone="ok">Tutto letto</Badge>

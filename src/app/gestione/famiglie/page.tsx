@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { exportUrl } from "@/lib/exports";
@@ -66,7 +66,7 @@ export default async function FamiliesAdminPage({
                   ))}
                 </select>
               </div>
-              <button type="submit" className="btn-outline btn-sm">Mostra</button>
+              <SubmitButton variant="outline" className="btn-sm">Mostra</SubmitButton>
             </form>
             <a href={exportUrl("famiglie", "csv", { stagione: seasonYear })} className="btn-outline btn-sm">
               <Icon name="download" /> CSV

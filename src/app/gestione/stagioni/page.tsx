@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { closeSeasonAction, openNewSeasonAction } from "@/app/actions";
@@ -162,7 +162,7 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
                 La chiusura è definitiva: salva il riepilogo della stagione {activeYear} senza modificare tesseramenti, pagamenti, eventi o ordini.
               </p>
             </div>
-            <button type="submit" className="btn-dark"><Icon name="check" /> Chiudi stagione</button>
+            <SubmitButton variant="dark"><Icon name="check" /> Chiudi stagione</SubmitButton>
           </form>
         )}
       </section>
@@ -250,7 +250,7 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
             />
           </div>
           <div className="flex items-end">
-            <button type="submit" className="btn-primary"><Icon name="calendar" /> Apri nuova stagione</button>
+            <SubmitButton variant="primary"><Icon name="calendar" /> Apri nuova stagione</SubmitButton>
           </div>
           <div className="sm:col-span-2">
             <label className="flex items-center gap-2 text-sm font-semibold">

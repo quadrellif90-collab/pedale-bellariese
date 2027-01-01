@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { getErrorMessage } from "@/lib/utils";
 import { resendVerificationAction } from "@/app/actions";
 import { markEmailVerified, verifyAccountToken } from "@/lib/firebase/auth";
@@ -42,7 +42,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       <div className="mt-6 flex flex-col gap-3">
         <form action={resendVerificationAction}>
           <input type="hidden" name="back" value="/verifica-email" />
-          <button type="submit" className="btn-primary w-full">Invia di nuovo la email di verifica <Icon name="mail" /></button>
+          <SubmitButton variant="primary" className="w-full">Invia di nuovo la email di verifica <Icon name="mail" /></SubmitButton>
         </form>
         <Link href="/area" className="btn-outline w-full">Vai all'area soci</Link>
         <Link href="/login" className="btn-ghost w-full">Torna al login</Link>

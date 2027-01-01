@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { resetPasswordAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
               <label className="label" htmlFor="reset-confirm">Ripeti la password</label>
               <input id="reset-confirm" name="confirm" type="password" required minLength={8} autoComplete="new-password" className="input" />
             </div>
-            <button type="submit" className="btn-primary w-full">Salva la nuova password <Icon name="check" /></button>
+            <SubmitButton variant="primary" className="w-full">Salva la nuova password <Icon name="check" /></SubmitButton>
           </form>
         </>
       )}

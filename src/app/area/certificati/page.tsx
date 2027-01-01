@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberCertificates, getMemberDocuments } from "@/lib/content";
 import { getSetting } from "@/lib/firebase";
@@ -128,7 +128,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                 <input id="doc-file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="input py-2" />
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-dark btn-sm"><Icon name="upload" /> Carica documento</button>
+                <SubmitButton variant="dark" className="btn-sm"><Icon name="upload" /> Carica documento</SubmitButton>
               </div>
             </form>
           </div>
@@ -168,7 +168,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
               <input id="cert-file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="input py-2" />
               <p className="hint">Carica una scansione leggibile e completa.</p>
             </div>
-            <button type="submit" className="btn-primary w-full"><Icon name="upload" /> Invia certificato</button>
+            <SubmitButton variant="primary" className="w-full"><Icon name="upload" /> Invia certificato</SubmitButton>
           </form>
         </aside>
       </div>

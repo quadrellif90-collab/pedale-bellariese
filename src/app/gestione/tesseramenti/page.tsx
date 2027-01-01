@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
@@ -101,7 +101,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           <>
             <form action={sendBulkMembershipRemindersAction}>
               <input type="hidden" name="back" value="/gestione/tesseramenti" />
-              <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia solleciti ai non pagati</button>
+              <SubmitButton variant="outline" className="btn-sm"><Icon name="bell" /> Invia solleciti ai non pagati</SubmitButton>
             </form>
             <a href="#nuovo-tipo" className="btn-primary btn-sm"><Icon name="plus" /> Nuovo tipo</a>
             <ActionsMenu label="Altro">
@@ -162,7 +162,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
           </select>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/tesseramenti" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>
@@ -227,7 +227,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                             <form action={sendMembershipReminderAction}>
                               <input type="hidden" name="membership_id" value={ms.id} />
                               <input type="hidden" name="back" value="/gestione/tesseramenti" />
-                              <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
+                              <SubmitButton variant="outline" className="btn-sm"><Icon name="bell" /> Invia sollecito</SubmitButton>
                             </form>
                             {canPay && plan.hasPlan ? (
                               <Link href={`/gestione/soci/${ms.memberId}`} className="btn-dark btn-sm">Gestisci rate</Link>
@@ -278,7 +278,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
                                       <label htmlFor="f-reference" className="label">Riferimento</label>
                                       <input id="f-reference" name="reference" className="input" placeholder="CRO, note…" />
                                     </div>
-                                    <button type="submit" className="btn-primary btn-sm w-full">Registra incasso</button>
+                                    <SubmitButton variant="primary" className="btn-sm w-full">Registra incasso</SubmitButton>
                                   </form>
                                 </div>
                               </details>
@@ -358,7 +358,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
               <input id="f-default-fee" name="default_fee" className="input" placeholder="0,00" />
             </div>
             <div className="flex items-end">
-              <button type="submit" className="btn-primary w-full">Aggiungi</button>
+              <SubmitButton variant="primary" className="w-full">Aggiungi</SubmitButton>
             </div>
           </form>
         </details>

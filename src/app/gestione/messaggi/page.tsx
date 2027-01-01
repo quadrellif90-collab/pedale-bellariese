@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
@@ -78,7 +78,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
           </select>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/messaggi" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>
@@ -125,11 +125,11 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
                         <option value="letto">Letto</option>
                         <option value="archiviato">Archiviato</option>
                       </select>
-                      <button type="submit" className="btn-dark btn-sm">Aggiorna stato</button>
+                      <SubmitButton variant="dark" className="btn-sm">Aggiorna stato</SubmitButton>
                     </form>
                     <form action={adminDeleteContactMessageAction} className="ml-auto">
                       <input type="hidden" name="message_id" value={m.id} />
-                      <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina</button>
+                      <SubmitButton variant="ghost" className="btn-sm text-cyano-dark"><Icon name="trash" /> Elimina</SubmitButton>
                     </form>
                   </div>
                 </article>

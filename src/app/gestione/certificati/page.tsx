@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { certificateStatus } from "@/lib/domain";
@@ -67,7 +67,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                   <input type="hidden" name="cert_id" value={c.id} />
                   <input type="hidden" name="decision" value="approve" />
                   <input type="hidden" name="back" value={back} />
-                  <button type="submit" className="btn-primary btn-sm w-full"><Icon name="check" /> Approva certificato</button>
+                  <SubmitButton variant="primary" className="btn-sm w-full"><Icon name="check" /> Approva certificato</SubmitButton>
                 </form>
                 <form action={reviewCertificateAction} className="space-y-2 rounded-xl border border-cyano/20 bg-cyano/[0.03] p-3">
                   <input type="hidden" name="cert_id" value={c.id} />
@@ -75,7 +75,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                   <input type="hidden" name="back" value={back} />
                   <label htmlFor="f-rejection-reason" className="label">Motivo rifiuto</label>
                   <input id="f-rejection-reason" name="rejection_reason" required placeholder="Es. scaduto, illeggibile, tipo errato" className="input py-2 text-xs" />
-                  <button type="submit" className="btn-danger btn-sm w-full">Rifiuta</button>
+                  <SubmitButton variant="danger" className="btn-sm w-full">Rifiuta</SubmitButton>
                 </form>
               </>
             ) : (

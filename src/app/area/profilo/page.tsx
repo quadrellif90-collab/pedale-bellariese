@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 import { requireMemberPage } from "@/lib/auth";
 import { isMinorOn, memberGuardians } from "@/lib/guardians";
@@ -126,7 +126,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn-primary">Salva il profilo <Icon name="check" /></button>
+          <SubmitButton variant="primary">Salva il profilo <Icon name="check" /></SubmitButton>
           <span className="text-xs text-nero/65">Le modifiche vengono registrate nel log attività.</span>
         </div>
       </form>

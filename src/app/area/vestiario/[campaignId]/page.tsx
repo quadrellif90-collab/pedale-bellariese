@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
@@ -131,7 +131,7 @@ export default async function OrderCampaignPage({
             <textarea id="order-notes" name="notes" className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
               <p className="max-w-xl text-xs leading-relaxed text-nero/65">Inviando l'ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
-              <button type="submit" className="btn-primary">Invia ordine <Icon name="arrow" /></button>
+              <SubmitButton variant="primary">Invia ordine <Icon name="arrow" /></SubmitButton>
             </div>
           </section>
         </form>
@@ -193,9 +193,9 @@ export default async function OrderCampaignPage({
                       <input type="hidden" name="target_type" value="clothing_order" />
                       <input type="hidden" name="target_id" value={o.id} />
                       <input type="hidden" name="back" value={`/area/vestiario/${campaignId}`} />
-                      <button type="submit" className="btn-primary btn-sm">
+                      <SubmitButton variant="primary" className="btn-sm">
                         <Icon name="external" /> Paga online {euro(payable.amountCents)}
-                      </button>
+                      </SubmitButton>
                     </form>
                     <PaymentLinkBox url={paymentLink} />
                   </div>

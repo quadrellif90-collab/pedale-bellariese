@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PushSetup } from "@/components/client/PushSetup";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc } from "@/lib/firebase";
@@ -76,7 +76,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                 </span>
               </label>
             </div>
-            <button type="submit" className="btn-primary">Salva preferenze <Icon name="check" /></button>
+            <SubmitButton variant="primary">Salva preferenze <Icon name="check" /></SubmitButton>
             <p className="text-xs leading-relaxed text-nero/65">
               Puoi disiscriverti anche dal link presente in fondo a ogni email promozionale. Le comunicazioni di servizio non includono newsletter.
             </p>
@@ -108,7 +108,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-nero/60">Riceverai su Telegram gli avvisi del club, in base alle preferenze qui a fianco. Per scollegare questo account usa il pulsante.</p>
                 <form action={unlinkTelegramAction} className="mt-4">
-                  <button type="submit" className="btn-outline btn-sm">Scollega Telegram</button>
+                  <SubmitButton variant="outline" className="btn-sm">Scollega Telegram</SubmitButton>
                 </form>
               </>
             ) : (
@@ -129,7 +129,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                   </div>
                 ) : null}
                 <form action={saveTelegramLinkCodeAction} className="mt-4">
-                  <button type="submit" className="btn-dark btn-sm">{pendingCode ? "Genera un nuovo codice" : "Genera codice di collegamento"} <Icon name="arrow" /></button>
+                  <SubmitButton variant="dark" className="btn-sm">{pendingCode ? "Genera un nuovo codice" : "Genera codice di collegamento"} <Icon name="arrow" /></SubmitButton>
                 </form>
                 <p className="mt-3 text-xs leading-relaxed text-nero/65">Il bot del club deve essere attivo. Se non lo trovi, chiedi alla segreteria il nome del bot ufficiale.</p>
               </>

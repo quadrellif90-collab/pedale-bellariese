@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { euro, getErrorMessage, todayInRome } from "@/lib/utils";
@@ -54,7 +54,7 @@ export default async function PaymentsSummaryPage({
                 ))}
               </select>
             </div>
-            <button type="submit" className="btn-dark btn-sm">Mostra</button>
+            <SubmitButton variant="dark" className="btn-sm">Mostra</SubmitButton>
           </form>
         }
       />

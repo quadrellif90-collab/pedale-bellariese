@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 // tipi e helper Firebase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
@@ -83,7 +83,7 @@ export default async function AdminEventDetailPage({
                 <input type="hidden" name="registration_id" value={r.id} />
                 <input type="hidden" name="event_id" value={event.id} />
                 <input type="hidden" name="back" value={`/gestione/eventi/${event.id}`} />
-                <button type="submit" className="btn-primary btn-sm"><Icon name="arrow" className="-rotate-90" /> Promuovi</button>
+                <SubmitButton variant="primary" className="btn-sm"><Icon name="arrow" className="-rotate-90" /> Promuovi</SubmitButton>
               </form>
             ) : null}
           </div>
@@ -118,7 +118,7 @@ export default async function AdminEventDetailPage({
               <input id="f-notes" name="notes" defaultValue={r.notes || ""} className="input" />
             </div>
             <div className="flex items-end">
-              <button type="submit" className="btn-primary btn-sm w-full">Aggiorna</button>
+              <SubmitButton variant="primary" className="btn-sm w-full">Aggiorna</SubmitButton>
             </div>
           </form>
           {canPay && !["pagato", "esente"].includes(r.paymentStatus) && Number(event.feeCents || 0) > 0 ? (
@@ -159,7 +159,7 @@ export default async function AdminEventDetailPage({
                 <input id="f-receipt-no" name="receipt_no" className="input" />
               </div>
               <div className="flex flex-col justify-end gap-2">
-                <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                <SubmitButton variant="primary" className="btn-sm">Registra incasso</SubmitButton>
               </div>
             </form>
           ) : null}
@@ -182,7 +182,7 @@ export default async function AdminEventDetailPage({
             <Badge tone={event.status === "published" ? "ok" : event.status === "cancelled" ? "danger" : "warn"}>{event.status || "draft"}</Badge>
             <form action={duplicateEventAction}>
               <input type="hidden" name="event_id" value={event.id} />
-              <button type="submit" className="btn-outline btn-sm"><Icon name="calendar" /> Duplica evento</button>
+              <SubmitButton variant="outline" className="btn-sm"><Icon name="calendar" /> Duplica evento</SubmitButton>
             </form>
             <Link href={`/gestione/check-in?evento=${event.id}`} className="btn-primary btn-sm"><Icon name="check" /> Check-in presenze</Link>
             <ActionsMenu label="Stampe ed export">
@@ -332,7 +332,7 @@ export default async function AdminEventDetailPage({
             )}
             <EventCustomFieldsEditor initial={customFields} />
             <div className="sm:col-span-2">
-              <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>
+              <SubmitButton variant="primary">Salva modifiche <Icon name="check" /></SubmitButton>
             </div>
           </form>
         </section>

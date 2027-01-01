@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import {
   deleteReimbursementAction,
@@ -118,7 +118,7 @@ export default async function AdminReimbursementsPage({
                   ))}
                 </select>
               </div>
-              <button type="submit" className="btn-dark btn-sm"><Icon name="search" /> Filtra</button>
+              <SubmitButton variant="dark" className="btn-sm"><Icon name="search" /> Filtra</SubmitButton>
               {hasFilters && (filters.status || typeof sp.anno === "string") ? (
                 <Link href="/gestione/rimborsi" className="btn-ghost btn-sm">Azzera</Link>
               ) : null}
@@ -251,9 +251,9 @@ export default async function AdminReimbursementsPage({
             />
           </div>
           <div className="flex items-end sm:col-span-2">
-            <button type="submit" className="btn-primary">
+            <SubmitButton variant="primary">
               {editReimbursement ? "Salva modifiche" : "Registra rimborso"} <Icon name="check" />
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </section>
@@ -323,16 +323,16 @@ export default async function AdminReimbursementsPage({
                           </Link>
                           <form action={deleteReimbursementAction} className="inline">
                             <input type="hidden" name="reimbursement_id" value={reimbursement.id} />
-                            <button type="submit" className="btn-danger btn-sm">
+                            <SubmitButton variant="danger" className="btn-sm">
                               <Icon name="trash" /> Elimina
-                            </button>
+                            </SubmitButton>
                           </form>
                           {!paid ? (
                             <form action={markReimbursementPaidAction} className="inline">
                               <input type="hidden" name="reimbursement_id" value={reimbursement.id} />
-                              <button type="submit" className="btn-primary btn-sm">
+                              <SubmitButton variant="primary" className="btn-sm">
                                 <Icon name="check" /> Segna rimborsato
-                              </button>
+                              </SubmitButton>
                             </form>
                           ) : null}
                         </div>

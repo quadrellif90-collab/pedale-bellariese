@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberMemberships, getMemberPayments, getSiteSettings } from "@/lib/content";
@@ -129,9 +129,9 @@ export default async function MembershipPage({
                           <input type="hidden" name="target_type" value="membership" />
                           <input type="hidden" name="target_id" value={ms.id} />
                           <input type="hidden" name="back" value="/area/tesseramento" />
-                          <button type="submit" className="btn-primary btn-sm">
+                          <SubmitButton variant="primary" className="btn-sm">
                             <Icon name="external" /> Paga online {euro(payable.amountCents)}
-                          </button>
+                          </SubmitButton>
                         </form>
                         <span className="text-xs text-nero/60">Carta o altri metodi su Stripe Checkout.</span>
                       </div>

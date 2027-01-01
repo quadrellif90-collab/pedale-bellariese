@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { importIcsEventsAction, saveEventAction } from "@/app/actions";
@@ -140,7 +140,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           </select>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/eventi" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>
@@ -215,9 +215,9 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <label htmlFor="ics-file" className="label">File .ics</label>
             <input id="ics-file" name="file" type="file" accept=".ics,text/calendar" required className="input py-2" />
           </div>
-          <button type="submit" className="btn-outline btn-sm">
+          <SubmitButton variant="outline" className="btn-sm">
             <Icon name="calendar" /> Importa come bozze
-          </button>
+          </SubmitButton>
         </form>
       </section>
 
@@ -300,7 +300,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="sm:col-span-2">
-            <button type="submit" className="btn-primary">Crea evento <Icon name="arrow" /></button>
+            <SubmitButton variant="primary">Crea evento <Icon name="arrow" /></SubmitButton>
           </div>
         </form>
       </details>

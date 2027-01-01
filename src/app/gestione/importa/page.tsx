@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs } from "@/lib/firebase";
 import { runImportAction } from "@/app/actions";
@@ -76,7 +76,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               <span><strong>Aggiorna soci già esistenti</strong><span className="mt-0.5 block text-xs text-nero/65">Riconoscimento per codice fiscale o email. Se disattivato, i soci già presenti vengono saltati.</span></span>
             </label>
           </div>
-          <button type="submit" className="btn-primary w-full"><Icon name="upload" /> Elabora file</button>
+          <SubmitButton variant="primary" className="w-full"><Icon name="upload" /> Elabora file</SubmitButton>
         </form>
 
         <div className="space-y-6">
@@ -128,7 +128,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
                     </p>
                     <form action={runImportAction} className="mt-3">
                       <input type="hidden" name="batch_id" value={batch.id} />
-                      <button type="submit" className="btn-primary btn-sm"><Icon name="upload" /> Conferma import da questa analisi</button>
+                      <SubmitButton variant="primary" className="btn-sm"><Icon name="upload" /> Conferma import da questa analisi</SubmitButton>
                     </form>
                   </div>
                 ) : (

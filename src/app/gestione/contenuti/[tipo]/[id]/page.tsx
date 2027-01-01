@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc } from "@/lib/firebase";
 import { DEFAULT_PAGES } from "@/lib/defaults";
@@ -65,7 +65,7 @@ export default async function EditContentPage({
             <input id="f-cover" name="cover" type="file" accept="image/*" className="input py-2" />
           </div>
           <div className="sm:col-span-2 flex flex-wrap gap-3">
-            <button type="submit" className="btn-primary">Salva modifiche <Icon name="check" /></button>
+            <SubmitButton variant="primary">Salva modifiche <Icon name="check" /></SubmitButton>
             <Link href={back} className="btn-outline">Annulla</Link>
           </div>
         </form>
@@ -112,7 +112,7 @@ export default async function EditContentPage({
             <p className="hint">Nella privacy puoi usare il segnaposto {"{email}"}: verrà sostituito con l'email del club.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn-primary">Salva pagina <Icon name="check" /></button>
+            <SubmitButton variant="primary">Salva pagina <Icon name="check" /></SubmitButton>
             <Link href={back} className="btn-outline">Annulla</Link>
           </div>
         </form>

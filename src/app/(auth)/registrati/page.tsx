@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { registerAction } from "@/app/actions";
 import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
 
@@ -65,7 +65,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             Ho letto la <Link href="/privacy" target="_blank" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link> e acconsento al trattamento dei dati per la gestione del rapporto associativo. Per i minorenni il consenso va confermato dal tutore.
           </span>
         </label>
-        <button type="submit" className="btn-primary w-full">Crea il mio account <Icon name="arrow" /></button>
+        <SubmitButton variant="primary" className="w-full">Crea il mio account <Icon name="arrow" /></SubmitButton>
       </form>
 
       <div className="mt-6 border-t border-nero/10 pt-5 text-sm text-nero/60">

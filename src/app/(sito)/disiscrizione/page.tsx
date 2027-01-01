@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { unsubscribeAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
               <input type="hidden" name="k" value={k} />
               <input type="hidden" name="t" value={t} />
               <input type="hidden" name="id" value={id} />
-              <button type="submit" className="btn-primary w-full">Conferma disiscrizione</button>
+              <SubmitButton variant="primary" className="w-full">Conferma disiscrizione</SubmitButton>
             </form>
           </>
         ) : (

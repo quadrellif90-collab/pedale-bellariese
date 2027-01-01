@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
@@ -598,12 +598,12 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={t.active !== false} className="checkbox" /> Attivo</label>
                     </div>
                     <div className="flex flex-wrap items-end justify-end gap-2">
-                      <button type="submit" className="btn-primary btn-sm">Salva template</button>
+                      <SubmitButton variant="primary" className="btn-sm">Salva template</SubmitButton>
                     </div>
                   </form>
                   <form action={deleteCommunicationTemplateAction} className="mt-2">
                     <input type="hidden" name="template_id" value={t.id} />
-                    <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /> Elimina template</button>
+                    <SubmitButton variant="ghost" className="btn-sm text-cyano-dark"><Icon name="trash" /> Elimina template</SubmitButton>
                   </form>
                 </details>
               </article>
@@ -649,7 +649,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked className="checkbox" /> Attivo</label>
             </div>
             <div className="flex items-end justify-end">
-              <button type="submit" className="btn-primary btn-sm"><Icon name="plus" /> Crea template</button>
+              <SubmitButton variant="primary" className="btn-sm"><Icon name="plus" /> Crea template</SubmitButton>
             </div>
           </form>
         </details>
@@ -701,7 +701,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <input id="comm-al" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/comunicazioni" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>

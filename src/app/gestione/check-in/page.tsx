@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { CheckinNotice } from "@/components/client/CheckinNotice";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/firebase";
@@ -194,9 +194,9 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
             placeholder="Nome, cognome o codice fiscale"
             className="input min-h-[58px] text-lg"
           />
-          <button type="submit" className="btn-dark min-h-[58px] shrink-0 px-6 text-base">
+          <SubmitButton variant="dark" className="min-h-[58px] shrink-0 px-6 text-base">
             Cerca
-          </button>
+          </SubmitButton>
         </div>
       </form>
 

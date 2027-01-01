@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
@@ -138,7 +138,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                               <input type="hidden" name="target_type" value="clothing_order" />
                               <input type="hidden" name="target_id" value={o.id} />
                               <input type="hidden" name="back" value="/area/vestiario" />
-                              <button type="submit" className="btn-primary btn-sm">Paga online {euro(payable.amountCents)}</button>
+                              <SubmitButton variant="primary" className="btn-sm">Paga online {euro(payable.amountCents)}</SubmitButton>
                             </form>
                           ) : null}
                         </div>

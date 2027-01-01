@@ -1,4 +1,4 @@
-﻿import { Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { exportUrl } from "@/lib/exports";
@@ -60,7 +60,7 @@ export default async function AuditPage({
           <input id="audit-actor" name="operatore" defaultValue={filters.actor} className="input" placeholder="Nome operatore" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/audit" className="btn-ghost">Azzera filtri</a>
         </div>
       </form>

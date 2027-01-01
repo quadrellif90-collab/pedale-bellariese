@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
@@ -182,9 +182,9 @@ export default async function SuppliersAdminPage({
             </label>
           </div>
           <div className="flex items-end sm:col-span-2">
-            <button type="submit" className="btn-primary">
+            <SubmitButton variant="primary">
               {editSupplier ? "Salva modifiche" : "Salva fornitore"} <Icon name="check" />
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </section>
@@ -222,7 +222,7 @@ export default async function SuppliersAdminPage({
           </select>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <Link href="/gestione/fornitori" className="btn-ghost">Azzera filtri</Link>
         </div>
       </form>
@@ -293,9 +293,9 @@ export default async function SuppliersAdminPage({
                         </Link>
                         <form action={deleteSupplierAction} className="inline">
                           <input type="hidden" name="supplier_id" value={row.id} />
-                          <button type="submit" className="btn-danger btn-sm">
+                          <SubmitButton variant="danger" className="btn-sm">
                             <Icon name="trash" /> Elimina
-                          </button>
+                          </SubmitButton>
                         </form>
                       </div>
                     </td>

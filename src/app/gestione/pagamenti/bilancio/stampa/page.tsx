@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance";
 import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
@@ -82,7 +82,7 @@ export default async function AnnualBalancePrintPage({
                 </div>
                 <input type="hidden" name="dal" value={period.fromMonth} />
                 <input type="hidden" name="al" value={period.toMonth} />
-                <button type="submit" className="btn-dark btn-sm">Mostra</button>
+                <SubmitButton variant="dark" className="btn-sm">Mostra</SubmitButton>
               </form>
               <PrintButton className="btn-primary btn-sm">
                 <Icon name="download" /> Stampa bilancio
