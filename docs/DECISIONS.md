@@ -40,7 +40,7 @@ Documento aggiornato al **2026-12-27** in coerenza con `docs/ARCHITECTURE.md`. L
 
 ## 7. Comunicazioni in coda con provider email alternativi
 
-**Scelta**: tutte le comunicazioni passano da `src/lib/notifications.ts` e dalla coda Firestore `messages`/`message_deliveries`; provider email in ordine SendGrid → Brevo → Resend; Telegram Bot API (bot personale e canale) e Web Push VAPID standard; centro notifiche in-app. Il marketing è solo email con consenso e link di disiscrizione firmato.
+**Scelta**: tutte le comunicazioni passano da `src/lib/notifications.ts` e dalla coda Firestore `messages`/`message_deliveries`; provider email in ordine SendGrid → Brevo; Telegram Bot API (bot personale e canale) e Web Push VAPID standard; centro notifiche in-app. Il marketing è solo email con consenso e link di disiscrizione firmato.
 **Perché**: un'unica coda con claim atomici e retry evita invii duplicati, separa il contenuto dal provider e permette di cambiare provider con variabili d'ambiente.
 **Conseguenze**: servono chiavi e mittente verificato per consegnare ai soci; Telegram e webhook email richiedono configurazione/allineamento; il push iOS richiede PWA installata.
 

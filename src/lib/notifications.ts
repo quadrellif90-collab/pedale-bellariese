@@ -1,5 +1,5 @@
 ﻿import * as webpush from "web-push";
-import { brevoEmailPayload, emailProviderFromEnv, resendEmailPayload, sendgridEmailPayload } from "./email-payload";
+import { brevoEmailPayload, emailProviderFromEnv, sendgridEmailPayload } from "./email-payload";
 import {
   createDoc,
   updateDoc,
@@ -192,12 +192,9 @@ export async function sendEmailNow(opts: {
   deliveryId?: string;
 }): Promise<void> {
   const provider = emailProviderFromEnv();
-  if (!provider) throw new Error("Né SENDGRID_API_KEY né BREVO_API_KEY né RESEND_API_KEY configurate: il canale email non è attivo.");
-  const fromEmail =
-    provider === "resend"
-      ? process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM || "onboarding@resend.dev"
-      : process.env.SENDGRID_FROM_EMAIL || process.env.EMAIL_FROM || "noreply@pedalebellariese.it";
-  const fromName = process.env.RESEND_FROM_NAME || process.env.SENDGRID_FROM_NAME || "Pedale Bellariese";
+  if (!provider) throw new Error("Né SENDGRID_API_KEY né BREVO_API_KEY configurate: il canale email non è attivo.");
+  const fromEmail = process.env.SENDGRID_FROM_EMAIL || process.env.EMAIL_FROM || "noreply@pedalebellariese.it";
+  const fromName = process.env.SENDGRID_FROM_NAME || "Pedale Bellariese";
   const message = {
     to: opts.to,
     name: opts.name,
@@ -228,22 +225,6 @@ export async function sendEmailNow(opts: {
     return;
   }
 
-  if (provider === "resend") {
-    const apiKey = String(process.env.RESEND_API_KEY || "").trim();
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(resendEmailPayload(message, { email: fromEmail, name: fromName })),
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Resend ha rifiutato l'email (${res.status}): ${truncate(text, 240)}`);
-    }
-    return;
-  }
 
   const apiKey = String(process.env.SENDGRID_API_KEY || "").trim();
   const res = await fetch(`https://api.sendgrid.com/v3/mail/send`, {

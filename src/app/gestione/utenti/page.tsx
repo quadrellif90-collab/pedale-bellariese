@@ -201,7 +201,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">
               L&apos;email di invito passa dalla coda notifiche con il provider configurato (SENDGRID_API_KEY, BREVO_API_KEY o
-              RESEND_API_KEY e mittente verificato in Impostazioni → Email): se l&apos;invio immediato non riesce, resta in coda per il
+              BREVO_API_KEY e mittente verificato in Impostazioni → Email): se l&apos;invio immediato non riesce, resta in coda per il
               ciclo successivo.
             </p>
           </div>
