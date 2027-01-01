@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-01 notte — pausa e ripresa 2027-01-02
+
+- Ricostruzione Supabase importata/verificata per conteggi: 1.076 documenti (121 soci, 107 tesseramenti, 93 certificati, 34 capi con foto, 81 ordini storici / 337 righe, 19 sponsor). Produzione flag DB+Auth Supabase, health ok prima della pausa, pagine pubbliche/mappa/vestiario/sponsor verificate.
+- Render produzione e demo sospesi da Filippo (Resume domani), non eliminati. Demo da eliminare solo dopo smoke reale completo.
+- Pendenti domani in ordine: Resume, registrazione admin Filippo (password sua), smoke gestione/area/ruoli, Telegram codice/collegamento, documenti MyACSI bucket privato + cancellazione temporanei, duplicati soci, totale ordini storici incoerente (righe 17.190 euro vs intestazione 14.545 euro), inviti wizard, MFA, elimina demo, backup dump Supabase.
+- GitHub pubblico verificato senza file/documenti personali; dati soci solo Supabase/locale protetto. Dominio/Stripe sospesi. Roadmap/brainstorming in docs/ROADMAP.md sezione Piano domani.
+
 
 ## Wave master prompt 2027-01-01
 

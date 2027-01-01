@@ -125,3 +125,42 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - [ ] Resta hosted/manuale: variabili Supabase Render (Filippo), migration SQL approvata, export/import dopo reset quota, foto 34/34, Telegram codice, MyACSI import approvato, inviti/duplicati, QA browser, MFA Filippo. Dominio finale e Stripe **sospesi** per scelta Filippo.
 
 - [x] Demo locale completa senza online per correggere gestione/soci prima del taglio Supabase (docs/DEMO_LOCALE.md).
+
+## Piano domani 2027-01-02 (Filippo, 2027-01-01 notte)
+
+Stato: ricostruzione Supabase importata e verificata per conteggi (1.076 documenti: 121 soci, 107 tesseramenti, 93 certificati, 34 capi con foto, 81 ordini storici / 337 righe, 19 sponsor); produzione con flag DB+Auth Supabase, health ok prima della pausa. Render produzione e demo **sospesi da Filippo**, da riattivare con Resume. GitHub pubblico verificato senza file/documenti personali: dati soci solo in Supabase/locale protetto. Dominio e Stripe restano sospesi.
+
+Ordine domani:
+1. Resume Render produzione+demo, health/pagine pubbliche/mappa/vestiario/sponsor.
+2. Registrazione admin Filippo (password impostata da lui), verifica ruolo admin e collegamento scheda.
+3. Smoke reale gestione/soci/vestiario/MyACSI/comunicazioni/impostazioni/area, ruoli multipli e negativi.
+4. Telegram: generazione codice, collegamento bot, notifica reale.
+5. Documenti MyACSI (documenti club + tesserini) nel bucket privato, metadati collegati, cancellazione temporanei dopo verifica.
+6. Pulizia duplicati soci 121 -> reali con anteprima/approvazione; chiarire totale ordini storici: somma righe 17.190 euro vs intestazione elenco 14.545 euro, quantità articolo esatte.
+7. Inviti wizard soci a scaglioni, MFA Filippo.
+8. Solo dopo smoke completo: eliminare servizio demo Render e branch demo, verificare produzione resta online.
+9. Backup dump Supabase privato + prova ripristino isolata; privacy audit GitHub periodico.
+
+## Brainstorming nuove funzioni/correzioni (valutazione 2027-01-01)
+
+Criteri: impatto club, costo free, rischio privacy, riuso codice esistente. Priorità P0 domani, P1 settimana, P2 dopo stabilità.
+
+| Priorità | Idea | Impatto | Costo | Note |
+|---|---|---|---|---|
+| P0 | Dashboard KPI operativa: soci attivi, certificati in scadenza/mancanti, quote da incassare, ordini da consegnare, eventi prossimi, alert | Alto | Free | Dati gia in Supabase, prima schermata decisionale |
+| P0 | Backup Supabase dump automatico bucket privato + restore drill | Alto | Free | Indipendente dal provider, verifica conteggi |
+| P0 | Privacy audit GitHub + secret scanning | Alto | Free | Repo pubblico, controllo periodico file personali |
+| P1 | Calendario uscite con RSVP, ritrovo su mappa, meteo link, promemoria Telegram/email | Alto | Free | Riusa eventi/iscrizioni/mappa |
+| P1 | QR tessera socio + check-in uscite/eventi | Alto | Free | QR gia in area, estendere presenze |
+| P1 | Magazzino vestiario: giacenze taglie, consegne, riordino distributore | Alto | Free | Da ordini storici/campagna |
+| P1 | Notifiche intelligenti: scadenze certificato/quota/ordine, digest staff, anti-spam | Alto | Free | Brevo/Telegram/push gia presenti, approvazione admin |
+| P1 | Accessibilità/mobile audit reale iPhone/Android, tap target, contrasto, tabelle | Medio-alto | Free | QA per lato utente |
+| P1 | Performance cache pubbliche/ISR, immagini ottimizzate, query JSONB indicizzate | Medio | Free | Riduce spin-down percepito e letture |
+| P2 | Mappa percorsi GPX: upload traccia, profilo altimetrico, download | Medio | Free | File in bucket, rendering leggero |
+| P2 | Pagamenti bonifico riconciliazione: causale univoca, import estratto CSV, match anteprima | Alto | Free | Niente Stripe finche sospeso, approvazione prima scrittura |
+| P2 | Certificati OCR assistito: estrazione scadenza con conferma umana | Medio | Free se locale | Mai automatico senza verifica staff, privacy alta |
+| P2 | Sponsor analytics: click logo, scadenze accordi, report visibilità | Medio | Free | Solo aggregati, no tracking invasivo |
+| P2 | Ricerca globale indicizzata e filtri salvati gestione | Medio | Free | Dopo volumi reali |
+| P2 | i18n EN sito pubblico | Basso-medio | Free | Dopo contenuti stabili |
+
+Correzioni da valutare domani: duplicati soci, attivo MyACSI mancante da dedup, totale ordini incoerente, checklist go-live voce database aggiornata a Supabase, mittente email club verificato, canale Telegram broadcast, foto capi produzione allineate manifest, ruoli segreteria/tesoreria assegnati a persone reali.
