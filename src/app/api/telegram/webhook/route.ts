@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getDoc, listAllDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
 import { getSystemConfig, sendTelegramMessage } from "@/lib/notifications";
-import { getErrorMessage } from "@/lib/utils";
+import { getErrorMessage, safeEqual } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     const system = await getSystemConfig();
     const expected = system?.telegram_webhook_secret;
     const received = req.headers.get("x-telegram-bot-api-secret-token") || "";
-    if (!expected || received !== expected) {
+    if (!expected || !safeEqual(received, expected)) {
       return NextResponse.json({ ok: false }, { status: 401 });
     }
     const update = await req.json().catch(() => ({}));

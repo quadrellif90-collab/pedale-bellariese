@@ -5,7 +5,7 @@ import { getSystemConfig, recomputeMessageStats } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { mergePrefs } from "@/lib/defaults";
 import { deliveryEngagementPatch, engagementEventKind } from "@/lib/communication-metrics";
-import { getErrorMessage, normalizeEmail } from "@/lib/utils";
+import { getErrorMessage, normalizeEmail, safeEqual } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-sendgrid-token") ||
       req.headers.get("x-webhook-token") ||
       "";
-    if (!expected || received !== expected) {
+    if (!expected || !safeEqual(received, expected)) {
       return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
     }
     let payload: any = null;

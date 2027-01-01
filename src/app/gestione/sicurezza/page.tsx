@@ -145,7 +145,11 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           <p className="text-sm leading-relaxed text-nero/60">
             Genera un segreto TOTP da inserire nell'app di autenticazione (Google Authenticator, Authy, 1Password o simile). Ti mostreremo il codice da copiare e poi ti chiederemo il primo codice a 6 cifre.
           </p>
-          <form action={mfaStartSetupAction} className="mt-4">
+          <form action={mfaStartSetupAction} className="mt-4 grid max-w-sm gap-2">
+            <div>
+              <label htmlFor="f-mfa-setup-password" className="label">Password attuale</label>
+              <input id="f-mfa-setup-password" name="password" type="password" required autoComplete="current-password" className="input" />
+            </div>
             <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Genera configurazione TOTP</button>
           </form>
         </section>
@@ -169,7 +173,11 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           <div className="kicker mb-1">Gestione</div>
           <h2 className="panel-title mb-4">Codici e disattivazione</h2>
           <div className="flex flex-wrap gap-2">
-            <form action={mfaRegenerateRecoveryCodesAction}>
+            <form action={mfaRegenerateRecoveryCodesAction} className="grid gap-2">
+              <div>
+                <label htmlFor="f-mfa-regen-password" className="label">Password attuale</label>
+                <input id="f-mfa-regen-password" name="password" type="password" required autoComplete="current-password" className="input" />
+              </div>
               <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Rigenera codici di recupero</button>
             </form>
           </div>

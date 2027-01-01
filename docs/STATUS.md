@@ -1,6 +1,13 @@
 # Stato del progetto
 
-Aggiornato al **2026-12-28**. Questo file descrive lo stato reale del repository e separa ciò che è completo nel codice (con test/CI/build) dalle verifiche manuali ancora aperte. Fonti canoniche: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) per i servizi effettivamente usati, [`docs/DATA_MODEL.md`](DATA_MODEL.md) per lo schema, [`docs/OPERATIONS.md`](OPERATIONS.md) per le procedure, [`docs/QA.md`](QA.md) per il piano e il registro del collaudo QA, [`docs/QA_BACKUP.md`](QA_BACKUP.md) per il collaudo di backup e ripristino in ambiente isolato, [`docs/ROADMAP.md`](ROADMAP.md) per i prossimi passi. Lo storico dettagliato delle consegne precedenti è nel registro Git.
+
+## Wave master prompt 2027-01-01
+
+- Audit sicurezza/UX su main `7a77147` (854 test, live health componenti ok): P0 collegamento scheda socio per email non verificata corretto (collegamento solo dopo verifica email), token reset monouso, MFA setup/rigenerazione con password, loading gestione/area/sito, allowlist host push, confronti segreti a tempo costante. Gate locali: typecheck ok, test 868/868, build ok.
+- Resta: flag troncamento/paginazione, SubmitButton pending, CI docker+audit, cache HTML, cleanup scaffold Supabase; prove live con dati reali e provider come da sezioni seguenti.
+
+
+Aggiornato al **2027-01-01**. Questo file descrive lo stato reale del repository e separa ciò che è completo nel codice (con test/CI/build) dalle verifiche manuali ancora aperte. Fonti canoniche: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) per i servizi effettivamente usati, [`docs/DATA_MODEL.md`](DATA_MODEL.md) per lo schema, [`docs/OPERATIONS.md`](OPERATIONS.md) per le procedure, [`docs/QA.md`](QA.md) per il piano e il registro del collaudo QA, [`docs/QA_BACKUP.md`](QA_BACKUP.md) per il collaudo di backup e ripristino in ambiente isolato, [`docs/ROADMAP.md`](ROADMAP.md) per i prossimi passi. Lo storico dettagliato delle consegne precedenti è nel registro Git.
 
 ## 1. Sintesi operativa
 
