@@ -31,11 +31,11 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
   for (const c of campaigns) pickupByCampaign[c.id] = String(c.pickupInfo || "");
   const readyOrders = sortedOrders.filter((o) => orderStage(o.status) === "pronto_ritiro");
   const pickupNotes = Array.from(new Set(readyOrders.map((o) => pickupByCampaign[o.campaignId] || "").filter(Boolean))).join(" · ");
-  const orderItems: any[] = [];
-  for (const o of sortedOrders) {
-    const rows = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", o.id)], null, 200).catch(() => []);
-    orderItems.push(...rows);
-  }
+  const orderItems: any[] = (
+    await Promise.all(
+      sortedOrders.map((o) => listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", o.id)], null, 200).catch(() => [])),
+    )
+  ).flat();
   const pickup = pickupSummary(sortedOrders, orderItems);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const payableForOrder = (order: any) =>

@@ -40,9 +40,11 @@ export default async function OrderCampaignPage({
     String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")),
   );
   const orderItemsByOrder: Record<string, any[]> = {};
-  for (const o of myOrders) {
-    orderItemsByOrder[o.id] = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", o.id)], null, 200).catch(() => []);
-  }
+  await Promise.all(
+    myOrders.map(async (o) => {
+      orderItemsByOrder[o.id] = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", o.id)], null, 200).catch(() => []);
+    }),
+  );
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const canOrder = status === "open" && session.member.status === "attivo";
 
