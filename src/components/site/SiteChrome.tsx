@@ -14,6 +14,7 @@ const NAV = [
   { href: "/vestiario", label: "Vestiario" },
   { href: "/diventa-socio", label: "Diventa socio" },
   { href: "/contatti", label: "Contatti" },
+  { href: "/mappa", label: "Mappa" },
 ];
 
 export function SiteHeader({ settings }: { settings: SiteSettings }) {
