@@ -3503,19 +3503,28 @@ export async function saveVariantAction(fd: FormData) {
     const session = await requirePermission("clothing.manage");
     const garmentId = str(fd, "garment_id");
     if (!garmentId) throw new Error("Capo mancante.");
-    const label = str(fd, "label") || [str(fd, "size"), str(fd, "color")].filter(Boolean).join(" · ");
-    if (!label) throw new Error("Inserisci almeno taglia o colore.");
-    await createDoc(COLLECTIONS.garmentVariants, {
+    // Taglie in blocco: "XS,S,M,L,XL" crea una variante per taglia, saltando
+    // quelle gia presenti. Senza virgole resta la variante singola.
+    const sizes = str(fd, "size").split(",").map((s) => s.trim()).filter(Boolean);
+    const color = str(fd, "color");
+    const baseLabel = str(fd, "label");
+    if (!sizes.length && !color && !baseLabel) throw new Error("Inserisci almeno taglia o colore.");
+    const existing = await listAllDocs(COLLECTIONS.garmentVariants, [where("garmentId", "==", garmentId)], null, 500).catch(() => []);
+    const existingLabels = new Set(existing.map((v: any) => String(v.label || "").toLowerCase()));
+    const toCreate = (sizes.length ? sizes : [""]).map((size, i) => ({
       garmentId,
-      label,
-      size: str(fd, "size"),
-      color: str(fd, "color"),
+      label: sizes.length > 1 || !baseLabel ? [size, color].filter(Boolean).join(" · ") : baseLabel,
+      size,
+      color,
       sku: str(fd, "sku"),
       priceCents: cents(fd, "price"),
       stockQty: Math.max(0, Math.floor(Number(str(fd, "stock_qty")) || 0)),
       active: bool(fd, "active"),
-      sortOrder: Number(str(fd, "sort_order")) || 0,
-    });
+      sortOrder: (Number(str(fd, "sort_order")) || 0) + i,
+    })).filter((v) => v.label && !existingLabels.has(v.label.toLowerCase()));
+    if (!toCreate.length) throw new Error("Varianti gia presenti: nessuna aggiunta.");
+    for (const variant of toCreate) await createDoc(COLLECTIONS.garmentVariants, variant);
+    const label = toCreate.map((v) => v.label).join(", ");
     invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
