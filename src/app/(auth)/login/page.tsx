@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { loginAction } from "@/app/actions";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 
@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <input id="login-password" name="password" type="password" required autoComplete="current-password" className="input" placeholder="••••••••" />
         </div>
-        <button type="submit" className="btn-primary w-full">Accedi <Icon name="arrow" /></button>
+        <SubmitButton variant="primary" className="w-full">Accedi <Icon name="arrow" /></SubmitButton>
       </form>
 
       <div className="mt-6 border-t border-nero/10 pt-5 text-sm text-nero/60">

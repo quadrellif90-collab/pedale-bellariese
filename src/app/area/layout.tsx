@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BrandMark, Badge, Icon, Notice } from "@/components/ui";
+import { BrandMark, Badge, Icon, Notice, SubmitButton } from "@/components/ui";
 import { getSessionUser, isStaff } from "@/lib/auth";
 import { logoutAction, resendVerificationAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
@@ -41,9 +41,9 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
               <Link href="/gestione" className="hidden text-[12px] font-bold uppercase tracking-[0.1em] text-paper/75 hover:text-paper sm:inline">Gestione</Link>
             ) : null}
             <form action={logoutAction}>
-              <button type="submit" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">
+              <SubmitButton variant="outline" className="btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">
                 <Icon name="logout" /> Esci
-              </button>
+              </SubmitButton>
             </form>
           </nav>
         </div>
@@ -75,7 +75,7 @@ export default async function AreaLayout({ children }: { children: React.ReactNo
             <span>Il tuo indirizzo email non è ancora verificato (facoltativo): puoi usare l'area soci lo stesso.</span>
             <form action={resendVerificationAction}>
               <input type="hidden" name="back" value="/area" />
-              <button type="submit" className="btn-outline btn-sm shrink-0">Invia verifica</button>
+              <SubmitButton variant="outline" className="btn-sm shrink-0">Invia verifica</SubmitButton>
             </form>
           </Notice>
         ) : null}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { exportUrl } from "@/lib/exports";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
@@ -74,7 +74,7 @@ export default async function AccountingLedgerPage({
           <input id="pn-to" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <Link href="/gestione/pagamenti/prima-nota" className="btn-ghost">Azzera filtri</Link>
         </div>
       </form>

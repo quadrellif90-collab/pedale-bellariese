@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { DEFAULT_PAGES } from "@/lib/defaults";
@@ -80,7 +80,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
                         {n.status === "published" ? <Link href={`/news/${n.slug}`} className="btn-ghost btn-sm">Apri <Icon name="external" /></Link> : null}
                         <form action={deleteNewsAction}>
                           <input type="hidden" name="news_id" value={n.id} />
-                          <button type="submit" className="btn-ghost btn-sm text-cyano-dark"><Icon name="trash" /></button>
+                          <SubmitButton variant="ghost" className="btn-sm text-cyano-dark"><Icon name="trash" /></SubmitButton>
                         </form>
                       </div>
                     </td>
@@ -143,7 +143,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
             <p className="hint">Supporta paragrafi, **grassetto**, titoli con ##, elenchi con - e link [testo](url). Niente HTML.</p>
           </div>
           <div className="sm:col-span-2">
-            <button type="submit" className="btn-primary">Salva news <Icon name="arrow" /></button>
+            <SubmitButton variant="primary">Salva news <Icon name="arrow" /></SubmitButton>
           </div>
         </form>
       </details>

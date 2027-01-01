@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
@@ -106,7 +106,7 @@ export default async function MemberDetailPage({
               <form action={adminSetMemberStatusAction}>
                 <input type="hidden" name="member_id" value={member.id} />
                 <input type="hidden" name="status" value="attivo" />
-                <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
+                <SubmitButton variant="primary" className="btn-sm"><Icon name="check" /> Approva e attiva</SubmitButton>
               </form>
             ) : null}
             <Link href={`/gestione/soci/${member.id}/lettera`} className="btn-outline btn-sm">
@@ -251,7 +251,7 @@ export default async function MemberDetailPage({
               </div>
               {canWrite ? (
                 <div className="sm:col-span-2">
-                  <button type="submit" className="btn-primary">Salva scheda <Icon name="check" /></button>
+                  <SubmitButton variant="primary">Salva scheda <Icon name="check" /></SubmitButton>
                 </div>
               ) : null}
             </form>
@@ -314,7 +314,7 @@ export default async function MemberDetailPage({
                   <input id="f-file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="input py-2" />
                 </div>
                 <div className="sm:col-span-2">
-                  <button type="submit" className="btn-dark btn-sm"><Icon name="upload" /> Carica certificato per il socio</button>
+                  <SubmitButton variant="dark" className="btn-sm"><Icon name="upload" /> Carica certificato per il socio</SubmitButton>
                 </div>
               </form>
             ) : null}
@@ -363,7 +363,7 @@ export default async function MemberDetailPage({
                   <input id="f-file-2" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/*" className="input py-2" />
                 </div>
                 <div className="sm:col-span-2">
-                  <button type="submit" className="btn-dark btn-sm"><Icon name="upload" /> Carica documento</button>
+                  <SubmitButton variant="dark" className="btn-sm"><Icon name="upload" /> Carica documento</SubmitButton>
                 </div>
               </form>
             ) : null}
@@ -412,7 +412,7 @@ export default async function MemberDetailPage({
                   <form action={adminRenewMembershipAction}>
                     <input type="hidden" name="member_id" value={member.id} />
                     <input type="hidden" name="season_year" value={renewalSeason} />
-                    <button type="submit" className="btn-outline btn-sm"><Icon name="calendar" /> Rinnova per {renewalSeason}</button>
+                    <SubmitButton variant="outline" className="btn-sm"><Icon name="calendar" /> Rinnova per {renewalSeason}</SubmitButton>
                   </form>
                 ) : null}
                 <Badge tone="neutral">{memberships.length}</Badge>
@@ -492,7 +492,7 @@ export default async function MemberDetailPage({
                                         <input id={`rata-${ms.id}-${row.number}-reference`} name="reference" className="input" />
                                       </div>
                                       <div className="sm:col-span-2">
-                                        <button type="submit" className="btn-primary btn-sm">Registra rata {row.number} · {euro(row.amountCents)}</button>
+                                        <SubmitButton variant="primary" className="btn-sm">Registra rata {row.number} · {euro(row.amountCents)}</SubmitButton>
                                       </div>
                                     </form>
                                   </details>
@@ -519,7 +519,7 @@ export default async function MemberDetailPage({
                             </div>
                             <p className="text-[11px] leading-relaxed text-nero/60 sm:col-span-2">Le rate sono mensili dalla prima scadenza; l&apos;ultima rata assorbe l&apos;arrotondamento. Finché nessuna rata è pagata il piano si può ricalcolare.</p>
                             <div className="sm:col-span-2">
-                              <button type="submit" className="btn-outline btn-sm">Salva piano rate</button>
+                              <SubmitButton variant="outline" className="btn-sm">Salva piano rate</SubmitButton>
                             </div>
                           </form>
                         </details>
@@ -528,7 +528,7 @@ export default async function MemberDetailPage({
                         <form action={sendMembershipReminderAction} className="mt-2">
                           <input type="hidden" name="membership_id" value={ms.id} />
                           <input type="hidden" name="back" value={`/gestione/soci/${member.id}`} />
-                          <button type="submit" className="btn-outline btn-sm"><Icon name="bell" /> Invia sollecito</button>
+                          <SubmitButton variant="outline" className="btn-sm"><Icon name="bell" /> Invia sollecito</SubmitButton>
                         </form>
                       ) : null}
                       {canPay && unpaid && !plan.hasPlan ? (
@@ -572,7 +572,7 @@ export default async function MemberDetailPage({
                                 <input id="f-receipt-no" name="receipt_no" className="input" />
                               </div>
                             </div>
-                            <button type="submit" className="btn-primary btn-sm">Registra incasso</button>
+                            <SubmitButton variant="primary" className="btn-sm">Registra incasso</SubmitButton>
                           </form>
                         </details>
                       ) : null}
@@ -644,7 +644,7 @@ export default async function MemberDetailPage({
                     <input id="f-notes-2" name="notes" className="input" />
                   </div>
                   <div className="sm:col-span-2">
-                    <button type="submit" className="btn-primary btn-sm">Salva tesseramento</button>
+                    <SubmitButton variant="primary" className="btn-sm">Salva tesseramento</SubmitButton>
                   </div>
                 </form>
               </details>
@@ -667,7 +667,7 @@ export default async function MemberDetailPage({
                     <label htmlFor="f-confirm" className="label">Scrivi ANONIMIZZA per confermare</label>
                     <input id="f-confirm" name="confirm" required placeholder="ANONIMIZZA" autoComplete="off" className="input" />
                   </div>
-                  <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Anonimizza socio</button>
+                  <SubmitButton variant="danger" className="btn-sm"><Icon name="trash" /> Anonimizza socio</SubmitButton>
                 </form>
               </details>
             ) : null}

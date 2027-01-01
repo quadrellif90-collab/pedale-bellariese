@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import {
   deleteExpenseAction,
@@ -211,7 +211,7 @@ export default async function AdminExpensesPage({
           <input id="expenses-to" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <Link href="/gestione/spese" className="btn-ghost">Azzera filtri</Link>
         </div>
       </form>
@@ -362,7 +362,7 @@ export default async function AdminExpensesPage({
             );
           })}
           <div className="flex items-end sm:col-span-2 xl:col-span-3">
-            <button type="submit" className="btn-primary btn-sm">Salva budget <Icon name="check" /></button>
+            <SubmitButton variant="primary" className="btn-sm">Salva budget <Icon name="check" /></SubmitButton>
           </div>
         </form>
       </section>
@@ -474,9 +474,9 @@ export default async function AdminExpensesPage({
             />
           </div>
           <div className="flex items-end sm:col-span-2">
-            <button type="submit" className="btn-primary">
+            <SubmitButton variant="primary">
               {editExpense ? "Salva modifiche" : "Registra spesa"} <Icon name="check" />
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </section>
@@ -562,12 +562,12 @@ export default async function AdminExpensesPage({
                                 aria-label={`Sostituisci ricevuta per ${expense.description || "spesa"}`}
                                 className="input max-w-[190px] py-1 text-xs"
                               />
-                              <button type="submit" className="btn-outline btn-sm">Sostituisci</button>
+                              <SubmitButton variant="outline" className="btn-sm">Sostituisci</SubmitButton>
                             </form>
                             <form action={removeExpenseReceiptAction}>
                               <input type="hidden" name="expense_id" value={expense.id} />
                               <input type="hidden" name="back" value={pageHref} />
-                              <button type="submit" className="btn-ghost btn-sm">Rimuovi</button>
+                              <SubmitButton variant="ghost" className="btn-sm">Rimuovi</SubmitButton>
                             </form>
                           </>
                         ) : (
@@ -582,7 +582,7 @@ export default async function AdminExpensesPage({
                               aria-label={`Ricevuta per ${expense.description || "spesa"}`}
                               className="input max-w-[190px] py-1 text-xs"
                             />
-                            <button type="submit" className="btn-outline btn-sm">Carica</button>
+                            <SubmitButton variant="outline" className="btn-sm">Carica</SubmitButton>
                           </form>
                         )}
                       </div>
@@ -595,9 +595,9 @@ export default async function AdminExpensesPage({
                         </Link>
                         <form action={deleteExpenseAction} className="inline">
                           <input type="hidden" name="expense_id" value={expense.id} />
-                          <button type="submit" className="btn-danger btn-sm">
+                          <SubmitButton variant="danger" className="btn-sm">
                             <Icon name="trash" /> Elimina
-                          </button>
+                          </SubmitButton>
                         </form>
                       </div>
                     </td>

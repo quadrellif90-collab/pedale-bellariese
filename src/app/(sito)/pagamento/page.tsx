@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BrandMark, Icon, Notice } from "@/components/ui";
+import { BrandMark, Icon, Notice, SubmitButton } from "@/components/ui";
 import { startStripeCheckoutAction } from "@/app/actions";
 import { getSiteSettings } from "@/lib/content";
 import { COLLECTIONS, getDoc } from "@/lib/firebase";
@@ -125,7 +125,7 @@ export default async function StripePaymentPage({
                         <form action={startStripeCheckoutAction} className="mt-5">
                           <input type="hidden" name="token" value={token} />
                           <input type="hidden" name="back" value={`/pagamento?token=${encodeURIComponent(token)}`} />
-                          <button type="submit" className="btn-primary w-full">Paga con Stripe <Icon name="external" /></button>
+                          <SubmitButton variant="primary" className="w-full">Paga con Stripe <Icon name="external" /></SubmitButton>
                         </form>
                         <p className="mt-3 text-xs leading-relaxed text-nero/60">
                           Pagamento sicuro gestito da Stripe Checkout. Al termine torni su questa pagina; non inserire dati

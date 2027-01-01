@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -109,7 +109,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                       ))}
                     </div>
                   )}
-                  <button type="submit" className="btn-primary btn-sm">Salva permessi <Icon name="check" /></button>
+                  <SubmitButton variant="primary" className="btn-sm">Salva permessi <Icon name="check" /></SubmitButton>
                 </form>
               </details>
             );
@@ -130,7 +130,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 <input id="f-description" name="description" className="input" />
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary btn-sm">Crea ruolo <Icon name="plus" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Crea ruolo <Icon name="plus" /></SubmitButton>
               </div>
             </form>
           </details>
@@ -151,7 +151,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                       <Badge tone={r.roleId === "admin" ? "dark" : "info"}>{rolesById[r.roleId]?.name || r.roleId}</Badge>
                       <form action={removeUserRoleAction}>
                         <input type="hidden" name="role_row_id" value={r.id} />
-                        <button type="submit" className="btn-ghost btn-sm text-cyano-dark" title="Rimuovi ruolo"><Icon name="trash" /></button>
+                        <SubmitButton variant="ghost" className="btn-sm text-cyano-dark" title="Rimuovi ruolo"><Icon name="trash" /></SubmitButton>
                       </form>
                     </div>
                   </div>
@@ -197,7 +197,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 />
                 <p className="hint">Il link funziona una sola volta e fino a questa data.</p>
               </div>
-              <button type="submit" className="btn-primary">Genera invito <Icon name="mail" /></button>
+              <SubmitButton variant="primary">Genera invito <Icon name="mail" /></SubmitButton>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">
               L&apos;email di invito passa dalla coda notifiche con il provider configurato (SENDGRID_API_KEY, BREVO_API_KEY o
@@ -233,11 +233,11 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <form action={renewOperatorInviteAction}>
                             <input type="hidden" name="invite_id" value={invite.id} />
-                            <button type="submit" className="btn-outline btn-sm"><Icon name="mail" /> Nuovo invito</button>
+                            <SubmitButton variant="outline" className="btn-sm"><Icon name="mail" /> Nuovo invito</SubmitButton>
                           </form>
                           <form action={revokeOperatorInviteAction}>
                             <input type="hidden" name="invite_id" value={invite.id} />
-                            <button type="submit" className="btn-ghost btn-sm text-cyano-dark">Revoca</button>
+                            <SubmitButton variant="ghost" className="btn-sm text-cyano-dark">Revoca</SubmitButton>
                           </form>
                         </div>
                       ) : null}

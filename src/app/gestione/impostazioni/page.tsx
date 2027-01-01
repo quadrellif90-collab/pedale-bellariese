@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getSetting } from "@/lib/firebase";
 import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
@@ -169,9 +169,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="mt-1 text-xs text-nero/65">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
             {system.cron_deploy_error || system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano-dark">{String(system.cron_deploy_error || system.tick_function_error)}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
-              <form action={runCronNowAction}><button type="submit" className="btn-primary btn-sm"><Icon name="clock" /> Esegui ciclo ora</button></form>
-              <form action={deployFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</button></form>
-              <form action={refreshTickFunctionAction}><button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</button></form>
+              <form action={runCronNowAction}><SubmitButton variant="primary" className="btn-sm"><Icon name="clock" /> Esegui ciclo ora</SubmitButton></form>
+              <form action={deployFunctionAction}><SubmitButton variant="outline" className="btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</SubmitButton></form>
+              <form action={refreshTickFunctionAction}><SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</SubmitButton></form>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, bilancio annuale, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
           </div>
@@ -317,7 +317,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ) : null}
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
-                  <button type="submit" className="btn-outline btn-sm"><Icon name="shield" /> Rigenera</button>
+                  <SubmitButton variant="outline" className="btn-sm"><Icon name="shield" /> Rigenera</SubmitButton>
                 </form>
               </div>
             ))}
@@ -381,7 +381,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     <option value="weekly">Ogni settimana</option>
                   </select>
                 </div>
-                <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Salva pianificazione</button>
+                <SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Salva pianificazione</SubmitButton>
               </form>
               <p className="mt-2 text-xs leading-relaxed text-nero/65">
                 Il cron di <code>/api/cron/run</code> salva i backup pianificati nel bucket in <code>backups/</code> e conserva gli ultimi 7 archivi.
@@ -528,7 +528,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
             </div>
             <div className="sm:col-span-2">
-              <button type="submit" className="btn-primary">Salva impostazioni sito <Icon name="check" /></button>
+              <SubmitButton variant="primary">Salva impostazioni sito <Icon name="check" /></SubmitButton>
             </div>
           </form>
         </section>
@@ -555,7 +555,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <input id="f-reply-to" name="reply_to" type="email" defaultValue={email.reply_to} className="input" />
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary btn-sm">Salva email <Icon name="check" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Salva email <Icon name="check" /></SubmitButton>
               </div>
             </form>
           </section>
@@ -576,7 +576,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <input id="f-channel-name" name="channel_name" defaultValue={telegram.channel_name} className="input" />
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary btn-sm">Salva Telegram <Icon name="check" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Salva Telegram <Icon name="check" /></SubmitButton>
               </div>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">Per broadcast sul canale: crea il canale, aggiungi il bot come amministratore e inserisci qui l'ID (puoi ottenere l'ID scrivendo al bot o usando @userinfobot). Il token del bot si inserisce nella scheda chiavi dell'app.</p>
@@ -604,7 +604,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 Quando registri un pagamento senza numero ricevuta, l&apos;app assegna il prossimo progressivo dell&apos;anno in una transazione (es. <strong>{receiptExample}</strong>). I pagamenti già registrati restano con il loro numero.
               </p>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary btn-sm">Salva numerazione ricevute <Icon name="check" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Salva numerazione ricevute <Icon name="check" /></SubmitButton>
               </div>
             </form>
           </section>
@@ -643,7 +643,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </div>
               {stripeStatus.adminMessage ? <Notice tone={stripeStatus.enabled ? "warn" : "info"}>{stripeStatus.adminMessage}</Notice> : null}
               <div>
-                <button type="submit" className="btn-primary btn-sm">Salva Stripe <Icon name="check" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Salva Stripe <Icon name="check" /></SubmitButton>
               </div>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">
@@ -706,7 +706,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="annual_balance_digest" defaultChecked={annualBalanceDigest.enabled} className="checkbox" /> Bilancio annuale</label>
               </div>
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary btn-sm">Salva promemoria <Icon name="check" /></button>
+                <SubmitButton variant="primary" className="btn-sm">Salva promemoria <Icon name="check" /></SubmitButton>
               </div>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">I promemoria partono dal cron e vengono inviati una sola volta per scadenza. I numeri sono giorni di anticipo separati da virgola; 0 indica il giorno stesso. Il digest settimanale staff è spento di default: quando attivo invia il riepilogo di certificati e tesseramenti in scadenza (30 giorni), quote in scadenza, iscrizioni eventi e ordini vestiario da gestire solo agli utenti con i permessi pertinenti; l&apos;anteprima è in Gestione → Comunicazioni. Il riepilogo mensile spese è spento di default: il primo giorno del mese invia agli utenti con permesso impostazioni un&apos;email con totale, movimenti, totali per categoria e fornitori principali del mese precedente. Il bilancio annuale è spento di default: il primo gennaio invia agli utenti con permesso impostazioni un&apos;email con incassi dalla prima nota, spese, saldo, totali per categoria e confronto con l&apos;anno precedente.</p>

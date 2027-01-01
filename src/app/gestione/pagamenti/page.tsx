@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
@@ -116,7 +116,7 @@ export default async function AdminPaymentsPage({
           </select>
         </div>
         <div className="flex items-end">
-          <button type="submit" className="btn-dark w-full"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark" className="w-full"><Icon name="search" /> Filtra</SubmitButton>
         </div>
       </form>
 

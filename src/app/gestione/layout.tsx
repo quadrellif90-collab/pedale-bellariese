@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BrandMark, Icon } from "@/components/ui";
+import { BrandMark, Icon, SubmitButton } from "@/components/ui";
 import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
@@ -75,7 +75,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="mt-5 flex justify-center gap-3">
             <Link href="/gestione" className="btn-primary btn-sm">Riprova</Link>
             <form action={logoutAction}>
-              <button type="submit" className="btn-outline btn-sm">Esci</button>
+              <SubmitButton variant="outline" className="btn-sm">Esci</SubmitButton>
             </form>
           </div>
         </div>

@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { forgotPasswordAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
           <label className="label" htmlFor="forgot-email">Email</label>
           <input id="forgot-email" name="email" type="email" required autoComplete="email" className="input" />
         </div>
-        <button type="submit" className="btn-primary w-full">Invia link di recupero <Icon name="mail" /></button>
+        <SubmitButton variant="primary" className="w-full">Invia link di recupero <Icon name="mail" /></SubmitButton>
       </form>
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
         <Link href="/login" className="font-bold text-nero underline decoration-cyano decoration-2 underline-offset-4 hover:text-cyano-dark">Torna al login</Link>

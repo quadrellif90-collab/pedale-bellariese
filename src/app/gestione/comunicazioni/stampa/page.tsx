@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
@@ -100,7 +100,7 @@ export default async function CampaignPrintPage({
             <input id="print-campaigns-al" name="al" type="date" defaultValue={filters.to} className="input" />
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>
+            <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
             <Link href="/gestione/comunicazioni/stampa" className="btn-ghost">Azzera filtri</Link>
           </div>
         </form>

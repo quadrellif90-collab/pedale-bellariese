@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui";
+import { Icon, SubmitButton } from "@/components/ui";
 import { getSiteSettings } from "@/lib/content";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
@@ -75,7 +75,7 @@ export default async function TransparencyPage({
                     ))}
                   </select>
                 </div>
-                <button type="submit" className="btn-dark btn-sm">Mostra</button>
+                <SubmitButton variant="dark" className="btn-sm">Mostra</SubmitButton>
               </form>
               <Link
                 href={`/trasparenza/stampa?anno=${encodeURIComponent(report.year)}`}

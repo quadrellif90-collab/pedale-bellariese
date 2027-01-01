@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
 import { orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
@@ -101,7 +101,7 @@ export default async function MemberPickupPage({
                         <input type="hidden" name="order_id" value={order.id} />
                         <input type="hidden" name="status" value="pronto_ritiro" />
                         <input type="hidden" name="back" value={`/gestione/vestiario/ritiri/${memberId}`} />
-                        <button type="submit" className="btn-dark btn-sm">Segna pronto per il ritiro</button>
+                        <SubmitButton variant="dark" className="btn-sm">Segna pronto per il ritiro</SubmitButton>
                       </form>
                     ) : null}
                   </div>
@@ -135,7 +135,7 @@ export default async function MemberPickupPage({
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="max-w-md text-xs leading-relaxed text-nero/65">Puoi consegnare al massimo i capi ordinati: le quantità scalano le giacenze per variante.</p>
-                        <button type="submit" className="btn-primary btn-sm">Consegna <Icon name="check" /></button>
+                        <SubmitButton variant="primary" className="btn-sm">Consegna <Icon name="check" /></SubmitButton>
                       </div>
                     </form>
                   ) : stage === "ordinato" ? (

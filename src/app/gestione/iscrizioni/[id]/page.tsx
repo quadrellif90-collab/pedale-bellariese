@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { EnrollmentFormEditor, type EnrollmentFormEditorInitial } from "@/components/client/EnrollmentFormEditor";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
@@ -183,7 +183,7 @@ export default async function EnrollmentFormAdminPage({
             </summary>
             <form action={deleteEnrollmentFormAction} className="mt-4">
               <input type="hidden" name="form_id" value={form.id} />
-              <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Elimina modulo</button>
+              <SubmitButton variant="danger" className="btn-sm"><Icon name="trash" /> Elimina modulo</SubmitButton>
             </form>
           </details>
         </>

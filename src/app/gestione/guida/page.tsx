@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { saveGuideAction } from "@/app/actions";
 import { requireStaffPage } from "@/lib/auth";
 import { readGuideMarkdown } from "@/lib/guide-server";
@@ -62,9 +62,9 @@ export default async function AdminGuidePage({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="btn-primary">
+          <SubmitButton variant="primary">
             Salva guida <Icon name="check" />
-          </button>
+          </SubmitButton>
           <Link href="/gestione/contenuti" className="btn-outline">Annulla</Link>
         </div>
       </form>

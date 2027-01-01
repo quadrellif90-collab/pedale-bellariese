@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import {
@@ -292,9 +292,9 @@ export default async function AdminGlobalSearchPage({
             className="input"
           />
         </div>
-        <button type="submit" className="btn-primary shrink-0">
+        <SubmitButton variant="primary" className="shrink-0">
           <Icon name="search" /> Cerca
-        </button>
+        </SubmitButton>
       </form>
 
       {query ? (

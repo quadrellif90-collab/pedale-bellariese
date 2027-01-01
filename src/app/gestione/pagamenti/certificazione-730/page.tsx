@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Notice, PageHeader } from "@/components/ui";
+import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
@@ -70,7 +70,7 @@ export default async function TaxCertificatePage({
                     ))}
                   </select>
                 </div>
-                <button type="submit" className="btn-dark btn-sm">Mostra</button>
+                <SubmitButton variant="dark" className="btn-sm">Mostra</SubmitButton>
               </form>
               <a href={exportUrl("certificazione730", "csv", filters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
               <a href={exportUrl("certificazione730", "xlsx", filters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>

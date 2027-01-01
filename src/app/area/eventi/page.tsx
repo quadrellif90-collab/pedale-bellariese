@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getPublishedEvents } from "@/lib/content";
 import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
@@ -76,7 +76,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                         <form action={cancelRegistrationAction}>
                           <input type="hidden" name="registration_id" value={mine.id} />
                           <input type="hidden" name="back" value="/area/eventi" />
-                          <button type="submit" className="btn-outline btn-sm w-full">Annulla iscrizione</button>
+                          <SubmitButton variant="outline" className="btn-sm w-full">Annulla iscrizione</SubmitButton>
                         </form>
                       ) : state.open ? (
                         <form action={registerEventAction} className="space-y-3">
@@ -114,7 +114,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
                               })}
                             </div>
                           ) : null}
-                          <button type="submit" className="btn-primary btn-sm w-full">Iscriviti <Icon name="arrow" /></button>
+                          <SubmitButton variant="primary" className="btn-sm w-full">Iscriviti <Icon name="arrow" /></SubmitButton>
                         </form>
                       ) : (
                         <span className="block rounded-full bg-nero/[0.06] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-nero/65">{state.reason || "Non iscrivibile"}</span>

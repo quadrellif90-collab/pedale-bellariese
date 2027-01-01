@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon, SectionHead } from "@/components/ui";
+import { Notice, Icon, SectionHead, SubmitButton } from "@/components/ui";
 import { getSiteSettings } from "@/lib/content";
 import { contactAction, subscribeMailingAction } from "@/app/actions";
 
@@ -74,7 +74,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <p className="text-xs leading-relaxed text-nero/65">
             Inviando il modulo accetti il trattamento dei dati per rispondere alla richiesta. Vedi la <Link href="/privacy" className="font-semibold text-nero underline underline-offset-2">privacy policy</Link>.
           </p>
-          <button type="submit" className="btn-primary">Invia messaggio <Icon name="send" /></button>
+          <SubmitButton variant="primary">Invia messaggio <Icon name="send" /></SubmitButton>
         </form>
 
         <div className="space-y-5">
@@ -121,7 +121,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 <input type="checkbox" name="consent" required className="checkbox mt-0.5" />
                 <span>Acconsento a ricevere la newsletter e ho letto la <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.</span>
               </label>
-              <button type="submit" className="btn-dark btn-sm w-full">Iscrivimi alla mailing list</button>
+              <SubmitButton variant="dark" className="btn-sm w-full">Iscrivimi alla mailing list</SubmitButton>
             </form>
           </div>
         </div>

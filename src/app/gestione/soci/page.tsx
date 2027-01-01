@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
@@ -82,7 +82,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                     <form action={adminSetMemberStatusAction}>
                       <input type="hidden" name="member_id" value={m.id} />
                       <input type="hidden" name="status" value="attivo" />
-                      <button type="submit" className="btn-primary btn-sm"><Icon name="check" /> Approva e attiva</button>
+                      <SubmitButton variant="primary" className="btn-sm"><Icon name="check" /> Approva e attiva</SubmitButton>
                     </form>
                   ) : null}
                   <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link>
@@ -110,7 +110,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
           </select>
         </div>
         <div className="flex items-end">
-          <button type="submit" className="btn-dark w-full sm:w-auto"><Icon name="search" /> Filtra</button>
+          <SubmitButton variant="dark" className="w-full sm:w-auto"><Icon name="search" /> Filtra</SubmitButton>
         </div>
       </form>
 
@@ -226,7 +226,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
               <textarea id="nm-notes" name="notes" className="textarea" />
             </div>
             <div className="sm:col-span-2">
-              <button type="submit" className="btn-primary">Crea scheda socio <Icon name="arrow" /></button>
+              <SubmitButton variant="primary">Crea scheda socio <Icon name="arrow" /></SubmitButton>
             </div>
           </form>
         </details>

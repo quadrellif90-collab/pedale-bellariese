@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Notice, Icon } from "@/components/ui";
+import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { verifyMfaAction, mfaRecoveryCodeAction } from "@/app/actions";
 import { getPendingMfa } from "@/lib/mfa";
 
@@ -68,7 +68,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
             placeholder={factor === "recoveryCode" ? "codice" : "000000"}
           />
         </div>
-        <button type="submit" className="btn-primary w-full">Conferma e accedi <Icon name="arrow" /></button>
+        <SubmitButton variant="primary" className="w-full">Conferma e accedi <Icon name="arrow" /></SubmitButton>
       </form>
 
       <div className="mt-8 border-t border-nero/10 pt-6 text-sm text-nero/60">
