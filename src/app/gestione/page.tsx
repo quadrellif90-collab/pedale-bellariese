@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/firebase";
@@ -86,6 +86,20 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
         <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>
+
+
+      <section className="card mt-8" aria-label="Mappa funzioni">
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="panel-title">Mappa funzioni</h2><Link href="/mappa" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Mappa pubblica</Link></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Soci","/gestione/soci","members.read","Anagrafiche e schede"],["Certificati","/gestione/certificati","certificates.verify","Scadenze e verifica"],["MyACSI","/gestione/myacsi","myacsi.manage","Tessere e documenti"],["Tesseramenti","/gestione/tesseramenti","memberships.manage","Quote e stagioni"],
+            ["Vestiario","/gestione/vestiario","clothing.manage","Catalogo, ordini, distributore"],["Eventi","/gestione/eventi","events.manage","Calendario, iscritti, check-in"],["Comunicazioni","/gestione/comunicazioni","communications.send","Email, Telegram, push"],["Contenuti","/gestione/contenuti","content.manage","News, pagine, sponsor"],
+            ["Pagamenti","/gestione/pagamenti","payments.manage","Incassi, bilancio, ricevute"],["Utenti e ruoli","/gestione/utenti","users.manage","Ruoli multipli e permessi"],["Importa","/gestione/importa","import.manage","Soci, MyACSI, Excel"],["Impostazioni","/gestione/impostazioni","settings.manage","Club, email, Telegram, backup"],
+          ].filter(([, , perm]) => hasPermission(session, perm as any)).map(([title,href,,text]) => (
+            <Link key={href} href={href} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition hover:border-cyano hover:bg-cyano/[0.05]"><span className="font-display text-xl font-bold uppercase">{title}</span><span className="mt-1 block text-xs text-nero/70">{text}</span></Link>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card">
