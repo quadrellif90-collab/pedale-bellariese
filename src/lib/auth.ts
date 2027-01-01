@@ -1,4 +1,4 @@
-﻿import { cache } from "react";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import {
   getSessionUser as firebaseGetSessionUser,
@@ -87,12 +87,10 @@ export async function registerAthlete(input: {
 }
 
 export async function getRolePermissionsMap(): Promise<Record<string, string[]>> {
-  const { getAdminDb } = await import("@/lib/firebase/admin");
-  const db = getAdminDb();
-  const snap = await db.collection("role_permissions").get();
+  const { listDocs, COLLECTIONS } = await import("@/lib/firebase/firestore");
+  const rows = await listDocs<any>(COLLECTIONS.rolePermissions).catch(() => []);
   const map: Record<string, string[]> = {};
-  for (const doc of snap.docs) {
-    const data = doc.data();
+  for (const data of rows) {
     if (!data.roleId || !data.permission) continue;
     if (!map[data.roleId]) map[data.roleId] = [];
     map[data.roleId].push(data.permission);
@@ -113,9 +111,7 @@ export async function logOutCurrent() {
 }
 
 export async function getLinkedMember(userId: string): Promise<{ id: string } | null> {
-  const { getAdminDb } = await import("@/lib/firebase/admin");
-  const db = getAdminDb();
-  const snap = await db.collection("members").where("userId", "==", userId).limit(1).get();
-  if (snap.empty) return null;
-  return { id: snap.docs[0].id };
+  const { listDocs, COLLECTIONS, where } = await import("@/lib/firebase/firestore");
+  const rows = await listDocs<any>(COLLECTIONS.members, [where("userId", "==", userId)], null, 1).catch(() => []);
+  return rows[0] ? { id: rows[0].id } : null;
 }

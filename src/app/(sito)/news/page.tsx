@@ -1,4 +1,5 @@
-﻿import { NewsCard } from "@/components/site/Cards";
+import Link from "next/link";
+import { NewsCard } from "@/components/site/Cards";
 import { EmptyState, SectionHead } from "@/components/ui";
 import { getPublishedNews } from "@/lib/content";
 
@@ -24,7 +25,10 @@ export default async function NewsPage() {
           ) : null}
         </div>
       ) : (
-        <EmptyState title="Ancora nessuna news pubblicata" text="La redazione del club sta preparando i primi racconti. Torna presto o iscriviti alla mailing list per ricevere gli aggiornamenti." />
+        <EmptyState title="Ancora nessuna news pubblicata" text="La redazione del club sta preparando i primi racconti. Iscriviti alla mailing list o seguici sui social per non perdere gli aggiornamenti.">
+          <Link href="/contatti" className="btn-primary btn-sm">Iscriviti agli aggiornamenti</Link>
+          <Link href="/eventi" className="btn-outline btn-sm">Vedi gli eventi</Link>
+        </EmptyState>
       )}
     </div>
   );

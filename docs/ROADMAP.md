@@ -123,3 +123,5 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - [x] Checkbox pubblicazione eventi/news: crea bozza avviso email+Telegram+inapp `bozza_da_approvare`, approvazione/invio da Comunicazioni. Nessun invio massa automatico.
 - [x] Fallback Firestore: cache contenuti TTL allungati, stale-if-error con backoff 60s, slug limit 2.
 - [ ] Resta hosted/manuale: variabili Supabase Render (Filippo), migration SQL approvata, export/import dopo reset quota, foto 34/34, Telegram codice, MyACSI import approvato, inviti/duplicati, QA browser, MFA Filippo. Dominio finale e Stripe **sospesi** per scelta Filippo.
+
+- [x] Demo locale completa senza online per correggere gestione/soci prima del taglio Supabase (docs/DEMO_LOCALE.md).

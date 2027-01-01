@@ -2,15 +2,17 @@ import "server-only";
 import { getAdminDb, FieldValue, Timestamp } from "./admin";
 import { COLLECTIONS } from "./indexes";
 import type { Query, DocumentSnapshot, DocumentData, CollectionReference, DocumentReference, WriteBatch, Transaction } from "firebase-admin/firestore";
-import { isSupabaseData } from "@/lib/backend";
-import * as sb from "@/lib/supabase/documents";
+import { isDemoData, isSupabaseData } from "@/lib/backend";
+import * as sbReal from "@/lib/supabase/documents";
+import * as demo from "@/lib/demo/store";
+const sb: typeof sbReal = new Proxy({} as any, { get: (_t, prop) => (isDemoData() ? (demo as any)[prop] : (sbReal as any)[prop]) });
 
 export type FirestoreDoc<T = DocumentData> = T & { id: string; createdAt?: any; updatedAt?: any };
 export type WhereFilter = [string, "<" | "<=" | "==" | ">=" | ">" | "array-contains" | "array-contains-any" | "in" | "not-in", any];
 
 /** Accesso lazy all'istanza: il modulo può essere importato anche senza credenziali (build). */
 const db = () => getAdminDb();
-const useSb = () => isSupabaseData();
+const useSb = () => isSupabaseData() || isDemoData();
 
 /** Ref compatibile (subset usato dal codice) per il backend Supabase. */
 export function sbDocRef(path: string, id?: string): any {
@@ -23,7 +25,7 @@ export function sbDocRef(path: string, id?: string): any {
     async delete() { await sb.sbDeleteDoc(path, refId); },
   };
 }
-function sbTx(queue: sb.SbOp[]): any {
+function sbTx(queue: sbReal.SbOp[]): any {
   const tx: any = {
     async get(ref: any) { return ref.get(); },
     set(ref: any, data: any, opts?: any) { queue.push({ op: "set", collection: ref.collection, id: ref.id, data, merge: Boolean(opts?.merge) }); return tx; },
@@ -181,7 +183,7 @@ export function orderBy(field: string, dir: "asc" | "desc" = "asc"): [string, "a
 
 export function getBatch(): WriteBatch {
   if (useSb()) {
-    const queue: sb.SbOp[] = [];
+    const queue: sbReal.SbOp[] = [];
     return sbTx(queue) as WriteBatch & { commit(): Promise<void> } as WriteBatch;
   }
   return db().batch();
@@ -191,7 +193,7 @@ export async function runTransaction<T>(fn: (tx: Transaction) => Promise<T>): Pr
   if (useSb()) {
     // Atomico: le scritture in coda sono applicate da una sola RPC Postgres
     // (documents_apply_ops) con guard di versione; rollback totale su errore.
-    const queue: sb.SbOp[] = [];
+    const queue: sbReal.SbOp[] = [];
     const result = await fn(sbTx(queue) as Transaction);
     await sb.sbApplyOps(queue);
     return result;

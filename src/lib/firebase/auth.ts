@@ -3,8 +3,9 @@ import { cookies } from "next/headers";
 import { getAdminAuth, FieldValue } from "./admin";
 import { identitySignIn } from "./rest";
 import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./firestore";
-import { isSupabaseAuth } from "@/lib/backend";
+import { isDemoAuth, isSupabaseAuth } from "@/lib/backend";
 import * as sbauth from "@/lib/supabase/auth";
+import * as demoauth from "@/lib/demo/auth";
 import { addDays, generateSystemSecret, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from "@/lib/utils";
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "@/lib/project-defaults";
 import {
@@ -31,6 +32,10 @@ const SESSION_COOKIE_NAME = "fb_session";
 /* Provider auth: Firebase (default) o Supabase (AUTH_BACKEND=supabase). */
 type AuthIdentity = { uid: string; email: string; displayName: string; emailVerified: boolean; photoURL: string };
 async function authSignIn(email: string, password: string): Promise<AuthIdentity & { cookie: string }> {
+  if (isDemoAuth()) {
+    const { identity, cookie } = await demoauth.demoSignIn(email, password);
+    return { uid: identity.uid, email: identity.email, displayName: identity.name, emailVerified: identity.emailVerified, photoURL: identity.picture, cookie };
+  }
   if (isSupabaseAuth()) {
     const { identity, cookie } = await sbauth.sbSignIn(email, password);
     return { uid: identity.uid, email: identity.email, displayName: identity.name, emailVerified: identity.emailVerified, photoURL: identity.picture, cookie };
@@ -46,6 +51,10 @@ async function authSignIn(email: string, password: string): Promise<AuthIdentity
   };
 }
 async function authCreate(email: string, password: string | undefined, displayName: string, emailVerified: boolean): Promise<AuthIdentity> {
+  if (isDemoAuth()) {
+    const i = await demoauth.demoCreateUser(email, password, displayName, emailVerified);
+    return { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture };
+  }
   if (isSupabaseAuth()) {
     const i = await sbauth.sbCreateUser(email, password, displayName, emailVerified);
     return { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture };
@@ -54,6 +63,10 @@ async function authCreate(email: string, password: string | undefined, displayNa
   return { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" };
 }
 async function authFindByEmail(email: string): Promise<AuthIdentity | null> {
+  if (isDemoAuth()) {
+    const i = await demoauth.demoFindUserByEmail(email);
+    return i ? { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture } : null;
+  }
   if (isSupabaseAuth()) {
     const i = await sbauth.sbFindUserByEmail(email);
     return i ? { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture } : null;
@@ -62,17 +75,22 @@ async function authFindByEmail(email: string): Promise<AuthIdentity | null> {
   return u ? { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" } : null;
 }
 async function authUpdate(uid: string, patch: { password?: string; displayName?: string; emailVerified?: boolean }): Promise<void> {
+  if (isDemoAuth()) return demoauth.demoUpdateUser(uid, patch);
   if (isSupabaseAuth()) return sbauth.sbUpdateUser(uid, patch);
   await getAdminAuth().updateUser(uid, patch);
 }
 
 export async function createSessionCookie(idToken: string, expiresIn = SESSION_COOKIE_EXPIRES_IN_MS): Promise<string> {
-  if (isSupabaseAuth()) return idToken; // gia payload cookie {access,refresh}
+  if (isSupabaseAuth() || isDemoAuth()) return idToken; // gia payload cookie
   const auth = getAdminAuth();
   return auth.createSessionCookie(idToken, { expiresIn });
 }
 
 export async function verifySessionCookie(sessionCookie: string): Promise<DecodedIdToken | null> {
+  if (isDemoAuth()) {
+    const i = await demoauth.demoVerifyCookie(sessionCookie);
+    return i ? ({ uid: i.uid, email: i.email, name: i.name, email_verified: i.emailVerified, picture: i.picture } as unknown as DecodedIdToken) : null;
+  }
   if (isSupabaseAuth()) {
     const i = await sbauth.sbVerifyCookie(sessionCookie);
     return i ? ({ uid: i.uid, email: i.email, name: i.name, email_verified: i.emailVerified, picture: i.picture } as unknown as DecodedIdToken) : null;
@@ -466,6 +484,7 @@ async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpos
   if (purpose !== "password") return "";
   // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
   // reset riuscito lo stesso link non e piu valido (monouso effettivo).
+  if (isDemoAuth()) return "";
   if (isSupabaseAuth()) return sbauth.sbPasswordUpdatedAt(userId).catch(() => "");
   const record = await getAdminAuth().getUser(userId).catch(() => null);
   return record?.tokensValidAfterTime || "";
@@ -539,7 +558,7 @@ export async function resetPassword(userId: string, password: string): Promise<v
   await authUpdate(userId, { password });
   // Il reset chiude le sessioni esistenti (Firebase); su Supabase i refresh
   // token esistenti vanno revocati lato provider al taglio (vedi ROADMAP).
-  if (!isSupabaseAuth()) await getAdminAuth().revokeRefreshTokens(userId).catch(() => undefined);
+  if (!isSupabaseAuth() && !isDemoAuth()) await getAdminAuth().revokeRefreshTokens(userId).catch(() => undefined);
 }
 
 export async function createOperatorAccount(data: { name: string; email: string; roleId: string }): Promise<{ userId: string }> {
@@ -666,6 +685,7 @@ export async function setCustomClaims(uid: string, roles: string[]): Promise<voi
     for (const p of defaults[role] || []) permissions.add(p);
   }
   if (roles.includes("admin")) permissions.add("admin.access");
+  if (isDemoAuth()) return;
   if (isSupabaseAuth()) await sbauth.sbUpdateUser(uid, { roles, permissions: Array.from(permissions) });
   else await getAdminAuth().setCustomUserClaims(uid, { roles, permissions: Array.from(permissions) });
 }
@@ -674,7 +694,8 @@ export async function logOutCurrent(): Promise<void> {
   const session = await getSessionCookie();
   if (session) {
     try {
-      if (isSupabaseAuth()) await sbauth.sbSignOut(session);
+      if (isDemoAuth()) { /* sessione demo: solo cookie */ }
+      else if (isSupabaseAuth()) await sbauth.sbSignOut(session);
       else {
         const decoded = await verifySessionCookie(session);
         if (decoded) await getAdminAuth().revokeRefreshTokens(decoded.uid);
