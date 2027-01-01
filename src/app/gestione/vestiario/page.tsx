@@ -129,7 +129,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   {cItems.length ? (
                     <div className="mt-4 space-y-1.5">
                       {cItems.map((ci) => {
-                        const g = garmentsById[ci.garment_id];
+                        const g = garmentsById[ci.garmentId];
                         return (
                           <div key={ci.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
                             <span className="font-semibold">{g?.name || "Capo"}</span>
@@ -280,19 +280,6 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       ))}
                     </div>
                   ) : null}
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica capo e foto</summary>
-                    <form action={saveGarmentAction} className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <input type="hidden" name="garment_id" value={g.id} />
-                      <div><label className="label" htmlFor={`eg-name-${g.id}`}>Nome</label><input id={`eg-name-${g.id}`} name="name" required defaultValue={g.name || ""} className="input" /></div>
-                      <div><label className="label" htmlFor={`eg-cat-${g.id}`}>Categoria</label><input id={`eg-cat-${g.id}`} name="category" defaultValue={g.category || ""} className="input" /></div>
-                      <div><label className="label" htmlFor={`eg-price-${g.id}`}>Prezzo base €</label><input id={`eg-price-${g.id}`} name="base_price" defaultValue={(Number(g.basePriceCents || 0) / 100).toFixed(2).replace(".", ",")} className="input" /></div>
-                      <div><label className="label" htmlFor={`eg-img-${g.id}`}>Foto capo</label><input id={`eg-img-${g.id}`} name="image" type="file" accept="image/*" className="input py-2" /></div>
-                      <div className="sm:col-span-2"><label className="label" htmlFor={`eg-desc-${g.id}`}>Descrizione</label><textarea id={`eg-desc-${g.id}`} name="description" defaultValue={g.description || ""} className="textarea" /></div>
-                      <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="active" defaultChecked={g.active !== false} className="checkbox" /> Attivo</label>
-                      <SubmitButton variant="primary" className="btn-sm" pendingLabel="Salvataggio…">Salva capo</SubmitButton>
-                    </form>
-                  </details>
                   {vs.length ? (
                     <details className="mt-3">
                       <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero/65">Aggiorna giacenze</summary>
