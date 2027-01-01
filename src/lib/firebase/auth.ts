@@ -332,12 +332,13 @@ async function createMemberFromAuth(uid: string, email: string, data: {
   birthDate?: string;
 }): Promise<string> {
   const db = getAdminDb();
-  const existing = await db.collection(COLLECTIONS.members).where("email", "==", normalizeEmail(email)).limit(1).get();
-  if (!existing.empty) {
-    const doc = existing.docs[0];
-    await doc.ref.update({ userId: uid, updatedAt: FieldValue.serverTimestamp() });
-    return doc.id;
-  }
+  // SICUREZZA: una scheda socio preesistente (importata) si collega SOLO dopo
+  // la verifica dell'email. Alla registrazione l'email non e verificata:
+  // collegarla subito permetterebbe a chiunque di impersonare il socio
+  // registrandosi con la sua email. La scheda temporanea ricorda il target
+  // in linkPendingMemberId e linkVerifiedMember() completa il collegamento.
+  const existing = await db.collection(COLLECTIONS.members).where("email", "==", normalizeEmail(email)).limit(5).get();
+  const linkTarget = existing.docs.find((d) => !d.data().userId);
   const memberRef = db.collection(COLLECTIONS.members).doc();
   await memberRef.set({
     userId: uid,
@@ -348,6 +349,7 @@ async function createMemberFromAuth(uid: string, email: string, data: {
     phone: data.phone || "",
     fiscalCode: (data.fiscalCode || "").toUpperCase(),
     birthDate: data.birthDate || "",
+    ...(linkTarget ? { linkPendingMemberId: linkTarget.id } : {}),
     prefs: JSON.stringify({
       email_service: true,
       email_marketing: false,
@@ -382,6 +384,7 @@ export async function loginWithPassword(email: string, password: string): Promis
     emailVerified: Boolean(record?.emailVerified),
   });
   await maybeAssignBootstrapAdmin(res.localId, record?.email || res.email || email, displayName);
+  if (record?.emailVerified) await linkVerifiedMember(res.localId).catch(() => undefined);
   const mfa = await getMfaRecord(res.localId);
   if (mfa?.enabled && mfa.secret) {
     return { mfaRequired: true, idToken: res.idToken, uid: res.localId };
@@ -452,10 +455,19 @@ async function systemEmailSecret(): Promise<string> {
 export type AccountTokenPurpose = "verifica-email" | "password";
 
 /** Token monoscopo: un link di verifica non vale per il reset password e viceversa. */
+async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpose): Promise<string> {
+  if (purpose !== "password") return "";
+  // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
+  // reset riuscito lo stesso link non e piu valido (monouso effettivo).
+  const record = await getAdminAuth().getUser(userId).catch(() => null);
+  return record?.tokensValidAfterTime || "";
+}
+
 export async function createAccountToken(userId: string, days = 7, purpose: AccountTokenPurpose = "password"): Promise<string> {
   const secret = await systemEmailSecret();
   const expiry = addDays(todayInRome(), days);
-  return `${expiry}.${hmacToken(`${purpose}|${userId}|${expiry}`, secret)}`;
+  const state = await tokenStateFingerprint(userId, purpose);
+  return `${expiry}.${hmacToken(`${purpose}|${userId}|${expiry}|${state}`, secret)}`;
 }
 
 export async function verifyAccountToken(userId: string, token: string, purpose: AccountTokenPurpose = "password"): Promise<boolean> {
@@ -464,7 +476,8 @@ export async function verifyAccountToken(userId: string, token: string, purpose:
   const [expiry, mac] = parts;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry < todayInRome()) return false;
   const secret = await systemEmailSecret();
-  return verifyHmacToken(`${purpose}|${userId}|${expiry}`, mac, secret);
+  const state = await tokenStateFingerprint(userId, purpose);
+  return verifyHmacToken(`${purpose}|${userId}|${expiry}|${state}`, mac, secret);
 }
 
 /** Firma il token del link `/invito/<token>` con il segreto email dell'app. */
@@ -490,10 +503,30 @@ export async function verifyCurrentPassword(email: string, password: string): Pr
   }
 }
 
+/** Completa il collegamento alla scheda socio importata, solo a email verificata. */
+export async function linkVerifiedMember(userId: string): Promise<void> {
+  const db = getAdminDb();
+  const mine = await db.collection(COLLECTIONS.members).where("userId", "==", userId).limit(5).get();
+  for (const doc of mine.docs) {
+    const targetId = doc.data().linkPendingMemberId;
+    if (!targetId) continue;
+    const targetRef = db.collection(COLLECTIONS.members).doc(String(targetId));
+    const linked = await db.runTransaction(async (tx) => {
+      const target = await tx.get(targetRef);
+      if (!target.exists || target.data()?.userId) return false;
+      tx.update(targetRef, { userId, updatedAt: FieldValue.serverTimestamp() });
+      tx.delete(doc.ref);
+      return true;
+    }).catch(() => false);
+    if (linked) return;
+  }
+}
+
 export async function markEmailVerified(userId: string): Promise<void> {
   await getAdminAuth().updateUser(userId, { emailVerified: true });
   const db = getAdminDb();
   await db.collection("users").doc(userId).set({ emailVerified: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await linkVerifiedMember(userId).catch(() => undefined);
 }
 
 export async function resetPassword(userId: string, password: string): Promise<void> {

@@ -359,6 +359,13 @@ export function generateSystemSecret(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(16).toString("hex")}`;
 }
 
+/** Confronto segreti a tempo costante. */
+export function safeEqual(a: unknown, b: unknown): boolean {
+  const ba = Buffer.from(String(a ?? ""));
+  const bb = Buffer.from(String(b ?? ""));
+  return ba.length > 0 && ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
 export function hmacToken(value: string, secret: string): string {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
 }
@@ -398,7 +405,10 @@ export function isPublicHttpsUrl(raw: unknown): boolean {
     const host = url.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".local") || host.endsWith(".localhost")) return false;
     if (host.startsWith("[") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
-    return host.includes(".") && !host.endsWith(".");
+    if (!host.includes(".") || host.endsWith(".")) return false;
+    // Allowlist servizi push noti: niente POST verso host arbitrari (SSRF).
+    const PUSH_HOSTS = ["fcm.googleapis.com", "android.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com", "notify.windows.com"];
+    return PUSH_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
   } catch {
     return false;
   }

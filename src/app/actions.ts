@@ -507,11 +507,14 @@ export async function mfaRecoveryCodeAction(fd: FormData) {
   redirect(withQuery("/mfa", { next: next || null, ok: "codice-recupero" }));
 }
 
-export async function mfaStartSetupAction() {
+export async function mfaStartSetupAction(fd: FormData) {
   let error = "";
   try {
     const session = await getSessionUser();
     if (!session) throw new Error("Devi effettuare l'accesso.");
+    if (!(await verifyCurrentPassword(session.email || "", str(fd, "password")))) {
+      throw new Error("Password non corretta: configurazione MFA non avviata.");
+    }
     const setup = await generateTotpSetup(session.uid);
     await saveMfaRecord(session.uid, { secret: setup.secret, enabled: false });
     await saveMfaSetup(setup);
@@ -610,11 +613,14 @@ export async function mfaDisableAction(fd: FormData) {
   redirect(error ? withQuery("/gestione/sicurezza", { errore: error }) : "/gestione/sicurezza?ok=mfa-disattiva");
 }
 
-export async function mfaRegenerateRecoveryCodesAction() {
+export async function mfaRegenerateRecoveryCodesAction(fd: FormData) {
   let error = "";
   try {
     const session = await getSessionUser();
     if (!session) throw new Error("Devi effettuare l'accesso.")
+    if (!(await verifyCurrentPassword(session.email || "", str(fd, "password")))) {
+      throw new Error("Password non corretta: codici non rigenerati.");
+    }
     const record = await getMfaRecord(session.uid);
     if (!record?.enabled) throw new Error("Attiva prima la MFA.")
     const codes = newRecoveryCodes();
