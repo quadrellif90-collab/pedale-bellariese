@@ -10,7 +10,7 @@
  */
 export function demoAllowed(): boolean {
   if (process.env.NODE_ENV !== "production") return true;
-  return process.env.DEMO_LOCALE === "1" && /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.APP_URL || "");
+  return process.env.DEMO_LOCALE === "1" && /^(https?:\/\/)?(localhost|127\.0\.0\.1|pedale-demo\.onrender\.com)(:|\/|$)/.test(process.env.APP_URL || "");
 }
 export function dataBackend(): "firestore" | "supabase" | "demo" {
   if (process.env.DATA_BACKEND === "demo" && demoAllowed()) return "demo";
