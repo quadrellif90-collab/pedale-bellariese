@@ -13,6 +13,7 @@ import {
   saveVariantAction,
   updateOrderStatusAction,
   updateVariantStockAction,
+  adminCreateOrderAction,
 } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
@@ -40,10 +41,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
     campagna: typeof sp.campagna === "string" ? sp.campagna : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
   });
-  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [];
+  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [], orderItems: any[] = [];
   let loadError = "";
   try {
-    [garments, variants, campaigns, items, orders, members, payments] = await Promise.all([
+    [garments, variants, campaigns, items, orders, members, payments, orderItems] = await Promise.all([
       listAllDocs(COLLECTIONS.garments, [], null, 500),
       listAllDocs(COLLECTIONS.garmentVariants, [], null, 1000),
       listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
@@ -51,6 +52,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
       listAllDocs(COLLECTIONS.payments, [], null, 5000),
+      listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
@@ -69,6 +71,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
   const workingOrders = orders.filter((o) => isOpenOrder(o));
   const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
+  const itemsByOrder: Record<string, any[]> = {};
+  for (const it of orderItems) (itemsByOrder[it.orderId] = itemsByOrder[it.orderId] || []).push(it);
+  const focusCampaign = campaignsById[filters.campaign] || openCampaigns[0] || campaigns[0];
+  const orderedMemberIds = new Set(orders.filter((o) => focusCampaign && o.campaignId === focusCampaign.id && orderStage(o.status) !== "annullato").map((o) => o.memberId));
+  const missingMembers = members.filter((m) => m.status === "attivo" && !orderedMemberIds.has(m.id));
+  const variantsByGarment: Record<string, any[]> = {};
+  for (const v of variants) (variantsByGarment[v.garmentId] = variantsByGarment[v.garmentId] || []).push(v);
 
   return (
     <div>
@@ -364,6 +373,37 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </section>
       </div>
 
+      <section className="card mt-8">
+        <h2 className="panel-title">Chi manca {focusCampaign ? `· ${focusCampaign.name}` : ""}</h2>
+        <p className="mt-2 text-sm text-nero/65">{missingMembers.length} soci attivi senza ordine in questa campagna{missingMembers.length ? `: ${missingMembers.slice(0, 40).map((m) => fullName(m)).join(", ")}${missingMembers.length > 40 ? "…" : ""}` : "."}</p>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em]">Inserisci ordine per un socio (anche non registrato online)</summary>
+          <form action={adminCreateOrderAction} className="mt-4 grid gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className="label" htmlFor="ao-member">Socio</label>
+                <select id="ao-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.map((m) => <option key={m.id} value={m.id}>{fullName(m)}{m.wizardCompletedAt ? "" : " (non attivo online)"}</option>)}</select></div>
+              <div><label className="label" htmlFor="ao-campaign">Campagna</label>
+                <select id="ao-campaign" name="campaign_id" required defaultValue={focusCampaign?.id || ""} className="select">{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            </div>
+            <div className="grid gap-3">
+              {items.filter((ci) => !focusCampaign || ci.campaignId === focusCampaign.id).map((ci) => (
+                <div key={ci.id} className="rounded-2xl border border-nero/10 p-3">
+                  <p className="font-semibold">{garmentsById[ci.garmentId]?.name || "Capo"} · {euro(ci.priceCents || garmentsById[ci.garmentId]?.basePriceCents)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(variantsByGarment[ci.garmentId] || []).map((v: any) => (
+                      <label key={v.id} className="flex items-center gap-1 text-sm">{v.label || v.size}
+                        <input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={0} className="input w-16 text-center" /></label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div><label className="label" htmlFor="ao-notes">Note / variazioni (+5€ ciascuna da annotare)</label><textarea id="ao-notes" name="notes" className="textarea" /></div>
+            <SubmitButton variant="primary" pendingLabel="Inserimento…">Inserisci ordine</SubmitButton>
+          </form>
+        </details>
+      </section>
+
       <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
         <div>
           <label className="label" htmlFor="ord-campaign">Campagna ordini</label>
@@ -396,6 +436,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
             <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filteredOrders.length} risultati</span>
             <a href={exportUrl("ordini", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
             <a href={exportUrl("ordini", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
+            <a href={exportUrl("distributore", "xlsx", exportFilters)} className="btn-primary btn-sm"><Icon name="download" /> File distributore XLSX</a>
+            <a href={exportUrl("distributore", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Distributore CSV</a>
           </div>
         </div>
         {filteredOrders.length ? (
@@ -462,6 +504,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                             </div>
                             <SubmitButton variant="primary" className="btn-sm">Aggiorna ordine</SubmitButton>
                           </form>
+                          <div className="mt-4 border-t border-nero/10 pt-3 text-sm">
+                            <p className="label">Anteprima ordine</p>
+                            {(itemsByOrder[o.id] || []).length ? (itemsByOrder[o.id] || []).map((it: any) => (
+                              <p key={it.id} className="flex justify-between gap-2 py-1"><span>{it.quantity} × {it.nameSnapshot} · {it.variantLabel}</span><strong>{euro(it.lineTotalCents)}</strong></p>
+                            )) : <p className="text-nero/60">Nessuna riga.</p>}
+                            <p className="mt-2 flex justify-between border-t border-nero/10 pt-2"><span>Totale</span><strong>{euro(o.totalCents)}</strong></p>
+                          </div>
                           {canPay && !["pagato", "esente"].includes(o.paymentStatus) && Number(o.totalCents || 0) > 0 ? (
                             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4">
                               <input type="hidden" name="member_id" value={o.memberId || ""} />

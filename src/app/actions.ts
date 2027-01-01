@@ -6130,37 +6130,53 @@ export async function completeMemberWizardAction(fd: FormData) {
       action: "socio.wizard-completato", entityType: "member", entityId: memberId,
       summary: "Wizard attivazione completato con consensi obbligatori",
     });
-    // Certificato: puo mancare al wizard. Se manca o e scaduto, notifica
-    // subito socio e staff; i promemoria automatici seguono via cron.
-    const certs = await listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], null, 50).catch(() => []);
-    const today = todayInRome();
-    const declaredExpiry = str(fd, "certificate_expires_on");
-    const hasValid = certs.some((c: any) => String(c.expiresOn || "") >= today && c.reviewStatus !== "rifiutato")
-      || (declaredExpiry >= today && declaredExpiry !== "");
-    if (!hasValid) {
-      const member = await getDoc(COLLECTIONS.members, memberId).catch(() => null);
-      const name = `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim();
-      await updateDoc(COLLECTIONS.members, memberId, { certificateMissing: true }).catch(() => undefined);
-      await createDoc(COLLECTIONS.notifications, {
-        type: "certificato-mancante", memberId, memberName: name,
-        title: `Certificato medico mancante: ${name}`,
-        body: "Il socio ha completato l'attivazione senza certificato valido. Da sollecitare.",
-        audience: "staff", read: false,
-      }).catch(() => undefined);
-      const email = normalizeEmail(member?.email || "");
-      if (emailOk(email)) {
-        const base = await getBaseUrl().catch(() => "");
-        const bodyMd = `Ciao ${name},\n\nla tua area socio e attiva. Manca ancora il **certificato medico** in corso di validita: caricalo dall'area socio${base ? ` (${base}/area/certificati)` : ""} o consegnalo in segreteria. Senza certificato non puoi partecipare alle attivita. Ti ricorderemo noi finche non arriva.`;
-        await sendEmailNow({
-          to: email, name,
-          subject: "Manca il certificato medico · Pedale Bellariese",
-          html: emailLayout({ title: "Certificato medico mancante", bodyMd }),
-          text: markdownToText(bodyMd),
-        }).catch(() => undefined);
-      }
-    }
   } catch (e) { error = getErrorMessage(e); }
   redirect(error
     ? `/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&errore=${encodeURIComponent(error)}`
     : "/login?ok=attivazione-completata");
+}
+
+
+/** Ordine inserito dallo staff per un socio non ancora attivo/registrato online. */
+export async function adminCreateOrderAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const memberId = str(fd, "member_id");
+    const campaignId = str(fd, "campaign_id");
+    const member = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Socio non trovato.");
+    const campaign = await getDoc(COLLECTIONS.orderCampaigns, campaignId);
+    if (!campaign) throw new Error("Campagna non trovata.");
+    const items = (await listAllDocs(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 200)).filter((i) => i.active !== false);
+    const lines: Array<Record<string, any>> = [];
+    let total = 0;
+    for (const ci of items) {
+      const garment = await getDoc(COLLECTIONS.garments, ci.garmentId);
+      if (!garment) continue;
+      const variants = (await listAllDocs(COLLECTIONS.garmentVariants, [where("garmentId", "==", ci.garmentId)], orderBy("sortOrder", "asc"), 200)).filter((v) => v.active !== false);
+      for (const variant of variants) {
+        const qty = Math.max(0, Math.min(99, Number.parseInt(String(fd.get(`qty_${ci.id}_${variant.id}`) || "0"), 10) || 0));
+        if (!qty) continue;
+        const unit = Number(variant.priceCents || 0) > 0 ? Number(variant.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0);
+        lines.push({ campaignItemId: ci.id, garmentId: garment.id, variantId: variant.id, nameSnapshot: garment.name || "Capo", variantLabel: variant.label || variant.size || "", unitPriceCents: unit, quantity: qty, lineTotalCents: unit * qty });
+        total += unit * qty;
+      }
+    }
+    if (!lines.length) throw new Error("Seleziona almeno un capo e una quantita.");
+    const orderId = await createDoc(COLLECTIONS.clothingOrders, {
+      campaignId, memberId, orderNumber: makeOrderNumber(),
+      submittedAt: new Date().toISOString(), status: "ordinato",
+      paymentStatus: total > 0 ? "da_pagare" : "esente", totalCents: total,
+      notes: str(fd, "notes"), createdByStaff: session.uid,
+    });
+    for (const line of lines) await createDoc(COLLECTIONS.orderItems, { orderId, ...line });
+    await logAudit({
+      actorUserId: session.uid, actorName: session.displayName || session.email || "",
+      action: "ordine.crea-staff", entityType: "clothing_order", entityId: orderId,
+      summary: `Ordine inserito dallo staff per ${member.firstName || ""} ${member.lastName || ""} (${lines.length} righe, ${(total / 100).toFixed(2)} EUR)`,
+    });
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "ordine-staff" }));
 }

@@ -15,6 +15,8 @@ import {
   buildMembershipsExport,
   buildMiaasdMembersExport,
   buildOrdersExport,
+  buildDistributorExport,
+  DISTRIBUTOR_COLUMNS,
   buildPaymentsExport,
   buildRegistrationsExport,
   exportFilename,
@@ -296,14 +298,14 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       }),
     };
   }
-  if (list === "ordini") {
+  if (list === "ordini" || list === "distributore") {
     const [orders, orderItems] = await Promise.all([
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
       listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
     ]);
     return {
-      columns: ORDER_COLUMNS,
-      rows: buildOrdersExport(orders, orderItems, {
+      columns: list === "distributore" ? DISTRIBUTOR_COLUMNS : ORDER_COLUMNS,
+      rows: (list === "distributore" ? buildDistributorExport : buildOrdersExport)(orders, orderItems, {
         campagna: query.get("campagna") || "",
         stato: query.get("stato") || "",
       }),
