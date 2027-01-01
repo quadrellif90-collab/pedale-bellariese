@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
@@ -372,7 +372,7 @@ export default async function HomePage() {
         <section className="border-t border-nero/10 bg-cream">
           <div className="container-pb py-12 sm:py-16">
             <div className="eyebrow mb-8 text-center">Con il sostegno di</div>
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-6 sm:gap-x-14 sm:gap-y-8">
+            <div className="grid grid-cols-2 items-stretch justify-center gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {sponsors.map((s) => {
                 const logo = sponsorLogo(s.name);
                 return (
@@ -381,10 +381,10 @@ export default async function HomePage() {
                     href={s.url || "#"}
                     target={s.url ? "_blank" : undefined}
                     rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80"
+                    className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-nero/10 bg-white px-5 py-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow"
                   >
                     {logo ? (
-                      <img src={logo} alt={s.name} className="h-10 w-auto drop-shadow-sm" />
+                      <img src={logo} alt={s.name} className="h-16 w-full max-w-[180px] object-contain" />
                     ) : (
                       <span className="font-display text-3xl font-bold uppercase tracking-tight text-nero/65 hover:text-cyano-dark">
                         {s.name}

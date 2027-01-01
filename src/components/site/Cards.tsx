@@ -19,16 +19,18 @@ export function EventTypeBadge({ type, tone = "info" }: { type?: string; tone?: 
 
 export function CoverFrame({
   fileId,
+  imageUrl,
   label,
   className = "",
   dark = false,
 }: {
   fileId?: string | null;
+  imageUrl?: string | null;
   label?: string;
   className?: string;
   dark?: boolean;
 }) {
-  const url = mediaUrl(fileId);
+  const url = mediaUrl(fileId) || imageUrl || "";
   if (url) {
     return (
       <div className={`relative overflow-hidden ${className}`}>
