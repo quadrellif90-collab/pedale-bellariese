@@ -37,7 +37,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Sponsor registrati</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{sponsors.length} sponsor</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{sponsors.length} sponsor</span>
         </div>
         {sponsors.length ? (
           <div className="space-y-4">

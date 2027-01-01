@@ -546,7 +546,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <div className="kicker mb-1">Template riutilizzabili</div>
             <h2 className="panel-title">Template comunicazioni</h2>
           </div>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{templates.length} template</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{templates.length} template</span>
         </div>
         {templates.length ? (
           <div className="space-y-3">
@@ -710,7 +710,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Comunicazioni inviate</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredMessages.length} risultati</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filteredMessages.length} risultati</span>
             <Link href={printHref} className="btn-outline btn-sm">
               <Icon name="download" /> Stampa distinta
             </Link>

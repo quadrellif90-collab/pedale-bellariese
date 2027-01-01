@@ -127,7 +127,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Compleanni in arrivo</h2>
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/40">Prossimi 30 giorni</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-nero/60">Prossimi 30 giorni</span>
           </div>
           {birthdays.length ? (
             <div className="space-y-2.5">

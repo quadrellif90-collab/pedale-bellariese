@@ -148,7 +148,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco eventi</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filtered.length} risultati</span>
         </div>
         {filtered.length ? (
           <div className="table-wrap">
@@ -181,7 +181,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                           </Link>
                         ) : null}
                       </td>
-                      <td className="whitespace-nowrap text-sm">{formatDate(e.startAt)}{e.startAt ? ` · ${formatTime(e.startAt)}` : ""}{isPast ? <div className="text-[11px] text-nero/40">Concluso</div> : null}</td>
+                      <td className="whitespace-nowrap text-sm">{formatDate(e.startAt)}{e.startAt ? ` · ${formatTime(e.startAt)}` : ""}{isPast ? <div className="text-[11px] text-nero/60">Concluso</div> : null}</td>
                       <td className="text-sm">
                         <span className="font-semibold">{counts.confirmed}</span> confermati
                         {counts.waitlist ? <div className="text-xs text-nero/65">{counts.waitlist} in lista d'attesa</div> : null}

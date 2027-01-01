@@ -85,7 +85,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={role.slug === "admin" ? "dark" : "neutral"}>{role.id === "admin" ? "Tutti i permessi" : `${current.size} permessi`}</Badge>
-                    <Icon name="arrow" className="rotate-90 text-nero/40" />
+                    <Icon name="arrow" className="rotate-90 text-nero/60" />
                   </div>
                 </summary>
                 <form action={saveRolePermissionsAction} className="mt-5 space-y-4 border-t border-nero/10 pt-4">

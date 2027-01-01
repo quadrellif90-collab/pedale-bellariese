@@ -45,7 +45,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
         <section className="card">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="panel-title">Iscritti</h2>
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{subscribers.length} contatti</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{subscribers.length} contatti</span>
           </div>
           {subscribers.length ? (
             <div className="table-wrap">

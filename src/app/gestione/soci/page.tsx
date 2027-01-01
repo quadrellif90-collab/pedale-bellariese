@@ -118,7 +118,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco soci</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filtered.length} risultati</span>
             <ActionsMenu label="Esporta">
               <a href={exportUrl("soci", "csv", { q, stato })} className="actions-menu-item"><Icon name="download" /> CSV</a>
               <a href={exportUrl("soci", "xlsx", { q, stato })} className="actions-menu-item"><Icon name="download" /> XLSX</a>

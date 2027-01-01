@@ -94,7 +94,7 @@ export default async function AccountingLedgerPage({
                 <div className="kicker mb-1">Riepilogo</div>
                 <h2 className="panel-title">Totali per conto</h2>
               </div>
-              <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{primaNota.summary.accounts.length} conti</span>
+              <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{primaNota.summary.accounts.length} conti</span>
             </div>
             {primaNota.summary.accounts.length ? (
               <div className="table-wrap">
@@ -136,7 +136,7 @@ export default async function AccountingLedgerPage({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Movimenti di prima nota</h2>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{primaNota.rows.length} movimenti</span>
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{primaNota.rows.length} movimenti</span>
                 <a href={exportUrl("primanota", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
                 <a href={exportUrl("primanota", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
               </div>

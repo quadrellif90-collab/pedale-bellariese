@@ -120,7 +120,7 @@ export default async function HomePage() {
             ].map((s) => (
               <div key={s.small} className="px-4 py-4 sm:px-6 sm:py-6">
                 <div className="font-display text-[clamp(1.35rem,5.5vw,3rem)] font-extrabold leading-tight tracking-tight text-bianco">{s.big}</div>
-                <div className="mt-1.5 text-[10px] font-bold uppercase leading-snug tracking-[0.12em] text-bianco/65 sm:mt-3 sm:text-[11px] sm:tracking-[0.13em]">{s.small}</div>
+                <div className="mt-1.5 text-[11px] font-bold uppercase leading-snug tracking-[0.12em] text-bianco/65 sm:mt-3 sm:text-[11px] sm:tracking-[0.13em]">{s.small}</div>
               </div>
             ))}
           </div>
@@ -322,7 +322,7 @@ export default async function HomePage() {
               ].map(([a, b]) => (
                 <div key={a} className="px-2 py-4 sm:px-4 sm:py-5">
                   <div className="font-display text-base font-bold uppercase text-bianco sm:text-xl">{b}</div>
-                  <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-bianco/60 sm:tracking-[0.14em]">{a}</div>
+                  <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-bianco/60 sm:tracking-[0.14em]">{a}</div>
                 </div>
               ))}
             </div>
@@ -381,7 +381,7 @@ export default async function HomePage() {
                         {s.name}
                       </span>
                     )}
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-nero/65">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-nero/65">
                       {s.name}
                     </span>
                   </a>

@@ -67,7 +67,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
                                 Apri <Icon name="external" />
                               </a>
                             ) : (
-                              <span className="text-xs text-nero/40">Nessun file</span>
+                              <span className="text-xs text-nero/60">Nessun file</span>
                             )}
                           </td>
                         </tr>

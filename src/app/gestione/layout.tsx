@@ -91,7 +91,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <aside className="surface-dark pt-safe pb-safe hidden flex-col text-paper lg:sticky lg:top-0 lg:flex lg:h-dvh lg:border-r lg:border-white/10 print:hidden">
         <div className="border-b border-paper/10 px-5 py-5">
           <Link href="/gestione" aria-label="Dashboard gestione"><BrandMark onDark /></Link>
-          <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
+          <div className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-paper/60">Suite gestione club</div>
           <GlobalSearchForm
             id="admin-global-search-desktop"
             className="mt-4 flex items-center gap-2"

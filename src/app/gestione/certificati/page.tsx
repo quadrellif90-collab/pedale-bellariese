@@ -79,7 +79,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
                 </form>
               </>
             ) : (
-              <div className="text-center text-[11px] uppercase tracking-[0.1em] text-nero/40">Verificato {formatDate(c.verifiedAt)}</div>
+              <div className="text-center text-[11px] uppercase tracking-[0.1em] text-nero/60">Verificato {formatDate(c.verifiedAt)}</div>
             )}
           </div>
         </div>

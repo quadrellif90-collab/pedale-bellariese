@@ -87,7 +87,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Messaggi ricevuti</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filtered.length} risultati</span>
             <a
               href={exportUrl("messaggi", "csv", { stato: filters.status, testo: filters.q })}
               className="btn-outline btn-sm"

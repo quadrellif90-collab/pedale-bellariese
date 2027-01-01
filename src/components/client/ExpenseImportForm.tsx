@@ -108,17 +108,17 @@ export function ExpenseImportForm() {
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
               <div className="font-display text-2xl font-bold leading-none">{preview.validRows}</div>
-              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/65">Righe valide</div>
+              <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Righe valide</div>
             </div>
             <div className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
               <div className="font-display text-2xl font-bold leading-none">{preview.warnings.length}</div>
-              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/65">
+              <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">
                 Avvisi{preview.duplicateRows ? ` · ${preview.duplicateRows} duplicati` : ""}
               </div>
             </div>
             <div className="rounded-xl border border-nero/10 bg-paper/60 px-3 py-2.5">
               <div className="font-display text-2xl font-bold leading-none">{preview.discardedRows}</div>
-              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/65">Scarti</div>
+              <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Scarti</div>
             </div>
           </div>
 

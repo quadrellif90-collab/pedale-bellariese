@@ -50,7 +50,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">News</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{news.length} articoli</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{news.length} articoli</span>
         </div>
         {news.length ? (
           <div className="table-wrap">

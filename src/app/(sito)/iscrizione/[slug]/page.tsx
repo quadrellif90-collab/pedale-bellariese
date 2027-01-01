@@ -61,7 +61,7 @@ export default async function EnrollmentPublicPage({
                 comunicazione con la segreteria.
               </p>
               <div className="mt-6 rounded-2xl border border-paper/15 bg-white/[0.05] px-5 py-4">
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-paper/60">Numero richiesta</div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-paper/60">Numero richiesta</div>
                 <div className="enrollment-request-number mt-1 text-paper">{inviata}</div>
               </div>
             </div>
