@@ -24,10 +24,10 @@ async function firestoreProbe(): Promise<"ok" | "errore" | "non-configurato"> {
 export async function GET() {
   const admin = adminCredentials();
   const storage = getStorageConfiguration();
-  const backendConfigured = dataBackend() === "supabase"
+  const backendConfigured = dataBackend() === "demo" ? true : dataBackend() === "supabase"
     ? Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
     : Boolean(admin.projectId && admin.clientEmail && admin.privateKey);
-  const firestore = dataBackend() === "supabase"
+  const firestore = dataBackend() === "demo" ? "demo" as const : dataBackend() === "supabase"
     ? await Promise.race([sbGetDoc("settings", "system").then(() => "ok" as const), new Promise<"errore">((r) => setTimeout(() => r("errore"), 3000))]).catch(() => "errore" as const)
     : backendConfigured ? await firestoreProbe() : "non-configurato";
   return NextResponse.json({

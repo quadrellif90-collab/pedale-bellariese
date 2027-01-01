@@ -1,5 +1,5 @@
-﻿import Link from "next/link";
-import { BrandMark, Icon, SectionHead } from "@/components/ui";
+import Link from "next/link";
+import { Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
 
@@ -83,10 +83,8 @@ export default async function HomePage() {
       <section className="hero relative overflow-hidden">
         <div className="hero-grid" />
         <div className="container-pb relative pt-8 pb-14 sm:pt-16 sm:pb-24 lg:pt-28 lg:pb-40">
+          <div className="grid items-end gap-10 lg:grid-cols-[1.25fr_0.75fr]">
           <div className="max-w-3xl">
-            <div className="mb-4 inline-flex items-center gap-2.5 sm:mb-6">
-              <BrandMark onDark />
-            </div>
             <div className="kicker reveal mb-4 flex items-center gap-2 text-cyano/90 sm:mb-6">
               <span className="h-2 w-2 shrink-0 rounded-full bg-cyano" />
               {settings.hero_kicker}
@@ -94,7 +92,7 @@ export default async function HomePage() {
             <h1 className="display reveal reveal-delay-1 text-[clamp(2.5rem,12.5vw,7.5rem)] leading-[0.9] text-bianco sm:leading-[0.85]">
               {settings.hero_title}
             </h1>
-            <p className="reveal reveal-delay-2 mt-5 max-w-xl text-base leading-relaxed text-bianco/75 sm:mt-8 sm:text-lg">
+            <p className="reveal reveal-delay-2 mt-5 max-w-xl text-base leading-relaxed text-bianco/90 sm:mt-8 sm:text-lg">
               {settings.hero_text}
             </p>
             <div className="reveal reveal-delay-3 mt-7 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:gap-4">
@@ -104,10 +102,21 @@ export default async function HomePage() {
               <Link href="/eventi" className="btn-outline w-full border-bianco/30 px-6 py-3.5 text-[15px] text-bianco hover:border-cyano hover:bg-cyano hover:text-nero sm:w-auto sm:px-7 sm:py-4">
                 Calendario eventi
               </Link>
-              <Link href="/club" className="btn-ghost w-full px-6 py-3.5 text-[15px] text-bianco/80 hover:bg-bianco/10 hover:text-bianco sm:w-auto sm:px-7 sm:py-4">
+              <Link href="/club" className="btn-outline w-full border-bianco/30 px-6 py-3.5 text-[15px] text-bianco hover:border-cyano hover:bg-cyano hover:text-nero sm:w-auto sm:px-7 sm:py-4">
                 Scopri il club
               </Link>
             </div>
+          </div>
+          <aside className="hidden rounded-3xl border border-white/15 bg-white/[0.07] p-6 text-bianco backdrop-blur-xl lg:block" aria-label="Prossimi appuntamenti">
+            <div className="kicker mb-4 text-cyano">In gruppo</div>
+            <div className="font-display text-3xl font-bold uppercase leading-tight">{settings.weekly_ride || "Uscita di gruppo"}</div>
+            <p className="mt-3 text-sm leading-relaxed text-bianco/85">Uscite, gare, vestiario ufficiale e tesseramento gestiti dall&apos;area soci, con avvisi email e Telegram.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-2xl bg-black/25 p-3"><div className="font-display text-2xl font-bold">{activeCount > 0 ? activeCount : "—"}</div><div className="text-bianco/80">Soci attivi</div></div>
+              <div className="rounded-2xl bg-black/25 p-3"><div className="font-display text-2xl font-bold">{upcoming.length || "—"}</div><div className="text-bianco/80">Prossimi eventi</div></div>
+            </div>
+            <Link href="/vestiario" className="btn-light btn-sm mt-5 w-full">Vestiario ufficiale</Link>
+          </aside>
           </div>
 
           {/* Statistiche in griglia scura */}
@@ -120,7 +129,7 @@ export default async function HomePage() {
             ].map((s) => (
               <div key={s.small} className="px-4 py-4 sm:px-6 sm:py-6">
                 <div className="font-display text-[clamp(1.35rem,5.5vw,3rem)] font-extrabold leading-tight tracking-tight text-bianco">{s.big}</div>
-                <div className="mt-1.5 text-[11px] font-bold uppercase leading-snug tracking-[0.12em] text-bianco/65 sm:mt-3 sm:text-[11px] sm:tracking-[0.13em]">{s.small}</div>
+                <div className="mt-1.5 text-[11px] font-bold uppercase leading-snug tracking-[0.12em] text-bianco/85 sm:mt-3 sm:text-[11px] sm:tracking-[0.13em]">{s.small}</div>
               </div>
             ))}
           </div>
@@ -174,7 +183,7 @@ export default async function HomePage() {
               <div>
                 <div className="kicker mb-3">Il gruppo non si ferma</div>
                 <h3 className="display text-4xl sm:text-5xl">Il prossimo appuntamento si pedala insieme.</h3>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-bianco/65">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-bianco/85">
                   Il calendario del club si aggiorna di continuo tra {settings.weekly_ride || "uscite di gruppo"}, gare e serate in sede. Tieni d'occhio questa pagina o iscriviti alla mailing list per ricevere gli aggiornamenti.
                 </p>
               </div>
@@ -277,7 +286,7 @@ export default async function HomePage() {
               <br />
               si indossa <span className="text-cyano">insieme.</span>
             </h2>
-            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-bianco/75 sm:mt-6">
+            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-bianco/90 sm:mt-6">
               Capi tecnici e linee club ordinabili online in finestre dedicate. Scegli taglia e variante dalla tua area soci, segui lo stato dell'ordine e ritira quando è pronto.
             </p>
             {campaigns.length ? (
@@ -285,7 +294,7 @@ export default async function HomePage() {
                 {campaigns.slice(0, 3).map((c) => (
                   <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bianco/15 bg-bianco/5 px-4 py-3.5 text-sm sm:gap-4 sm:px-5 sm:py-4">
                     <span className="font-semibold text-bianco">{c.name}</span>
-                    <span className="text-xs uppercase tracking-[0.1em] text-bianco/65">Ordini aperti</span>
+                    <span className="text-xs uppercase tracking-[0.1em] text-bianco/85">Ordini aperti</span>
                   </div>
                 ))}
               </div>

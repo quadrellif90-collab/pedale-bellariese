@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { BrandMark, Icon } from "@/components/ui";
 import { MobileMenu } from "@/components/client/MobileMenu";
 import { NavLink } from "@/components/client/NavLink";
@@ -55,8 +55,8 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>
           <BrandMark onDark />
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/70">{settings.about_short}</p>
-          <div className="mt-5 space-y-1.5 text-sm text-paper/70">
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/90">{settings.about_short}</p>
+          <div className="mt-5 space-y-1.5 text-sm text-paper/90">
             <div>{settings.address}</div>
             {settings.email ? (
               <div>
@@ -70,7 +70,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
           {socials.length ? (
             <div className="mt-5 flex flex-wrap gap-2">
               {socials.map((s) => (
-                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-paper/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/70 hover:border-paper/60 hover:text-paper">
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-paper/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/90 hover:border-paper/60 hover:text-paper">
                   {s.label}
                 </a>
               ))}
@@ -79,34 +79,34 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div>
-          <div className="eyebrow text-paper/65">Esplora</div>
+          <div className="eyebrow text-paper/90">Esplora</div>
           <ul className="mt-4 space-y-2.5 text-sm">
             {NAV.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="text-paper/70 transition-colors hover:text-paper">
+                <Link href={item.href} className="text-paper/90 transition-colors hover:text-paper">
                   {item.label}
                 </Link>
               </li>
             ))}
             <li>
-              <Link href="/guida" className="text-paper/70 transition-colors hover:text-paper">
+              <Link href="/guida" className="text-paper/90 transition-colors hover:text-paper">
                 Guida
               </Link>
             </li>
             {publicBalanceEnabled ? (
               <li>
-                <Link href="/trasparenza" className="text-paper/70 transition-colors hover:text-paper">
+                <Link href="/trasparenza" className="text-paper/90 transition-colors hover:text-paper">
                   Rendiconto annuale
                 </Link>
               </li>
             ) : null}
             <li>
-              <Link href="/privacy" className="text-paper/70 transition-colors hover:text-paper">
+              <Link href="/privacy" className="text-paper/90 transition-colors hover:text-paper">
                 Privacy e consensi
               </Link>
             </li>
             <li>
-              <Link href="/login" className="text-paper/70 transition-colors hover:text-paper">
+              <Link href="/login" className="text-paper/90 transition-colors hover:text-paper">
                 Area soci
               </Link>
             </li>
@@ -114,8 +114,8 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div>
-          <div className="eyebrow text-paper/65">Resta in gruppo</div>
-          <p className="mt-4 text-sm leading-relaxed text-paper/70">{settings.newsletter_text}</p>
+          <div className="eyebrow text-paper/90">Resta in gruppo</div>
+          <p className="mt-4 text-sm leading-relaxed text-paper/90">{settings.newsletter_text}</p>
           <form action={subscribeMailingAction} className="mt-4 space-y-2.5">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             <input type="hidden" name="source" value="footer" />
@@ -123,12 +123,12 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <label className="sr-only" htmlFor="footer-email">
               Email per la newsletter
             </label>
-            <input id="footer-email" name="email" type="email" required placeholder="la-tua@email.it" className="input border-paper/20 bg-white/95 text-nero" />
+            <input id="footer-email" name="email" type="email" required placeholder="Email per le news del club" className="input border-paper/20 bg-white/95 text-nero" />
             <label className="sr-only" htmlFor="footer-name">
               Nome (facoltativo)
             </label>
             <input id="footer-name" name="first_name" type="text" placeholder="Nome (facoltativo)" className="input border-paper/20 bg-white/95 text-nero" />
-            <label className="flex items-start gap-2 text-[11px] leading-relaxed text-paper/70">
+            <label className="flex items-start gap-2 text-[13px] leading-relaxed text-paper/95">
               <input type="checkbox" name="consent" required className="checkbox mt-0.5" />
               <span>
                 Acconsento a ricevere la newsletter e ho letto la{" "}
@@ -145,7 +145,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
       <div className="border-t border-paper/10">
-        <div className="container-pb pb-safe-footer flex flex-col gap-2 pt-5 text-[11px] uppercase tracking-[0.12em] text-paper/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-pb pb-safe-footer flex flex-col gap-2 pt-5 text-[11px] uppercase tracking-[0.12em] text-paper/85 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} ASD Pedale Bellariese · {settings.city}</span>
           <span>Costruito su strada, con cura.</span>
         </div>
