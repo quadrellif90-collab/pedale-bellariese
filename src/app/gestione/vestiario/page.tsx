@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import { CoverFrame } from "@/components/site/Cards";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
@@ -265,6 +266,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               const vs = variants.filter((v) => v.garmentId === g.id);
               return (
                 <article key={g.id} className="card-flat">
+                  <CoverFrame fileId={g.imageFileId} label={g.category || "Vestiario"} className="mb-4 h-52 w-full rounded-2xl" />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
@@ -297,6 +299,19 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                       </div>
                     </details>
                   ) : null}
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica capo e foto {g.imageFileId ? "" : "(foto mancante)"}</summary>
+                    <form action={saveGarmentAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <input type="hidden" name="garment_id" value={g.id} />
+                      <div><label className="label" htmlFor={`name_${g.id}`}>Nome</label><input id={`name_${g.id}`} name="name" required defaultValue={g.name} className="input" /></div>
+                      <div><label className="label" htmlFor={`cat_${g.id}`}>Categoria</label><input id={`cat_${g.id}`} name="category" defaultValue={g.category || ""} className="input" /></div>
+                      <div><label className="label" htmlFor={`price_${g.id}`}>Prezzo base €</label><input id={`price_${g.id}`} name="base_price" defaultValue={(Number(g.basePriceCents||0)/100).toFixed(2).replace(".",",")} className="input" /></div>
+                      <div><label className="label" htmlFor={`img_${g.id}`}>Foto capo</label><input id={`img_${g.id}`} name="image" type="file" accept="image/*" className="input py-2" /></div>
+                      <div className="sm:col-span-2"><label className="label" htmlFor={`desc_${g.id}`}>Descrizione</label><textarea id={`desc_${g.id}`} name="description" defaultValue={g.description || ""} className="textarea" /></div>
+                      <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={g.active !== false} className="checkbox" /> Attivo</label>
+                      <SubmitButton variant="primary" className="btn-sm">Salva capo e foto</SubmitButton>
+                    </form>
+                  </details>
                   <details className="mt-3">
                     <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Aggiungi variante</summary>
                     <form action={saveVariantAction} className="mt-3 grid gap-2 sm:grid-cols-2">

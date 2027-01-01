@@ -345,7 +345,7 @@ export async function sendPushToUser(
   const subs = await listDocs(COLLECTIONS.pushSubscriptions, [where("userId", "==", userId), where("active", "==", true)], null, 20);
   if (!subs.length) throw new Error("Nessun dispositivo push attivo per questo socio.");
   const keys = await getVapidKeys();
-  const email = (await getEmailConfig()).from_email || "info@pedalebellariese.it";
+  const email = (await getEmailConfig()).from_email || "pedalebellariese@gmail.com";
   webpush.setVapidDetails(`mailto:${email}`, keys.publicKey, keys.privateKey);
   let sent = 0;
   let lastError: any = null;
