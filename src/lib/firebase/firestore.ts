@@ -106,6 +106,10 @@ export async function listAllDocs<T = DocumentData>(
     if (docs.length < pageSize) break;
     lastSnap = snap.docs[docs.length - 1];
   }
+  if (out.length >= maxDocs) {
+    // Troncamento mai silenzioso: liste/export oltre il cap vanno segnalati.
+    console.warn(`[firestore] listAllDocs troncata a ${maxDocs} documenti: ${path}`);
+  }
   return out.slice(0, maxDocs);
 }
 
