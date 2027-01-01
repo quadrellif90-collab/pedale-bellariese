@@ -21,7 +21,8 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
   ]);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const linked = Boolean(telegram?.active && telegram?.chatId);
-  const pendingCode = telegram?.linkCode && telegram?.codeExpiresAt && new Date(telegram.codeExpiresAt).getTime() > Date.now() ? telegram.linkCode : "";
+  const codeExpiryMs = telegram?.codeExpiresAt?.toMillis?.() ?? (telegram?.codeExpiresAt?.seconds ? telegram.codeExpiresAt.seconds * 1000 : new Date(telegram?.codeExpiresAt || 0).getTime());
+  const pendingCode = telegram?.linkCode && codeExpiryMs > Date.now() ? telegram.linkCode : "";
   const botUsername = process.env.TELEGRAM_BOT_USERNAME || "";
   const botLink = botUsername && pendingCode ? `https://t.me/${botUsername.replace(/^@/, "")}?start=${pendingCode}` : "";
   return (
@@ -120,7 +121,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
                   <div className="mt-4 rounded-2xl border border-nero/10 bg-paper p-4 text-center">
                     <div className="eyebrow">Il tuo codice</div>
                     <div className="mt-2 font-mono text-2xl font-bold tracking-[0.18em]">{pendingCode}</div>
-                    <div className="mt-1 text-[11px] text-nero/65">Valido fino alle                     {formatDateTime(telegram?.codeExpiresAt).split(", ").pop()}</div>
+                    <div className="mt-1 text-[11px] text-nero/65">Valido fino alle                     {formatDateTime(new Date(codeExpiryMs).toISOString()).split(", ").pop()}</div>
                     {botLink ? (
                       <a href={botLink} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm mt-3 w-full">Apri il bot su Telegram <Icon name="external" /></a>
                     ) : (
