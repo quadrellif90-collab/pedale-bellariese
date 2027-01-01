@@ -68,7 +68,7 @@ export function EventCard({ event }: { event: any }) {
         <CoverFrame fileId={event.coverFileId} label={EVENT_TYPE_LABEL[event.type] || "Evento"} className="h-full w-full" />
         <div className="absolute left-4 top-4 rounded-xl bg-white/85 px-3 py-2 text-center leading-none shadow-sm backdrop-blur">
           <div className="font-display text-3xl font-extrabold text-nero">{day}</div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyano-dark">{month}</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-cyano-dark">{month}</div>
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">

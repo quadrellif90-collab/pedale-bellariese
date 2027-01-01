@@ -116,7 +116,7 @@ export default async function StripePaymentPage({
                 {payable?.ok ? (
                   <>
                     <div className="mt-5 rounded-2xl border border-nero/10 bg-paper/70 px-5 py-4">
-                      <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-nero/60">Causale</div>
+                      <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-nero/60">Causale</div>
                       <div className="mt-1 font-semibold">{payable.description}</div>
                       <div className="mt-4 font-display text-4xl font-bold tracking-tight">{euro(payable.amountCents)}</div>
                     </div>

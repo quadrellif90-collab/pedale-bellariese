@@ -203,7 +203,7 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">{q ? `Risultati per «${q}»` : "Iscritti confermati"}</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">
             {rows.length} {q ? "trovati" : "iscritti"}
           </span>
         </div>

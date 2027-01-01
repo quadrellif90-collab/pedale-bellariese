@@ -117,7 +117,7 @@ export default async function EnrollmentFormAdminPage({
           <section className="card mt-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Richieste ricevute</h2>
-              <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{submissions.length} richieste</span>
+              <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{submissions.length} richieste</span>
             </div>
             {submissions.length ? (
               <div className="space-y-3">

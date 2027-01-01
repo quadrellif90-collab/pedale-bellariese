@@ -69,7 +69,7 @@ export default async function AuditPage({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Attività registrate</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filtered.length} risultati</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filtered.length} risultati</span>
             <a href={exportUrl("audit", "csv")} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
             <a href={exportUrl("audit", "xlsx")} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
           </div>

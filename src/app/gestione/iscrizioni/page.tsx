@@ -55,7 +55,7 @@ export default async function EnrollmentAdminPage({
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Moduli di iscrizione</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{forms.length} moduli</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{forms.length} moduli</span>
         </div>
         {forms.length ? (
           <div className="grid gap-4 lg:grid-cols-2">

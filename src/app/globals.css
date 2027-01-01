@@ -398,7 +398,7 @@ body::before {
     backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
   .actions-menu-hint {
-    @apply px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-nero/50;
+    @apply px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-nero/50;
   }
   .actions-menu-item,
   .menu-item {

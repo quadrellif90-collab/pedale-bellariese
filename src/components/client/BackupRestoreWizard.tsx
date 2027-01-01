@@ -209,7 +209,7 @@ export function BackupRestoreWizard() {
             </div>
             {preview.tables.length ? (
               <div className="mt-3">
-                <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/55">Collezioni</div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/55">Collezioni</div>
                 <div className="grid max-h-40 grid-cols-2 gap-x-4 gap-y-1 overflow-auto sm:grid-cols-3">
                   {preview.tables
                     .filter((item) => item.count > 0)
@@ -231,7 +231,7 @@ export function BackupRestoreWizard() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-nero/10 bg-white/70 p-3">
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/55">Cosa contiene</div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/55">Cosa contiene</div>
               <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-nero/70">
                 {preview.manifest.included.map((text) => (
                   <li key={text}>{text}</li>
@@ -239,7 +239,7 @@ export function BackupRestoreWizard() {
               </ul>
             </div>
             <div className="rounded-lg border border-nero/10 bg-white/70 p-3">
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-nero/55">Cosa non è incluso</div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/55">Cosa non è incluso</div>
               <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-nero/70">
                 {preview.manifest.excluded.map((text) => (
                   <li key={text}>{text}</li>

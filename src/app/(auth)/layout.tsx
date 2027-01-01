@@ -45,7 +45,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <Icon name="arrow" className="rotate-180" /> Sito
             </Link>
           </div>
-          <div className="relative mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-bold uppercase tracking-[0.12em] text-paper/75">
+          <div className="relative mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-paper/75">
             <span>Area riservata</span>
             <span>Dati protetti</span>
             <span>Avvisi e scadenze</span>
