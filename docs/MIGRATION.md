@@ -9,7 +9,7 @@ L'app non dipende da un hosting specifico. I servizi esterni usati sono:
 - **Firebase Authentication** per account e sessioni applicative;
 - **Cloud Firestore** per tutti i dati del club (accesso solo server-side con Admin SDK);
 - **archivio compatibile S3** per `media/`, `documents/` e `backups/` (provider corrente: Supabase Storage; endpoint, regione, bucket e credenziali sono variabili d'ambiente);
-- **provider email** SendGrid, Brevo o Resend (se ne usa uno in base alla chiave presente, con priorità SendGrid → Brevo → Resend);
+- **provider email** SendGrid o Brevo (se ne usa uno in base alla chiave presente, con priorità SendGrid → Brevo);
 - **GitHub Actions** per CI, cron orario e keepalive, oppure **Cloud Scheduler** via API se disponibile la fatturazione Google Cloud;
 - **Stripe Checkout** (opzionale) per pagamenti online;
 - **Telegram Bot API** (opzionale) per notifiche;
@@ -29,7 +29,7 @@ Tutte le variabili sono documentate in `.env.example`; i valori pubblici di defa
 | Applicazione | `APP_URL`, `NEXT_PUBLIC_APP_NAME`, `CSP_MODE`, `PREVIEW_HOST_SUFFIXES` | `APP_URL` serve a link, cron e webhook; in sua assenza i link generati da una richiesta usano l'host reale, mentre cron e webhook richiedono un URL stabile. |
 | Cron | `CRON_SECRET`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY` | `CRON_SCHEDULE` default orario; il cron GitHub usa secret `CRON_SECRET` e variable `APP_URL` nelle impostazioni GitHub Actions. |
 | Primo admin | `BOOTSTRAP_ADMIN_EMAIL` | Assegna il ruolo amministratore una sola volta alla registrazione; nessun default nel codice. |
-| Email | `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`, `SENDGRID_FROM_NAME`, `BREVO_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_FROM_NAME` | Almeno un provider e un mittente verificato; i payload sono in `src/lib/email-payload.ts`. |
+| Email | `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`, `SENDGRID_FROM_NAME`, `BREVO_API_KEY`,  | Almeno un provider e un mittente verificato; i payload sono in `src/lib/email-payload.ts`. |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opzionale; il webhook viene configurato dall'app. |
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Opzionale; abilitazione in Gestione → Impostazioni → Stripe. |
 | Supabase scaffold | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL` | Non usate per i dati del club; `SUPABASE_SECRET_KEY` serve solo alla diagnostica `/api/supabase/check`. |

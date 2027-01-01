@@ -24,7 +24,7 @@ Per lo stato delle verifiche e le attività manuali aperte: [`docs/STATUS.md`](S
     ▼               ▼                      ▼
 ┌──────────────┐ ┌────────────────────┐ ┌──────────────────────────────┐
 │ Firebase     │ │ Archivio oggetti S3 │ │ Email API                    │
-│ • Auth       │ │ privato             │ │  SendGrid → Brevo → Resend   │
+│ • Auth       │ │ privato             │ │  SendGrid → Brevo   │
 │ • Firestore  │ │  media/             │ │ Telegram Bot API (opzionale) │
 │ • Rules/     │ │  documents/         │ │ Stripe Checkout (opzionale)  │
 │   Indexes    │ │  backups/           │ │ Cloud Scheduler API (opz.)   │
@@ -82,7 +82,7 @@ configurato in `render.yaml` (Render, piano Free, `branch: main`, healthcheck
 
 ### Dipendenze opzionali e componenti pianificati
 
-- **Opzionali attivabili senza modifiche di codice**: provider email alternativi (SendGrid/Brevo/Resend), Telegram, Stripe Checkout, Cloud Scheduler, dominio proprietario, provider S3 diverso (R2/B2/MinIO), `CSP_MODE=enforce`.
+- **Opzionali attivabili senza modifiche di codice**: provider email alternativi (SendGrid/Brevo), Telegram, Stripe Checkout, Cloud Scheduler, dominio proprietario, provider S3 diverso (R2/B2/MinIO), `CSP_MODE=enforce`.
 - **Pianificati / da completare** (dettaglio in `docs/ROADMAP.md`): Sentry e uptime esterni, collaudo QA in ambiente isolato, verifica di ripristino su progetto separato, E2E browser in CI, pulizia di configurazioni/dipendenze legacy non usate, funzionalità future (WhatsApp/SMS, export contabili, i18n, ecc.).
 
 ## 3. Flussi principali
@@ -185,7 +185,7 @@ Backup manuale / pianificato: manifest.json + data.ndjson + files/{media,documen
 Composer / promemoria / azioni
   └─ src/lib/notifications.ts: queueDeliveriesForRecipients → `messages` + `message_deliveries`
        └─ processQueue (azione, cron o invio immediato)
-            ├─ email: SendGrid | Brevo | Resend (payload in src/lib/email-payload.ts)
+            ├─ email: SendGrid | Brevo (payload in src/lib/email-payload.ts)
             │    └─ eventi webhook → POST /api/webhooks/brevo?token=…
             ├─ Telegram: bot personale o canale (`telegram_links`, settings/telegram)
             ├─ Web Push: VAPID + `push_subscriptions` + service worker
@@ -199,7 +199,7 @@ Composer / promemoria / azioni
 
 - **Firestore**: 46 collezioni in `src/lib/firebase/indexes.ts`; schema dettagliato in `docs/DATA_MODEL.md`; campi camelCase; indici composti in `firestore.indexes.json`; regole deny-by-default in `firestore.rules`.
 - **Impostazioni**: documento `settings/{chiave}` con campo `value`; tra cui `system` (segreti generati, stato cron/backup/servizi), `receipts`/`receipt_counter` (numerazione), `seasons`, `stripe`, `backup`, `enrollment_counter`.
-- **Variabili d'ambiente principali** (vedi `.env.example`): `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_*`, `S3_*`, `APP_URL`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_*`/`BREVO_API_KEY`/`RESEND_*`, `TELEGRAM_*`, `STRIPE_*`, `CSP_MODE`, `PORT`/`HOSTNAME`. `NEXT_PUBLIC_SUPABASE_*` e `SUPABASE_SECRET_KEY` servono solo allo scaffold Supabase.
+- **Variabili d'ambiente principali** (vedi `.env.example`): `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_*`, `S3_*`, `APP_URL`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY`, `BOOTSTRAP_ADMIN_EMAIL`, `SENDGRID_*`/`BREVO_API_KEY`, `TELEGRAM_*`, `STRIPE_*`, `CSP_MODE`, `PORT`/`HOSTNAME`. `NEXT_PUBLIC_SUPABASE_*` e `SUPABASE_SECRET_KEY` servono solo allo scaffold Supabase.
 - **Default pubblici**: `src/lib/project-defaults.ts` contiene configurazione web Firebase, endpoint/regione/bucket S3, URL/chiave pubblicabile Supabase e riferimenti pubblici; nessun segreto. Tutti i valori sono sovrascrivibili da ambiente.
 - **Portabilità**: l'app non dipende da un host specifico; il cambio di progetto Firebase, provider S3 o hosting si fa da variabili d'ambiente e dalla procedura in `docs/MIGRATION.md`. Il backup/ripristino integrato copre Firestore e i file del bucket; gli account Firebase Authentication vanno gestiti separatamente.
 
