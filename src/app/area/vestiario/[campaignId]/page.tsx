@@ -100,7 +100,7 @@ export default async function OrderCampaignPage({
             garment ? (
               <section key={ci.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-nero/10 pb-4">
-                  {garment.imageFileId ? <CoverFrame fileId={garment.imageFileId} label={garment.name} className="h-44 w-full sm:w-64" /> : null}
+                  {garment.imageFileId || garment.imageUrl ? <CoverFrame fileId={garment.imageFileId} imageUrl={garment.imageUrl} label={garment.name} className="h-44 w-full sm:w-64" /> : null}
                   <div>
                     <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
                     <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{garment.name}</h2>
