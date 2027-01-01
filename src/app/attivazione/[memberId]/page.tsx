@@ -61,6 +61,7 @@ export default async function MemberWizardPage({
         {field("city", "Città", member.city)}
         {field("postal_code", "CAP", member.postalCode)}
         {field("clothing_size", "Taglia vestiario abituale", member.clothingSize)}
+        {field("certificate_expires_on", "Scadenza certificato medico (se già lo hai)", "", "date")}
         {field("emergency_name", "Contatto emergenza (nome)", member.emergencyName)}
         {field("emergency_phone", "Contatto emergenza (telefono)", member.emergencyPhone, "tel")}
         {field("password", "Scegli la password (min. 8)", "", "password", true)}
@@ -69,7 +70,7 @@ export default async function MemberWizardPage({
           <legend className="label">Consensi obbligatori *</legend>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent_privacy" required className="checkbox mt-1" /> Ho letto l'informativa privacy e acconsento al trattamento dei miei dati per le finalità del club.</label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent_regolamento" required className="checkbox mt-1" /> Accetto statuto e regolamento dell'ASD Pedale Bellariese.</label>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent_certificato" required className="checkbox mt-1" /> Mi impegno a consegnare il certificato medico in corso di validità e acconsento alla sua gestione per l'attività sportiva.</label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent_certificato" required className="checkbox mt-1" /> Mi impegno a consegnare il certificato medico in corso di validità (puoi caricarlo dopo dall'area socio: ti ricorderemo noi se manca) e acconsento alla sua gestione per l'attività sportiva.</label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent_marketing" className="checkbox mt-1" /> (Facoltativo) Voglio ricevere comunicazioni promozionali e sponsor.</label>
         </fieldset>
         <div className="sm:col-span-2">
