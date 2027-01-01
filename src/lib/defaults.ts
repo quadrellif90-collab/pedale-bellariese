@@ -1,4 +1,4 @@
-﻿export type SiteSettings = {
+export type SiteSettings = {
   club_name: string;
   city: string;
   tagline: string;
@@ -37,8 +37,8 @@ export const DEFAULT_SITE: SiteSettings = {
   email: "pedalebellariese@gmail.com",
   phone: "",
   address: "Bellaria-Igea Marina (RN)",
-  instagram: "",
-  facebook: "",
+  instagram: "https://www.instagram.com/pedalebellariese/",
+  facebook: "https://www.facebook.com/groups/245362227733681",
   strava: "",
   youtube: "",
   iban: "",

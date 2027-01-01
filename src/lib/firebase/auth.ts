@@ -1,8 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { getAdminAuth, getAdminDb, FieldValue } from "./admin";
+import { getAdminAuth, FieldValue } from "./admin";
 import { identitySignIn } from "./rest";
-import { COLLECTIONS, getSetting, listDocs, setSetting, where } from "./firestore";
+import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./firestore";
+import { isSupabaseAuth } from "@/lib/backend";
+import * as sbauth from "@/lib/supabase/auth";
 import { addDays, generateSystemSecret, hmacToken, normalizeEmail, todayInRome, verifyHmacToken } from "@/lib/utils";
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "@/lib/project-defaults";
 import {
@@ -26,12 +28,55 @@ import {
 
 const SESSION_COOKIE_NAME = "fb_session";
 
+/* Provider auth: Firebase (default) o Supabase (AUTH_BACKEND=supabase). */
+type AuthIdentity = { uid: string; email: string; displayName: string; emailVerified: boolean; photoURL: string };
+async function authSignIn(email: string, password: string): Promise<AuthIdentity & { cookie: string }> {
+  if (isSupabaseAuth()) {
+    const { identity, cookie } = await sbauth.sbSignIn(email, password);
+    return { uid: identity.uid, email: identity.email, displayName: identity.name, emailVerified: identity.emailVerified, photoURL: identity.picture, cookie };
+  }
+  const res = await identitySignIn(email, password);
+  if (!res.idToken || !res.localId) throw new Error("Email o password non corretti.");
+  const record = await getAdminAuth().getUser(res.localId).catch(() => null);
+  return {
+    uid: res.localId, email: record?.email || res.email || email,
+    displayName: record?.displayName || res.displayName || "",
+    emailVerified: Boolean(record?.emailVerified), photoURL: record?.photoURL || "",
+    cookie: res.idToken,
+  };
+}
+async function authCreate(email: string, password: string | undefined, displayName: string, emailVerified: boolean): Promise<AuthIdentity> {
+  if (isSupabaseAuth()) {
+    const i = await sbauth.sbCreateUser(email, password, displayName, emailVerified);
+    return { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture };
+  }
+  const u = await getAdminAuth().createUser({ email, password, displayName: displayName || "", emailVerified });
+  return { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" };
+}
+async function authFindByEmail(email: string): Promise<AuthIdentity | null> {
+  if (isSupabaseAuth()) {
+    const i = await sbauth.sbFindUserByEmail(email);
+    return i ? { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture } : null;
+  }
+  const u = await getAdminAuth().getUserByEmail(email).catch(() => null);
+  return u ? { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" } : null;
+}
+async function authUpdate(uid: string, patch: { password?: string; displayName?: string; emailVerified?: boolean }): Promise<void> {
+  if (isSupabaseAuth()) return sbauth.sbUpdateUser(uid, patch);
+  await getAdminAuth().updateUser(uid, patch);
+}
+
 export async function createSessionCookie(idToken: string, expiresIn = SESSION_COOKIE_EXPIRES_IN_MS): Promise<string> {
+  if (isSupabaseAuth()) return idToken; // gia payload cookie {access,refresh}
   const auth = getAdminAuth();
   return auth.createSessionCookie(idToken, { expiresIn });
 }
 
 export async function verifySessionCookie(sessionCookie: string): Promise<DecodedIdToken | null> {
+  if (isSupabaseAuth()) {
+    const i = await sbauth.sbVerifyCookie(sessionCookie);
+    return i ? ({ uid: i.uid, email: i.email, name: i.name, email_verified: i.emailVerified, picture: i.picture } as unknown as DecodedIdToken) : null;
+  }
   try {
     const auth = getAdminAuth();
     return await auth.verifySessionCookie(sessionCookie, true);
@@ -179,10 +224,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     loadUserRolesDetailed(decoded.uid),
     (async () => {
       try {
-        const snap = await getAdminDb().collection(COLLECTIONS.members).where("userId", "==", decoded.uid).limit(1).get();
-        if (snap.empty) return undefined;
-        const doc = snap.docs[0];
-        return { id: doc.id, ...doc.data() };
+        const rows = await listDocs(COLLECTIONS.members, [where("userId", "==", decoded.uid)], null, 1);
+        return rows[0] || undefined;
       } catch {
         return undefined;
       }
@@ -260,14 +303,13 @@ export async function requireStaffPage(permission?: string): Promise<SessionUser
 export async function requireMemberPage(): Promise<SessionUser & { memberId: string }> {
   const session = await getSessionUser();
   if (!session) throw new Error("REDIRECT:/login?next=/area");
-  const db = getAdminDb();
-  const memberSnap = await db.collection(COLLECTIONS.members).where("userId", "==", session.uid).limit(1).get();
-  if (memberSnap.empty) {
+  const memberRows = await listDocs(COLLECTIONS.members, [where("userId", "==", session.uid)], null, 1);
+  if (!memberRows.length) {
     if (isStaff(session)) throw new Error("REDIRECT:/gestione");
     throw new Error("REDIRECT:/area?errore=scheda-mancante");
   }
-  const memberDoc = memberSnap.docs[0];
-  const memberData = memberDoc.data();
+  const memberDoc = memberRows[0];
+  const { id: _memberRowId, ...memberData } = memberDoc as any;
   return {
     ...session,
     memberId: memberDoc.id,
@@ -290,8 +332,6 @@ export type UserDocInput = {
 };
 
 async function ensureUserDoc(input: UserDocInput): Promise<void> {
-  const db = getAdminDb();
-  const ref = db.collection("users").doc(input.uid);
   const payload = {
     email: input.email || "",
     displayName: input.displayName || "",
@@ -299,12 +339,9 @@ async function ensureUserDoc(input: UserDocInput): Promise<void> {
     emailVerified: Boolean(input.emailVerified),
     updatedAt: FieldValue.serverTimestamp(),
   };
-  const snap = await ref.get();
-  if (!snap.exists) {
-    await ref.set({ ...payload, createdAt: FieldValue.serverTimestamp() });
-  } else {
-    await ref.update(payload);
-  }
+  const existing = await getDoc("users", input.uid);
+  if (!existing) await setDoc("users", input.uid, { ...payload, createdAt: FieldValue.serverTimestamp() });
+  else await updateDoc("users", input.uid, payload);
 }
 
 /** Assegna il ruolo Amministratore una sola volta all'email di bootstrap, se non esistono ancora admin.
@@ -315,13 +352,13 @@ async function maybeAssignBootstrapAdmin(uid: string, email: string, displayName
   if (!bootstrapEmail || bootstrapEmail !== normalizeEmail(email)) return;
   const admins = await listDocs(COLLECTIONS.userRoles, [where("roleId", "==", "admin")], null, 5);
   if (admins.length) return;
-  await getAdminDb().collection(COLLECTIONS.userRoles).doc(uid).set({
+  await setDoc(COLLECTIONS.userRoles, uid, {
     userId: uid,
     roleId: "admin",
     userEmail: email,
     userName: displayName || email,
     createdAt: new Date().toISOString(),
-  }, { merge: true });
+  }, true);
   await setCustomClaims(uid, ["admin"]);
 }
 
@@ -331,16 +368,14 @@ async function createMemberFromAuth(uid: string, email: string, data: {
   fiscalCode?: string;
   birthDate?: string;
 }): Promise<string> {
-  const db = getAdminDb();
   // SICUREZZA: una scheda socio preesistente (importata) si collega SOLO dopo
   // la verifica dell'email. Alla registrazione l'email non e verificata:
   // collegarla subito permetterebbe a chiunque di impersonare il socio
   // registrandosi con la sua email. La scheda temporanea ricorda il target
   // in linkPendingMemberId e linkVerifiedMember() completa il collegamento.
-  const existing = await db.collection(COLLECTIONS.members).where("email", "==", normalizeEmail(email)).limit(5).get();
-  const linkTarget = existing.docs.find((d) => !d.data().userId);
-  const memberRef = db.collection(COLLECTIONS.members).doc();
-  await memberRef.set({
+  const existing = await listDocs(COLLECTIONS.members, [where("email", "==", normalizeEmail(email))], null, 5);
+  const linkTarget = existing.find((d: any) => !d.userId);
+  const memberId = await createDoc(COLLECTIONS.members, {
     userId: uid,
     status: "in_attesa",
     firstName: (data.displayName || "").split(" ")[0] || "",
@@ -360,7 +395,7 @@ async function createMemberFromAuth(uid: string, email: string, data: {
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   });
-  return memberRef.id;
+  return memberId;
 }
 
 /* ---------------------------------- Accesso ----------------------------------- */
@@ -371,37 +406,15 @@ export type LoginResult =
 
 /** Accesso con email e password via Identity Toolkit (server-side), poi session cookie. */
 export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
-  const res = await identitySignIn(normalizeEmail(email), password);
-  if (!res.idToken || !res.localId) throw new Error("Email o password non corretti.");
-  const auth = getAdminAuth();
-  const record = await auth.getUser(res.localId).catch(() => null);
-  const displayName = record?.displayName || res.displayName || "";
-  await ensureUserDoc({
-    uid: res.localId,
-    email: record?.email || res.email || normalizeEmail(email),
-    displayName,
-    photoURL: record?.photoURL || "",
-    emailVerified: Boolean(record?.emailVerified),
-  });
-  await maybeAssignBootstrapAdmin(res.localId, record?.email || res.email || email, displayName);
-  if (record?.emailVerified) await linkVerifiedMember(res.localId).catch(() => undefined);
-  const mfa = await getMfaRecord(res.localId);
-  if (mfa?.enabled && mfa.secret) {
-    return { mfaRequired: true, idToken: res.idToken, uid: res.localId };
-  }
-  const sessionCookie = await createSessionCookie(res.idToken);
-  await setSessionCookieCookie(sessionCookie);
-  const roles = await loadUserRoles(res.localId);
-  return {
-    mfaRequired: false,
-    user: {
-      uid: res.localId,
-      email: record?.email || res.email || normalizeEmail(email),
-      displayName,
-      emailVerified: Boolean(record?.emailVerified),
-    },
-    staff: roles.length > 0,
-  };
+  const res = await authSignIn(normalizeEmail(email), password);
+  await ensureUserDoc({ uid: res.uid, email: res.email, displayName: res.displayName, photoURL: res.photoURL, emailVerified: res.emailVerified });
+  await maybeAssignBootstrapAdmin(res.uid, res.email, res.displayName);
+  if (res.emailVerified) await linkVerifiedMember(res.uid).catch(() => undefined);
+  const mfa = await getMfaRecord(res.uid);
+  if (mfa?.enabled && mfa.secret) return { mfaRequired: true, idToken: res.cookie, uid: res.uid };
+  await setSessionCookieCookie(await createSessionCookie(res.cookie));
+  const roles = await loadUserRoles(res.uid);
+  return { mfaRequired: false, user: { uid: res.uid, email: res.email, displayName: res.displayName, emailVerified: res.emailVerified }, staff: roles.length > 0 };
 }
 
 export async function registerWithPassword(data: {
@@ -413,13 +426,7 @@ export async function registerWithPassword(data: {
   birthDate?: string;
 }): Promise<{ user: { uid: string; email: string; displayName: string; emailVerified: boolean }; memberId: string; staff: boolean }> {
   const email = normalizeEmail(data.email);
-  const auth = getAdminAuth();
-  const created = await auth.createUser({
-    email,
-    password: data.password,
-    displayName: data.displayName || "",
-    emailVerified: false,
-  });
+  const created = await authCreate(email, data.password, data.displayName || "", false);
   await ensureUserDoc({
     uid: created.uid,
     email,
@@ -459,6 +466,7 @@ async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpos
   if (purpose !== "password") return "";
   // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
   // reset riuscito lo stesso link non e piu valido (monouso effettivo).
+  if (isSupabaseAuth()) return sbauth.sbPasswordUpdatedAt(userId).catch(() => "");
   const record = await getAdminAuth().getUser(userId).catch(() => null);
   return record?.tokensValidAfterTime || "";
 }
@@ -496,8 +504,8 @@ export async function verifyOperatorInviteLink(invite: any, token: string): Prom
 export async function verifyCurrentPassword(email: string, password: string): Promise<boolean> {
   if (!email || !password) return false;
   try {
-    const res = await identitySignIn(normalizeEmail(email), password);
-    return Boolean(res.idToken);
+    const res = await authSignIn(normalizeEmail(email), password);
+    return Boolean(res.uid);
   } catch {
     return false;
   }
@@ -505,17 +513,16 @@ export async function verifyCurrentPassword(email: string, password: string): Pr
 
 /** Completa il collegamento alla scheda socio importata, solo a email verificata. */
 export async function linkVerifiedMember(userId: string): Promise<void> {
-  const db = getAdminDb();
-  const mine = await db.collection(COLLECTIONS.members).where("userId", "==", userId).limit(5).get();
-  for (const doc of mine.docs) {
-    const targetId = doc.data().linkPendingMemberId;
+  const mine = await listDocs(COLLECTIONS.members, [where("userId", "==", userId)], null, 5);
+  for (const doc of mine as any[]) {
+    const targetId = doc.linkPendingMemberId;
     if (!targetId) continue;
-    const targetRef = db.collection(COLLECTIONS.members).doc(String(targetId));
-    const linked = await db.runTransaction(async (tx) => {
+    const targetRef = docRef(COLLECTIONS.members, String(targetId));
+    const linked = await runTransaction(async (tx) => {
       const target = await tx.get(targetRef);
       if (!target.exists || target.data()?.userId) return false;
       tx.update(targetRef, { userId, updatedAt: FieldValue.serverTimestamp() });
-      tx.delete(doc.ref);
+      tx.delete(docRef(COLLECTIONS.members, doc.id));
       return true;
     }).catch(() => false);
     if (linked) return;
@@ -523,26 +530,23 @@ export async function linkVerifiedMember(userId: string): Promise<void> {
 }
 
 export async function markEmailVerified(userId: string): Promise<void> {
-  await getAdminAuth().updateUser(userId, { emailVerified: true });
-  const db = getAdminDb();
-  await db.collection("users").doc(userId).set({ emailVerified: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await authUpdate(userId, { emailVerified: true });
+  await setDoc("users", userId, { emailVerified: true, updatedAt: FieldValue.serverTimestamp() }, true);
   await linkVerifiedMember(userId).catch(() => undefined);
 }
 
 export async function resetPassword(userId: string, password: string): Promise<void> {
-  const auth = getAdminAuth();
-  await auth.updateUser(userId, { password });
-  // Il reset chiude le sessioni esistenti: chi aveva accesso con la vecchia
-  // password non resta dentro.
-  await auth.revokeRefreshTokens(userId).catch(() => undefined);
+  await authUpdate(userId, { password });
+  // Il reset chiude le sessioni esistenti (Firebase); su Supabase i refresh
+  // token esistenti vanno revocati lato provider al taglio (vedi ROADMAP).
+  if (!isSupabaseAuth()) await getAdminAuth().revokeRefreshTokens(userId).catch(() => undefined);
 }
 
 export async function createOperatorAccount(data: { name: string; email: string; roleId: string }): Promise<{ userId: string }> {
-  const auth = getAdminAuth();
   const email = normalizeEmail(data.email);
-  const user = await auth.createUser({ email, emailVerified: false, displayName: data.name || "" });
+  const user = await authCreate(email, undefined, data.name || "", false);
   await ensureUserDoc({ uid: user.uid, email, displayName: data.name || "", photoURL: "", emailVerified: false });
-  await getAdminDb().collection(COLLECTIONS.userRoles).doc(user.uid).set({
+  await setDoc(COLLECTIONS.userRoles, user.uid, {
     userId: user.uid,
     roleId: data.roleId,
     userEmail: email,
@@ -575,10 +579,9 @@ export async function acceptOperatorInvite(input: {
   const { inviteId, token, password } = input;
   const secret = await systemEmailSecret();
   const today = todayInRome();
-  const db = getAdminDb();
-  const inviteRef = db.collection(COLLECTIONS.operatorInvites).doc(inviteId);
+  const inviteRef = docRef(COLLECTIONS.operatorInvites, inviteId);
   type InviteClaim = { ok: boolean; status: OperatorInviteCheck; invite: any };
-  const claim: InviteClaim = await db.runTransaction(async (tx) => {
+  const claim: InviteClaim = await runTransaction(async (tx) => {
     const snap = await tx.get(inviteRef);
     if (!snap.exists) return { ok: false, status: "invalid" as const, invite: null };
     const data = snap.data() as any;
@@ -602,26 +605,16 @@ export async function acceptOperatorInvite(input: {
   const name = String(invite.name || "").trim();
   const roleId = String(invite.roleId || "").trim();
   try {
-    const roleSnap = await db.collection(COLLECTIONS.roles).doc(roleId).get();
-    if (!roleSnap.exists) throw new Error("RUOLO_NON_VALIDO");
-    const auth = getAdminAuth();
+    const roleSnap = await getDoc(COLLECTIONS.roles, roleId);
+    if (!roleSnap) throw new Error("RUOLO_NON_VALIDO");
     let userId = "";
     let created = false;
-    const existing = await auth.getUserByEmail(email).catch(() => null);
+    const existing = await authFindByEmail(email);
     if (existing) {
       userId = existing.uid;
-      await auth.updateUser(userId, {
-        password,
-        displayName: name || existing.displayName || "",
-        emailVerified: true,
-      });
+      await authUpdate(userId, { password, displayName: name || existing.displayName || "", emailVerified: true });
     } else {
-      const user = await auth.createUser({
-        email,
-        password,
-        displayName: name || "",
-        emailVerified: true,
-      });
+      const user = await authCreate(email, password, name || "", true);
       userId = user.uid;
       created = true;
     }
@@ -636,9 +629,9 @@ export async function acceptOperatorInvite(input: {
         createdAt: new Date().toISOString(),
       };
       if (!roleRows.length) {
-        await db.collection(COLLECTIONS.userRoles).doc(userId).set(roleRow);
+        await setDoc(COLLECTIONS.userRoles, userId, roleRow);
       } else {
-        await db.collection(COLLECTIONS.userRoles).add(roleRow);
+        await createDoc(COLLECTIONS.userRoles, roleRow);
       }
     }
     const refreshedRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 20);
@@ -646,8 +639,7 @@ export async function acceptOperatorInvite(input: {
       new Set([...refreshedRows.map((row) => String(row.roleId || "")).filter(Boolean), roleId]),
     );
     await setCustomClaims(userId, roles);
-    await inviteRef
-      .update({
+    await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
         usedByUserId: userId,
         usedByName: name || "",
         updatedAt: FieldValue.serverTimestamp(),
@@ -655,8 +647,7 @@ export async function acceptOperatorInvite(input: {
       .catch(() => undefined);
     return { userId, email, name, roleId, inviteId, created };
   } catch (error) {
-    await inviteRef
-      .update({
+    await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
         status: "in_attesa",
         usedAt: FieldValue.delete(),
         usedByUserId: FieldValue.delete(),
@@ -669,22 +660,25 @@ export async function acceptOperatorInvite(input: {
 }
 
 export async function setCustomClaims(uid: string, roles: string[]): Promise<void> {
-  const auth = getAdminAuth();
   const defaults = defaultRolePermissions();
   const permissions = new Set<string>();
   for (const role of roles) {
     for (const p of defaults[role] || []) permissions.add(p);
   }
   if (roles.includes("admin")) permissions.add("admin.access");
-  await auth.setCustomUserClaims(uid, { roles, permissions: Array.from(permissions) });
+  if (isSupabaseAuth()) await sbauth.sbUpdateUser(uid, { roles, permissions: Array.from(permissions) });
+  else await getAdminAuth().setCustomUserClaims(uid, { roles, permissions: Array.from(permissions) });
 }
 
 export async function logOutCurrent(): Promise<void> {
   const session = await getSessionCookie();
   if (session) {
     try {
-      const decoded = await verifySessionCookie(session);
-      if (decoded) await getAdminAuth().revokeRefreshTokens(decoded.uid);
+      if (isSupabaseAuth()) await sbauth.sbSignOut(session);
+      else {
+        const decoded = await verifySessionCookie(session);
+        if (decoded) await getAdminAuth().revokeRefreshTokens(decoded.uid);
+      }
     } catch {}
   }
   await clearSessionCookie();
@@ -703,26 +697,22 @@ export async function activateMemberWizard(memberId: string, data: {
   emergencyName: string; emergencyPhone: string; clothingSize: string;
   consents: { privacy: boolean; regolamento: boolean; certificato: boolean; marketing: boolean };
 }, password: string): Promise<{ userId: string }> {
-  const db = getAdminDb();
-  const ref = db.collection(COLLECTIONS.members).doc(memberId);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error("Scheda socio non trovata.");
-  const member = snap.data() as any;
+  const member = await getDoc(COLLECTIONS.members, memberId) as any;
+  if (!member) throw new Error("Scheda socio non trovata.");
   const email = normalizeEmail(member.email || "");
   if (!email) throw new Error("La scheda non ha un'email: contatta la segreteria.");
   if (!data.consents.privacy || !data.consents.regolamento || !data.consents.certificato) {
     throw new Error("Spunta privacy, regolamento e certificato medico per continuare.");
   }
   if (String(password || "").length < 8) throw new Error("Password di almeno 8 caratteri.");
-  const auth = getAdminAuth();
-  let user = await auth.getUserByEmail(email).catch(() => null);
+  let user = await authFindByEmail(email);
   if (user) {
-    await auth.updateUser(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+    await authUpdate(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
   } else {
-    user = await auth.createUser({ email, password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+    user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
   }
   await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
-  await ref.update({
+  await updateDoc(COLLECTIONS.members, memberId, {
     userId: user.uid,
     firstName: data.firstName, lastName: data.lastName, phone: data.phone,
     birthDate: data.birthDate, fiscalCode: data.fiscalCode.toUpperCase(),
