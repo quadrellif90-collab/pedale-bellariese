@@ -1,4 +1,5 @@
-﻿import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+﻿import Link from "next/link";
+import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
@@ -64,6 +65,10 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const filteredMessages = filterCampaigns(messages, filters);
   const hasFilters = hasCampaignFilters(filters);
+  const printParams = new URLSearchParams();
+  if (filters.status) printParams.set("stato", filters.status);
+  if (filters.q) printParams.set("testo", filters.q);
+  const printHref = `/gestione/comunicazioni/stampa${printParams.toString() ? `?${printParams.toString()}` : ""}`;
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
   images.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
@@ -704,6 +709,9 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
           <h2 className="panel-title">Comunicazioni inviate</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/40">{filteredMessages.length} risultati</span>
+            <Link href={printHref} className="btn-outline btn-sm">
+              <Icon name="download" /> Stampa distinta
+            </Link>
             <a
               href={exportUrl("comunicazioni", "csv", { stato: filters.status, testo: filters.q })}
               className="btn-outline btn-sm"
