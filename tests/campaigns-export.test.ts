@@ -166,6 +166,29 @@ describe("export comunicazioni inviate", () => {
     expect(buildCampaignsExport([], { testo: "giro" })).toEqual([]);
   });
 
+  it("applica il filtro per periodo dal/al e lo combina con stato e testo", () => {
+    expect(buildCampaignsExport(MESSAGES, { dal: "2026-03-10", al: "2026-03-11" }).map((row) => row.title)).toEqual([
+      "Cena sociale",
+      "Assemblea soci",
+    ]);
+    expect(buildCampaignsExport(MESSAGES, { dal: "2026-03-20" }).map((row) => row.title)).toEqual([
+      "Giro di primavera",
+    ]);
+    expect(buildCampaignsExport(MESSAGES, { al: "2026-03-08" }).map((row) => row.title)).toEqual([
+      "Bozza promemoria",
+      "Uscita annullata",
+    ]);
+    expect(
+      buildCampaignsExport(MESSAGES, {
+        stato: "inviata",
+        testo: "assemblea",
+        dal: "2026-03-10",
+        al: "2026-03-10",
+      }).map((row) => row.title),
+    ).toEqual(["Assemblea soci"]);
+    expect(buildCampaignsExport(MESSAGES, { dal: "2026-02-30", al: "non-valida" })).toHaveLength(5);
+  });
+
   it("scrive CSV e XLSX con le stesse righe", async () => {
     const rows = buildCampaignsExport(MESSAGES, { stato: "inviata" });
     const csv = toCsv(CAMPAIGN_COLUMNS, rows).split("\r\n");
@@ -193,6 +216,9 @@ describe("export comunicazioni inviate", () => {
     expect(exportUrl("comunicazioni", "csv", { stato: "inviata", testo: "assemblea" })).toBe(
       "/api/export/comunicazioni?formato=csv&stato=inviata&testo=assemblea",
     );
+    expect(
+      exportUrl("comunicazioni", "csv", { stato: "inviata", testo: "assemblea", dal: "2026-03-10", al: "2026-03-11" }),
+    ).toBe("/api/export/comunicazioni?formato=csv&stato=inviata&testo=assemblea&dal=2026-03-10&al=2026-03-11");
     expect(exportUrl("comunicazioni", "xlsx", { stato: "", testo: "" })).toBe(
       "/api/export/comunicazioni?formato=xlsx",
     );

@@ -213,6 +213,8 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       rows: buildCampaignsExport(messages, {
         stato: query.get("stato") || "",
         testo: query.get("testo") || "",
+        dal: query.get("dal") || "",
+        al: query.get("al") || "",
       }),
     };
   }
@@ -323,7 +325,7 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
 /**
  * Download in CSV o XLSX delle liste del gestionale: soci, tesseramenti e quote,
  * ordini di vestiario, iscrizioni e presenze agli eventi, pagamenti, prima nota
- * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni (anche filtrati per periodo con `dal`/`al`), registro spese (con filtri per anno, periodo, categoria, fornitore, testo e metodo), anagrafica fornitori (con ricerca e filtro per stato), registro rimborsi (con filtri per anno e stato), comunicazioni inviate (con filtri per stato e testo), nuclei familiari (per stagione), scheda del singolo socio e registro attività.
+ * contabile, riepilogo incassi, bilancio annuale e confronto tra due anni (anche filtrati per periodo con `dal`/`al`), registro spese (con filtri per anno, periodo, categoria, fornitore, testo e metodo), anagrafica fornitori (con ricerca e filtro per stato), registro rimborsi (con filtri per anno e stato), comunicazioni inviate (con filtri per stato, periodo e testo), nuclei familiari (per stagione), scheda del singolo socio e registro attività.
  * Il file arriva dallo stesso sito, con i filtri correnti della pagina e lo
  * stesso permesso che apre la pagina. Per la prima nota il CSV contiene due
  * sezioni e l'XLSX due fogli: movimenti e riepilogo per conto.
