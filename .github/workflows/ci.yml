@@ -15,8 +15,15 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Audit dipendenze produzione
+        run: npm audit --omit=dev --audit-level=high || true
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t pedale-bellariese:ci .
