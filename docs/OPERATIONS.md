@@ -337,6 +337,12 @@ Seguire la sezione «Pagamenti online (Stripe Checkout)» per chiavi, webhook e 
 5. Dalla pagina `/trasparenza`, con il rendiconto attivo e disponibile, il pulsante «Stampa rendiconto» apre `/trasparenza/stampa?anno=…`: foglio A4 verticale in bianco e nero con intestazione logo e nome del club, titolo «Rendiconto annuale – anno …», riquadri Incassato/Spese/Saldo, tabella delle spese per categoria con importi e percentuali, nota del club se presente e dicitura «Documento non fiscale», con pulsante «Stampa rendiconto» nascosto in stampa e link di ritorno a `/trasparenza`. Se il rendiconto non è attivo o non ci sono dati la pagina stampa mostra «Rendiconto non disponibile». Composizione in `buildPublicBalancePrint` (`src/lib/public-balance-print.ts`, test `tests/public-balance-print.test.ts`), pagina in `src/app/trasparenza/stampa/page.tsx`; riusa `buildPublicBalanceReport`.
 - **Attività aperte**: pubblicazione e verifica dal vivo della pagina con dati Firestore reali e del link nel footer non eseguite in questo ambiente; invio reale del rendiconto ai soci con provider email e Firestore non verificato dal vivo; stampa/salvataggio PDF del rendiconto non verificati dal vivo.
 
+### 8. Messaggi dal sito
+
+1. I messaggi inviati dal modulo contatti pubblico finiscono in `contact_messages` con stato predefinito `nuovo`. In Gestione → Messaggi dal sito (`/gestione/messaggi`, permesso `content.manage`) si filtrano per stato e testo, si aggiornano con «Aggiorna stato» e si eliminano con «Elimina».
+2. Accanto al conteggio «Messaggi ricevuti» i pulsanti CSV e XLSX scaricano da `/api/export/messaggi` (permesso `content.manage`) gli stessi messaggi filtrati per stato e testo, ordinati dal più recente, con colonne Data, Nome, Email, Telefono, Oggetto, Messaggio e Stato. Elenco `messaggi` in `EXPORT_LISTS`, colonne e righe in `src/lib/contact-messages-export.ts` (`CONTACT_MESSAGE_COLUMNS`, `buildContactMessagesExport`) con test in `tests/contact-messages-export.test.ts`.
+- **Attività aperte**: download con Firestore e file reali non verificato dal vivo in questo ambiente.
+
 ## Supabase (Postgres, Auth, Realtime, Edge Functions) — scaffold non usato per i dati del club
 
 - **Progetto**: progetto Supabase in regione UE, lo stesso dell'archivio file; URL e chiave pubblicabile sono valori pubblici predefiniti in `src/lib/project-defaults.ts` e sovrascrivibili da ambiente. I dati del club restano su Firestore; il login resta Firebase.

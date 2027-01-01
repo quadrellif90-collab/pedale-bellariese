@@ -15,7 +15,7 @@ import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } fro
 import { guardianFamilyLabel, memberGuardians, primaryGuardian } from "./guardians";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "bilancio" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "famiglie" | "spese" | "fornitori" | "rimborsi" | "comunicazioni";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "bilancio" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "famiglie" | "spese" | "fornitori" | "rimborsi" | "comunicazioni" | "messaggi";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -43,6 +43,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   fornitori: { permission: "payments.manage", filename: "fornitori", sheet: "Fornitori" },
   rimborsi: { permission: "payments.manage", filename: "rimborsi", sheet: "Rimborsi" },
   comunicazioni: { permission: "communications.send", filename: "comunicazioni", sheet: "Comunicazioni" },
+  messaggi: { permission: "content.manage", filename: "messaggi", sheet: "Messaggi" },
 };
 
 export function isExportList(value: string): value is ExportList {
