@@ -8,7 +8,7 @@
 - [x] **B1 loading.tsx** gestione/area/sito; **B2 push allowlist** host noti; **B3 webhook/cron safeEqual** a tempo costante.
 - [x] **C1 flag troncamento** log warning `listAllDocs` al cap; paginazione liste gestione resta.
 - [x] **C2 SubmitButton pending** client con `useFormStatus`, adottato in Sicurezza MFA; adozione meccanica completata (134 pulsanti, 57 file); `loadOrError` resta.
-- [ ] **C3 CI docker build + npm audit**; upgrade firebase-admin/vitest pianificati.
+- [x] **C3 CI docker build + npm audit** (run verde); firebase-admin 14 fatto, vitest resta.
 - [ ] **C4 cache HTML pubblico** (revalidate pagine statiche), ricerca globale cap/indice, N+1 vestiario.
 - [ ] **D cleanup**: scaffold Supabase Auth, parser import unificato, split actions.ts, contrasto floor.
 
