@@ -1,8 +1,8 @@
 /**
  * Stampa della distinta delle comunicazioni filtrate: funzione pura che applica
- * gli stessi filtri per stato e testo della pagina Comunicazioni e compone
- * intestazione, riepilogo, righe della tabella e nota per il foglio A4. Nessun
- * accesso a Firestore, coperta dai test unitari.
+ * gli stessi filtri per stato, testo e periodo della pagina Comunicazioni e
+ * compone intestazione, riepilogo, righe della tabella e nota per il foglio A4.
+ * Nessun accesso a Firestore, coperta dai test unitari.
  */
 
 import {
@@ -11,7 +11,7 @@ import {
   normalizeCampaignFilters,
   type CampaignFilters,
 } from "./campaign-filters";
-import { formatDateTime, parseJson } from "./utils";
+import { formatDate, formatDateTime, parseJson } from "./utils";
 
 export const CAMPAIGN_PRINT_NOTE = "Documento gestionale non fiscale";
 const DEFAULT_CLUB_NAME = "Pedale Bellariese";
@@ -102,6 +102,13 @@ export function buildCampaignPrint(
     filterLabels.push(`Stato ${campaignStatusLabel(filters.status)}`);
   }
   if (filters.q) filterLabels.push(`Testo «${filters.q}»`);
+  if (filters.from && filters.to) {
+    filterLabels.push(`Periodo ${formatDate(filters.from)} – ${formatDate(filters.to)}`);
+  } else if (filters.from) {
+    filterLabels.push(`Dal ${formatDate(filters.from)}`);
+  } else if (filters.to) {
+    filterLabels.push(`Al ${formatDate(filters.to)}`);
+  }
 
   const inviate = filtered.filter((message) => campaignStatusValue(message?.status) === "inviata").length;
   const programmate = filtered.filter((message) => campaignStatusValue(message?.status) === "programmata").length;

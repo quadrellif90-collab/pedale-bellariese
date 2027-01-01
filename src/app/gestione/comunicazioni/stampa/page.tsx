@@ -22,6 +22,8 @@ export default async function CampaignPrintPage({
   const filters = normalizeCampaignFilters({
     testo: typeof sp.testo === "string" ? sp.testo : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
+    dal: typeof sp.dal === "string" ? sp.dal : "",
+    al: typeof sp.al === "string" ? sp.al : "",
   });
   let messages: any[] = [];
   let loadError = "";
@@ -40,6 +42,8 @@ export default async function CampaignPrintPage({
   const backParams = new URLSearchParams();
   if (filters.status) backParams.set("stato", filters.status);
   if (filters.q) backParams.set("testo", filters.q);
+  if (filters.from) backParams.set("dal", filters.from);
+  if (filters.to) backParams.set("al", filters.to);
   const backHref = backParams.toString()
     ? `/gestione/comunicazioni?${backParams.toString()}`
     : "/gestione/comunicazioni";
@@ -56,7 +60,7 @@ export default async function CampaignPrintPage({
         <PageHeader
           kicker="Stampa distinta"
           title="Distinta comunicazioni."
-          intro="Foglio A4 verticale in bianco e nero con le comunicazioni filtrate per stato e testo: totale, inviate e programmate ed elenco con date, canali, stato e consegne. Menu e pulsanti vengono nascosti in stampa."
+          intro="Foglio A4 verticale in bianco e nero con le comunicazioni filtrate per stato, testo e periodo: totale, inviate e programmate ed elenco con date, canali, stato e consegne. Menu e pulsanti vengono nascosti in stampa."
           actions={
             <PrintButton className="btn-primary btn-sm">
               <Icon name="download" /> Stampa distinta
@@ -66,7 +70,7 @@ export default async function CampaignPrintPage({
         {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
         <form
           method="get"
-          className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]"
+          className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_170px_150px_150px_auto]"
         >
           <div>
             <label htmlFor="print-campaigns-q" className="label">Cerca</label>
@@ -86,6 +90,14 @@ export default async function CampaignPrintPage({
                 <option key={status.value} value={status.value}>{status.label}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label htmlFor="print-campaigns-dal" className="label">Dal</label>
+            <input id="print-campaigns-dal" name="dal" type="date" defaultValue={filters.from} className="input" />
+          </div>
+          <div>
+            <label htmlFor="print-campaigns-al" className="label">Al</label>
+            <input id="print-campaigns-al" name="al" type="date" defaultValue={filters.to} className="input" />
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <button type="submit" className="btn-dark"><Icon name="search" /> Filtra</button>

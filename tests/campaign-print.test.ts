@@ -143,6 +143,42 @@ describe("stampa distinta comunicazioni: composizione del foglio", () => {
     expect(combined.rows.map((row) => row.id)).toEqual(["m1"]);
   });
 
+  it("filtra per periodo dal/al e riporta il periodo nei filtri e nel titolo", () => {
+    const period = buildCampaignPrint({ messages: MESSAGES, filters: { dal: "2026-03-10", al: "2026-03-11" } });
+    expect(period.title).toBe("Distinta comunicazioni – Periodo 10/03/2026 – 11/03/2026");
+    expect(period.filterLabels).toEqual(["Periodo 10/03/2026 – 11/03/2026"]);
+    expect(period.rows.map((row) => row.id)).toEqual(["m3", "m1"]);
+    expect(period.total).toBe("2");
+    expect(period.sent).toBe("1");
+    expect(period.scheduled).toBe("0");
+
+    const fromOnly = buildCampaignPrint({ messages: MESSAGES, filters: { dal: "2026-03-20" } });
+    expect(fromOnly.title).toBe("Distinta comunicazioni – Dal 20/03/2026");
+    expect(fromOnly.filterLabels).toEqual(["Dal 20/03/2026"]);
+    expect(fromOnly.rows.map((row) => row.id)).toEqual(["m2"]);
+    expect(fromOnly.scheduled).toBe("1");
+
+    const toOnly = buildCampaignPrint({ messages: MESSAGES, filters: { al: "2026-03-08" } });
+    expect(toOnly.title).toBe("Distinta comunicazioni – Al 08/03/2026");
+    expect(toOnly.filterLabels).toEqual(["Al 08/03/2026"]);
+    expect(toOnly.rows.map((row) => row.id)).toEqual(["m5", "m6"]);
+
+    const combined = buildCampaignPrint({
+      messages: MESSAGES,
+      filters: { stato: "inviata", testo: "assemblea", dal: "2026-03-10", al: "2026-03-11" },
+    });
+    expect(combined.title).toBe(
+      "Distinta comunicazioni – Stato Inviata · Testo «assemblea» · Periodo 10/03/2026 – 11/03/2026",
+    );
+    expect(combined.filterLabels).toEqual(["Stato Inviata", "Testo «assemblea»", "Periodo 10/03/2026 – 11/03/2026"]);
+    expect(combined.rows.map((row) => row.id)).toEqual(["m1"]);
+
+    const invalid = buildCampaignPrint({ messages: MESSAGES, filters: { dal: "2026-02-30", al: "non-valida" } });
+    expect(invalid.title).toBe("Distinta comunicazioni – tutte le comunicazioni");
+    expect(invalid.filterLabels).toEqual([]);
+    expect(invalid.rows).toHaveLength(6);
+  });
+
   it("gestisce elenchi vuoti e righe senza dati", () => {
     const empty = buildCampaignPrint({ messages: MESSAGES, filters: { stato: "annullata", testo: "assemblea" } });
     expect(empty.rows).toEqual([]);

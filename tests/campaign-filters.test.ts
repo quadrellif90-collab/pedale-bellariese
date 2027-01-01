@@ -227,5 +227,13 @@ describe("filtri comunicazioni inviate: applicazione", () => {
       filterCampaigns(MESSAGES, { dal: "2026-03-10", al: "2026-03-11", stato: "inviata", testo: "assemblea" }).map((m) => m.id),
     ).toEqual(["m1"]);
     expect(filterCampaigns(MESSAGES, { dal: "2026-03-10", al: "2026-03-11", stato: "bozza" })).toEqual([]);
+    expect(
+      filterCampaigns(MESSAGES, normalizeCampaignFilters({ dal: "2026-03-10", al: "2026-03-11", stato: "inviata" })).map(
+        (m) => m.id,
+      ),
+    ).toEqual(["m1"]);
+    expect(
+      filterCampaigns(MESSAGES, { from: "2026-03-10", to: "2026-03-11", status: "inviata" }).map((m) => m.id),
+    ).toEqual(["m1"]);
   });
 });

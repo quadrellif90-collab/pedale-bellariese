@@ -68,6 +68,8 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   const printParams = new URLSearchParams();
   if (filters.status) printParams.set("stato", filters.status);
   if (filters.q) printParams.set("testo", filters.q);
+  if (filters.from) printParams.set("dal", filters.from);
+  if (filters.to) printParams.set("al", filters.to);
   const printHref = `/gestione/comunicazioni/stampa${printParams.toString() ? `?${printParams.toString()}` : ""}`;
   events.sort((a, b) => String(b.startAt || b.createdAt || "").localeCompare(String(a.startAt || a.createdAt || "")));
   templates.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "it"));
@@ -713,13 +715,13 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
               <Icon name="download" /> Stampa distinta
             </Link>
             <a
-              href={exportUrl("comunicazioni", "csv", { stato: filters.status, testo: filters.q })}
+              href={exportUrl("comunicazioni", "csv", { stato: filters.status, testo: filters.q, dal: filters.from, al: filters.to })}
               className="btn-outline btn-sm"
             >
               <Icon name="download" /> CSV
             </a>
             <a
-              href={exportUrl("comunicazioni", "xlsx", { stato: filters.status, testo: filters.q })}
+              href={exportUrl("comunicazioni", "xlsx", { stato: filters.status, testo: filters.q, dal: filters.from, al: filters.to })}
               className="btn-outline btn-sm"
             >
               <Icon name="download" /> XLSX
