@@ -10,6 +10,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: string }
   { path: "/club", priority: 0.8, changeFrequency: "monthly" },
   { path: "/diventa-socio", priority: 0.8, changeFrequency: "monthly" },
   { path: "/vestiario", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/mappa", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contatti", priority: 0.6, changeFrequency: "monthly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },
 ];
