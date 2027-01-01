@@ -51,7 +51,15 @@ export async function cachedContent<T>(
   const ttlMs = Math.max(1, Number(options.ttlSeconds) || 60) * 1000;
   const tags = Array.isArray(options.tags) ? options.tags.map(String).filter(Boolean) : [];
   const task = (async () => {
-    const value = await loader();
+    let value: T;
+    try {
+      value = await loader();
+    } catch (error) {
+      // Stale-if-error: con quota/backend giu si serve l'ultima copia nota
+      // invece di svuotare il sito pubblico (fallback Firestore).
+      if (hit) { hit.expiresAt = Date.now() + 60_000; return hit.value as T; }
+      throw error;
+    }
     // Se nel frattempo è stata invalidata la cache, il valore potrebbe essere vecchio: non si salva.
     if (s.version === version) {
       s.entries.set(key, { value, expiresAt: Date.now() + ttlMs, tags });

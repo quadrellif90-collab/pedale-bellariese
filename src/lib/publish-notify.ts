@@ -1,0 +1,2 @@
+export function publishNotice(kind:"evento"|"news",title:string,body:string,link:string){return{title:`${kind==="evento"?"Nuovo evento":"News"}: ${title}`,bodyMd:`${body}\n\n${link}`,channels:["email","telegram","inapp"] as const,category:"informativa" as const,telegramChannel:true,requiresApproval:true};}
+export function optInRecipients(members:any[]){return members.filter(m=>m.status==="attivo"&&(m.prefs?.email_service!==false||m.prefs?.telegram!==false));}

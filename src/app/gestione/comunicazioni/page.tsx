@@ -1,9 +1,9 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
-import { deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
+import { approvePublishNoticeAction, deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
 import { formatDateTime, getBaseUrl, getErrorMessage, euro, parseJson, renderMarkdown, truncate } from "@/lib/utils";
 import { describeCronSchedule, getCronSchedule } from "@/lib/deploy-config";
 import { orphanCommunicationImages } from "@/lib/communication-images";
@@ -777,7 +777,9 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
                       </td>
                       <td className="whitespace-nowrap text-xs text-nero/65">{m.scheduledAt && m.status === "programmata" ? `Programmata ${formatDateTime(m.scheduledAt)}` : formatDateTime(m.sentAt || m.createdAt)}</td>
                       <td className="whitespace-nowrap">
-                        {canCancelScheduledMessage(m) ? (
+                        {m.status === "bozza_da_approvare" ? (
+                          <form action={approvePublishNoticeAction}><input type="hidden" name="message_id" value={String(m.id)} /><SubmitButton variant="primary" className="btn-sm">Approva e invia</SubmitButton></form>
+                        ) : canCancelScheduledMessage(m) ? (
                           <CancelScheduledMessageButton messageId={String(m.id)} title={String(m.title || "")} />
                         ) : (
                           <span className="text-xs text-nero/35">—</span>

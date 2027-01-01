@@ -100,3 +100,26 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - `[ ]` **Matrice ruoli chiara e decidibile dall'admin**: socio base (solo area socio), socio attivo, segreteria, tesoreria, responsabile vestiario, responsabile eventi, comunicazioni, incaricato MyACSI, admin. L'admin crea/modifica ruoli e permessi da Utenti e ruoli, assegna a soci/operatori, vede anteprima "cosa vede questo ruolo" prima di salvare; nessuna confusione tra scheda socio, account login e ruolo staff.
 - `[ ]` **Controllo diretto browser per ogni lato utente**: account di prova dedicati per socio base, segreteria, vestiario, MyACSI, admin; Muse verifica dal browser ogni funzione per ruolo (menu visibili, permessi negati, ordini, certificati, inviti, comunicazioni, MyACSI, impostazioni) e riporta matrice ok/ko prima di ogni chiusura.
 - `[ ]` **MyACSI parallelo completo**: sync approvata tesseramenti, anagrafica completa, certificati/scadenze, documenti societari, foto e tesserini nel bucket privato collegati alla scheda; modifiche gestionale generate come lista da riportare su MyACSI, nessuna scrittura automatica là senza approvazione Filippo, file temporanei cancellati.
+
+## Migrazione Firebase -> Supabase (Filippo, 2027-01-01)
+
+- `[~]` **Predisposizione in branch**: schema JSONB + adapter dati/auth dietro flag `DATA_BACKEND`/`AUTH_BACKEND`, default Firebase/Firestore, script export/import/backup, test mock. Vedi `docs/STATUS.md`.
+- `[ ]` **Passi Filippo/hosting (nomi soltanto)**: su Render impostare `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (service role, la incolla Filippo), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; applicare la migration SQL nel progetto Supabase `pedale` (SQL editor o CLI) con approvazione esplicita; NON impostare ancora i flag a `supabase`.
+- `[ ]` **Taglio controllato**: dopo reset quota Firestore (~09:00 CET) export con `scripts/migrazione-supabase.mjs export` (file protetto, mai Git/chat), import su Supabase, confronto conteggi per collezione, backup dump su bucket privato, poi `DATA_BACKEND=supabase` + `AUTH_BACKEND=supabase` su Render, smoke login/admin/socio/ordini/certificati, monitoraggio health. Rollback: flag a `firestore`/`firebase` (dati Firestore intatti finche non si scrive sul nuovo backend: dopo scritture Supabase il rollback richiede export inverso).
+- `[ ]` **Utenti esistenti / password**: gli hash Firebase NON sono migrabili in Supabase Auth. Account ricreati con stessa email e password da reimpostare: invito reset/wizard attivazione a ogni socio/operatore (link monouso esistenti), admin per primo con verifica immediata. `userId` nelle schede va rimappato al nuovo uid Supabase in fase import (tabella di corrispondenza email -> nuovo uid) oppure scheda ricollegata al primo login verificato.
+- `[ ]` **Rinforzi prima del definitivo**: transazioni atomiche via RPC SQL (pagamenti/ricevute/inviti), push-down filtri JSONB, revoca refresh token Supabase al reset password, backup dump schedulato giornaliero con ritenzione e restore provato, rimozione dipendenze Firebase solo a migrazione consolidata.
+
+## Preparato in locale 2027-01-01 (dominio/Stripe sospesi)
+- Contenuti: catalogo 34 capi/foto da PDF Filippo; sponsor/social URL mancanti nei materiali, non inventati (campi Facebook/Instagram già in Impostazioni).
+- Eventi/news: avviso email+Telegram bot/canale+inapp opt-in, anteprima/approvazione admin prima invio massa (`src/lib/publish-notify.ts`).
+- Ruoli multipli: permessi uniti, test dedicato; UI assegnazione da verificare live dopo DB.
+- MyACSI: parser Excel mapping anagrafica/tessera/certificato + preview diff (`src/lib/myacsi-import.ts`), dati reali mai in Git/test.
+- Foto: manifest 34 capi `docs/manifest-foto-vestiario-2027.json` per upload batch dopo DB.
+
+## Locale 2027-01-01 sera (dominio/Stripe sospesi)
+- [x] Transazioni Supabase atomiche: RPC `documents_apply_ops` versionata + adapter/batch/transazione con guard `updatedAt`, test mock. Applicazione hosted resta approvazione Filippo.
+- [x] Parser ordini storici vestiario 2027 (`src/lib/historical-clothing-orders.ts`): oggetti/testo delimitato/libero, preview soci/articolo-taglia/totali/errori, test sintetici. Import reale dopo DB + approvazione.
+- [x] Matrice QA ruoli/lati `docs/QA_RUOLI.md` + test multi-ruolo unione/negazioni/fail-closed. QA browser live dopo taglio.
+- [x] Checkbox pubblicazione eventi/news: crea bozza avviso email+Telegram+inapp `bozza_da_approvare`, approvazione/invio da Comunicazioni. Nessun invio massa automatico.
+- [x] Fallback Firestore: cache contenuti TTL allungati, stale-if-error con backoff 60s, slug limit 2.
+- [ ] Resta hosted/manuale: variabili Supabase Render (Filippo), migration SQL approvata, export/import dopo reset quota, foto 34/34, Telegram codice, MyACSI import approvato, inviti/duplicati, QA browser, MFA Filippo. Dominio finale e Stripe **sospesi** per scelta Filippo.

@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -70,6 +70,7 @@ import {
 } from "@/lib/communication-attachments";
 import { buildAudienceSegment } from "@/lib/audience-segments";
 import { canCancelScheduledMessage } from "@/lib/campaign-status";
+import { queuePublishNoticeDraft } from "@/lib/publish-notify-server";
 import {
   operatorInviteDisplayStatus,
   parseOperatorInviteToken,
@@ -2159,8 +2160,12 @@ export async function saveNewsAction(fd: FormData) {
       const uploaded = await uploadMedia(Buffer.from(await cover.arrayBuffer()), cover.name);
       data.coverFileId = uploaded.fileId;
     }
+    let newsId = id;
     if (id) await updateDoc(COLLECTIONS.newsPosts, id, data);
-    else await createDoc(COLLECTIONS.newsPosts, data);
+    else newsId = await createDoc(COLLECTIONS.newsPosts, data);
+    if (bool(fd, "notify_members") && status === "published" && existing?.status !== "published") {
+      await queuePublishNoticeDraft({ kind: "news", sourceId: newsId, title, body: data.excerpt || data.bodyMd || title, link: `/news/${slug}`, createdBy: session.uid }).catch((e) => console.warn("[news] bozza avviso:", getErrorMessage(e)));
+    }
     invalidateContent(["news"]);
     await logAudit({
       actorUserId: session.uid,
@@ -4032,6 +4037,9 @@ export async function saveEventAction(fd: FormData) {
         }
       }
     }
+    if (bool(fd, "notify_members") && status === "published" && existing?.status !== "published" && id) {
+      await queuePublishNoticeDraft({ kind: "evento", sourceId: id, title, body: data.description || title, link: `/eventi/${slug}`, createdBy: session.uid }).catch((e) => console.warn("[evento] bozza avviso:", getErrorMessage(e)));
+    }
     invalidateContent(["events"]);
   } catch (e) {
     error = getErrorMessage(e);
@@ -4382,6 +4390,26 @@ export async function sendCampaignAction(fd: FormData) {
  * ancora in stato `programmata`, la imposta ad `annullata` con `cancelledAt` e
  * `cancelledBy` e scrive l'audit `comunicazione.annulla`.
  */
+export async function approvePublishNoticeAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("communications.send");
+    const id = str(fd, "message_id");
+    const draft = id ? await getDoc(COLLECTIONS.messages, id) : null;
+    if (!draft || draft.status !== "bozza_da_approvare") throw new Error("Bozza avviso non trovata o gia approvata.");
+    const audience = parseJson<any>(draft.audience, { kind: "members", status: "attivo", filter: "all" });
+    const res = await dispatchCampaign({
+      title: draft.title, subject: draft.subject || draft.title, bodyMd: draft.bodyMd,
+      category: "informativa", channels: (draft.channels || ["email", "telegram", "inapp"]) as any,
+      audience, telegramChannel: Boolean(draft.telegramChannel), createdBy: session.uid,
+    });
+    await updateDoc(COLLECTIONS.messages, id, { status: "approvata", approvedBy: session.uid, approvedAt: new Date().toISOString(), dispatchedMessageId: res.messageId });
+    await logAudit({ actorUserId: session.uid, actorName: session.displayName || session.email || "", action: "comunicazione.approva-avviso", entityType: "message", entityId: id, summary: `Approvato avviso pubblicazione "${draft.title}" (${res.recipients} destinatari)` });
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/comunicazioni");
+  redirect(error ? withQuery("/gestione/comunicazioni", { errore: error }) : withQuery("/gestione/comunicazioni", { ok: "avviso-approvato" }));
+}
+
 export async function cancelScheduledMessageAction(fd: FormData) {
   let error = "";
   let title = "";

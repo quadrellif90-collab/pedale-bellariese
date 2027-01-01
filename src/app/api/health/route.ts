@@ -1,6 +1,8 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { adminCredentials, getAdminDb } from "@/lib/firebase/admin";
 import { getStorageConfiguration } from "@/lib/storage-config";
+import { dataBackend } from "@/lib/backend";
+import { sbGetDoc } from "@/lib/supabase/documents";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +24,19 @@ async function firestoreProbe(): Promise<"ok" | "errore" | "non-configurato"> {
 export async function GET() {
   const admin = adminCredentials();
   const storage = getStorageConfiguration();
-  const backendConfigured = Boolean(admin.projectId && admin.clientEmail && admin.privateKey);
-  const firestore = backendConfigured ? await firestoreProbe() : "non-configurato";
+  const backendConfigured = dataBackend() === "supabase"
+    ? Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+    : Boolean(admin.projectId && admin.clientEmail && admin.privateKey);
+  const firestore = dataBackend() === "supabase"
+    ? await Promise.race([sbGetDoc("settings", "system").then(() => "ok" as const), new Promise<"errore">((r) => setTimeout(() => r("errore"), 3000))]).catch(() => "errore" as const)
+    : backendConfigured ? await firestoreProbe() : "non-configurato";
   return NextResponse.json({
     ok: true,
     backendConfigured,
     storageConfigured: Boolean(storage.config),
     storageMissing: storage.missing,
     components: {
+      dataBackend: dataBackend(),
       firestore,
       storage: storage.config ? "ok" : "non-configurato",
     },

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
@@ -332,7 +332,8 @@ export default async function AdminEventDetailPage({
             )}
             <EventCustomFieldsEditor initial={customFields} />
             <div className="sm:col-span-2">
-              <SubmitButton variant="primary">Salva modifiche <Icon name="check" /></SubmitButton>
+              <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="notify_members" className="h-4 w-4" /> Avvisa i soci alla pubblicazione (bozza email + Telegram da approvare in Comunicazioni)</label>
+            <SubmitButton variant="primary">Salva modifiche <Icon name="check" /></SubmitButton>
             </div>
           </form>
         </section>

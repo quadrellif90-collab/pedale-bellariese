@@ -5,10 +5,10 @@ import { DEFAULT_PAGES, DEFAULT_SITE, type SiteSettings } from "./defaults";
 
 /** Durate della cache condivisa dei contenuti pubblici: i salvataggi nelle azioni
  *  invalidano subito i tag interessati, il TTL è solo una rete di sicurezza. */
-const TTL_LIST_SECONDS = 120;
-const TTL_DETAIL_SECONDS = 300;
-const TTL_SETTINGS_SECONDS = 300;
-const TTL_COUNT_SECONDS = 60;
+const TTL_LIST_SECONDS = 600;
+const TTL_DETAIL_SECONDS = 900;
+const TTL_SETTINGS_SECONDS = 900;
+const TTL_COUNT_SECONDS = 600;
 
 function warnContent(what: string, error: unknown): void {
   console.warn(`[content] ${what}:`, error instanceof Error ? error.message : error);
@@ -75,7 +75,7 @@ export async function getPublishedNews(limit = 12): Promise<any[]> {
 export async function getNewsBySlug(slug: string): Promise<any | null> {
   try {
     return await cachedContent(`news:slug:${slug}`, { ttlSeconds: TTL_DETAIL_SECONDS, tags: ["news"] }, async () => {
-      const rows = await listDocs<any>(COLLECTIONS.newsPosts, [where("slug", "==", slug)], null, 10);
+      const rows = await listDocs<any>(COLLECTIONS.newsPosts, [where("slug", "==", slug)], null, 2);
       return rows.find((r) => r.status === "published") || null;
     });
   } catch (error) {
@@ -98,7 +98,7 @@ export async function getPublishedEvents(limit = 50): Promise<any[]> {
 export async function getEventBySlug(slug: string): Promise<any | null> {
   try {
     return await cachedContent(`events:slug:${slug}`, { ttlSeconds: TTL_DETAIL_SECONDS, tags: ["events"] }, async () => {
-      const rows = await listDocs<any>(COLLECTIONS.events, [where("slug", "==", slug)], null, 10);
+      const rows = await listDocs<any>(COLLECTIONS.events, [where("slug", "==", slug)], null, 2);
       return rows.find((r) => r.status === "published") || null;
     });
   } catch (error) {
