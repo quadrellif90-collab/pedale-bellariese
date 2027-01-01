@@ -18,7 +18,7 @@
     "demo:start": "DATA_BACKEND=demo AUTH_BACKEND=demo DEMO_LOCALE=1 APP_URL=http://localhost:3100 next start -p 3100"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1194.0",
+    "@aws-sdk/client-s3": "3.1199.0",
     "@fontsource-variable/manrope": "^5.1.0",
     "@fontsource/barlow-condensed": "^5.1.0",
     "@supabase/supabase-js": "2.121.0",
