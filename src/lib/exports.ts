@@ -3,6 +3,7 @@ import {
   latestCertificateByMember,
   memberStatusLabel,
   membershipStatusLabel,
+  orderStage,
   orderStatusLabel,
   paymentStatusLabel,
   registrationStatusLabel,
@@ -15,7 +16,7 @@ import { effectiveMembershipPaymentStatus, summarizeMembershipInstallments } fro
 import { guardianFamilyLabel, memberGuardians, primaryGuardian } from "./guardians";
 
 /** Elenchi del gestionale che si possono scaricare in CSV/XLSX. */
-export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "bilancio" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "famiglie" | "spese" | "fornitori" | "rimborsi" | "comunicazioni" | "messaggi";
+export type ExportList = "soci" | "tesseramenti" | "ordini" | "iscrizioni" | "presenze" | "pagamenti" | "primanota" | "socio" | "riepilogo" | "bilancio" | "audit" | "certificazione730" | "miaasd" | "librosoci" | "famiglie" | "spese" | "fornitori" | "rimborsi" | "comunicazioni" | "messaggi" | "distributore";
 export type ExportFormat = "csv" | "xlsx";
 
 export type ExportColumn = { header: string; key: string; width?: number; money?: boolean };
@@ -44,6 +45,7 @@ export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: st
   rimborsi: { permission: "payments.manage", filename: "rimborsi", sheet: "Rimborsi" },
   comunicazioni: { permission: "communications.send", filename: "comunicazioni", sheet: "Comunicazioni" },
   messaggi: { permission: "content.manage", filename: "messaggi", sheet: "Messaggi" },
+  distributore: { permission: "clothing.manage", filename: "ordine-distributore", sheet: "Ordine distributore" },
 };
 
 export function isExportList(value: string): value is ExportList {
@@ -556,4 +558,31 @@ export function toSectionedCsv(sections: ExportSection[]): string {
   return (sections || [])
     .map((section) => `${quoteCsvText(section.title)}\r\n${toCsv(section.columns, section.rows)}`)
     .join("\r\n");
+}
+
+
+export const DISTRIBUTOR_COLUMNS: ExportColumn[] = [
+  { header: "Articolo", key: "garment", width: 34 },
+  { header: "Taglia/Variante", key: "variant", width: 18 },
+  { header: "Quantità totale", key: "quantity", width: 16 },
+  { header: "Prezzo unitario", key: "unitPrice", width: 16, money: true },
+  { header: "Totale", key: "lineTotal", width: 14, money: true },
+];
+
+/** File pronto per il distributore: totali per articolo e taglia, solo ordini non annullati. */
+export function buildDistributorExport(orders: any[], orderItems: any[], filters: OrderFilters = {}): ExportRow[] {
+  const valid = new Set(filterOrdersForList(orders, filters).filter((o) => orderStage(o.status) !== "annullato").map((o) => o.id));
+  const agg = new Map<string, ExportRow>();
+  for (const item of orderItems) {
+    if (!valid.has(item.orderId)) continue;
+    const key = `${item.nameSnapshot || ""}|${item.variantLabel || ""}|${item.unitPriceCents || 0}`;
+    const row = agg.get(key) || {
+      garment: String(item.nameSnapshot || ""), variant: String(item.variantLabel || ""),
+      quantity: 0, unitPrice: Number(item.unitPriceCents || 0) / 100, lineTotal: 0,
+    };
+    row.quantity = Number(row.quantity) + Number(item.quantity || 0);
+    row.lineTotal = Number(row.lineTotal) + Number(item.lineTotalCents || 0) / 100;
+    agg.set(key, row);
+  }
+  return [...agg.values()].sort((a, b) => String(a.garment).localeCompare(String(b.garment)) || String(a.variant).localeCompare(String(b.variant)));
 }

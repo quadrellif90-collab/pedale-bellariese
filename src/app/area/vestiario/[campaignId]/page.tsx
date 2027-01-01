@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
+import { CoverFrame } from "@/components/site/Cards";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
@@ -89,11 +90,17 @@ export default async function OrderCampaignPage({
 
       {canOrder && expanded.length ? (
         <form action={submitOrderAction} className="space-y-6">
+          <ol className="grid gap-3 sm:grid-cols-3 text-sm font-semibold">
+            <li className="card-flat">1 · Scegli capi e taglie dalle foto</li>
+            <li className="card-flat">2 · Indica quantità e variazioni nelle note (+5€)</li>
+            <li className="card-flat">3 · Controlla e invia: paghi come indicato dalla segreteria</li>
+          </ol>
           <input type="hidden" name="campaign_id" value={campaignId} />
           {expanded.map(({ ci, garment, variants }) =>
             garment ? (
               <section key={ci.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-nero/10 pb-4">
+                  {garment.imageFileId ? <CoverFrame fileId={garment.imageFileId} label={garment.name} className="h-44 w-full sm:w-64" /> : null}
                   <div>
                     <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
                     <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{garment.name}</h2>
