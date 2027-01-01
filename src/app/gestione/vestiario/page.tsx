@@ -301,8 +301,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <input id="f-sku" name="sku" className="input" />
                       </div>
                       <div>
-                        <label htmlFor="f-size" className="label">Taglia</label>
-                        <input id="f-size" name="size" className="input" />
+                        <label htmlFor="f-size" className="label">Taglia/e (separate da virgola per crearle in blocco)</label>
+                        <input id="f-size" name="size" className="input" placeholder="Es. XS,S,M,L,XL,2XL" />
                       </div>
                       <div>
                         <label htmlFor="f-color" className="label">Colore</label>
