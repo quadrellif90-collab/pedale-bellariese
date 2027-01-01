@@ -34,7 +34,7 @@ export const DEFAULT_SITE: SiteSettings = {
     "Un gruppo, una maglia, chilometri condivisi. Dal lungomare alle salite dell'entroterra pedaliamo insieme, con cura del gruppo e rispetto della strada.",
   about_short:
     "Il Pedale Bellariese è una società ciclistica dilettantistica di Bellaria-Igea Marina. Organizziamo uscite di gruppo, gare e momenti di comunità per soci di ogni età e livello.",
-  email: "info@pedalebellariese.it",
+  email: "pedalebellariese@gmail.com",
   phone: "",
   address: "Bellaria-Igea Marina (RN)",
   instagram: "",

@@ -93,3 +93,10 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 2. Un ramo `feat/...`, `fix/...` o `docs/...` per obiettivo, una PR verso `main`, commit in italiano, CI verde prima dell'unione, build anteprima verificata.
 3. Le voci con `[ ]` non hanno codice completo; le voci `[~]` sono già nel codice e richiedono solo la verifica manuale descritta in `docs/STATUS.md` §4, senza inventare esiti.
 4. Non introdurre segreti o URL privati nei documenti; usare variabili d'ambiente e nomi dei file come riferimento.
+
+
+## Ruoli, permessi e controllo browser per lato utente (Filippo, 2027-01-01)
+
+- `[ ]` **Matrice ruoli chiara e decidibile dall'admin**: socio base (solo area socio), socio attivo, segreteria, tesoreria, responsabile vestiario, responsabile eventi, comunicazioni, incaricato MyACSI, admin. L'admin crea/modifica ruoli e permessi da Utenti e ruoli, assegna a soci/operatori, vede anteprima "cosa vede questo ruolo" prima di salvare; nessuna confusione tra scheda socio, account login e ruolo staff.
+- `[ ]` **Controllo diretto browser per ogni lato utente**: account di prova dedicati per socio base, segreteria, vestiario, MyACSI, admin; Muse verifica dal browser ogni funzione per ruolo (menu visibili, permessi negati, ordini, certificati, inviti, comunicazioni, MyACSI, impostazioni) e riporta matrice ok/ko prima di ogni chiusura.
+- `[ ]` **MyACSI parallelo completo**: sync approvata tesseramenti, anagrafica completa, certificati/scadenze, documenti societari, foto e tesserini nel bucket privato collegati alla scheda; modifiche gestionale generate come lista da riportare su MyACSI, nessuna scrittura automatica là senza approvazione Filippo, file temporanei cancellati.
