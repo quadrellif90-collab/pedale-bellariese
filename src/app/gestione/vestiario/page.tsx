@@ -266,7 +266,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               const vs = variants.filter((v) => v.garmentId === g.id);
               return (
                 <article key={g.id} className="card-flat">
-                  <CoverFrame fileId={g.imageFileId} label={g.category || "Vestiario"} className="mb-4 h-52 w-full rounded-2xl" />
+                  <CoverFrame fileId={g.imageFileId} imageUrl={g.imageUrl} label={g.category || "Vestiario"} className="mb-4 h-52 w-full rounded-2xl" />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
@@ -300,7 +300,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     </details>
                   ) : null}
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica capo e foto {g.imageFileId ? "" : "(foto mancante)"}</summary>
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.08em] text-nero">Modifica capo e foto {g.imageFileId || g.imageUrl ? "" : "(foto mancante)"}</summary>
                     <form action={saveGarmentAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                       <input type="hidden" name="garment_id" value={g.id} />
                       <div><label className="label" htmlFor={`name_${g.id}`}>Nome</label><input id={`name_${g.id}`} name="name" required defaultValue={g.name} className="input" /></div>

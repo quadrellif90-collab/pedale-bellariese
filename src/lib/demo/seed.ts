@@ -71,7 +71,7 @@ export function demoSeed(): Record<string, DemoDoc[]> {
     d(`demo-g${i + 1}`, {
       name, category, basePriceCents, active: true, sortOrder: i + 1,
       description: "Variazioni su misura +5€ (demo)",
-      imageFileId: "", demoPhotoFile: file,
+      imageFileId: "", imageUrl: `/images/vestiario/${file.replace(/\.jpg$/, ".svg")}`, demoPhotoFile: file,
     }));
   const variants = garments.flatMap((g, i) =>
     ["S", "M", "L", "XL"].map((size, j) =>

@@ -72,7 +72,7 @@ export default async function ClothingPublicPage() {
                     {items.map(({ ci, garment, variants }) =>
                       garment ? (
                         <div key={ci.id} className="flex flex-col overflow-hidden rounded-2xl border border-nero/10 bg-paper">
-                          <CoverFrame fileId={garment.imageFileId} label={garment.category || "Vestiario"} className="h-44 w-full" />
+                          <CoverFrame fileId={garment.imageFileId} imageUrl={garment.imageUrl} label={garment.category || "Vestiario"} className="h-44 w-full" />
                           <div className="flex flex-1 flex-col p-5">
                             <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
                             <h3 className="mt-1 font-display text-2xl font-bold uppercase leading-none tracking-tight">{garment.name}</h3>
