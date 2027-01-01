@@ -452,7 +452,7 @@ async function systemEmailSecret(): Promise<string> {
   return secret;
 }
 
-export type AccountTokenPurpose = "verifica-email" | "password";
+export type AccountTokenPurpose = "verifica-email" | "password" | "attivazione-socio";
 
 /** Token monoscopo: un link di verifica non vale per il reset password e viceversa. */
 async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpose): Promise<string> {
@@ -688,4 +688,51 @@ export async function logOutCurrent(): Promise<void> {
     } catch {}
   }
   await clearSessionCookie();
+}
+
+
+/**
+ * Wizard attivazione socio da invito email: aggiorna la scheda con i dati
+ * confermati dal socio, registra i consensi obbligatori e crea/collega
+ * l'account con email verificata (il link monouso prova il possesso email).
+ * I dati restano solo su Firestore: mai nel repository.
+ */
+export async function activateMemberWizard(memberId: string, data: {
+  firstName: string; lastName: string; phone: string; birthDate: string;
+  fiscalCode: string; address: string; city: string; postalCode: string;
+  emergencyName: string; emergencyPhone: string; clothingSize: string;
+  consents: { privacy: boolean; regolamento: boolean; certificato: boolean; marketing: boolean };
+}, password: string): Promise<{ userId: string }> {
+  const db = getAdminDb();
+  const ref = db.collection(COLLECTIONS.members).doc(memberId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error("Scheda socio non trovata.");
+  const member = snap.data() as any;
+  const email = normalizeEmail(member.email || "");
+  if (!email) throw new Error("La scheda non ha un'email: contatta la segreteria.");
+  if (!data.consents.privacy || !data.consents.regolamento || !data.consents.certificato) {
+    throw new Error("Spunta privacy, regolamento e certificato medico per continuare.");
+  }
+  if (String(password || "").length < 8) throw new Error("Password di almeno 8 caratteri.");
+  const auth = getAdminAuth();
+  let user = await auth.getUserByEmail(email).catch(() => null);
+  if (user) {
+    await auth.updateUser(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+  } else {
+    user = await auth.createUser({ email, password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+  }
+  await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
+  await ref.update({
+    userId: user.uid,
+    firstName: data.firstName, lastName: data.lastName, phone: data.phone,
+    birthDate: data.birthDate, fiscalCode: data.fiscalCode.toUpperCase(),
+    address: data.address, city: data.city, postalCode: data.postalCode,
+    emergencyName: data.emergencyName, emergencyPhone: data.emergencyPhone,
+    clothingSize: data.clothingSize,
+    consents: { ...data.consents, acceptedAt: new Date().toISOString() },
+    wizardCompletedAt: new Date().toISOString(),
+    status: member.status === "in_attesa" ? "attivo" : member.status || "attivo",
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { userId: user.uid };
 }

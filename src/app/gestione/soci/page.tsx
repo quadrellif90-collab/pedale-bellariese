@@ -3,7 +3,7 @@ import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
-import { adminCreateMemberAction, adminSetMemberStatusAction } from "@/app/actions";
+import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
@@ -155,7 +155,17 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                       <td><Badge tone={m.status === "attivo" ? "ok" : m.status === "in_attesa" ? "warn" : "neutral"}>{m.status || "—"}</Badge></td>
                       <td><Badge tone={st.tone}>{st.label}</Badge></td>
                       <td className="whitespace-nowrap text-nero/60">{m.joinedOn ? formatDate(m.joinedOn) : "—"}</td>
-                      <td>                      <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link></td>
+                      <td>
+                        <div className="flex flex-wrap gap-2">
+                          <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link>
+                          {canWrite && m.email && !m.wizardCompletedAt ? (
+                            <form action={sendMemberInviteAction}>
+                              <input type="hidden" name="member_id" value={m.id} />
+                              <SubmitButton variant="dark" className="btn-sm" pendingLabel="Invio…">{m.inviteSentAt ? "Reinvia invito" : "Invita ad attivare"}</SubmitButton>
+                            </form>
+                          ) : null}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}

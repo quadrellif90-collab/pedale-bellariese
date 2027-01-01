@@ -17,6 +17,7 @@ import {
   acceptOperatorInvite,
   resetPassword,
   verifyCurrentPassword,
+  activateMemberWizard,
   logOutCurrent,
 } from "@/lib/firebase/auth";
 import { getAdminAuth } from "@/lib/firebase/admin";
@@ -6065,4 +6066,72 @@ export async function saveGuideAction(fd: FormData) {
   revalidatePath("/llms.txt");
   revalidatePath("/gestione/guida");
   redirect(error ? withQuery("/gestione/guida", { errore: error }) : withQuery("/gestione/guida", { ok: "salvato" }));
+}
+
+
+/* ---------------- Wizard attivazione socio da invito email ---------------- */
+
+export async function sendMemberInviteAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("members.write");
+    const memberId = str(fd, "member_id");
+    const member = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Socio non trovato.");
+    const email = normalizeEmail(member.email || "");
+    if (!emailOk(email)) throw new Error("Il socio non ha un'email valida in scheda.");
+    const token = await createAccountToken(memberId, 14, "attivazione-socio");
+    const base = await getBaseUrl();
+    const link = `${base}/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}`;
+    const name = `${member.firstName || ""} ${member.lastName || ""}`.trim();
+    const bodyMd = `Ciao${name ? ` ${name}` : ""},\n\nil Pedale Bellariese ti invita ad attivare la tua area socio. Controlla i tuoi dati, completali e scegli la password:\n\n[Attiva la tua area socio](${link})\n\nIl link è personale e valido 14 giorni. Se non sei tu, ignora questa email.`;
+    await sendEmailNow({
+      to: email, name: name || email,
+      subject: "Attiva la tua area socio · Pedale Bellariese",
+      html: emailLayout({ title: "Attiva la tua area socio", bodyMd }),
+      text: markdownToText(bodyMd),
+    });
+    await updateDoc(COLLECTIONS.members, memberId, { inviteSentAt: new Date().toISOString() });
+    await logAudit({
+      actorUserId: session.uid, actorName: session.displayName || session.email || "",
+      action: "socio.invito-attivazione", entityType: "member", entityId: memberId,
+      summary: `Invito attivazione inviato a ${name || email}`,
+    });
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/soci");
+  redirect(error ? withQuery("/gestione/soci", { errore: error }) : withQuery("/gestione/soci", { ok: "invito-socio" }));
+}
+
+export async function completeMemberWizardAction(fd: FormData) {
+  const memberId = str(fd, "member_id");
+  const token = str(fd, "token");
+  let error = "";
+  try {
+    if (!memberId || !(await verifyAccountToken(memberId, token, "attivazione-socio"))) {
+      throw new Error("Link non valido o scaduto: chiedi un nuovo invito alla segreteria.");
+    }
+    if (str(fd, "password") !== str(fd, "password_confirm")) throw new Error("Le password non coincidono.");
+    await activateMemberWizard(memberId, {
+      firstName: str(fd, "first_name"), lastName: str(fd, "last_name"),
+      phone: str(fd, "phone"), birthDate: str(fd, "birth_date"),
+      fiscalCode: str(fd, "fiscal_code"), address: str(fd, "address"),
+      city: str(fd, "city"), postalCode: str(fd, "postal_code"),
+      emergencyName: str(fd, "emergency_name"), emergencyPhone: str(fd, "emergency_phone"),
+      clothingSize: str(fd, "clothing_size"),
+      consents: {
+        privacy: bool(fd, "consent_privacy"),
+        regolamento: bool(fd, "consent_regolamento"),
+        certificato: bool(fd, "consent_certificato"),
+        marketing: bool(fd, "consent_marketing"),
+      },
+    }, str(fd, "password"));
+    await logAudit({
+      actorUserId: memberId, actorName: `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim(),
+      action: "socio.wizard-completato", entityType: "member", entityId: memberId,
+      summary: "Wizard attivazione completato con consensi obbligatori",
+    });
+  } catch (e) { error = getErrorMessage(e); }
+  redirect(error
+    ? `/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&errore=${encodeURIComponent(error)}`
+    : "/login?ok=attivazione-completata");
 }
