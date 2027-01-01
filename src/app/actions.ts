@@ -6130,6 +6130,35 @@ export async function completeMemberWizardAction(fd: FormData) {
       action: "socio.wizard-completato", entityType: "member", entityId: memberId,
       summary: "Wizard attivazione completato con consensi obbligatori",
     });
+    // Certificato: puo mancare al wizard. Se manca o e scaduto, notifica
+    // subito socio e staff; i promemoria automatici seguono via cron.
+    const certs = await listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], null, 50).catch(() => []);
+    const today = todayInRome();
+    const declaredExpiry = str(fd, "certificate_expires_on");
+    const hasValid = certs.some((c: any) => String(c.expiresOn || "") >= today && c.reviewStatus !== "rifiutato")
+      || (declaredExpiry >= today && declaredExpiry !== "");
+    if (!hasValid) {
+      const member = await getDoc(COLLECTIONS.members, memberId).catch(() => null);
+      const name = `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim();
+      await updateDoc(COLLECTIONS.members, memberId, { certificateMissing: true }).catch(() => undefined);
+      await createDoc(COLLECTIONS.notifications, {
+        type: "certificato-mancante", memberId, memberName: name,
+        title: `Certificato medico mancante: ${name}`,
+        body: "Il socio ha completato l'attivazione senza certificato valido. Da sollecitare.",
+        audience: "staff", read: false,
+      }).catch(() => undefined);
+      const email = normalizeEmail(member?.email || "");
+      if (emailOk(email)) {
+        const base = await getBaseUrl().catch(() => "");
+        const bodyMd = `Ciao ${name},\n\nla tua area socio e attiva. Manca ancora il **certificato medico** in corso di validita: caricalo dall'area socio${base ? ` (${base}/area/certificati)` : ""} o consegnalo in segreteria. Senza certificato non puoi partecipare alle attivita. Ti ricorderemo noi finche non arriva.`;
+        await sendEmailNow({
+          to: email, name,
+          subject: "Manca il certificato medico · Pedale Bellariese",
+          html: emailLayout({ title: "Certificato medico mancante", bodyMd }),
+          text: markdownToText(bodyMd),
+        }).catch(() => undefined);
+      }
+    }
   } catch (e) { error = getErrorMessage(e); }
   redirect(error
     ? `/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&errore=${encodeURIComponent(error)}`

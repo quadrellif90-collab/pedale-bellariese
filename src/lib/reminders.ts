@@ -123,6 +123,29 @@ Carica il rinnovo dalla tua area soci, sezione Certificati, così la segreteria 
     }
   }
 
+  // 1b. Certificato mancante: sollecito settimanale a socio attivo senza
+  // certificato valido (es. attivato da wizard senza caricamento).
+  const validCertMemberIds = new Set(
+    certs.filter((c: any) => String(c.expiresOn || "") >= today).map((c: any) => c.memberId),
+  );
+  const weekKey = `cert_mancante_${today.slice(0, 4)}w${Math.floor((Date.parse(today) / 86400000) / 7)}`;
+  for (const member of members) {
+    if (member.status !== "attivo" || validCertMemberIds.has(member.id)) continue;
+    if (await alreadyDispatched(weekKey, "certificate-missing", member.id, weekKey)) continue;
+    const res = await queueBulkMessage({
+      title: "Certificato medico mancante",
+      subject: "Manca il certificato medico · Pedale Bellariese",
+      bodyMd: `Ciao ${member.firstName || ""},\n\nnon risulta un certificato medico in corso di validita nella tua scheda. Caricalo dall'area soci, sezione Certificati, o consegnalo in segreteria: senza certificato non puoi partecipare alle attivita.`,
+      category: "servizio",
+      channels: ["inapp", "email"],
+      recipients: memberRecipients(member, today),
+      processNow: false,
+    });
+    summary.queued += res.queued;
+    summary.certificates++;
+    await markDispatched(weekKey, "certificate-missing", member.id, weekKey);
+  }
+
   // 2. Tesseramenti
   const membershipOffsets = parseOffsets(cfg.membership_days_before);
   const memberships = await listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []);
