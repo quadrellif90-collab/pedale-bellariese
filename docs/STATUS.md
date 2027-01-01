@@ -154,3 +154,4 @@ Priorità: **P0** = blocca l'uso reale o i dati; **P1** = necessaria per dichiar
 - **2027-01-01 sera — locale pre-taglio**: RPC transazioni atomiche Supabase, parser ordini storici, matrice QA ruoli, checkbox avviso pubblicazione con approvazione, cache stale-if-error. Nessun hosted/segreto/dato reale; dominio/Stripe sospesi.
 
 - Demo locale completa `feat/demo-locale`: DATA_BACKEND/AUTH_BACKEND=demo in-memory seed fittizio, login demo documentati in docs/DEMO_LOCALE.md, guard anti-produzione, UI pubbliche corrette (hero, empty CTA, club, contrasto, footer).
+- QA demo 2027-01-01: pagine pubbliche/gestione/area verificate; corretti seed permessi demo (role_permissions da preset) e redirect permessi pagine staff/socio (redirect Next invece di errore generico).

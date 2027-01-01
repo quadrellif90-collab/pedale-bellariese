@@ -3,6 +3,8 @@
  * codici fiscali segnaposto) per provare sito+gestionale senza online e
  * senza dati reali. Mai usato in produzione (guard in src/lib/backend.ts).
  */
+import { ROLE_PRESETS } from "../permissions";
+
 export type DemoDoc = Record<string, any> & { id: string };
 
 const now = "2027-01-01T09:00:00.000Z";
@@ -91,7 +93,7 @@ export function demoSeed(): Record<string, DemoDoc[]> {
       d("comunicazioni", { slug: "comunicazioni", name: "Comunicazioni", sortOrder: 5 }),
       d("atleta", { slug: "atleta", name: "Atleta", sortOrder: 6 }),
     ],
-    role_permissions: [],
+    role_permissions: ROLE_PRESETS.flatMap((r) => r.permissions.map((permission) => d(`${r.slug}__${permission}`, { roleId: r.slug, permission }))),
     user_roles: [
       d("demo-ur1", { userId: "demo-admin", roleId: "admin" }),
       d("demo-ur2", { userId: "demo-segreteria", roleId: "segreteria" }),

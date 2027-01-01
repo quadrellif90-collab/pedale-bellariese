@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getAdminAuth, FieldValue } from "./admin";
 import { identitySignIn } from "./rest";
 import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./firestore";
@@ -311,20 +312,20 @@ export async function requirePermission(permission: string): Promise<SessionUser
 
 export async function requireStaffPage(permission?: string): Promise<SessionUser> {
   const session = await getSessionUser();
-  if (!session) throw new Error("REDIRECT:/login?next=/gestione");
-  if (session.permissionsError) throw new Error(`REDIRECT:/gestione?errore=${PERMISSIONS_UNAVAILABLE_CODE}`);
-  if (!isStaff(session)) throw new Error("REDIRECT:/area");
-  if (permission && !hasPermission(session, permission)) throw new Error("REDIRECT:/gestione?errore=accesso-negato");
+  if (!session) redirect("/login?next=/gestione");
+  if (session.permissionsError) redirect(`/gestione?errore=${PERMISSIONS_UNAVAILABLE_CODE}`);
+  if (!isStaff(session)) redirect("/area");
+  if (permission && !hasPermission(session, permission)) redirect("/gestione?errore=accesso-negato");
   return session;
 }
 
 export async function requireMemberPage(): Promise<SessionUser & { memberId: string }> {
   const session = await getSessionUser();
-  if (!session) throw new Error("REDIRECT:/login?next=/area");
+  if (!session) redirect("/login?next=/area");
   const memberRows = await listDocs(COLLECTIONS.members, [where("userId", "==", session.uid)], null, 1);
   if (!memberRows.length) {
-    if (isStaff(session)) throw new Error("REDIRECT:/gestione");
-    throw new Error("REDIRECT:/area?errore=scheda-mancante");
+    if (isStaff(session)) redirect("/gestione");
+    redirect("/area?errore=scheda-mancante");
   }
   const memberDoc = memberRows[0];
   const { id: _memberRowId, ...memberData } = memberDoc as any;
