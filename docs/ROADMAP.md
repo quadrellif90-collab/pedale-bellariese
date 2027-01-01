@@ -164,3 +164,44 @@ Criteri: impatto club, costo free, rischio privacy, riuso codice esistente. Prio
 | P2 | i18n EN sito pubblico | Basso-medio | Free | Dopo contenuti stabili |
 
 Correzioni da valutare domani: duplicati soci, attivo MyACSI mancante da dedup, totale ordini incoerente, checklist go-live voce database aggiornata a Supabase, mittente email club verificato, canale Telegram broadcast, foto capi produzione allineate manifest, ruoli segreteria/tesoreria assegnati a persone reali.
+
+## Brainstorming esteso integrazioni/semplificazioni (Filippo, 2027-01-01 notte)
+
+Principio: free prima, privacy by design, approvazione umana per invii/pubblicazioni/pagamenti, niente duplicati, ogni integrazione disattivabile e con fallback manuale/Excel.
+
+### Onde
+
+- **Domani (stabilizzare)**: Resume Render, admin Filippo, smoke reale, Telegram collegamento, documenti MyACSI bucket, duplicati/totali, inviti/MFA, elimina demo, dashboard KPI, backup dump Supabase, privacy audit GitHub.
+- **Settimana (valore soci/staff)**: calendario uscite RSVP + ICS/Google Calendar + meteo ritrovo, QR tessera/check-in, magazzino vestiario, notifiche intelligenti digest, PWA push/offline base, WhatsApp share link, Telegram comandi lettura, import/export Excel guidato, accessibilità/mobile, performance cache.
+- **Mese (integrazioni)**: Strava/Garmin/Komoot percorsi GPX, Brevo campagne segmentate, sponsor CRM/analytics, foto gallery moderata, SEO/social auto-post con approvazione, firma verbali, contabilità 730/prima nota avanzata, OCR certificati assistito, passkey, API/webhook, dashboard personalizzabile, ruoli granulari avanzati, Supabase realtime mirato.
+
+### Valutazione
+
+| Area | Idea | Priorità | Costo | Privacy/rischio | Semplificazione |
+|---|---|---|---|---|---|
+| Percorsi | Strava club/routes link, Komoot GPX, Garmin Connect link; import GPX manuale prima API | P2 | Free link/GPX, API da verificare | Consenso atleta, no sync salute | Un percorso, tre link, download GPX |
+| Uscite | Meteo ritrovo Open-Meteo, allerta pioggia/vento, abbigliamento consigliato | P1 | Free | Solo luogo evento | Card uscita unica |
+| Calendario | ICS feed personale, Google Calendar add, RSVP/lista attesa | P1 | Free | Token feed revocabile | Un tap iscrizione+calendario |
+| Messaggi | WhatsApp share `wa.me`/share sheet, no invio massivo automatico | P1 | Free | Numeri mai esposti | Condividi evento/ordine |
+| Telegram | Comandi /uscite /scadenze /ordini /aiuto, canale broadcast, bot staff | P1 | Free | Collegamento codice monouso | Menu bot semplice |
+| Email | Brevo campagne segmentate, template, statistiche, opt-out | P2 | Free entro limiti | Consenso marketing separato | Wizard campagna approvazione |
+| Dati live | Supabase realtime solo notifiche/check-in/dashboard, storage foto/documenti | P2 | Free entro limiti | RLS/service role, no dati sensibili realtime | Aggiornamenti senza refresh dove serve |
+| PWA | Offline shell, cache pagine chiave, push scadenze, install prompt | P1 | Free | Push opt-in granulare | App senza store |
+| Identità | QR tessera dinamico, NFC tessera fisica opzionale, check-in staff | P1 QR, P2 NFC | QR free, NFC costo tessere | QR firmato scadenza breve | Scan unico |
+| Certificati | OCR assistito scadenza/nome, conferma staff, alert duplicati | P2 | Free locale se possibile | Documento sanitario, mai auto-approvazione | Meno inserimento manuale |
+| Verbali | Firma digitale semplice/OTP, hash documento, archivio versioni | P2 | Free interno, qualificata a pagamento | Valore legale da confermare | Approva/firma in un flusso |
+| Contabilità | Prima nota, 730, riconciliazione bonifici CSV, causali univoche, export commercialista | P1/P2 | Free | Dati finanziari, anteprima match | Chiusura mese guidata |
+| Sponsor | CRM sponsor, scadenze, pacchetti, click logo aggregati, report PDF | P2 | Free | No tracking invasivo | Scheda sponsor unica |
+| Foto | Gallery eventi moderata, consenso, compressione, download ZIP | P2 | Free storage entro limiti | Volti/minori consenso | Upload da telefono |
+| Social/SEO | OG dinamici, sitemap, bozze social da news/eventi con approvazione, no auto-post cieco | P2 | Free | Credenziali social staff | Pubblica una volta, bozze ovunque |
+| Accessibilità | WCAG contrasto, focus, screen reader, tap target, reduced motion | P1 | Free | Inclusione | UI chiara per tutti |
+| Performance | ISR/cache pubbliche, immagini responsive, query indicizzate, bundle split | P1 | Free | Meno dati esposti | Pagine rapide mobile |
+| Sicurezza | MFA TOTP, passkey/WebAuthn, sessioni dispositivi, audit log esportabile | P1 MFA, P2 passkey | Free | Recupero account sicuro | Login rapido sicuro |
+| Ruoli | Permessi granulari, preset, anteprima cosa vede, multi-ruolo, scadenza incarico | P1 | Free | Fail-closed | Admin assegna senza confusione |
+| Excel | Import/export guidato soci/ordini/pagamenti/magazzino, template, anteprima errori | P1 | Free | File sensibili cancellati dopo uso | Fallback sempre |
+| API | API read-only token, webhook eventi firmati, integrazioni future | P2 | Free | Scope minimi, rate limit | Collegare senza duplicare |
+| UI | Wizard one-click invito socio, ordine, evento, campagna; dashboard personalizzabile widget | P1 wizard, P2 dashboard | Free | Conferme azioni critiche | Meno clic, niente doppioni |
+
+### Da non fare ora
+
+Dominio/Stripe sospesi; WhatsApp Business API a pagamento; sync salute Strava/Garmin invasiva; OCR auto-approvante; auto-post social senza approvazione; NFC prima QR; realtime ovunque; nuove app native.
