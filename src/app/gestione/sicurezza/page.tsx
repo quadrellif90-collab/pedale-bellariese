@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getMfaSetup, getMfaRecoveryCodes, getMfaRecord, type MfaRecord } from "@/lib/mfa";
 import { mfaEnableAction, mfaDisableAction, mfaDismissRecoveryCodesAction, mfaRegenerateRecoveryCodesAction, mfaStartSetupAction, mfaVerifySetupAction, resendVerificationAction } from "@/app/actions";
@@ -54,7 +54,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
               <h2 className="panel-title">Codici di recupero</h2>
             </div>
             <form action={mfaDismissRecoveryCodesAction}>
-              <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Ho salvato i codici</button>
+              <SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Ho salvato i codici</SubmitButton>
             </form>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-nero/60">Usa un codice di recupero al posto del TOTP se perdi il telefono. Ogni codice funziona una sola volta; senza questi codici potresti non riuscire più ad accedere.</p>
@@ -98,7 +98,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
           </p>
           <form action={resendVerificationAction} className="mt-4">
             <input type="hidden" name="back" value="/gestione/sicurezza" />
-            <button type="submit" className="btn-outline btn-sm"><Icon name="mail" /> Invia email di verifica</button>
+            <SubmitButton variant="outline" className="btn-sm"><Icon name="mail" /> Invia email di verifica</SubmitButton>
           </form>
         </section>
       ) : null}
@@ -131,7 +131,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
                 className="input text-center font-mono text-xl tracking-[0.3em]"
                 placeholder="000000"
               />
-              <button type="submit" className="btn-primary btn-sm mt-3 w-full">Verifica e attiva MFA <Icon name="check" /></button>
+              <SubmitButton variant="primary" className="btn-sm mt-3 w-full">Verifica e attiva MFA <Icon name="check" /></SubmitButton>
               <p className="mt-2 text-[11px] leading-relaxed text-nero/65">Alla conferma genereremo i codici di recupero monouso.</p>
             </form>
           </div>
@@ -150,7 +150,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
               <label htmlFor="f-mfa-setup-password" className="label">Password attuale</label>
               <input id="f-mfa-setup-password" name="password" type="password" required autoComplete="current-password" className="input" />
             </div>
-            <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Genera configurazione TOTP</button>
+            <SubmitButton variant="primary" className="btn-sm"><Icon name="shield" /> Genera configurazione TOTP</SubmitButton>
           </form>
         </section>
       ) : null}
@@ -163,7 +163,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
             L'autenticatore TOTP è già verificato. Attivando la MFA, ai prossimi accessi serviranno password e codice a 6 cifre; ti verranno mostrati anche i codici di recupero.
           </p>
           <form action={mfaEnableAction} className="mt-4">
-            <button type="submit" className="btn-primary btn-sm"><Icon name="shield" /> Attiva MFA</button>
+            <SubmitButton variant="primary" className="btn-sm"><Icon name="shield" /> Attiva MFA</SubmitButton>
           </form>
         </section>
       ) : null}
@@ -178,7 +178,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
                 <label htmlFor="f-mfa-regen-password" className="label">Password attuale</label>
                 <input id="f-mfa-regen-password" name="password" type="password" required autoComplete="current-password" className="input" />
               </div>
-              <button type="submit" className="btn-outline btn-sm"><Icon name="check" /> Rigenera codici di recupero</button>
+              <SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Rigenera codici di recupero</SubmitButton>
             </form>
           </div>
           <details className="mt-5 rounded-xl border border-cyano/20 bg-cyano/[0.04] p-4">
@@ -193,7 +193,7 @@ export default async function MfaSettingsPage({ searchParams }: { searchParams: 
                 <label htmlFor="f-mfa-password" className="label">Password attuale</label>
                 <input id="f-mfa-password" name="password" type="password" required autoComplete="current-password" className="input" />
               </div>
-              <button type="submit" className="btn-danger btn-sm"><Icon name="trash" /> Disattiva MFA</button>
+              <SubmitButton variant="danger" className="btn-sm"><Icon name="trash" /> Disattiva MFA</SubmitButton>
             </form>
           </details>
         </section>

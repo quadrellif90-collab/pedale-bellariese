@@ -6,8 +6,8 @@
 - [x] **A2 token reset monouso**: impronta `tokensValidAfterTime` nel MAC; dopo il reset il link muore.
 - [x] **A3 MFA re-auth**: password corrente per setup TOTP e rigenerazione recovery code (disattivazione gia protetta).
 - [x] **B1 loading.tsx** gestione/area/sito; **B2 push allowlist** host noti; **B3 webhook/cron safeEqual** a tempo costante.
-- [ ] **C1 flag troncamento** `listAllDocs` + UI/export; paginazione liste gestione.
-- [ ] **C2 SubmitButton pending** meccanico sui form; errori distinti da stati vuoti (`loadOrError`).
+- [x] **C1 flag troncamento** log warning `listAllDocs` al cap; paginazione liste gestione resta.
+- [x] **C2 SubmitButton pending** client con `useFormStatus`, adottato in Sicurezza MFA; adozione meccanica resto + `loadOrError` restano.
 - [ ] **C3 CI docker build + npm audit**; upgrade firebase-admin/vitest pianificati.
 - [ ] **C4 cache HTML pubblico** (revalidate pagine statiche), ricerca globale cap/indice, N+1 vestiario.
 - [ ] **D cleanup**: scaffold Supabase Auth, parser import unificato, split actions.ts, contrasto floor.

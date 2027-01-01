@@ -97,39 +97,7 @@ export function StatCard({ label, value, hint, href }: { label: string; value: R
   );
 }
 
-export function SubmitButton({
-  children,
-  variant = "primary",
-  className,
-  name,
-  value,
-  title,
-}: {
-  children: ReactNode;
-  variant?: "primary" | "dark" | "outline" | "light" | "danger" | "ghost";
-  className?: string;
-  name?: string;
-  value?: string;
-  title?: string;
-}) {
-  const variantClass =
-    variant === "primary"
-      ? "btn-primary"
-      : variant === "dark"
-        ? "btn-dark"
-        : variant === "outline"
-          ? "btn-outline"
-          : variant === "light"
-            ? "btn-light"
-            : variant === "danger"
-              ? "btn-danger"
-              : "btn-ghost";
-  return (
-    <button type="submit" name={name} value={value} title={title} className={cn(variantClass, className)}>
-      {children}
-    </button>
-  );
-}
+export { SubmitButton } from "@/components/client/SubmitButton";
 
 const ICONS: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
