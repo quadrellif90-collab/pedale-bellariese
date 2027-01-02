@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { EventCard } from "@/components/site/Cards";
 import { EmptyState, Icon, SectionHead } from "@/components/ui";
-import { getPublishedEvents } from "@/lib/content";
+import { getPublishedEvents, getSponsors } from "@/lib/content";
+import { SponsorCarousel } from "@/components/client/SponsorCarousel";
+import { toSponsorCarouselItems } from "@/lib/sponsors";
 import { ListToolbar } from "@/components/ListToolbar";
 import { matches, param, sortRows } from "@/lib/list-filters";
 
@@ -12,7 +14,7 @@ export const metadata = { title: "Eventi e gare" };
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
   const sp=await searchParams; const q=param(sp,"q"),tipo=param(sp,"tipo"),periodo=param(sp,"periodo"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"asc";
-  const allEvents = await getPublishedEvents(100);
+  const [allEvents, sponsors] = await Promise.all([getPublishedEvents(100), getSponsors()]);
   const types=[...new Set(allEvents.map(e=>e.type).filter(Boolean))];
   const events=sortRows(allEvents.filter(e=>matches(q,e.title,e.locationName,e.address,e.description,e.type)&&(!tipo||e.type===tipo)),sort,dir,(e,k)=>k==="titolo"?e.title:k==="tipo"?e.type:e.startAt||"",["data","titolo","tipo"],"data");
   const now = new Date().toISOString();
@@ -56,6 +58,12 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             ))}
           </div>
         </div>
+      ) : null}
+      {sponsors.length ? (
+        <section className="mt-20 rounded-3xl border border-nero/10 bg-cream p-5 sm:p-7" aria-label="Sponsor">
+          <div className="eyebrow mb-5 text-center">Con il sostegno di</div>
+          <SponsorCarousel sponsors={toSponsorCarouselItems(sponsors)} compact label="Sponsor degli eventi" />
+        </section>
       ) : null}
     </div>
   );

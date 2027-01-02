@@ -4,6 +4,8 @@ import { MobileMenu } from "@/components/client/MobileMenu";
 import { NavLink } from "@/components/client/NavLink";
 import { SiteHeaderActions } from "@/components/client/SiteSession";
 import type { SiteSettings } from "@/lib/defaults";
+import { SponsorCarousel } from "@/components/client/SponsorCarousel";
+import type { SponsorCarouselItem } from "@/lib/sponsors";
 import { normalizePublicBalanceSettings } from "@/lib/public-balance";
 import { subscribeMailingAction } from "@/app/actions";
 
@@ -41,7 +43,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
   );
 }
 
-export function SiteFooter({ settings }: { settings: SiteSettings }) {
+export function SiteFooter({ settings, sponsors = [] }: { settings: SiteSettings; sponsors?: SponsorCarouselItem[] }) {
   const publicBalanceEnabled = normalizePublicBalanceSettings(settings).enabled;
   const socials = [
     { href: settings.instagram, label: "Instagram" },
@@ -53,6 +55,12 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
   return (
     <footer className="surface-dark mt-16 text-paper sm:mt-24">
       <div className="route-rule" />
+      {sponsors.length ? (
+        <div className="container-pb pt-10">
+          <div className="eyebrow mb-4 text-center text-paper/80">Con il sostegno di</div>
+          <SponsorCarousel sponsors={sponsors} compact dark label="Sponsor nel footer" />
+        </div>
+      ) : null}
       <div className="container-pb grid gap-12 py-14 lg:grid-cols-[1.2fr_0.8fr_1fr]">
         <div>
           <BrandMark onDark />
