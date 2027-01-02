@@ -5,6 +5,12 @@
 - Crawl HTTP demo locale su build produzione (anonimo/socio/segreteria+comunicazioni/vestiario+eventi/admin, 14 pubbliche + 9 area + 30 gestione): RBAC pagine corretto, negativi fail-closed, ricevuta altrui 404; evidenza in `docs/QA_RUOLI.md`. Mobile solo HTTP/CSS, viewport reale non provato.
 - Corretti: link/card dashboard gestione verso sezioni negate al ruolo, seed demo tesseramenti (`seasonYear`/`paymentStatus`/`feeCents`, via «Tesseramento undefined»), nome cookie `pb_session` allineato in codice/AGENTS.
 - Checklist messa in esercizio da codice: 16 voci automatiche + 2 manuali, coerente con stato noto produzione 14 pronti/1 da controllare/1 da fare (cron). Cron pronta solo con Cloud Scheduler attivo o ciclo GitHub Actions riuscito da meno di 12 ore; verifica secret/variable GitHub, run e voce «da controllare» restano da browser/account Filippo. Nessun invito/MFA/MyACSI/dominio/Stripe/WhatsApp toccato.
+## Aggiornamento 2027-01-02 — inviti con ruoli/permessi e onboarding wizard
+
+- Invito operatore e socio: selezione multi-ruolo, override grant/deny, anteprima permessi effettivi, scadenza, revoca/reinvio, audit; token legato a ruoli/override, permessi applicati solo dopo attivazione, anti-escalation (non admin non concede oltre propri permessi né ruolo admin).
+- Wizard destinatario guidato a passi con progressi riprendibili: benvenuto/ruoli/permessi, dati, consensi, certificato upload/mancante con avviso staff, tesseramento/vestiario, notifiche, password/MFA staff, riepilogo.
+- Onboarding hub staff/socio con wizard per operatore, soci/import/MyACSI, ruoli/permessi, vestiario, eventi/news/comunicazioni, documenti/backup/restore, impostazioni/integrazioni, socio; progressi salvati account, filtrati per permessi.
+- Nessun invito reale inviato nei test. Filippo invierà inviti quando tutto pronto e approvato.
 
 ## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
 

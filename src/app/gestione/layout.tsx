@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandMark, Icon, SubmitButton } from "@/components/ui";
 import { getSessionUser, hasPermission, isStaff } from "@/lib/auth";
@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> = [
   { href: "/gestione", label: "Dashboard", icon: "chart" },
+  { href: "/gestione/onboarding", label: "Onboarding guidato", icon: "check" },
   { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
   { href: "/gestione/iscrizioni", label: "Iscrizioni", icon: "edit", perm: "members.write" },
   { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
-import { requireStaffPage, hasPermission } from "@/lib/auth";
+import { requireStaffPage, hasPermission, getRolePermissionsMap } from "@/lib/auth";
+import { InviteGrantFields } from "@/components/client/InviteGrantFields";
+import { PERMISSIONS } from "@/lib/permissions";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
-import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction } from "@/app/actions";
+import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction, revokeMemberInviteAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
@@ -33,6 +35,9 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const orderMembers=new Set(orders.filter((x:any)=>x.status!=="annullato").map((x:any)=>x.memberId));
   const filtered = sortRows(filterMembersForList(members,{q,stato}).filter((m:any)=>(!email||(email==="si"?!!m.email:!m.email))&&(!certificato||certificateStatus(latest[m.id]||null).code===certificato)&&(!tessera||(tessera==="si"?cardMembers.has(m.id):!cardMembers.has(m.id)))&&(!ordine||(ordine==="si"?orderMembers.has(m.id):!orderMembers.has(m.id)))),sort,dir,(m:any,k:string)=>k==="stato"?m.status:k==="scadenza"?latest[m.id]?.expiresOn||"9999":k==="iscrizione"?m.joinedOn||"":k==="email"?m.email||"":fullName(m),["nome","stato","scadenza","iscrizione","email"],"nome");
   const canWrite = hasPermission(session, "members.write");
+  const canInviteRoles = hasPermission(session, "users.manage");
+  const inviteRoles = canInviteRoles ? await listAllDocs(COLLECTIONS.roles, [], null, 100).catch(()=>[]) : [];
+  const invitePerms = canInviteRoles ? await getRolePermissionsMap().catch(()=>({})) : {};
   const duplicates = duplicateGroups(members);
   const pending = members
     .filter((m) => m.status === "in_attesa")
@@ -100,6 +105,15 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         </section>
       ) : null}
 
+      {canWrite ? <details className="card mb-6" id="invito-guidato"><summary className="cursor-pointer list-none"><span className="panel-title">Invito socio guidato con ruoli e permessi</span><span className="mt-1 block text-sm text-nero/65">Scegli socio da dropdown, più ruoli e override; anteprima permessi effettivi prima invio. Permessi solo dopo wizard attivazione.</span></summary>
+      <form action={sendMemberInviteAction} className="mt-5 grid gap-4">
+        <div><label htmlFor="invite-member" className="label">Socio *</label><select id="invite-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.filter((m:any)=>m.email&&!m.wizardCompletedAt&&!m.contactOnly&&!m.inviteDisabled).map((m:any)=><option key={m.id} value={m.id}>{fullName(m)} · {m.email} · {m.status||""}</option>)}</select></div>
+        {canInviteRoles ? <InviteGrantFields roles={inviteRoles.map((r:any)=>({id:r.id,name:r.name,description:r.description,permissions:r.id==="admin"?PERMISSIONS.map(p=>p.key):invitePerms[r.id]||[]}))} permissions={[...PERMISSIONS]} defaultRoleIds={["atleta"]} /> : <><input type="hidden" name="role_ids" value="atleta"/><p className="text-sm text-nero/65">Ruolo Atleta. Per ruoli staff serve permesso Utenti e ruoli: usa Gestione → Utenti e ruoli.</p></>}
+        <div><label htmlFor="invite-days" className="label">Scadenza link</label><select id="invite-days" name="expires_days" className="select" defaultValue="14"><option value="7">7 giorni</option><option value="14">14 giorni</option><option value="30">30 giorni</option></select></div>
+        <SubmitButton variant="primary" pendingLabel="Invio…">Invia invito guidato</SubmitButton>
+      </form>
+      <form action={revokeMemberInviteAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4 sm:grid-cols-[1fr_auto]"><div><label htmlFor="revoke-member" className="label">Revoca invito socio</label><select id="revoke-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.filter((m:any)=>m.inviteStatus==="in_attesa").map((m:any)=><option key={m.id} value={m.id}>{fullName(m)} · invito in attesa</option>)}</select></div><SubmitButton variant="outline" className="self-end">Revoca link</SubmitButton></form>
+      </details> : null}
       <ListToolbar action="/gestione/soci" q={q} placeholder="Nome, email, tessera, città…" total={members.length} shown={filtered.length} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome"},{value:"stato",label:"Stato"},{value:"scadenza",label:"Scadenza certificato"},{value:"iscrizione",label:"Iscrizione"},{value:"email",label:"Email"}]} fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"in_attesa",label:"In attesa"},{value:"attivo",label:"Attivo"},{value:"sospeso",label:"Sospeso"},{value:"cessato",label:"Cessato"}]},{name:"email",label:"Email",value:email,options:[{value:"si",label:"Con email"},{value:"no",label:"Senza email"}]},{name:"certificato",label:"Certificato",value:certificato,options:[{value:"valido",label:"Valido"},{value:"in_scadenza",label:"In scadenza"},{value:"scaduto",label:"Scaduto"},{value:"assente",label:"Assente"},{value:"in_attesa",label:"In verifica"}]},{name:"tessera",label:"Tessera",value:tessera,options:[{value:"si",label:"Con tessera"},{value:"no",label:"Senza tessera"}]},{name:"ordine",label:"Ordine vestiario",value:ordine,options:[{value:"si",label:"Con ordine"},{value:"no",label:"Senza ordine"}]}]} />
 
       <div className="card">

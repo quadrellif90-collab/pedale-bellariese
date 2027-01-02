@@ -3,7 +3,8 @@ import { Badge, BrandMark, Notice } from "@/components/ui";
 import { InviteActivateForm } from "@/components/client/InviteActivateForm";
 import { COLLECTIONS, getDoc } from "@/lib/data";
 import { verifyOperatorInviteLink } from "@/lib/data/auth";
-import { parseOperatorInviteToken, type OperatorInviteCheck } from "@/lib/operator-invites";
+import { cleanInviteRoleIds, parseOperatorInviteToken, type OperatorInviteCheck } from "@/lib/operator-invites";
+import { PERMISSIONS } from "@/lib/permissions";
 import { formatDate, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +34,9 @@ export default async function OperatorInvitePage({
         invite = record;
         status = await verifyOperatorInviteLink(record, token);
         if (status === "valid") {
-          const role = await getDoc(COLLECTIONS.roles, String(record.roleId || "")).catch(() => null);
-          roleName = String(role?.name || record.roleName || record.roleId || "");
-          if (!role) status = "role";
+          const ids=cleanInviteRoleIds(record); const found=await Promise.all(ids.map(id=>getDoc(COLLECTIONS.roles,id).catch(()=>null)));
+          roleName = found.map((r:any,i:number)=>r?.name||ids[i]).join(", ");
+          if (found.some(r=>!r)) status = "role";
         }
       }
     } catch (error) {
@@ -86,16 +87,16 @@ export default async function OperatorInvitePage({
             {status === "valid" && invite ? (
               <>
                 <p className="mt-3 text-sm leading-relaxed text-nero/60">
-                  Imposta la password per entrare nella gestione del club con il ruolo assegnato.
+                  Wizard guidato: 1) verifica ruoli/permessi, 2) imposta password, 3) login, 4) attiva MFA, 5) completa onboarding in Gestione.
                 </p>
                 {errore ? <Notice tone="error" className="mt-5">{errore}</Notice> : null}
                 <div className="mt-5 rounded-2xl border border-nero/10 bg-paper/60 p-4">
                   <div className="eyebrow mb-2">Invitato</div>
                   <div className="text-base font-semibold text-nero">{invite.name || invite.email}</div>
                   <div className="text-sm text-nero/65">{invite.email}</div>
-                  <div className="mt-2">
-                    <Badge tone="info">{roleName || invite.roleId}</Badge>
-                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">{cleanInviteRoleIds(invite).map((id:string)=><Badge key={id} tone="info">{id}</Badge>)}</div>
+                  <div className="mt-2 text-sm text-nero/65">{roleName}</div>
+                  {(invite.effectivePermissions||[]).length?<div className="mt-3"><div className="eyebrow mb-1">Permessi dopo attivazione</div><ul className="list-disc pl-5 text-sm text-nero/70">{invite.effectivePermissions.map((k:string)=><li key={k}>{PERMISSIONS.find(p=>p.key===k)?.label||k}</li>)}</ul></div>:null}
                 </div>
                 <InviteActivateForm token={token} />
                 <div className="mt-5">
