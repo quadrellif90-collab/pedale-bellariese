@@ -15,7 +15,6 @@ services:
     envVars:
       - key: APP_URL
         sync: false
-        sync: false
       - key: DATA_BACKEND
         sync: false
       - key: AUTH_BACKEND
@@ -37,6 +36,12 @@ services:
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
