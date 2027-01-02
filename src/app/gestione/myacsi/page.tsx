@@ -16,10 +16,11 @@ const LINKS = [
 
 export default async function MyAcsiPage() {
   await requireStaffPage("myacsi.manage");
-  const [members, certs, memberships] = await Promise.all([
+  const [members, certs, memberships, docs] = await Promise.all([
     listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
     listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000).catch(() => []),
     listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []),
+    listAllDocs((COLLECTIONS as any).memberDocuments || "member_documents", [], null, 5000).catch(() => []),
   ]);
   const today = todayInRome();
   const latest = latestCertificateByMember(certs as any[]);
@@ -69,6 +70,7 @@ export default async function MyAcsiPage() {
         </ol>
       </section>
 
+      <section className="card mt-6"><h2 className="panel-title">Documenti societari e atleta</h2><p className="mt-2 text-sm text-nero/65">Metadati collegati alle schede; i PDF privati si aprono solo con permesso e audit. Se manca il file, resta da caricare nel bucket privato.</p><div className="mt-4 space-y-2">{(docs as any[]).length?(docs as any[]).slice(0,40).map(d=><div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3"><div><div className="text-sm font-semibold">{d.title||d.fileName||"Documento"}</div><div className="text-xs text-nero/65">{d.docType||d.type||"documento"}{d.memberId?" · scheda atleta":" · societario"}{d.status?` · ${d.status}`:""}</div></div>{d.fileId?<a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri PDF</a>:<Badge tone="warn">File da caricare</Badge>}</div>):<p className="text-sm text-nero/65">Nessun metadato documento presente.</p>}</div></section>
       <section className="card mt-6">
         <h2 className="panel-title">Checklist da allineare</h2>
         <p className="mt-3 text-sm text-nero/65">

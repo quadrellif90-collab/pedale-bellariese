@@ -1,7 +1,8 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
-import { CoverFrame } from "@/components/site/Cards";
+import GarmentPopup from "@/components/GarmentPopup";
+import { mediaUrl } from "@/lib/storage";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
@@ -100,7 +101,7 @@ export default async function OrderCampaignPage({
             garment ? (
               <section key={ci.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-nero/10 pb-4">
-                  {garment.imageFileId || garment.imageUrl ? <CoverFrame fileId={garment.imageFileId} imageUrl={garment.imageUrl} label={garment.name} className="h-44 w-full sm:w-64" /> : null}
+                  <GarmentPopup name={garment.name} category={garment.category} description={garment.description} imageUrl={mediaUrl(garment.imageFileId)||garment.imageUrl} priceLabel={euro(Number(ci.priceCents||0)>0?ci.priceCents:garment.basePriceCents)} variants={variants.map(v=>({...v,priceLabel:euro(Number(v.priceCents||0)>0?v.priceCents:(Number(ci.priceCents||0)>0?ci.priceCents:garment.basePriceCents))}))} triggerClassName="h-52 w-full rounded-2xl sm:w-72" maxPerMember={ci.maxPerMember} />
                   <div>
                     <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
                     <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{garment.name}</h2>

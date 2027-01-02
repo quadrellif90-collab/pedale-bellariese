@@ -162,3 +162,5 @@ Priorità: **P0** = blocca l'uso reale o i dati; **P1** = necessaria per dichiar
 
 - Demo locale completa `feat/demo-locale`: DATA_BACKEND/AUTH_BACKEND=demo in-memory seed fittizio, login demo documentati in docs/DEMO_LOCALE.md, guard anti-produzione, UI pubbliche corrette (hero, empty CTA, club, contrasto, footer).
 - QA demo 2027-01-01: pagine pubbliche/gestione/area verificate; corretti seed permessi demo (role_permissions da preset) e redirect permessi pagine staff/socio (redirect Next invece di errore generico).
+
+- 2027-01-02 UI/UX: popup capo accessibile pubblico/area/gestione (foto grande, prezzo, taglie/varianti, descrizione, ordina, Esc/fuori/chiudi, mobile), KPI operativi dashboard, documenti societari/atleta metadati in MyACSI con stato file bucket. Sponsor/mappa già presenti e verificati in produzione pagine pubbliche.
