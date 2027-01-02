@@ -30,6 +30,7 @@ export const COLLECTIONS = {
   newsPosts: "news_posts",
   sitePages: "site_pages",
   sponsors: "sponsors",
+  socialPosts: "social_posts",
   contactMessages: "contact_messages",
   meetingMinutes: "meeting_minutes",
   messages: "messages",
