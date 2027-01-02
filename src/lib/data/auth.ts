@@ -18,10 +18,11 @@ import {
   withTimeout,
 } from "@/lib/role-permissions";
 import { getMfaRecord } from "../mfa";
+import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 type DecodedIdToken = { uid:string; email?:string; name?:string; email_verified?:boolean; picture?:string };
 import { SESSION_COOKIE_EXPIRES_IN_MS, SESSION_COOKIE_MAX_AGE_SECONDS } from "./session-config";
 import {
-  checkOperatorInvite,
+  checkOperatorInvite, cleanInviteRoleIds, cleanPermissionOverrides,
   signOperatorInviteToken,
   type OperatorInviteCheck,
   type OperatorInviteTokenData,
@@ -219,8 +220,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const decoded = await getCurrentUser();
   if (!decoded) return null;
 
-  const [rolesResult, member] = await Promise.all([
+  const [rolesResult, userDoc, member] = await Promise.all([
     loadUserRolesDetailed(decoded.uid),
+    getDoc(COLLECTIONS.users, decoded.uid).catch(() => null),
     (async () => {
       try {
         const rows = await listDocs(COLLECTIONS.members, [where("userId", "==", decoded.uid)], null, 1);
@@ -235,7 +237,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   let permissionsError = "";
   if (!rolesResult.ok) {
     permissionsError = PERMISSIONS_UNAVAILABLE_ERROR;
-  } else if (roles.length) {
+  } else if (roles.length || userDoc?.permissionOverrides) {
     const config = await loadRolePermissionsConfig(roles);
     const resolution = resolveRolePermissions({
       roles,
@@ -246,6 +248,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     });
     permissions = resolution.permissions;
     if (resolution.error) permissionsError = resolution.error;
+    if (!permissionsError && !roles.includes("admin")) {
+      const o = cleanPermissionOverrides(userDoc?.permissionOverrides, ALL_PERMISSION_KEYS);
+      permissions = [...new Set([...permissions, ...o.grant])].filter((x) => !o.deny.includes(x));
+    }
   }
   const isAdmin = roles.includes("admin");
   if (!permissionsError && isAdmin) {
@@ -462,6 +468,12 @@ export type AccountTokenPurpose = "verifica-email" | "password" | "attivazione-s
 
 /** Token monoscopo: un link di verifica non vale per il reset password e viceversa. */
 async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpose): Promise<string> {
+  if (purpose === "attivazione-socio") {
+    const m:any = await getDoc(COLLECTIONS.members, userId).catch(() => null);
+    if (!m) return "missing";
+    if (!m.inviteStatus && !m.inviteNonce) return "";
+    return `${m.inviteStatus || ""}|${m.inviteNonce || ""}|${(m.inviteRoleIds||[]).join(",")}`;
+  }
   if (purpose !== "password") return "";
   // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
   // reset riuscito lo stesso link non e piu valido (monouso effettivo).
@@ -560,6 +572,7 @@ export type AcceptOperatorInviteResult = {
   email: string;
   name: string;
   roleId: string;
+  roleIds: string[];
   inviteId: string;
   created: boolean;
 };
@@ -601,10 +614,10 @@ export async function acceptOperatorInvite(input: {
   const invite = claim.invite;
   const email = normalizeEmail(invite.email);
   const name = String(invite.name || "").trim();
-  const roleId = String(invite.roleId || "").trim();
+  const roleIds = cleanInviteRoleIds(invite);
+  const roleId = roleIds[0] || "";
   try {
-    const roleSnap = await getDoc(COLLECTIONS.roles, roleId);
-    if (!roleSnap) throw new Error("RUOLO_NON_VALIDO");
+    for (const rid of roleIds) if (!(await getDoc(COLLECTIONS.roles, rid))) throw new Error("RUOLO_NON_VALIDO");
     let userId = "";
     let created = false;
     const existing = await authFindByEmail(email);
@@ -617,25 +630,18 @@ export async function acceptOperatorInvite(input: {
       created = true;
     }
     await ensureUserDoc({ uid: userId, email, displayName: name || "", photoURL: "", emailVerified: true });
-    const roleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 20);
-    if (!roleRows.some((row) => String(row.roleId || "") === roleId)) {
-      const roleRow = {
-        userId,
-        roleId,
-        userEmail: email,
-        userName: name || "",
-        createdAt: new Date().toISOString(),
-      };
-      if (!roleRows.length) {
-        await setDoc(COLLECTIONS.userRoles, userId, roleRow);
-      } else {
-        await createDoc(COLLECTIONS.userRoles, roleRow);
-      }
+    let roleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 50);
+    for (const rid of roleIds) {
+      if (roleRows.some((row) => String(row.roleId || "") === rid)) continue;
+      const roleRow = { userId, roleId: rid, userEmail: email, userName: name || "", createdAt: new Date().toISOString(), sourceInviteId: inviteId };
+      if (!roleRows.length) await setDoc(COLLECTIONS.userRoles, userId, roleRow); else await createDoc(COLLECTIONS.userRoles, roleRow);
+      roleRows = [...roleRows, roleRow];
     }
-    const refreshedRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 20);
-    const roles = Array.from(
-      new Set([...refreshedRows.map((row) => String(row.roleId || "")).filter(Boolean), roleId]),
-    );
+    const overrides = roleIds.includes("admin") ? { grant: [], deny: [] } : cleanPermissionOverrides(invite.permissionOverrides, ALL_PERMISSION_KEYS);
+    await updateDoc(COLLECTIONS.users, userId, { permissionOverrides: overrides, onboardingPending: true, updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined);
+    if (invite.memberId) await updateDoc(COLLECTIONS.members, String(invite.memberId), { userId, inviteStatus: "usato", updatedAt: FieldValue.serverTimestamp() }).catch(() => undefined);
+    const refreshedRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", userId)], null, 50);
+    const roles = Array.from(new Set([...refreshedRows.map((row) => String(row.roleId || "")).filter(Boolean), ...roleIds]));
     await setCustomClaims(userId, roles);
     await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
         usedByUserId: userId,
@@ -643,7 +649,7 @@ export async function acceptOperatorInvite(input: {
         updatedAt: FieldValue.serverTimestamp(),
       })
       .catch(() => undefined);
-    return { userId, email, name, roleId, inviteId, created };
+    return { userId, email, name, roleId, roleIds, inviteId, created };
   } catch (error) {
     await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
         status: "in_attesa",
@@ -707,7 +713,19 @@ export async function activateMemberWizard(memberId: string, data: {
     user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
   }
   await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
+  const pendingRoles = cleanInviteRoleIds({ roleIds: member.inviteRoleIds || ["atleta"] });
+  let existingRoleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", user.uid)], null, 50).catch(() => []);
+  for (const rid of pendingRoles) {
+    if (!(await getDoc(COLLECTIONS.roles, rid).catch(() => null))) continue;
+    if (existingRoleRows.some((r:any) => r.roleId === rid)) continue;
+    const row={userId:user.uid,roleId:rid,userEmail:email,userName:`${data.firstName} ${data.lastName}`.trim(),createdAt:new Date().toISOString(),sourceMemberInviteId:memberId};
+    if(!existingRoleRows.length) await setDoc(COLLECTIONS.userRoles,user.uid,row); else await createDoc(COLLECTIONS.userRoles,row);
+    existingRoleRows=[...existingRoleRows,row];
+  }
+  await updateDoc(COLLECTIONS.users,user.uid,{permissionOverrides:pendingRoles.includes("admin")?{grant:[],deny:[]}:cleanPermissionOverrides(member.invitePermissionOverrides, ALL_PERMISSION_KEYS),onboardingPending:true,updatedAt:FieldValue.serverTimestamp()}).catch(()=>undefined);
+  await setCustomClaims(user.uid, existingRoleRows.map((r:any)=>String(r.roleId)).filter(Boolean)).catch(()=>undefined);
   await updateDoc(COLLECTIONS.members, memberId, {
+    inviteStatus: "usato", inviteNonce: "",
     userId: user.uid,
     firstName: data.firstName, lastName: data.lastName, phone: data.phone,
     birthDate: data.birthDate, fiscalCode: data.fiscalCode.toUpperCase(),

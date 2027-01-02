@@ -1,0 +1,15 @@
+"use client";
+import { useMemo, useState } from "react";
+type Role={id:string;name:string;description?:string;permissions:string[]};
+type Perm={key:string;label:string;group:string};
+export function InviteGrantFields({roles,permissions,defaultRoleIds=[]}:{roles:Role[];permissions:Perm[];defaultRoleIds?:string[]}){
+ const [selected,setSelected]=useState<string[]>(defaultRoleIds.length?defaultRoleIds:[roles[0]?.id].filter(Boolean));
+ const [overrides,setOverrides]=useState<Record<string,string>>({});
+ const effective=useMemo(()=>{const out=new Set<string>();for(const r of roles)if(selected.includes(r.id))r.permissions.forEach(p=>out.add(p));for(const [k,v] of Object.entries(overrides)){if(v==="grant")out.add(k);if(v==="deny")out.delete(k);}return [...out];},[roles,selected,overrides]);
+ const groups=[...new Set(permissions.map(p=>p.group))];
+ return <div className="grid gap-4">
+  <fieldset><legend className="label">Ruoli assegnati all'attivazione *</legend><div className="grid gap-2 sm:grid-cols-2">{roles.map(r=><label key={r.id} className="flex items-start gap-2 rounded-xl border border-nero/10 bg-paper/60 p-3 text-sm"><input type="checkbox" name="role_ids" value={r.id} checked={selected.includes(r.id)} onChange={e=>setSelected(e.target.checked?[...selected,r.id]:selected.filter(x=>x!==r.id))} className="checkbox mt-0.5"/><span><strong>{r.name}</strong><span className="block text-xs text-nero/60">{r.description||`${r.permissions.length} permessi`}</span></span></label>)}</div></fieldset>
+  <details className="rounded-xl border border-nero/10 bg-paper/60 p-3"><summary className="cursor-pointer text-sm font-bold">Permessi personalizzati (override facoltativi)</summary><p className="mt-2 text-xs text-nero/60">Predefinito = dai ruoli. Concedi aggiunge, Nega rimuove anche se un ruolo lo concede. Non puoi concedere più dei tuoi permessi.</p><div className="mt-3 grid gap-3">{groups.map(g=><div key={g}><div className="eyebrow mb-1">{g}</div><div className="grid gap-2 sm:grid-cols-2">{permissions.filter(p=>p.group===g).map(p=><label key={p.key} className="grid gap-1 text-sm"><span>{p.label}</span><select name={`override_${p.key}`} className="select" value={overrides[p.key]||""} onChange={e=>setOverrides({...overrides,[p.key]:e.target.value})}><option value="">Predefinito dai ruoli</option><option value="grant">Concedi</option><option value="deny">Nega</option></select></label>)}</div></div>)}</div></details>
+  <div aria-live="polite" className="rounded-xl border border-cyano/25 bg-cyano/[0.06] p-3 text-sm"><strong>Anteprima permessi effettivi ({effective.length})</strong><div className="mt-2 flex flex-wrap gap-1.5">{effective.length?effective.map(k=><span key={k} className="rounded-full bg-white px-2 py-1 text-xs">{permissions.find(p=>p.key===k)?.label||k}</span>):<span className="text-nero/60">Solo area socio personale, nessun accesso gestione.</span>}</div><p className="mt-2 text-xs text-nero/60">Applicati solo dopo attivazione invito, mai prima.</p></div>
+ </div>;
+}

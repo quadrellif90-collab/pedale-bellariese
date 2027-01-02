@@ -11,6 +11,7 @@ import {
   validateOperatorInviteExpiry,
   verifyOperatorInviteToken,
 } from "../src/lib/operator-invites";
+import { hmacToken } from "../src/lib/utils";
 
 const SECRET = "email_test_secret";
 const INVITE = {
@@ -118,3 +119,27 @@ describe("inviti operatori da link firmato monouso", () => {
     expect(operatorInviteErrorMessage("invalid")).toMatch(/non è valido/i);
   });
 });
+
+import { cleanInviteRoleIds, cleanPermissionOverrides, effectiveInvitePermissions, inviteGrantAllowed } from "../src/lib/operator-invites";
+describe("inviti multi-ruolo e override",()=>{
+ it("token legato a ruoli, override e socio",()=>{
+  const invite={id:"inv9",email:"a@example.it",roleIds:["vestiario","eventi"],permissionOverrides:{grant:["audit.read"],deny:["payments.manage"]},memberId:"m1",expiresOn:"2027-01-31",status:"in_attesa"};
+  const token=signOperatorInviteToken(invite,SECRET);
+  expect(checkOperatorInvite({invite,token,secret:SECRET,today:"2027-01-02"})).toBe("valid");
+  expect(checkOperatorInvite({invite:{...invite,roleIds:["admin"]},token,secret:SECRET,today:"2027-01-02"})).toBe("invalid");
+  expect(checkOperatorInvite({invite:{...invite,permissionOverrides:{grant:["users.manage"],deny:[]}},token,secret:SECRET,today:"2027-01-02"})).toBe("invalid");
+  expect(checkOperatorInvite({invite:{...invite,status:"annullato"},token,secret:SECRET,today:"2027-01-02"})).toBe("invalid");
+ });
+ it("permessi effettivi deny vince e anti-escalation",()=>{
+  expect(cleanInviteRoleIds({roleId:"eventi",roleIds:["vestiario","eventi","eventi"]})).toEqual(["eventi","vestiario"]);
+  expect(cleanPermissionOverrides({grant:["audit.read","x"],deny:["audit.read"]},["audit.read"])).toEqual({grant:[],deny:["audit.read"]});
+  const eff=effectiveInvitePermissions({vestiario:["admin.access","clothing.manage","payments.manage"]},["vestiario"],{grant:["audit.read"],deny:["payments.manage"]},["admin.access","clothing.manage","payments.manage","audit.read","users.manage"]);
+  expect(eff).toEqual(["admin.access","audit.read","clothing.manage"]);
+  expect(inviteGrantAllowed({inviterIsAdmin:false,inviterPermissions:eff,roleIds:["vestiario"],effectivePermissions:eff})).toBe(true);
+  expect(inviteGrantAllowed({inviterIsAdmin:false,inviterPermissions:eff,roleIds:["admin"],effectivePermissions:eff})).toBe(false);
+  expect(inviteGrantAllowed({inviterIsAdmin:false,inviterPermissions:eff,roleIds:["vestiario"],effectivePermissions:[...eff,"users.manage"]})).toBe(false);
+  expect(inviteGrantAllowed({inviterIsAdmin:true,inviterPermissions:[],roleIds:["admin"],effectivePermissions:eff})).toBe(true);
+ });
+});
+
+describe("compatibilità inviti legacy",()=>{it("accetta token singolo ruolo precedente senza indebolire manomissioni",()=>{const invite={id:"legacy1",email:"legacy@example.it",roleId:"segreteria",expiresOn:"2027-01-31",status:"in_attesa"};const token=`legacy1.2027-01-31.${hmacToken("invito|legacy1|legacy@example.it|segreteria|2027-01-31",SECRET)}`;expect(checkOperatorInvite({invite,token,secret:SECRET,today:"2027-01-02"})).toBe("valid");expect(checkOperatorInvite({invite:{...invite,roleId:"admin"},token,secret:SECRET,today:"2027-01-02"})).toBe("invalid");});});
