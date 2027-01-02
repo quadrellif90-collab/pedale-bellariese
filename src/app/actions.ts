@@ -142,6 +142,7 @@ import {
   normalizeReimbursement,
 } from "@/lib/reimbursements";
 import { buildExpenseReceiptFileName, validateExpenseReceiptFile } from "@/lib/expense-receipt";
+import { validateMyAcsiPdf, myAcsiDocPatch } from "@/lib/myacsi-documents";
 import { normalizeExpenseBudgets } from "@/lib/expense-budget";
 import {
   EXPENSE_IMPORT_MAX_BYTES,
@@ -3433,6 +3434,41 @@ export async function adminUploadDocumentAction(fd: FormData) {
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "documento-caricato" }));
 }
 
+
+export async function uploadMyAcsiDocumentAction(fd: FormData) {
+  const id = str(fd, "document_id"); let error = "";
+  try {
+    const session = await requirePermission("myacsi.manage");
+    const doc = await getDoc(COLLECTIONS.memberDocuments, id);
+    if (!doc) throw new Error("Documento non trovato.");
+    const file = getFile(fd, "file");
+    if (!file) throw new Error("Seleziona un file PDF.");
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const v = validateMyAcsiPdf({name:file.name,type:file.type,size:file.size,bytes:buffer});
+    if (!v.ok) throw new Error(v.error);
+    const uploaded = await uploadPrivateDocument(buffer, file.name, "application/pdf");
+    const previous = String(doc.fileId || "");
+    await updateDoc(COLLECTIONS.memberDocuments, id, myAcsiDocPatch(uploaded.fileId, uploaded.name, file.size, session.uid, new Date().toISOString()));
+    if (previous && previous !== uploaded.fileId) await deleteStoredFile(previous).catch(()=>undefined);
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:previous?"myacsi.documento.sostituisci":"myacsi.documento.carica",entityType:"member_document",entityId:id,summary:"PDF documento MyACSI archiviato nel bucket privato"});
+  } catch(e){ error=getErrorMessage(e); }
+  revalidatePath("/gestione/myacsi");
+  redirect(error?withQuery("/gestione/myacsi",{errore:error}):"/gestione/myacsi?ok=documento-caricato");
+}
+export async function deleteMyAcsiDocumentFileAction(fd: FormData) {
+  const id = str(fd, "document_id"); let error = "";
+  try {
+    const session = await requirePermission("myacsi.manage");
+    if (str(fd,"confirm")!=="ELIMINA") throw new Error("Scrivi ELIMINA per confermare.");
+    const doc = await getDoc(COLLECTIONS.memberDocuments, id);
+    if (!doc?.fileId) throw new Error("Nessun file da eliminare.");
+    await deleteStoredFile(String(doc.fileId));
+    await updateDoc(COLLECTIONS.memberDocuments, id, {fileId:"",fileName:"",mimeType:"",fileSize:0,status:"archiviato-da-caricare",updatedAt:new Date().toISOString()});
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"myacsi.documento.elimina-file",entityType:"member_document",entityId:id,summary:"PDF documento MyACSI eliminato dal bucket privato"});
+  } catch(e){ error=getErrorMessage(e); }
+  revalidatePath("/gestione/myacsi");
+  redirect(error?withQuery("/gestione/myacsi",{errore:error}):"/gestione/myacsi?ok=documento-eliminato");
+}
 export async function adminSaveMembershipTypeAction(fd: FormData) {
   let error = "";
   try {

@@ -196,7 +196,7 @@ export default async function AdminEventDetailPage({
           </>
         }
       />
-      {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      <section className="card mb-6"><h2 className="panel-title">Mappa e meteo ritrovo</h2><p className="mt-2 text-sm text-nero/65">{event.locationName||"Bellaria-Igea Marina"}{event.address?` · ${event.address}`:""} · {formatDateTime(event.startAt)}</p><div className="mt-3 flex flex-wrap gap-2"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address||event.locationName||"Bellaria-Igea Marina")}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Mappa ritrovo</a><a href="https://open-meteo.com/en/docs#latitude=44.15&longitude=12.47" target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Meteo Bellaria</a></div></section>{errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok && msg ? (
         <Notice tone={ok === "promozione-saltata" ? "warn" : "ok"} className="mb-6">{msg}</Notice>
       ) : ok ? (

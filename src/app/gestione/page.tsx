@@ -61,6 +61,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const readyOrders = orders.filter((o) => orderStage(o.status) === "pronto_ritiro");
   const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
   const pendingCerts = certs.filter((c) => c.reviewStatus === "in_attesa");
+  const certExpiring30 = expiring.filter((x)=>x.status.code==="in_scadenza").length;
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
 
@@ -82,7 +83,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
-        <StatCard label="Certificati da verificare" value={String(pendingCerts.length)} hint={`${expiring.length} soci da controllare`} href="/gestione/certificati" />
+        <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring30)} hint={`${pendingCerts.length} da verificare · ${expiring.length} soci da controllare`} href="/gestione/certificati" />
         <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
         <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>

@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     }
     const canRead =
       isOwner ||
-      (kind === "certificato" ? hasPermission(session, "certificates.verify") : hasPermission(session, "members.read"));
+      (kind === "certificato" ? hasPermission(session, "certificates.verify") : hasPermission(session, "members.read") || hasPermission(session, "myacsi.manage"));
     if (!canRead) return new NextResponse("Non autorizzato", { status: 403 });
 
     const buffer = await downloadPrivateFile(row.fileId);
