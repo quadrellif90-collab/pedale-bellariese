@@ -1,9 +1,10 @@
 ﻿import Link from "next/link";
-import { CoverFrame } from "@/components/site/Cards";
+import GarmentPopup from "@/components/GarmentPopup";
+import { mediaUrl } from "@/lib/storage";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import {
@@ -266,7 +267,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               const vs = variants.filter((v) => v.garmentId === g.id);
               return (
                 <article key={g.id} className="card-flat">
-                  <CoverFrame fileId={g.imageFileId} imageUrl={g.imageUrl} label={g.category || "Vestiario"} className="mb-4 h-52 w-full rounded-2xl" />
+                  <GarmentPopup name={g.name} category={g.category} description={g.description} imageUrl={mediaUrl(g.imageFileId)||g.imageUrl} priceLabel={euro(g.basePriceCents)} variants={vs.map(v=>({...v,priceLabel:Number(v.priceCents||0)>0?euro(v.priceCents):undefined}))} triggerClassName="mb-4 h-60 w-full rounded-2xl" />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>
