@@ -3443,7 +3443,9 @@ export async function uploadMyAcsiDocumentAction(fd: FormData) {
     if (!doc) throw new Error("Documento non trovato.");
     const file = getFile(fd, "file");
     if (!file) throw new Error("Seleziona un file PDF.");
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const v0 = validateMyAcsiPdf({name:file.name,type:file.type,size:file.size});
+    if (!v0.ok) throw new Error(v0.error);
+    const buffer = new Uint8Array(await file.arrayBuffer());
     const v = validateMyAcsiPdf({name:file.name,type:file.type,size:file.size,bytes:buffer});
     if (!v.ok) throw new Error(v.error);
     const uploaded = await uploadPrivateDocument(buffer, file.name, "application/pdf");
