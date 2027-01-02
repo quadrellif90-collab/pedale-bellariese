@@ -33,8 +33,12 @@ function MenuIcon() {
  */
 export function MobileMenu({
   nav,
+  facebook,
+  instagram,
 }: {
   nav: Array<{ href: string; label: string }>;
+  facebook?: string;
+  instagram?: string;
 }) {
   const [open, setOpen] = useState(false);
   const session = useSiteSession();
@@ -98,6 +102,10 @@ export function MobileMenu({
               </NavLink>
             ))}
           </nav>
+          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-white/10 pt-3" aria-label="Segui Pedale Bellariese sui social">
+            <a href={facebook || "https://www.facebook.com/groups/245362227733681"} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/30 text-paper hover:bg-paper hover:text-nero">Segui Facebook</a>
+            <a href={instagram || "https://www.instagram.com/pedalebellariese/"} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/30 text-paper hover:bg-paper hover:text-nero">Segui Instagram</a>
+          </div>
           <div className="mt-2 grid gap-2 border-t border-white/10 pt-3">
             {session.loggedIn ? (
               <>
