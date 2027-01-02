@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import GarmentPopup from "@/components/GarmentPopup";
 import { mediaUrl } from "@/lib/storage";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
@@ -23,6 +23,7 @@ import {
   sendOrderConfirmationAction,
 } from "@/app/actions";
 import OrderLiveTotal from "@/components/client/OrderLiveTotal";
+import OrderGarmentPicker from "@/components/client/OrderGarmentPicker";
 import {
   campaignOrderTotals,
   enrichOrderItems,
@@ -50,6 +51,42 @@ import { matches,param,sortRows } from "@/lib/list-filters";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Vestiario" };
+
+function pickerItemsForCampaign(campaignId: string, items: any[], garmentsById: Record<string, any>, variantsByGarment: Record<string, any[]>) {
+  return items
+    .filter((ci) => ci.campaignId === campaignId && garmentsById[ci.garmentId])
+    .map((ci) => {
+      const garment = garmentsById[ci.garmentId];
+      const campaignPrice = Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0);
+      return {
+        campaignItemId: ci.id,
+        name: garment.name || `Articolo ${ci.garmentId}`,
+        category: garment.category,
+        description: garment.description,
+        imageUrl: mediaUrl(garment.imageFileId) || garment.imageUrl,
+        priceCents: campaignPrice,
+        maxPerMember: ci.maxPerMember ? Number(ci.maxPerMember) : undefined,
+        variants: (variantsByGarment[ci.garmentId] || []).filter((variant: any) => variant.active !== false).map((variant: any) => ({
+          id: variant.id,
+          label: variant.label || [variant.size, variant.color].filter(Boolean).join(" · ") || "Variante",
+          sku: variant.sku,
+          priceCents: Number(variant.priceCents || 0) > 0 ? Number(variant.priceCents) : campaignPrice,
+        })),
+      };
+    });
+}
+
+function pickerInitialLines(campaignId: string, items: any[], variantsByGarment: Record<string, any[]>, editLines?: Map<string, any>) {
+  if (!editLines) return {};
+  return Object.fromEntries(
+    items
+      .filter((ci) => ci.campaignId === campaignId)
+      .flatMap((ci) => (variantsByGarment[ci.garmentId] || []).flatMap((variant: any) => {
+        const line = editLines.get(orderLineKey(ci.id, variant.id));
+        return line ? [[orderLineKey(ci.id, variant.id), { quantity: Number(line.quantity || 0), variation: line.variation || "" }]] : [];
+      })),
+  );
+}
 
 export default async function AdminClothingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -475,26 +512,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               <div><label className="label" htmlFor="ao-campaign">Campagna</label>
                 <select id="ao-campaign" name="campaign_id" required defaultValue={focusCampaign?.id || ""} className="select">{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             </div>
-            <div className="grid gap-3">
-              {items.filter((ci) => !focusCampaign || ci.campaignId === focusCampaign.id).map((ci) => (
-                <div key={ci.id} className="rounded-2xl border border-nero/10 p-3">
-                  <p className="font-semibold">{garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`} · {euro(ci.priceCents || garmentsById[ci.garmentId]?.basePriceCents)}</p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
-                      const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
-                      return (
-                        <div key={v.id} className="grid grid-cols-[1fr_76px] items-end gap-2 rounded-xl bg-paper/60 p-2">
-                          <label className="text-sm">{v.label || v.size}
-                            <input name={`variation_${ci.id}_${v.id}`} placeholder="Variazione" className="input mt-1 w-full" /></label>
-                          <label className="text-xs font-bold uppercase">Qtà
-                            <input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={0} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input mt-1 w-full text-center" /></label>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+            {focusCampaign ? (
+              <OrderGarmentPicker
+                idPrefix="staff-create-order"
+                variationFeeCents={variationFeeCents(focusCampaign)}
+                items={pickerItemsForCampaign(focusCampaign.id, items, garmentsById, variantsByGarment)}
+              />
+            ) : <p className="text-sm text-nero/65">Nessuna campagna disponibile.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className="label" htmlFor="ao-notes">Note ordine</label><textarea id="ao-notes" name="notes" className="textarea" /></div>
               <div><label className="label" htmlFor="ao-reason">Motivo correzione staff</label><textarea id="ao-reason" name="reason" className="textarea" placeholder="Es. taglia comunicata via WhatsApp" /></div>
@@ -618,7 +642,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <td>
                       <details>
                         <summary className="btn-outline btn-sm cursor-pointer list-none">Gestisci</summary>
-                        <div className="mt-2 w-[min(280px,calc(100vw-2.5rem))] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
+                        <div className="mt-2 w-[min(560px,calc(100vw-2.5rem))] rounded-2xl border border-nero/10 bg-cream p-4 shadow-lg">
                           <form action={updateOrderStatusAction} className="grid gap-3">
                             <input type="hidden" name="order_id" value={o.id} />
                             <input type="hidden" name="back" value="/gestione/vestiario" />
@@ -728,23 +752,14 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 <input type="hidden" name="campaign_id" value={o.campaignId || ""} />
                                 <input type="hidden" name="order_id" value={o.id} />
                                 <input type="hidden" name="expected_version" value={Number(o.version || 1)} />
-                                {items.filter((ci) => ci.campaignId === o.campaignId).map((ci) => (
-                                  <div key={ci.id} className="rounded-xl border border-nero/10 p-2">
-                                    <p className="text-sm font-semibold">{garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`}</p>
-                                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                      {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
-                                        const line = editLinesByOrder[o.id]?.get(orderLineKey(ci.id, v.id));
-                                        const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
-                                        return (
-                                          <div key={v.id} className="grid grid-cols-[1fr_72px] items-end gap-2 rounded-lg bg-paper/60 p-2">
-                                            <label className="text-xs">{v.label || v.size}<input name={`variation_${ci.id}_${v.id}`} defaultValue={line?.variation || ""} placeholder="Variazione" className="input mt-1 w-full" /></label>
-                                            <label className="text-xs font-bold uppercase">Qtà<input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(line?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} data-initial-qty={Number(line?.quantity || 0)} data-initial-variation={line?.variation || ""} data-label={`${garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`} · ${v.label || v.size}`} className="input mt-1 w-full text-center" /></label>
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-                                ))}
+                                <OrderGarmentPicker
+                                  idPrefix={`staff-edit-order-${o.id}`}
+                                  compact
+                                  stickySummary={false}
+                                  variationFeeCents={campaignsById[o.campaignId] ? variationFeeCents(campaignsById[o.campaignId]) : 0}
+                                  items={pickerItemsForCampaign(o.campaignId, items, garmentsById, variantsByGarment)}
+                                  initialLines={pickerInitialLines(o.campaignId, items, variantsByGarment, editLinesByOrder[o.id])}
+                                />
                                 {(unmatchedByOrder[o.id] || []).length ? (
                                   <p className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-800">
                                     {(unmatchedByOrder[o.id] || []).length} righe esistenti non agganciabili al catalogo corrente: salvataggio bloccato per non perderle.
