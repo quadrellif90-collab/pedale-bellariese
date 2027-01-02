@@ -78,6 +78,7 @@ import {
 } from "@/lib/operator-invites";
 import { canApproveMemberLink, duplicateIdentityConflicts, identityMatch, identityMismatch } from "@/lib/member-linking";
 import { cleanOnboardingProgress, onboardingProgress, visibleOnboardingFlows } from "@/lib/onboarding";
+import { friendlyMemberInviteError } from "@/lib/member-invite";
 import { unlinkSocialFollow, updateSocialFollow, type SocialPlatform } from "@/lib/social-follow";
 import { getRolePermissionsMap } from "@/lib/auth";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
@@ -6222,9 +6223,12 @@ export async function saveGuideAction(fd: FormData) {
 
 export async function sendMemberInviteAction(fd: FormData) {
   let error = "";
+  let preparedMemberId = "";
+  let emailSent = false;
   try {
     const session = await requirePermission("members.write");
     const memberId = str(fd, "member_id");
+    if (!memberId) throw new Error("Seleziona un socio da invitare.");
     const member = await getDoc(COLLECTIONS.members, memberId);
     if (!member) throw new Error("Socio non trovato.");
     if (member.contactOnly || member.inviteDisabled) throw new Error("Questa scheda è solo contatto: invito disabilitato.");
@@ -6241,6 +6245,7 @@ export async function sendMemberInviteAction(fd: FormData) {
     const days=Math.min(30,Math.max(1,Number(str(fd,"expires_days"))||14));
     const nonce=`${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
     await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteEmail:email,inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid});
+    preparedMemberId = memberId;
     const token = await createAccountToken(memberId, days, "attivazione-socio");
     const base = await getBaseUrl();
     const link = `${base}/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}`;
@@ -6253,8 +6258,16 @@ il Pedale Bellariese ti invita ad attivare la tua area socio con ruoli **${valid
 
 Il link è personale, monouso e valido ${days} giorni. Se non sei tu, ignora questa email.`;
     await sendEmailNow({to:email,name:name||email,subject:"Attiva la tua area socio · Pedale Bellariese",html:emailLayout({title:"Attiva la tua area socio",bodyMd}),text:markdownToText(bodyMd)});
+    emailSent = true;
     await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-attivazione",entityType:"member",entityId:memberId,summary:`Invito attivazione inviato a ${name||email} con ruoli ${validated.roleNames.join(", ")}`,metadata:{roleIds:grant.roleIds,permissionOverrides:grant.permissionOverrides,expiresDays:days}});
-  } catch(e){error=getErrorMessage(e);}
+  } catch(e){
+    error=friendlyMemberInviteError(e);
+    console.warn("[invito-socio] invio non completato:", error);
+    if(preparedMemberId && !emailSent){
+      // Nessun falso pendente: se preparazione/email falliscono, il link preparato viene annullato.
+      await updateDoc(COLLECTIONS.members,preparedMemberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteSentAt:FieldValue.delete(),inviteRevokedAt:new Date().toISOString()}).catch(()=>undefined);
+    }
+  }
   revalidatePath("/gestione/soci"); revalidatePath("/gestione/utenti");
   redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio"}));
 }
