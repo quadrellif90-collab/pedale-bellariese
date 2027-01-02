@@ -1,5 +1,18 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — sicurezza inviti e collegamento schede soci (PR #261)
+
+- Invito personale legato a scheda/email/ruoli/override/nonce, scadenza/revoca/monouso con claim transazionale; dati scheda nascosti prima della verifica identità forte (codice fiscale oppure tessera + data di nascita), email mascherata.
+- Email diversa solo dopo verifica nuova email, identità forte e approvazione admin/staff autorizzato, poi reinvio invito alla nuova email; tessere/certificati restano sulla scheda originale.
+- Registrazione libera crea richiesta separata in attesa: matching solo suggerito allo staff autorizzato, nessun auto-merge/auto-collegamento, telefono/nome mai prova di identità, messaggi anti-enumerazione e audit senza valori identità sensibili.
+- Allineata alla main con pulsanti Follow Facebook/Instagram preservati. Nessun invito reale inviato; verifica autenticata code approvazione e gate cron/MFA/backup restano Step 9.
+
+## Aggiornamento 2027-01-02 — pulsanti Follow Facebook/Instagram
+
+- Sito: pulsanti ufficiali “Segui su Facebook” (gruppo club) e “Segui su Instagram” in header desktop, menu mobile, home, contatti e footer; accessibili, target touch mobile, nuova scheda con `noopener noreferrer`.
+- Area socio: card in Preferenze e onboarding se non completata; link ufficiali, conferma manuale “Ho già seguito”, profilo personale facoltativo URL/handle validato, modifica/scollega. Nessuna password, scraping o OAuth finto; OAuth automatico dichiarato non attivo perché richiederebbe app Meta/revisione/permessi.
+- Privacy: stato/profilo salvati in `members.socialFollows`, privato di default e visibile solo al socio; staff con `members.read` vede profilo solo se socio consente visibilità staff. Sollecito onboarding nascosto quando entrambi completati.
+
 ## Aggiornamento 2027-01-02 — fix Step 9 segreti/cron/MyACSI/Brevo
 
 - Impostazioni: segreti interni cron/webhook Telegram/Brevo e VAPID solo booleani generato/mancante; URL webhook Brevo con token mascherato; valore cron non più renderizzato; rotazione Brevo via API Brevo senza URL/token nel redirect. Test sorgente anti-regressione.
