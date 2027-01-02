@@ -231,7 +231,7 @@ import {
 } from "@/lib/order-flow-server";
 import type { OrderDocumentKind } from "@/lib/order-flow";
 import type { OrderDocumentFormat } from "@/lib/order-flow-server";
-import { syncSendGridWebhook } from "@/lib/sendgrid";
+import { syncBrevoWebhook } from "@/lib/brevo";
 import { generateSystemSecret } from "@/lib/utils";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
@@ -5631,7 +5631,7 @@ export async function rotateCronSecretAction(fd: FormData) {
     const { deployCronFunction } = await import("@/lib/data/cron");
     const deploy = await deployCronFunction({ force: true });
     ok = deploy.ok;
-    message = deploy.ok ? `${deploy.message} Il job GitHub Actions cron usa già il nuovo segreto.` : `Segreto cron rigenerato, ma il job non è stato aggiornato: ${deploy.message}`;
+    message = deploy.ok ? `${deploy.message} Aggiorna CRON_SECRET nelle GitHub Actions secrets: il gestionale non mostra il nuovo valore.` : `Segreto cron rigenerato, ma il job non è stato aggiornato: ${deploy.message}`;
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -5702,17 +5702,16 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
     const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
     const base = await getBaseUrl();
-    const sync = await syncSendGridWebhook({ appUrl: base, secret: String(system.brevo_webhook_secret) }).catch((error) => ({
+    const sync = await syncBrevoWebhook({ appUrl: base, secret: String(system.brevo_webhook_secret) }).catch((error) => ({
       ok: false,
       action: "failed" as const,
       message: getErrorMessage(error),
     }));
-    const manualUrl = `${base}/api/webhooks/brevo?token=${system.brevo_webhook_secret}`;
     if (sync.ok) {
       ok = true;
       message = `${sync.message} Nessun intervento richiesto.`;
     } else {
-      message = `${sync.message} Aggiorna a mano il webhook: ${manualUrl}`;
+      message = `${sync.message} Webhook Brevo da riallineare con «Allinea tutti i servizi»; token non mostrato.`;
     }
     await logAudit({
       actorUserId: session.uid,
@@ -5720,7 +5719,7 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
       action: "sistema.segreto-ruotato",
       entityType: "settings",
       entityId: "system",
-      summary: `Rigenerato il segreto del webhook email (SendGrid: ${sync.action})`,
+      summary: `Rigenerato il segreto del webhook email (Brevo: ${sync.action})`,
       metadata: { secret: "brevo_webhook", sync: sync.action },
     });
   } catch (e) {
