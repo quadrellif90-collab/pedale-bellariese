@@ -1,0 +1,6 @@
+import{describe,it,expect}from"vitest";import{memberBlocks,eventBlock,documentChecklist,myAcsiKpis,canMyAcsi,myAcsiYear}from"@/lib/myacsi-rules";import{resolveRolePermissions}from"@/lib/role-permissions";import{ROLE_PRESETS}from"@/lib/permissions";
+describe("regole MyACSI",()=>{
+ it("blocchi certificato/ufficializzazione/consenso",()=>{expect(memberBlocks({fiscalCode:"X",consents:{privacy:false}},{cardNumber:"1",status:"Da ufficializzare",season:2027},{expiresOn:"2026-01-01"},"2027-01-02")).toEqual(expect.arrayContaining(["Tessera non ufficializzata","Certificato scaduto","Consenso privacy mancante"]));expect(eventBlock({fiscalCode:"X",consents:{privacy:true}},{cardNumber:"1",status:"Ufficializzata",season:2027},{expiresOn:"2027-12-31"},"2027-01-02").allowed).toBe(true);});
+ it("checklist versionata e KPI anno",()=>{const c=documentChecklist([{title:"Statuto Sociale",fileId:"f",version:2}],2027);expect(c.find(x=>x.title==="Statuto Sociale")?.status).toBe("archiviato");expect(c.filter(x=>x.status==="mancante").length).toBe(8);expect(myAcsiYear("2026",2027)).toBe(2026);});
+ it("RBAC ogni ruolo",()=>{for(const r of ROLE_PRESETS)expect(canMyAcsi(r.permissions)).toBe(r.slug==="admin"||r.slug==="segreteria");});
+});

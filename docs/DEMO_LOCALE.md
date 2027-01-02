@@ -34,3 +34,6 @@ Gestione (admin): `/gestione`, `/gestione/soci`, `/gestione/vestiario`,
 `/gestione/myacsi`, `/gestione/utenti`, `/gestione/eventi`,
 `/gestione/comunicazioni`, `/gestione/impostazioni`
 Area soci: `/area`, `/area/vestiario`, `/area/certificati`, `/area/preferenze`
+
+## Demo database vuoto
+`DEMO_EMPTY=1 npm run demo` — bootstrap controllato (settings/ruoli/sponsor/catalogo) + solo admin demo, nessun socio/ordine/evento: audit empty-state prima del ricarico dati corretti.

@@ -1,6 +1,7 @@
 import "server-only";
 import * as webpush from "web-push";
-import { getDoc, getSetting, setSetting, setDoc, COLLECTIONS } from "@/lib/data/db";
+import { getDoc, getSetting, setSetting, setDoc, countDocs, COLLECTIONS } from "@/lib/data/db";
+import { bootstrapSeed } from "@/lib/bootstrap-seed";
 import { ROLE_PRESETS } from "@/lib/permissions";
 import { generateSystemSecret } from "@/lib/utils";
 
@@ -57,7 +58,17 @@ export async function seedRolePresets(): Promise<void> {
 }
 
 /** Inizializza dati all'avvio dell'app (secrets, ruoli, ecc.). */
+/** Seed controllato solo su collezioni vuote: settings/sponsor/catalogo, mai dati personali, mai sovrascrive. */
+export async function seedEmptyDatabase(): Promise<void> {
+  const seed = bootstrapSeed();
+  for (const [collection, docs] of Object.entries(seed)) {
+    if (collection === "roles" || collection === "role_permissions") continue;
+    if (await countDocs(collection).catch(() => 1)) continue;
+    for (const doc of docs as any[]) { const { id, ...data } = doc; await setDoc(collection, id, data); }
+  }
+}
 export async function ensureDataReady(): Promise<void> {
   await ensureSystemSecrets();
   await seedRolePresets().catch(() => undefined);
+  await seedEmptyDatabase().catch(() => undefined);
 }

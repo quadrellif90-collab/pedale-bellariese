@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { applyFilters, normalizeValue, sortRows, type WhereFilter } from "@/lib/supabase/documents";
-import { demoSeed, type DemoDoc } from "./seed";
+import { demoSeed, demoEmptySeed, type DemoDoc } from "./seed";
 
 /**
  * Store demo in memoria: stessa interfaccia sb* dell'adapter Supabase,
@@ -13,7 +13,7 @@ const globalStore = globalThis as any;
 function store(): Store {
   if (!globalStore.__pedaleDemoStore) {
     const s: Store = new Map();
-    for (const [collection, docs] of Object.entries(demoSeed())) {
+    for (const [collection, docs] of Object.entries(process.env.DEMO_EMPTY==="1"?demoEmptySeed():demoSeed())) {
       s.set(collection, new Map(docs.map((doc) => [doc.id, structuredClone(doc)])));
     }
     globalStore.__pedaleDemoStore = s;
