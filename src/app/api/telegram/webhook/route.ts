@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     const message = update?.message;
     const chatId = message?.chat?.id ? String(message.chat.id) : "";
     const text = String(message?.text || "").trim();
-    if (!chatId) return NextResponse.json({ ok: true });
+    if (!chatId || message?.chat?.type !== "private") return NextResponse.json({ ok: true });
     const username = message?.from?.username || message?.from?.first_name || "";
 
     const match = text.match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]+)/);

@@ -36,7 +36,7 @@ export default async function AnnualBalancePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const okParam = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";

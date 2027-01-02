@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
-import { logAudit } from "@/lib/audit";
+import { logSensitiveAccess } from "@/lib/audit";
 import { listAllDocs, COLLECTIONS } from "@/lib/data/db";
 import { getErrorMessage } from "@/lib/utils";
 import { redactSecrets } from "@/lib/export-redact";
@@ -41,12 +41,12 @@ function stripedRow(collectionId: string, row: Record<string, any>): Record<stri
 /**
  * Export completo del database in NDJSON (una riga JSON per record), per portabilità:
  * un file leggibile riga per riga, importabile in un altro progetto Supabase o altrove.
- * Richiede `settings.manage`; i segreti di sistema vengono oscurati.
+ * Richiede `system.manage`; i segreti di sistema vengono oscurati.
  */
 export async function GET(_req: NextRequest) {
   const session = await getSessionUser();
   if (!session) return new NextResponse("Accesso richiesto", { status: 401 });
-  if (!hasPermission(session, "settings.manage")) return new NextResponse("Non autorizzato", { status: 403 });
+  if (!hasPermission(session, "system.manage")) return new NextResponse("Non autorizzato", { status: 403 });
 
   const encoder = new TextEncoder();
   const tables = Object.values(COLLECTIONS);
@@ -79,7 +79,7 @@ export async function GET(_req: NextRequest) {
   });
 
   try {
-    await logAudit({
+    await logSensitiveAccess({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
       action: "database.export",
@@ -87,8 +87,8 @@ export async function GET(_req: NextRequest) {
       entityId: "pedale-bellariese",
       summary: "Export completo del database (NDJSON)",
     });
-  } catch (error) {
-    console.warn("[export completo] audit:", getErrorMessage(error));
+  } catch {
+    return new NextResponse("Audit non disponibile: export bloccato", { status: 500 });
   }
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -96,7 +96,7 @@ export async function GET(_req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Content-Disposition": `attachment; filename="backup-${process.env.SUPABASE_URL || 'pedale-bellariese'}-${stamp}.ndjson"`,
+      "Content-Disposition": `attachment; filename="backup-pedale-bellariese-${stamp}.ndjson"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

@@ -22,7 +22,7 @@ export default async function ReimbursementPrintPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const currentYear = todayInRome().slice(0, 4);
   const requestedYear = typeof sp.anno === "string" ? sp.anno : currentYear;
   const filters = normalizeReimbursementFilters({

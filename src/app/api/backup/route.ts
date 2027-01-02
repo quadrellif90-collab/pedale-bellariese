@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
-import { logAudit } from "@/lib/audit";
+import { logSensitiveAccess } from "@/lib/audit";
 import { getSystemConfig } from "@/lib/notifications";
 import { isBackupKey } from "@/lib/storage-keys";
 import { getErrorMessage } from "@/lib/utils";
@@ -32,7 +32,7 @@ function zipResponse(bytes: ArrayBuffer | Uint8Array, fileName: string): NextRes
 export async function GET(req: NextRequest) {
   const session = await getSessionUser();
   if (!session) return new NextResponse("Accesso richiesto", { status: 401 });
-  if (!hasPermission(session, "settings.manage")) return new NextResponse("Non autorizzato", { status: 403 });
+  if (!hasPermission(session, "system.manage")) return new NextResponse("Non autorizzato", { status: 403 });
 
   const latest = new URL(req.url).searchParams.get("ultimo") === "1";
   try {
@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
       if (!isBackupKey(key)) {
         return new NextResponse("Nessun backup pianificato disponibile.", { status: 404 });
       }
+      await logSensitiveAccess({ actorUserId: session.uid, actorName: session.displayName || session.email || "", action: "backup.scarica", entityType: "backup", entityId: "ultimo-pianificato", summary: "Download ultimo backup pianificato" });
       const file = await downloadScheduledBackup(key);
       return zipResponse(file.buffer, key.split("/").pop() || "backup.zip");
     }
@@ -57,16 +58,16 @@ export async function GET(req: NextRequest) {
       files: built.manifest.files.count,
       documents: built.manifest.data.documents,
     }).catch((error) => console.warn("[backup] registrazione ultimo backup:", getErrorMessage(error)));
-    await logAudit({
+    await logSensitiveAccess({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
       action: "backup.scarica",
       entityType: "backup",
       entityId: built.manifest.project_id,
       summary: `Backup completo scaricato: ${built.manifest.data.documents} documenti, ${built.manifest.files.count} file${collectionErrors.length ? ` (parziale, collezioni non lette: ${collectionErrors.map((e) => e.table).join(", ")})` : ""}`,
-    }).catch((error) => console.warn("[backup] audit:", getErrorMessage(error)));
+    });
     return zipResponse(built.zip, built.fileName);
   } catch (error) {
-    return new NextResponse(`Backup non riuscito: ${getErrorMessage(error)}`, { status: 500 });
+    return new NextResponse("Backup non riuscito", { status: 500 });
   }
 }

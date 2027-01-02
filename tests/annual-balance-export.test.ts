@@ -133,7 +133,7 @@ describe("export bilancio annuale: sezioni, CSV e XLSX", () => {
   });
 
   it("registra l'elenco bilancio con permesso pagamenti, nome file e link", () => {
-    expect(EXPORT_LISTS.bilancio).toEqual({ permission: "payments.manage", filename: "bilancio", sheet: "Bilancio" });
+    expect(EXPORT_LISTS.bilancio).toEqual({ permission: "finance.manage", filename: "bilancio", sheet: "Bilancio" });
     expect(exportUrl("bilancio", "csv", { anno: "2026" })).toBe("/api/export/bilancio?formato=csv&anno=2026");
     expect(exportUrl("bilancio", "xlsx", { anno: "" })).toBe("/api/export/bilancio?formato=xlsx");
     expect(exportFilename("bilancio", "csv", "2026", "2026-12-28")).toBe("bilancio-2026-2026-12-28.csv");

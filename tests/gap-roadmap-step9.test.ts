@@ -27,10 +27,7 @@ describe("anteprima cosa vede il ruolo", () => {
     expect(preview.visible.map((i) => i.label)).toEqual([
       "Dashboard",
       "Onboarding guidato",
-      "Soci",
-      "Pagamenti",
       "Vestiario",
-      "Verbali",
       "Sicurezza MFA",
     ]);
     expect(preview.hidden.map((i) => i.label)).toContain("Utenti e ruoli");

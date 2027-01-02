@@ -39,7 +39,7 @@ export default async function AdminExpensesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const importCount = typeof sp.importate === "string" ? sp.importate.trim() : "";

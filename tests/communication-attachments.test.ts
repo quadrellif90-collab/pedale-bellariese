@@ -74,7 +74,7 @@ describe("allegati PDF delle comunicazioni: riferimenti e link", () => {
     expect(communicationAttachmentUrl("", "")).toBe("");
   });
 
-  it("normalizza i riferimenti salvati sulla comunicazione: massimo tre, unici e solo media/", () => {
+  it("normalizza i riferimenti salvati sulla comunicazione: massimo tre, unici, privati documents/ o legacy media/", () => {
     const refs = normalizeCommunicationAttachmentRefs([
       { fileId: KEY_A, name: "Avviso soci.pdf", sizeBytes: 1200 },
       { fileId: KEY_A, name: "Duplicato.pdf", sizeBytes: 999 },
@@ -85,8 +85,8 @@ describe("allegati PDF delle comunicazioni: riferimenti e link", () => {
     ]);
     expect(refs).toEqual([
       { fileId: KEY_A, name: "Avviso soci.pdf", sizeBytes: 1200 },
+      { fileId: "documents/1766200000000-123e4567-e89b-42d3-a456-426614174000-privato.pdf", name: "Privato.pdf", sizeBytes: 500 },
       { fileId: KEY_B, name: "Modulo.pdf", sizeBytes: 2300 },
-      { fileId: KEY_C, name: "Calendario.pdf", sizeBytes: 3400 },
     ]);
     expect(normalizeCommunicationAttachmentRefs(null)).toEqual([]);
     expect(normalizeCommunicationAttachmentRefs("non-array")).toEqual([]);

@@ -15,6 +15,7 @@ import { normalizeReimbursement, reimbursementStatusLabel } from "@/lib/reimburs
 import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
 import { param, sortRows } from "@/lib/list-filters";
+import { maskEmail, maskFiscalCode } from "@/lib/privacy-rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function AdminGlobalSearchPage({
   const canMemberships = hasPermission(session, "memberships.manage");
   const canEvents = hasPermission(session, "events.manage");
   const canOrders = hasPermission(session, "clothing.manage");
-  const canPayments = hasPermission(session, "payments.manage");
+  const canPayments = hasPermission(session, "finance.manage");
   const canNews = hasPermission(session, "content.manage");
   const canCommunications = hasPermission(session, "communications.send");
   const needMembers = canMembers || canMemberships || canOrders || canPayments || canEvents;
@@ -151,7 +152,7 @@ export default async function AdminGlobalSearchPage({
     let subtitle = "";
     if (key === "members") {
       title = fullName(item);
-      subtitle = [item.email, item.fiscalCode || item.fiscal_code].filter(Boolean).join(" · ");
+      subtitle = [maskEmail(item.email), maskFiscalCode(item.fiscalCode || item.fiscal_code)].filter(Boolean).join(" · ");
     } else if (key === "memberships") {
       const member = membersById[String(item.memberId ?? item.member_id ?? "")];
       const cardNumber = item.cardNumber ?? item.card_number ?? "";

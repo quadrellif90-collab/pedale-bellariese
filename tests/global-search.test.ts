@@ -533,13 +533,13 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     expect(custom.sections[0].total).toBe(12);
   });
 
-  it("mostra Spese e Fornitori solo con permesso payments.manage", () => {
+  it("mostra Spese e Fornitori solo con permesso finance.manage", () => {
     const payload = {
       query: "ciclismo",
       expenses: [{ id: "x1", date: "2026-02-01", description: "Maglie", supplier: "Ciclismo Store", amountCents: 4500 }],
       suppliers: [{ id: "s1", name: "Ciclismo Store", contactName: "Mario Rossi", taxId: "IT01234567890" }],
     };
-    const allowed = buildGlobalSearchResults({ ...payload, permissions: ["payments.manage"] });
+    const allowed = buildGlobalSearchResults({ ...payload, permissions: ["finance.manage"] });
     expect(allowed.sections.map((section) => section.key)).toEqual(["expenses", "suppliers"]);
     expect(allowed.total).toBe(2);
     const denied = buildGlobalSearchResults({ ...payload, permissions: ["members.read", "events.manage"] });
@@ -564,7 +564,7 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     }));
     const result = buildGlobalSearchResults({
       query: "test",
-      permissions: ["payments.manage"],
+      permissions: ["finance.manage"],
       expenses,
       suppliers,
     });
@@ -665,7 +665,7 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
         },
       ],
     };
-    const reimbursementsOnly = buildGlobalSearchResults({ ...payload, permissions: ["payments.manage"] });
+    const reimbursementsOnly = buildGlobalSearchResults({ ...payload, permissions: ["finance.manage"] });
     expect(reimbursementsOnly.sections.map((section) => section.key)).toEqual(["reimbursements"]);
     expect(reimbursementsOnly.total).toBe(1);
     const communicationsOnly = buildGlobalSearchResults({ ...payload, permissions: ["communications.send"] });
@@ -698,7 +698,7 @@ describe("ricerca globale: sezioni, permessi e limite", () => {
     }));
     const result = buildGlobalSearchResults({
       query: "test",
-      permissions: ["payments.manage", "communications.send"],
+      permissions: ["finance.manage", "communications.send"],
       reimbursements,
       communications,
     });

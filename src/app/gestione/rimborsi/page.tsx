@@ -33,7 +33,7 @@ export default async function AdminReimbursementsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const currentYear = todayInRome().slice(0, 4);

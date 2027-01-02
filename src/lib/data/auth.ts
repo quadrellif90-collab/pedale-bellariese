@@ -292,7 +292,7 @@ export async function requirePermission(permission: string): Promise<SessionUser
   const session = await getSessionUser();
   if (!session) throw new Error("Devi effettuare l'accesso.");
   if (session.permissionsError) throw new Error(session.permissionsError);
-  if (!hasPermission(session, permission)) throw new Error("Non hai i permessi per questa operazione.");
+  if (!hasPermission(session, "admin.access") || !hasPermission(session, permission)) throw new Error("Non hai i permessi per questa operazione.");
   return session;
 }
 

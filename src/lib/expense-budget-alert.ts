@@ -2,7 +2,7 @@
  * Avviso di superamento del budget mensile per categoria di spesa: calcolo del
  * superamento rispetto a `settings/expense_budgets`, chiave di deduplica per
  * mese e categoria (`AAAA-MM:categoria`), destinatari con permesso
- * `payments.manage` e composizione di titolo, email e notifica interna.
+ * `finance.manage` e composizione di titolo, email e notifica interna.
  * Funzioni pure senza accesso a database.
  */
 
@@ -12,7 +12,7 @@ import { resolveRolePermissions } from "./role-permissions";
 import { euro, isValidEmail, normalizeEmail } from "./utils";
 
 export const EXPENSE_BUDGET_ALERT_RULE = "expense_budget_alert";
-export const EXPENSE_BUDGET_ALERT_PERMISSION = "payments.manage";
+export const EXPENSE_BUDGET_ALERT_PERMISSION = "finance.manage";
 
 function cleanMonthKey(value: any): string {
   const raw = String(value ?? "").trim().slice(0, 7);
@@ -105,7 +105,7 @@ export type ResolveExpenseBudgetAlertRecipientsInput = {
 };
 
 /**
- * Utenti con permesso `payments.manage` (l'amministratore lo ha sempre),
+ * Utenti con permesso `finance.manage` (l'amministratore lo ha sempre),
  * deduplicati per email. In caso di errore di lettura della configurazione
  * restituisce nessun destinatario (fail-closed); i preset valgono solo quando
  * la configurazione è assente e il bootstrap è previsto.

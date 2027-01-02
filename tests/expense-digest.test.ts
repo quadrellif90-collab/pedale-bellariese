@@ -165,7 +165,7 @@ describe("riepilogo mensile spese: destinatari con permesso impostazioni", () =>
   const rolePermissionRows = [
     { roleId: "admin", permission: "admin.access" },
     { roleId: "sistema", permission: "admin.access" },
-    { roleId: "sistema", permission: "settings.manage" },
+    { roleId: "sistema", permission: "finance.manage" },
     { roleId: "segreteria", permission: "admin.access" },
     { roleId: "segreteria", permission: "payments.manage" },
   ];

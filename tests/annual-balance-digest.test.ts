@@ -117,7 +117,7 @@ describe("bilancio annuale: dati e messaggio", () => {
 });
 
 describe("bilancio annuale: destinatari con permesso impostazioni", () => {
-  it("riusa i destinatari del riepilogo spese con permesso settings.manage", () => {
+  it("riusa i destinatari del riepilogo spese con permesso finance.manage", () => {
     const recipients = resolveAnnualBalanceDigestRecipients({
       userRoles: [
         { userId: "u1", roleId: "admin", userEmail: "admin@example.it", userName: "Admin" },
@@ -127,7 +127,7 @@ describe("bilancio annuale: destinatari con permesso impostazioni", () => {
       roleDefinitions: [{ id: "admin" }, { id: "sistema" }, { id: "segreteria" }],
       rolePermissionRows: [
         { roleId: "admin", permission: "admin.access" },
-        { roleId: "sistema", permission: "settings.manage" },
+        { roleId: "sistema", permission: "finance.manage" },
         { roleId: "segreteria", permission: "payments.manage" },
       ],
       bootstrapExpected: true,

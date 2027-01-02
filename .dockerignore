@@ -9,3 +9,9 @@ Dockerfile
 .dockerignore
 README.md
 docs
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.ndjson
+*.pdf
