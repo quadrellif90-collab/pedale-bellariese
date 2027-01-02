@@ -15,6 +15,7 @@ export type AdminNavItem = {
 
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/gestione", label: "Dashboard", icon: "chart" },
+  { href: "/gestione/onboarding", label: "Onboarding guidato", icon: "check" },
   { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
   { href: "/gestione/iscrizioni", label: "Iscrizioni", icon: "edit", perm: "members.write" },
   { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },

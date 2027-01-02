@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandMark, Badge, Icon, Notice, SubmitButton } from "@/components/ui";
 import { getSessionUser, isStaff } from "@/lib/auth";
@@ -17,6 +17,7 @@ const TABS = [
   { href: "/area/vestiario", label: "Vestiario" },
   { href: "/area/eventi", label: "Eventi" },
   { href: "/area/comunicazioni", label: "Comunicazioni" },
+  { href: "/area/onboarding", label: "Onboarding guidato" },
   { href: "/area/preferenze", label: "Preferenze" },
 ];
 

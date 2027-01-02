@@ -16,12 +16,20 @@ export type OperatorInviteStatus = "in_attesa" | "usato" | "annullato";
 
 export type OperatorInviteDisplayStatus = "in_attesa" | "usato" | "scaduto" | "annullato";
 
+export type PermissionOverrides = { grant: string[]; deny: string[] };
 export type OperatorInviteTokenData = {
   id: string;
   email: string;
-  roleId: string;
+  roleId?: string;
+  roleIds?: string[];
+  permissionOverrides?: Partial<PermissionOverrides>;
+  memberId?: string;
   expiresOn: string;
 };
+export function cleanInviteRoleIds(input:any):string[]{const raw:any[]=Array.isArray(input?.roleIds)?input.roleIds:[input?.roleId];return [...new Set(raw.map((x:any)=>String(x||'').trim()).filter((x:string)=>Boolean(x)))].sort();}
+export function cleanPermissionOverrides(input:any,known?:Iterable<string>):PermissionOverrides{const allow=known?new Set(known):null;const clean=(v:any)=>[...new Set((Array.isArray(v)?v:[]).map((x:any)=>String(x||'').trim()).filter((x:string)=>x&&(!allow||allow.has(x))))].sort();const deny=clean(input?.deny);return{grant:clean(input?.grant).filter(x=>!deny.includes(x)),deny};}
+export function effectiveInvitePermissions(rolePermissions:Record<string,string[]>,roleIds:string[],overrides:any,allPermissions:string[]=[]):string[]{const out=new Set<string>();for(const r of roleIds){if(r==='admin')allPermissions.forEach(x=>out.add(x));else (rolePermissions[r]||[]).forEach(x=>out.add(x));}const o=cleanPermissionOverrides(overrides,allPermissions.length?allPermissions:undefined);o.grant.forEach(x=>out.add(x));o.deny.forEach(x=>out.delete(x));if(roleIds.includes('admin')&&!o.deny.includes('admin.access'))out.add('admin.access');return [...out].sort();}
+export function inviteGrantAllowed(input:{inviterIsAdmin:boolean;inviterPermissions:string[];roleIds:string[];effectivePermissions:string[]}):boolean{if(input.inviterIsAdmin)return true;if(input.roleIds.includes('admin'))return false;const mine=new Set(input.inviterPermissions);return input.effectivePermissions.every(x=>mine.has(x));}
 
 export type OperatorInviteCheck = "valid" | "expired" | "used" | "invalid";
 
@@ -85,7 +93,8 @@ export function operatorInviteDisplayStatusLabel(status: OperatorInviteDisplaySt
 
 /** Contenuto firmato del token: lega id, email normalizzata, ruolo e scadenza. */
 export function operatorInviteTokenPayload(invite: OperatorInviteTokenData): string {
-  return `invito|${invite.id}|${normalizeEmail(invite.email)}|${invite.roleId}|${invite.expiresOn}`;
+  const roles=cleanInviteRoleIds(invite).join(','); const o=cleanPermissionOverrides(invite.permissionOverrides);
+  return `invito|${invite.id}|${normalizeEmail(invite.email)}|${roles}|+${o.grant.join(',')}|-${o.deny.join(',')}|${invite.memberId||''}|${invite.expiresOn}`;
 }
 
 /** Token del link `/invito/<token>`: `id.scadenza.firma`. */
@@ -114,7 +123,14 @@ export function verifyOperatorInviteToken(
   const parsed = parseOperatorInviteToken(token);
   if (!parsed) return false;
   if (parsed.id !== invite.id || parsed.expiresOn !== invite.expiresOn) return false;
-  return verifyHmacToken(operatorInviteTokenPayload(invite), parsed.mac, secret);
+  if (verifyHmacToken(operatorInviteTokenPayload(invite), parsed.mac, secret)) return true;
+  const overrides = cleanPermissionOverrides(invite.permissionOverrides);
+  const isLegacy = !Array.isArray(invite.roleIds) && !overrides.grant.length && !overrides.deny.length && !invite.memberId;
+  return isLegacy && verifyHmacToken(
+    `invito|${invite.id}|${normalizeEmail(invite.email)}|${invite.roleId || cleanInviteRoleIds(invite)[0] || ""}|${invite.expiresOn}`,
+    parsed.mac,
+    secret,
+  );
 }
 
 /**
@@ -131,12 +147,12 @@ export function checkOperatorInvite(input: {
   const invite = input.invite;
   if (!invite || typeof invite !== "object") return "invalid";
   const data: OperatorInviteTokenData = {
-    id: String(invite.id || ""),
-    email: String(invite.email || ""),
-    roleId: String(invite.roleId || ""),
-    expiresOn: String(invite.expiresOn || ""),
+    id: String(invite.id || ""), email: String(invite.email || ""),
+    roleId: String(invite.roleId || ""), roleIds: Array.isArray(invite.roleIds) ? cleanInviteRoleIds(invite) : undefined,
+    permissionOverrides: cleanPermissionOverrides(invite.permissionOverrides),
+    memberId: String(invite.memberId || ""), expiresOn: String(invite.expiresOn || ""),
   };
-  if (!data.id || !data.email || !data.roleId || !isValidYmd(data.expiresOn)) return "invalid";
+  if (!data.id || !data.email || !cleanInviteRoleIds(invite).length || !isValidYmd(data.expiresOn)) return "invalid";
   if (!verifyOperatorInviteToken(input.token, data, input.secret)) return "invalid";
   if (invite.status === OPERATOR_INVITE_STATUS_USED) return "used";
   if (invite.status !== OPERATOR_INVITE_STATUS_PENDING) return "invalid";

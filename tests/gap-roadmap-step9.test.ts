@@ -14,9 +14,9 @@ import {
 } from "../src/lib/telegram-commands";
 
 describe("anteprima cosa vede il ruolo", () => {
-  it("menu condiviso: ogni permesso del menu esiste e le voci senza permesso sono Dashboard/MFA", () => {
+  it("menu condiviso: ogni permesso del menu esiste e le voci senza permesso sono Dashboard/Onboarding/MFA", () => {
     const senzaPermesso = ADMIN_NAV.filter((item) => !item.perm).map((item) => item.label);
-    expect(senzaPermesso).toEqual(["Dashboard", "Sicurezza MFA"]);
+    expect(senzaPermesso).toEqual(["Dashboard", "Onboarding guidato", "Sicurezza MFA"]);
     expect(new Set(ADMIN_NAV.map((item) => item.href)).size).toBe(ADMIN_NAV.length);
   });
 
@@ -26,6 +26,7 @@ describe("anteprima cosa vede il ruolo", () => {
     expect(preview.canEnterAdmin).toBe(true);
     expect(preview.visible.map((i) => i.label)).toEqual([
       "Dashboard",
+      "Onboarding guidato",
       "Soci",
       "Pagamenti",
       "Vestiario",
@@ -58,7 +59,7 @@ describe("anteprima cosa vede il ruolo", () => {
     expect(preview.hidden).toEqual([]);
     const custom = previewRole(["admin.access", "permesso.inventato", "admin.access"]);
     expect(custom.permissions).toEqual(["admin.access"]);
-    expect(custom.visible.map((i) => i.label)).toEqual(["Dashboard", "Sicurezza MFA"]);
+    expect(custom.visible.map((i) => i.label)).toEqual(["Dashboard", "Onboarding guidato", "Sicurezza MFA"]);
     expect(custom.warnings.join(" ")).toContain("solo Dashboard");
   });
 
