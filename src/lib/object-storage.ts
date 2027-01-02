@@ -10,6 +10,10 @@ import {
 } from "@aws-sdk/client-s3";
 import { getStorageConfiguration } from "./storage-config";
 import { isBackupKey, isStoredDocumentKey, isStoredMediaKey, mediaUrlForKey, safeStoredFilename } from "./storage-keys";
+import { isDemoData } from "./backend";
+
+// Demo locale guardata: archivio volatile in memoria, mai produzione.
+const demoObjects = new Map<string, { buffer: Buffer; contentType: string }>();
 
 let client: S3Client | null = null;
 
@@ -113,6 +117,10 @@ export async function uploadMedia(
   const contentType = contentTypeFor(filename, MEDIA_TYPES, suppliedContentType);
   assertMagicBytes(buffer, contentType);
   const key = createObjectKey("media", filename);
+  if (isDemoData()) {
+    demoObjects.set(key, { buffer: Buffer.from(buffer), contentType });
+    return { fileId: key, name: filename, publicUrl: mediaUrlForKey(key) };
+  }
   const config = configuration();
   await getClient().send(
     new PutObjectCommand({
@@ -135,6 +143,10 @@ export async function uploadPrivateDocument(
   const contentType = contentTypeFor(filename, DOCUMENT_TYPES, suppliedContentType);
   assertMagicBytes(buffer, contentType);
   const key = createObjectKey("documents", filename);
+  if (isDemoData()) {
+    demoObjects.set(key, { buffer: Buffer.from(buffer), contentType });
+    return { fileId: key, name: filename, publicUrl: "" };
+  }
   const config = configuration();
   await getClient().send(
     new PutObjectCommand({
@@ -149,6 +161,11 @@ export async function uploadPrivateDocument(
 }
 
 async function downloadObject(fileId: string): Promise<{ buffer: ArrayBuffer; contentType: string }> {
+  if (isDemoData()) {
+    const item = demoObjects.get(fileId);
+    if (!item) throw new Error("File non trovato.");
+    return { buffer: toArrayBuffer(item.buffer), contentType: item.contentType };
+  }
   const config = configuration();
   const response = await getClient().send(new GetObjectCommand({ Bucket: config.bucket, Key: fileId }));
   if (!response.Body) throw new Error("File non trovato.");
@@ -171,12 +188,14 @@ export async function downloadPrivateFile(fileId: string): Promise<ArrayBuffer> 
 
 export async function deleteStoredFile(fileId: string): Promise<void> {
   if (!isStoredDocumentKey(fileId) && !isStoredMediaKey(fileId)) throw new Error("File non trovato.");
+  if (isDemoData()) { demoObjects.delete(fileId); return; }
   const config = configuration();
   await getClient().send(new DeleteObjectCommand({ Bucket: config.bucket, Key: fileId }));
 }
 
 /** Verifica che credenziali ed endpoint raggiungano il bucket (HeadBucket). */
 export async function verifyStorageBucket(): Promise<void> {
+  if (isDemoData()) return;
   const config = configuration();
   try {
     await getClient().send(new HeadBucketCommand({ Bucket: config.bucket }));
@@ -206,6 +225,11 @@ export function contentTypeForKey(key: string): string {
 
 /** Elenco degli oggetti sotto un prefisso del bucket, con la dimensione in byte. */
 export async function listStoredObjects(prefix: string): Promise<Array<{ key: string; size: number }>> {
+  if (isDemoData()) {
+    return [...demoObjects.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, item]) => ({ key, size: item.buffer.byteLength }));
+  }
   const config = configuration();
   const out: Array<{ key: string; size: number }> = [];
   let token: string | undefined;
@@ -241,8 +265,12 @@ export async function putStoredObject(
   suppliedContentType?: string,
 ): Promise<void> {
   if (!isStoredObjectKey(key)) throw new Error("Chiave file non valida.");
-  const config = configuration();
   const contentType = suppliedContentType || contentTypeForKey(key);
+  if (isDemoData()) {
+    demoObjects.set(key, { buffer: Buffer.from(buffer), contentType });
+    return;
+  }
+  const config = configuration();
   await getClient().send(
     new PutObjectCommand({
       Bucket: config.bucket,
@@ -257,6 +285,7 @@ export async function putStoredObject(
 /** Cancella un file o un vecchio backup per chiave esatta. */
 export async function deleteStoredObjectByKey(key: string): Promise<void> {
   if (!isStoredObjectKey(key)) throw new Error("File non trovato.");
+  if (isDemoData()) { demoObjects.delete(key); return; }
   const config = configuration();
   await getClient().send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
 }

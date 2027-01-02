@@ -5,6 +5,8 @@
  */
 import { ROLE_PRESETS } from "../permissions";
 import { bootstrapSeed } from "../bootstrap-seed";
+import { memberInviteFingerprint, memberInviteTokenHash } from "../member-activation";
+import { addDays, hmacToken, todayInRome } from "../utils";
 
 export type DemoDoc = Record<string, any> & { id: string };
 
@@ -67,6 +69,23 @@ const MEMBERS: Array<[string, string, string, string]> = [
   ["demo-m8", "Elena Modello", "elena@pedale.demo", "sospeso"],
 ];
 
+export const DEMO_EMAIL_SECRET = "demo-email-secret-solo-locale";
+export function demoActivationInvite() {
+  const member = {
+    inviteStatus: "in_attesa",
+    inviteNonce: "demo-invite-nonce",
+    inviteEmail: "giulia@pedale.demo",
+    inviteRoleIds: ["admin", "atleta"],
+    invitePermissionOverrides: { grant: [], deny: [] },
+    inviteEffectivePermissions: ["admin.access"],
+    inviteExpiresDays: 14,
+    inviteSentAt: now,
+  };
+  const expiry = addDays(todayInRome(), 14);
+  const token = `${expiry}.${hmacToken(`attivazione-socio|demo-m6|${expiry}|${memberInviteFingerprint(member)}`, DEMO_EMAIL_SECRET)}`;
+  return { memberId: "demo-m6", token, path: `/attivazione/demo-m6?token=${encodeURIComponent(token)}`, member: { ...member, inviteTokenHash: memberInviteTokenHash(token) } };
+}
+
 export function demoSeed(): Record<string, DemoDoc[]> {
   const garments = GARMENTS.map(([name, category, basePriceCents, file], i) =>
     d(`demo-g${i + 1}`, {
@@ -83,7 +102,7 @@ export function demoSeed(): Record<string, DemoDoc[]> {
   return {
     settings: [
       d("site", { value: { email: "pedalebellariese@gmail.com", instagram: "https://www.instagram.com/pedalebellariese/", facebook: "https://www.facebook.com/groups/245362227733681" } }),
-      d("system", { value: { demo: true } }),
+      d("system", { value: { demo: true, email_secret: DEMO_EMAIL_SECRET } }),
       d("season", { value: { activeSeason: 2027 } }),
     ],
     roles: [
@@ -120,6 +139,7 @@ export function demoSeed(): Record<string, DemoDoc[]> {
         cardNumber: "DEMO" + (1000 + i), membershipNumber: "DEMO" + (1000 + i),
         category: "Amatori", certificateMissing: i === 5,
         consents: { privacy: true, regolamento: true, certificato: true, marketing: false },
+        ...(id === "demo-m6" ? demoActivationInvite().member : {}),
       });
     }),
     medical_certificates: [
