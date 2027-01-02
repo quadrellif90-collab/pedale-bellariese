@@ -22,7 +22,9 @@ async function run(req: NextRequest) {
     // non risponde all'hosting. Si rilegge system dopo il ciclo per non
     // sovrascrivere i campi aggiornati dal backup pianificato.
     const source = (req.headers.get("x-cron-source") || "").trim().slice(0, 40);
-    if (source) {
+    // Solo un ciclo interamente riuscito segna il cron esterno come fresco:
+    // un backup/digest fallito deve restare visibile, non coperto dal verde.
+    if (source && cycle.ok) {
       const current = await getSystemConfig().catch(() => ({}) as Record<string, any>);
       await setSetting("system", {
         ...current,
@@ -32,7 +34,7 @@ async function run(req: NextRequest) {
         console.warn("[cron] ultimo ciclo esterno:", getErrorMessage(error));
       });
     }
-    return NextResponse.json({ ok: true, ...cycle });
+    return NextResponse.json({ ...cycle }, { status: cycle.ok ? 200 : 500 });
   } catch (error) {
     console.error("[cron]", error);
     return NextResponse.json({ ok: false, error: getErrorMessage(error) }, { status: 500 });

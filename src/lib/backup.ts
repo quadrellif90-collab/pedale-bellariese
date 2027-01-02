@@ -6,6 +6,7 @@
  * procedura guidata nel browser e i test unitari.
  */
 
+import { unzipSync } from "fflate";
 import { redactSecrets } from "./export-redact";
 
 export const BACKUP_FORMAT = "pedale-bellariese-backup";
@@ -13,6 +14,9 @@ export const BACKUP_VERSION = 1;
 export const BACKUP_SECRET_PLACEHOLDER = "[rimosso nell'export]";
 export const BACKUP_KEEP = 7;
 export const BACKUP_MAX_RESTORE_BYTES = 120 * 1024 * 1024;
+/** Tetto sul contenuto espanso: uno ZIP piccolo non deve espandersi senza limite (zip bomb). */
+export const BACKUP_MAX_RESTORE_EXPANDED_BYTES = 360 * 1024 * 1024;
+export const BACKUP_MAX_RESTORE_ENTRIES = 10000;
 
 export const BACKUP_SCHEDULE_FREQUENCIES = ["off", "daily", "weekly"] as const;
 export type BackupFrequency = (typeof BACKUP_SCHEDULE_FREQUENCIES)[number];
@@ -30,12 +34,17 @@ export const BACKUP_INCLUDED = [
 
 export const BACKUP_EXCLUDED = [
   "Account e credenziali di Supabase Authentication (password, MFA, sessioni): restano nel progetto Supabase.",
-  "Segreti interni e chiavi d'ambiente (cron_secret, webhook, chiave VAPID privata, chiave Admin, S3, SendGrid, Telegram): nel backup sono oscurati e il ripristino lascia quelli attuali del server.",
+  "Segreti interni e chiavi d'ambiente (cron_secret, webhook, coppia di chiavi VAPID pubblica+privata, chiave Admin, S3, SendGrid, Telegram): nel backup sono oscurati e il ripristino lascia quelli attuali del server, senza mai mescolare la chiave VAPID pubblica di un'installazione con la privata di un'altra.",
   "Regole e indici database: sono nel repository (supabase/migrations (RLS), supabase/migrations (indici)) e si pubblicano con «Distribuisci regole e indici».",
   "I backup pianificati precedenti nella cartella backups/ del bucket e i file legacy su Supabase Storage non migrati.",
 ] as const;
 
-/** Chiavi di `settings/system` che nel backup sono oscurate e non vanno sovrascritte al ripristino. */
+/**
+ * Chiavi di `settings/system` che nel backup sono oscurate e non vanno
+ * sovrascritte al ripristino. Include `vapid_public_key`: pubblica e privata
+ * sono una coppia, ripristinare solo la pubblica dell'origine sulla privata
+ * della destinazione romperebbe le notifiche push.
+ */
 const REDACTED_SETTING_KEYS = new Set([
   "cron_secret",
   "unsubscribe_secret",
@@ -45,6 +54,7 @@ const REDACTED_SETTING_KEYS = new Set([
   "brevo_webhook_secret",
   "sendgrid_webhook_secret",
   "vapid_private_key",
+  "vapid_public_key",
 ]);
 
 export function isBackupSecretSettingKey(key: string): boolean {
@@ -143,6 +153,82 @@ export function validateBackupManifest(raw: unknown): BackupManifest | null {
       keys: Array.isArray(files.keys) ? files.keys.map(String) : [],
     },
   };
+}
+
+export type BackupZipLimits = {
+  maxCompressedBytes?: number;
+  maxExpandedBytes?: number;
+  maxEntries?: number;
+};
+
+export type BackupZipEntryInfo = { name: string; originalSize: number };
+
+/**
+ * Valida l'elenco delle voci di uno ZIP di backup prima di decomprimerle:
+ * numero voci, dimensione espansa totale, nomi duplicati o con percorso
+ * (assoluto, `..`, backslash) non sono ammessi. Restituisce il messaggio
+ * d'errore per l'operatore oppure null se l'archivio è accettabile.
+ */
+export function validateBackupZipEntries(
+  entries: BackupZipEntryInfo[],
+  limits: BackupZipLimits = {},
+): string | null {
+  const maxExpanded = limits.maxExpandedBytes ?? BACKUP_MAX_RESTORE_EXPANDED_BYTES;
+  const maxEntries = limits.maxEntries ?? BACKUP_MAX_RESTORE_ENTRIES;
+  if (entries.length > maxEntries) {
+    return `Archivio con troppe voci (${entries.length}, massimo ${maxEntries}): non è un backup di questo gestionale.`;
+  }
+  const seen = new Set<string>();
+  let expanded = 0;
+  for (const entry of entries) {
+    const name = String(entry.name || "");
+    if (!name || name.startsWith("/") || name.includes("\\") || name.split("/").includes("..")) {
+      return `Voce con percorso non valido nell'archivio: ${name || "(vuota)"}.`;
+    }
+    if (seen.has(name)) return `Voce duplicata nell'archivio: ${name}.`;
+    seen.add(name);
+    const size = Number(entry.originalSize);
+    if (!Number.isFinite(size) || size < 0) return `Dimensione non valida per la voce ${name}.`;
+    expanded += size;
+    if (expanded > maxExpanded) {
+      return `Contenuto espanso troppo grande (massimo ${Math.round(maxExpanded / (1024 * 1024))} MB): ripristino rifiutato.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Decomprime uno ZIP di backup con i limiti di ripristino: dimensione
+ * compressa, voci e contenuto espanso vengono controllati dal filtro di
+ * fflate prima di decomprimere la voce che sforerebbe. Lancia Error con il
+ * messaggio per l'operatore; lo usano server e procedura guidata nel browser.
+ */
+export function unzipBackupZip(
+  zipBytes: Uint8Array,
+  limits: BackupZipLimits = {},
+): Record<string, Uint8Array> {
+  const maxCompressed = limits.maxCompressedBytes ?? BACKUP_MAX_RESTORE_BYTES;
+  if (zipBytes.byteLength > maxCompressed) {
+    throw new Error(`Backup troppo grande (massimo ${Math.round(maxCompressed / (1024 * 1024))} MB).`);
+  }
+  const infos: BackupZipEntryInfo[] = [];
+  let entries: Record<string, Uint8Array>;
+  try {
+    entries = unzipSync(new Uint8Array(zipBytes), {
+      filter: (file) => {
+        infos.push({ name: file.name, originalSize: file.originalSize });
+        const error = validateBackupZipEntries(infos, limits);
+        if (error) throw new Error(error);
+        return true;
+      },
+    }) as Record<string, Uint8Array>;
+  } catch (error) {
+    if (error instanceof Error && /troppo|duplicata|percorso non valido|Dimensione non valida/.test(error.message)) {
+      throw error;
+    }
+    throw new Error("Il file scelto non è un archivio ZIP valido.");
+  }
+  return entries;
 }
 
 function pad2(value: number): string {
@@ -264,19 +350,25 @@ export function mergeRedactedPlaceholders(incoming: any, current: any): any {
 }
 
 /**
- * Unisce `settings/system` del backup con quello attuale: i segreti non sono nel
- * backup (segnaposto) e restano quelli del server; gli altri campi tornano dal backup.
+ * Unisce `settings/system` del backup con quello attuale: i segreti (coppia
+ * VAPID inclusa) non si importano mai dal backup — nel file sono oscurati e
+ * un valore reale presente in un vecchio backup non deve sostituire quello
+ * del server, altrimenti cron/webhook cambierebbero in silenzio e la chiave
+ * VAPID pubblica dell'origine finirebbe sulla privata della destinazione.
+ * Restano i valori attuali; se il server non li ha ancora, la chiave si
+ * rimuove e il bootstrap la rigenera (coppia VAPID compresa). Gli altri
+ * campi tornano dal backup.
  */
 export function mergeSystemSettingsForRestore(currentRaw: unknown, incomingRaw: unknown): Record<string, any> {
   const current = currentRaw && typeof currentRaw === "object" && !Array.isArray(currentRaw) ? (currentRaw as Record<string, any>) : {};
   const incoming = incomingRaw && typeof incomingRaw === "object" && !Array.isArray(incomingRaw) ? (incomingRaw as Record<string, any>) : {};
   const out: Record<string, any> = { ...incoming };
+  for (const key of Object.keys(out)) {
+    if (isBackupSecretSettingKey(key)) delete out[key];
+  }
   for (const [key, value] of Object.entries(current)) {
     if (!isBackupSecretSettingKey(key)) continue;
-    if (out[key] === undefined || out[key] === null || out[key] === BACKUP_SECRET_PLACEHOLDER) out[key] = value;
-  }
-  for (const key of Object.keys(out)) {
-    if (isBackupSecretSettingKey(key) && out[key] === BACKUP_SECRET_PLACEHOLDER && !(key in current)) delete out[key];
+    if (value !== undefined && value !== null && value !== "") out[key] = value;
   }
   return out;
 }
