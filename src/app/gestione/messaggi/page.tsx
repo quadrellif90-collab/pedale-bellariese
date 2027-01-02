@@ -4,6 +4,7 @@ import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";
+import { param, sortRows } from "@/lib/list-filters";
 import {
   CONTACT_MESSAGE_STATUSES,
   filterContactMessages,
@@ -38,7 +39,8 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
     loadError = getErrorMessage(error);
   }
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  const filtered = filterContactMessages(messages, filters);
+  const sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const filtered = sortRows(filterContactMessages(messages, filters),sort,dir,(m,k)=>k==="nome"?m.name:k==="oggetto"?m.subject:k==="stato"?m.status||"nuovo":m.createdAt||"",["data","nome","oggetto","stato"],"data");
   const hasFilters = hasContactMessageFilters(filters);
   const counts = {
     nuovo: messages.filter((m) => (m.status || "nuovo") === "nuovo").length,
@@ -63,7 +65,7 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
         <StatCard label="Archiviati" value={String(counts.archiviato)} hint={`${messages.length} messaggi totali`} />
       </div>
 
-      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
+      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_160px_160px_150px_auto]">
         <div>
           <label className="label" htmlFor="msg-q">Cerca</label>
           <input id="msg-q" name="testo" defaultValue={filters.q} className="input" placeholder="Nome, email, oggetto, messaggio" />
@@ -77,6 +79,8 @@ export default async function AdminContactMessagesPage({ searchParams }: { searc
             ))}
           </select>
         </div>
+        <div><label className="label" htmlFor="msg-sort">Ordina per</label><select id="msg-sort" name="sort" defaultValue={sort} className="select"><option value="data">Data</option><option value="nome">Nome</option><option value="oggetto">Oggetto</option><option value="stato">Stato</option></select></div>
+        <div><label className="label" htmlFor="msg-dir">Direzione</label><select id="msg-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/messaggi" className="btn-ghost">Azzera filtri</a>

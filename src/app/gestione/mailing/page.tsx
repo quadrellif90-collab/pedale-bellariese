@@ -3,6 +3,9 @@ import { Badge, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { formatDate, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,9 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
   const confirmed = subscribers.filter((s) => s.status === "confermato");
   const pending = subscribers.filter((s) => s.status === "in_attesa");
   const unsubscribed = subscribers.filter((s) => s.status === "disiscritto");
+  const q=param(sp,"q"),stato=param(sp,"stato"),origine=param(sp,"origine"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const sources=[...new Set(subscribers.map(s=>s.source).filter(Boolean))];
+  const visibleSubscribers=sortRows(subscribers.filter(s=>matches(q,s.firstName,s.lastName,s.email,s.source)&&(!stato||s.status===stato)&&(!origine||s.source===origine)),sort,dir,(s,k)=>k==="nome"?`${s.lastName||""} ${s.firstName||""}`:k==="email"?s.email:k==="stato"?s.status:s.createdAt||"",["data","nome","email","stato"],"data");
 
   return (
     <div>
@@ -41,13 +47,14 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
         <StatCard label="Disiscritti" value={String(unsubscribed.length)} hint="Consenso revocato o disiscrizione" />
       </div>
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="mt-8"><ListToolbar action="/gestione/mailing" q={q} placeholder="Cerca nome, email…" fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"confermato",label:"Confermato"},{value:"in_attesa",label:"In attesa"},{value:"disiscritto",label:"Disiscritto"}]},{name:"origine",label:"Origine",value:origine,options:sources.map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Iscrizione"},{value:"nome",label:"Nome"},{value:"email",label:"Email"},{value:"stato",label:"Stato"}]} total={subscribers.length} shown={visibleSubscribers.length}/></div>
+      <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <section className="card">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="panel-title">Iscritti</h2>
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{subscribers.length} contatti</span>
+            <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{visibleSubscribers.length} di {subscribers.length} contatti</span>
           </div>
-          {subscribers.length ? (
+          {visibleSubscribers.length ? (
             <div className="table-wrap">
               <table className="table-pb">
                 <thead>
@@ -60,7 +67,7 @@ export default async function AdminMailingPage({ searchParams }: { searchParams:
                   </tr>
                 </thead>
                 <tbody>
-                  {subscribers.slice(0, 300).map((s) => (
+                  {visibleSubscribers.slice(0, 300).map((s) => (
                     <tr key={s.id}>
                       <td>
                         <div className="font-semibold">{s.firstName ? `${s.firstName} ` : ""}{s.lastName || ""}{!s.firstName && !s.lastName ? "—" : ""}</div>

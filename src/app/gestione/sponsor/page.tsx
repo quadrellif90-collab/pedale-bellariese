@@ -4,6 +4,9 @@ import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { mediaUrl } from "@/lib/storage";
 import { deleteSponsorAction, saveSponsorAction } from "@/app/actions";
 import { getErrorMessage } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +25,9 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
     loadError = getErrorMessage(error);
   }
 
+  const q=param(sp,"q"),stato=param(sp,"stato"),livello=param(sp,"livello"),sort=param(sp,"sort")||"ordine",dir=param(sp,"dir")||"asc";
+  const tiers=[...new Set(sponsors.map(s=>s.tier).filter(Boolean))];
+  const visibleSponsors=sortRows(sponsors.filter(s=>matches(q,s.name,s.tier,s.url)&&(!stato||(stato==="attivo"?s.active:!s.active))&&(!livello||s.tier===livello)),sort,dir,(s,k)=>k==="nome"?s.name:k==="livello"?s.tier:Number(s.sort_order??s.sortOrder??0),["ordine","nome","livello"],"ordine");
   return (
     <div>
       <PageHeader
@@ -34,14 +40,15 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok ? <Notice tone="ok" className="mb-6">Operazione completata ({ok}).</Notice> : null}
 
+      <ListToolbar action="/gestione/sponsor" q={q} placeholder="Cerca sponsor…" fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"attivo",label:"Attivo"},{value:"disattivo",label:"Disattivo"}]},{name:"livello",label:"Livello",value:livello,options:tiers.map(t=>({value:t,label:t}))}]} sort={sort} dir={dir} sortOptions={[{value:"ordine",label:"Ordine vetrina"},{value:"nome",label:"Nome"},{value:"livello",label:"Livello"}]} total={sponsors.length} shown={visibleSponsors.length}/>
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Sponsor registrati</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{sponsors.length} sponsor</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{visibleSponsors.length} di {sponsors.length} sponsor</span>
         </div>
-        {sponsors.length ? (
+        {visibleSponsors.length ? (
           <div className="space-y-4">
-            {sponsors.map((s) => {
+            {visibleSponsors.map((s) => {
               const logo = mediaUrl(s.logoFileId);
               return (
                 <article key={s.id} className="rounded-xl border border-nero/10 bg-paper/60 p-4">

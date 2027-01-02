@@ -13,6 +13,9 @@ import {
 import { seasonClosureSummary } from "@/lib/season-closure";
 import { loadSeasonClosureSources, type SeasonClosureSources } from "@/lib/season-closure-server";
 import { euro, formatDateTime, getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +67,8 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
   });
   const nextYear = nextSeasonYear(activeYear);
   const activeTypes = membershipTypesForSeason(types, activeYear);
+  const q=param(sp,"q"),stato=param(sp,"stato"),sort=param(sp,"sort")||"anno",dir=param(sp,"dir")||"desc";
+  const visibleSummaries=sortRows(summaries.filter(s=>matches(q,s.year,seasonStatusLabel(s.status))&&(!stato||s.status===stato)),sort,dir,(s,k)=>k==="soci"?s.members:k==="tesseramenti"?s.memberships:k==="eventi"?s.events:k==="ordini"?s.orders:s.year,["anno","soci","tesseramenti","eventi","ordini"],"anno");
 
   return (
     <div>
@@ -167,15 +172,16 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
         )}
       </section>
 
+      <ListToolbar action="/gestione/stagioni" q={q} placeholder="Cerca anno, stato…" fields={[{name:"stato",label:"Stato",value:stato,options:[...new Set(summaries.map(s=>s.status))].map(v=>({value:v,label:seasonStatusLabel(v)}))}]} sort={sort} dir={dir} sortOptions={[{value:"anno",label:"Anno"},{value:"soci",label:"Soci"},{value:"tesseramenti",label:"Tesseramenti"},{value:"eventi",label:"Eventi"},{value:"ordini",label:"Ordini"}]} total={summaries.length} shown={visibleSummaries.length}/>
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="panel-title">Stagioni del club</h2>
             <p className="mt-1 text-sm text-nero/65">Conteggi per stagione e collegamento all&apos;archivio in sola lettura.</p>
           </div>
-          <Badge tone="neutral">{summaries.length} stagioni</Badge>
+          <Badge tone="neutral">{visibleSummaries.length} di {summaries.length} stagioni</Badge>
         </div>
-        {summaries.length ? (
+        {visibleSummaries.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -190,7 +196,7 @@ export default async function SeasonsAdminPage({ searchParams }: { searchParams:
                 </tr>
               </thead>
               <tbody>
-                {summaries.map((season) => (
+                {visibleSummaries.map((season) => (
                   <tr key={season.year}>
                     <td className="font-semibold">{season.year}</td>
                     <td>

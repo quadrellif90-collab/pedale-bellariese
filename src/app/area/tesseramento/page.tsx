@@ -11,6 +11,9 @@ import { startStripeCheckoutAction } from "@/app/actions";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,7 @@ export default async function MembershipPage({
 }) {
   const sp = await searchParams;
   const session = await requireMemberPage();
-  const [memberships, settings, payments, stripeState] = await Promise.all([
+  const [allMemberships, settings, allPayments, stripeState] = await Promise.all([
     getMemberMemberships(session.memberId),
     getSiteSettings(),
     getMemberPayments(session.memberId).catch(() => []),
@@ -33,6 +36,9 @@ export default async function MembershipPage({
   const today = todayInRome();
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const q=param(sp,"q"),stato=param(sp,"stato"),sort=param(sp,"sort")||"anno",dir=param(sp,"dir")||"desc";
+  const memberships=sortRows(allMemberships.filter(ms=>matches(q,ms.seasonYear,ms.typeName,ms.cardNumber,ms.status)&&(!stato||ms.status===stato||ms.paymentStatus===stato)),sort,dir,(ms,k)=>k==="quota"?Number(ms.feeCents||0):k==="stato"?ms.status:Number(ms.seasonYear||0),["anno","quota","stato"],"anno");
+  const payments=sortRows(allPayments.filter(p=>matches(q,p.reason,p.method,p.receiptNo)&&(!stato||p.status===stato)),sort,dir,(p,k)=>k==="quota"?Number(p.amountCents||0):p.paidAt||p.createdAt||"",["anno","quota","stato"],"anno");
   return (
     <div>
       <PageHeader
@@ -54,6 +60,7 @@ export default async function MembershipPage({
           Non risulta ancora nessun tesseramento per il {currentYear}. La segreteria lo attiva dopo la verifica dei requisiti e il pagamento della quota: se hai bisogno di chiarimenti <Link href="/contatti" className="font-semibold underline">scrivici</Link>.
         </Notice>
       ) : null}
+      <ListToolbar action="/area/tesseramento" q={q} placeholder="Cerca anno, tessera, pagamento…" fields={[{name:"stato",label:"Stato",value:stato,options:[...new Set([...allMemberships.map(m=>m.status),...allMemberships.map(m=>m.paymentStatus)].filter(Boolean))].map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"anno",label:"Anno / data"},{value:"quota",label:"Importo"},{value:"stato",label:"Stato"}]} total={allMemberships.length+allPayments.length} shown={memberships.length+payments.length}/>
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <section className="space-y-4">
           {memberships.length ? (

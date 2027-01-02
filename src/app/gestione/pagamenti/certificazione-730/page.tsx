@@ -8,6 +8,9 @@ import { exportUrl } from "@/lib/exports";
 import { availablePaymentYears } from "@/lib/payment-summary";
 import { buildTaxCertificate } from "@/lib/tax-certificate";
 import { euro, getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +48,8 @@ export default async function TaxCertificatePage({
     today: todayInRome(),
   });
   const filters = { anno: year };
+  const q=param(sp,"q"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
+  const visibleMembers=sortRows(certificate.members.filter(m=>matches(q,m.memberName)),sort,dir,(m,k)=>k==="totale"?m.totalCents:k==="pagamenti"?m.payments.length:m.memberName,["nome","totale","pagamenti"],"nome");
 
   return (
     <div>
@@ -81,6 +86,7 @@ export default async function TaxCertificatePage({
           }
         />
         {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
+        <ListToolbar action="/gestione/pagamenti/certificazione-730" q={q} placeholder="Cerca socio…" extra={{anno:year}} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome socio"},{value:"totale",label:"Totale versato"},{value:"pagamenti",label:"Numero pagamenti"}]} total={certificate.members.length} shown={visibleMembers.length}/>
         {!loadError && !certificate.members.length ? (
           <Notice tone="info" className="mb-6">
             Nessun pagamento tracciabile registrato nel {certificate.year}.
@@ -88,7 +94,7 @@ export default async function TaxCertificatePage({
         ) : null}
       </div>
 
-      {certificate.members.map((member) => (
+      {visibleMembers.map((member) => (
         <article key={member.memberId || member.memberName} className="tax-certificate" aria-label={`Certificazione delle quote versate di ${member.memberName}`}>
           <header className="tax-certificate-header">
             <div className="tax-certificate-club">

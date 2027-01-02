@@ -16,6 +16,9 @@ import {
   operatorInviteDisplayStatusLabel,
 } from "@/lib/operator-invites";
 import { asDate, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +56,10 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
     groups[p.group].push({ key: p.key, label: p.label, group: p.group });
   }
   const operatorRoles = roles.filter((r) => r.slug !== "atleta");
+  const q=param(sp,"q"),ruolo=param(sp,"ruolo"),statoInvito=param(sp,"statoInvito"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
+  const visibleRoles=sortRows(roles.filter(r=>matches(q,r.name,r.description)&&(!ruolo||r.id===ruolo)),sort,dir,(r,k)=>k==="data"?r.createdAt||"":r.name,["nome","data"],"nome");
+  const visibleUserRoles=sortRows(userRoles.filter(r=>matches(q,r.userName,r.userEmail,rolesById[r.roleId]?.name)&&(!ruolo||r.roleId===ruolo)),sort,dir,(r,k)=>k==="data"?r.createdAt||"":r.userName||r.userEmail,["nome","data"],"nome");
+  const visibleInvites=sortRows(invites.filter(i=>matches(q,i.name,i.email,rolesById[i.roleId]?.name)&&(!ruolo||i.roleId===ruolo)&&(!statoInvito||operatorInviteDisplayStatus(i,todayInRome())===statoInvito)),sort,dir,(i,k)=>k==="data"?i.createdAt||i.expiresOn||"":i.name||i.email,["nome","data"],"nome");
   const today = todayInRome();
   const defaultInviteExpiry = defaultOperatorInviteExpiry(today);
 
@@ -71,10 +78,11 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
       {ok === "invito-revocato" ? <Notice tone="ok" className="mb-6">Invito revocato: il link non è più valido.</Notice> : null}
       {ok === "ruolo-rimosso" ? <Notice tone="ok" className="mb-6">Ruolo rimosso dall'utente.</Notice> : null}
 
+      <ListToolbar action="/gestione/utenti" q={q} placeholder="Cerca utente, email, ruolo…" fields={[{name:"ruolo",label:"Ruolo",value:ruolo,options:roles.map(r=>({value:r.id,label:r.name}))},{name:"statoInvito",label:"Stato invito",value:statoInvito,options:[{value:"in_attesa",label:"In attesa"},{value:"usato",label:"Usato"},{value:"scaduto",label:"Scaduto"},{value:"annullato",label:"Annullato"}]}]} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome"},{value:"data",label:"Data"}]} total={roles.length+userRoles.length+invites.length} shown={visibleRoles.length+visibleUserRoles.length+visibleInvites.length}/>
       <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <section className="space-y-4">
           <h2 className="panel-title">Ruoli e permessi</h2>
-          {roles.map((role) => {
+          {visibleRoles.map((role) => {
             const current = new Set<string>(role.id === "admin" ? PERMISSIONS.map((p) => p.key) : permsMap[role.id] || []);
             return (
               <details key={role.id} className="card">
@@ -139,9 +147,9 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
         <section className="space-y-6">
           <div className="card">
             <h2 className="panel-title mb-4">Operatori e accessi</h2>
-            {userRoles.length ? (
+            {visibleUserRoles.length ? (
               <div className="space-y-2.5">
-                {userRoles.map((r) => (
+                {visibleUserRoles.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                     <div>
                       <div className="text-sm font-semibold">{r.userName || r.userEmail || r.userId}{r.userId === session.uid ? " (tu)" : ""}</div>
@@ -209,11 +217,11 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
           <div className="card">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Inviti operatori</h2>
-              <Badge tone="neutral">{invites.length}</Badge>
+              <Badge tone="neutral">{visibleInvites.length} di {invites.length}</Badge>
             </div>
-            {invites.length ? (
+            {visibleInvites.length ? (
               <div className="space-y-2.5">
-                {invites.map((invite) => {
+                {visibleInvites.map((invite) => {
                   const status = operatorInviteDisplayStatus(invite, today);
                   const tone = status === "in_attesa" ? "warn" : status === "usato" ? "ok" : status === "annullato" ? "danger" : "neutral";
                   const roleLabel = rolesById[invite.roleId]?.name || invite.roleName || invite.roleId || "—";

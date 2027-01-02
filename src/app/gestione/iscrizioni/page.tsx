@@ -5,6 +5,9 @@ import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { parseEnrollmentConsents } from "@/lib/enrollment-forms";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +37,9 @@ export default async function EnrollmentAdminPage({
   submissions.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const submissionsByForm: Record<string, number> = {};
   for (const row of submissions) submissionsByForm[row.formId] = (submissionsByForm[row.formId] || 0) + 1;
+  const q=param(sp,"q"),stato=param(sp,"stato"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const visibleForms=sortRows(forms.filter(f=>matches(q,f.title,f.slug,f.eventTitle)&&(!stato||(stato==="attivo"?f.active!==false:f.active===false))),sort,dir,(f,k)=>k==="titolo"?f.title:k==="richieste"?submissionsByForm[f.id]||0:f.createdAt||"",["data","titolo","richieste"],"data");
+  const visibleSubmissions=sortRows(submissions.filter(r=>matches(q,r.memberName,r.email,r.formTitle,r.requestNumber)&&(!stato||r.status===stato)),sort,dir,(r,k)=>k==="titolo"?r.memberName:r.createdAt||"",["data","titolo","richieste"],"data");
 
   return (
     <div>
@@ -52,14 +58,15 @@ export default async function EnrollmentAdminPage({
       {ok === "eliminato" ? <Notice tone="ok" className="mb-6">Modulo eliminato.</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
+      <ListToolbar action="/gestione/iscrizioni" q={q} placeholder="Cerca modulo, socio, email…" fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"attivo",label:"Modulo attivo"},{value:"chiuso",label:"Modulo chiuso"},{value:"in_attesa",label:"Richiesta in attesa"}]}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo / nome"},{value:"richieste",label:"Richieste"}]} total={forms.length+submissions.length} shown={visibleForms.length+visibleSubmissions.length}/>
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Moduli di iscrizione</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{forms.length} moduli</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{visibleForms.length} di {forms.length} moduli</span>
         </div>
-        {forms.length ? (
+        {visibleForms.length ? (
           <div className="grid gap-4 lg:grid-cols-2">
-            {forms.map((form) => {
+            {visibleForms.map((form) => {
               const consents = parseEnrollmentConsents(form.consents);
               const customFields = parseCustomFields(form.customFields);
               const count = submissionsByForm[form.id] || 0;
@@ -104,7 +111,7 @@ export default async function EnrollmentAdminPage({
             Coda approvazioni
           </Link>
         </div>
-        {submissions.length ? (
+        {visibleSubmissions.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -117,7 +124,7 @@ export default async function EnrollmentAdminPage({
                 </tr>
               </thead>
               <tbody>
-                {submissions.slice(0, 100).map((row) => (
+                {visibleSubmissions.slice(0, 100).map((row) => (
                   <tr key={row.id}>
                     <td className="whitespace-nowrap">
                       <div className="font-mono text-sm font-semibold">{row.requestNumber || "—"}</div>
@@ -138,8 +145,8 @@ export default async function EnrollmentAdminPage({
                 ))}
               </tbody>
             </table>
-            {submissions.length > 100 ? (
-              <p className="mt-3 text-xs text-nero/65">Mostrate le 100 richieste più recenti su {submissions.length}.</p>
+            {visibleSubmissions.length > 100 ? (
+              <p className="mt-3 text-xs text-nero/65">Mostrate 100 richieste su {visibleSubmissions.length}.</p>
             ) : null}
           </div>
         ) : (

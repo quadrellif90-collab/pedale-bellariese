@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matches, param, sortRows } from "@/lib/list-filters";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import {
@@ -75,7 +76,8 @@ export default async function AdminExpensesPage({
   const supplierSuggestions = activeSupplierNames(supplierDocs);
   const selectedSupplier =
     suppliers.find((supplier) => supplier.toLowerCase() === filters.supplier.toLowerCase()) || filters.supplier;
-  const filtered = filterExpensesForList(expenses, filters);
+  const sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const filtered = sortRows(filterExpensesForList(expenses, filters),sort,dir,(e,k)=>k==="importo"?Number(e.amountCents||0):k==="fornitore"?e.supplier:k==="categoria"?e.category:e.date||e.createdAt||"",["data","importo","fornitore","categoria"],"data");
   const summary = summarizeExpenses(filtered);
   const supplierSummary = summarizeExpensesBySupplier(filtered);
   const budgets = normalizeExpenseBudgets(budgetsRaw);
@@ -210,6 +212,8 @@ export default async function AdminExpensesPage({
           <label htmlFor="expenses-to" className="label">Al</label>
           <input id="expenses-to" name="al" type="date" defaultValue={filters.to} className="input" />
         </div>
+        <div><label className="label" htmlFor="expenses-sort">Ordina per</label><select id="expenses-sort" name="sort" defaultValue={sort} className="select"><option value="data">Data</option><option value="importo">Importo</option><option value="fornitore">Fornitore</option><option value="categoria">Categoria</option></select></div>
+        <div><label className="label" htmlFor="expenses-dir">Direzione</label><select id="expenses-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <Link href="/gestione/spese" className="btn-ghost">Azzera filtri</Link>

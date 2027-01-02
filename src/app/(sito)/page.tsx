@@ -2,6 +2,9 @@
 import { Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -62,8 +65,9 @@ const STEPS = [
   },
 ];
 
-export default async function HomePage() {
-  const [settings, allEvents, news, campaigns, sponsors, activeCount] = await Promise.all([
+export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  const sp=await searchParams; const sponsorQ=param(sp,"sponsor_q"),sponsorSort=param(sp,"sponsor_sort")||"ordine",sponsorDir=param(sp,"sponsor_dir")||"asc";
+  const [settings, allEvents, news, campaigns, allSponsors, activeCount] = await Promise.all([
     getSiteSettings(),
     getPublishedEvents(50),
     getPublishedNews(3),
@@ -76,6 +80,7 @@ export default async function HomePage() {
   const upcoming = allEvents.filter((e) => e.startAt && e.startAt >= now).slice(0, 3);
   const featuredNews = news[0];
   const otherNews = news.slice(1);
+  const sponsors=sortRows(allSponsors.filter((s:any)=>matches(sponsorQ,s.name,s.tier)),sponsorSort,sponsorDir,(s:any,k:string)=>k==="nome"?s.name:Number(s.sort_order??s.sortOrder??0),["ordine","nome"],"ordine");
 
   return (
     <>
@@ -368,10 +373,11 @@ export default async function HomePage() {
       </section>
 
       {/* SPONSOR */}
-      {sponsors.length ? (
+      {allSponsors.length ? (
         <section className="border-t border-nero/10 bg-cream">
           <div className="container-pb py-12 sm:py-16">
             <div className="eyebrow mb-8 text-center">Con il sostegno di</div>
+            <ListToolbar action="/" q={sponsorQ} qName="sponsor_q" sortName="sponsor_sort" dirName="sponsor_dir" placeholder="Cerca sponsor…" sort={sponsorSort} dir={sponsorDir} sortOptions={[{value:"ordine",label:"Ordine vetrina"},{value:"nome",label:"Nome"}]} total={allSponsors.length} shown={sponsors.length}/>
             <div className="grid grid-cols-2 items-stretch justify-center gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {sponsors.map((s) => {
                 const logo = sponsorLogo(s.name);

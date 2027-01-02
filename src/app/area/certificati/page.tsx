@@ -5,6 +5,9 @@ import { getSetting } from "@/lib/data";
 import { certificateStatus } from "@/lib/domain";
 import { uploadCertificateAction, uploadMemberDocumentAction } from "@/app/actions";
 import { formatDate } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +16,15 @@ export const metadata = { title: "Certificati e documenti" };
 export default async function CertificatesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireMemberPage();
-  const [certs, docs, reminders] = await Promise.all([
+  const [allCerts, allDocs, reminders] = await Promise.all([
     getMemberCertificates(session.member.id),
     getMemberDocuments(session.member.id),
     getSetting<any>("reminders", {}),
   ]);
   const warningDays = Number(reminders?.certificateWarningDays || 30);
+  const q=param(sp,"q"),stato=param(sp,"stato"),sort=param(sp,"sort")||"scadenza",dir=param(sp,"dir")||"desc";
+  const certs=sortRows(allCerts.filter(c=>matches(q,c.certType,c.reviewStatus)&&(!stato||certificateStatus(c,warningDays).code===stato||c.reviewStatus===stato)),sort,dir,(c,k)=>k==="tipo"?c.certType:k==="caricamento"?c.uploadedAt||"":c.expiresOn||c.expiresAt||"",["scadenza","tipo","caricamento"],"scadenza");
+  const docs=sortRows(allDocs.filter(d=>matches(q,d.title,d.type,d.category)),sort,dir,(d,k)=>d.title||d.type||"",["scadenza","tipo","caricamento"],"tipo");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -31,6 +37,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       {sp.ok === "caricato" ? <Notice tone="ok" className="mb-6">Certificato caricato: ora è in attesa di verifica da parte della segreteria.</Notice> : null}
       {sp.ok === "documento" ? <Notice tone="ok" className="mb-6">Documento caricato correttamente.</Notice> : null}
 
+      <ListToolbar action="/area/certificati" q={q} placeholder="Cerca certificato o documento…" fields={[{name:"stato",label:"Stato certificato",value:stato,options:[...new Set(allCerts.map(c=>certificateStatus(c,warningDays).code))].map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"scadenza",label:"Scadenza"},{value:"tipo",label:"Tipo"},{value:"caricamento",label:"Caricamento"}]} total={allCerts.length+allDocs.length} shown={certs.length+docs.length}/>
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <section className="space-y-6">
           <div className="card">

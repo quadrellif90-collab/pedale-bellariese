@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matches, param, sortRows } from "@/lib/list-filters";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
@@ -39,7 +40,8 @@ export default async function SuppliersAdminPage({
     stato: typeof sp.stato === "string" ? sp.stato : "",
   });
   const allRows = buildSupplierSummaries(supplierDocs, expenses);
-  const rows = filterSuppliersForList(allRows, filters);
+  const sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
+  const rows = sortRows(filterSuppliersForList(allRows, filters),sort,dir,(r,k)=>k==="speso"?Number(r.spentCents||0):k==="referente"?r.contactName:r.name,["nome","speso","referente"],"nome");
   const hasFilters = hasSupplierFilters(filters);
   const editingId = typeof sp.modifica === "string" ? sp.modifica.trim() : "";
   const editSupplier = editingId ? allRows.find((row) => row.id === editingId) || null : null;
@@ -202,7 +204,7 @@ export default async function SuppliersAdminPage({
         <SupplierImportForm />
       </section>
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_180px_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_160px_160px_150px_auto]">
         <div>
           <label htmlFor="suppliers-q" className="label">Cerca</label>
           <input
@@ -221,6 +223,8 @@ export default async function SuppliersAdminPage({
             <option value="inactive">Non attivi</option>
           </select>
         </div>
+        <div><label className="label" htmlFor="suppliers-sort">Ordina per</label><select id="suppliers-sort" name="sort" defaultValue={sort} className="select"><option value="nome">Nome</option><option value="speso">Totale speso</option><option value="referente">Referente</option></select></div>
+        <div><label className="label" htmlFor="suppliers-dir">Direzione</label><select id="suppliers-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <Link href="/gestione/fornitori" className="btn-ghost">Azzera filtri</Link>

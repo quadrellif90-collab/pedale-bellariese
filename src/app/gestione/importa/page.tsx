@@ -6,6 +6,9 @@ import { runImportAction } from "@/app/actions";
 import { IMPORT_PRESET_OPTIONS } from "@/lib/import-presets";
 import { formatDate, formatDateTime, fullName, getErrorMessage, parseJson } from "@/lib/utils";
 import { duplicateGroups } from "@/lib/duplicate-members";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +31,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const batch = batchId ? await getDoc(COLLECTIONS.importBatches, batchId).catch(() => null) : null;
   const result = batch ? parseJson<any>(batch.stats, null) : null;
   const duplicates = duplicateGroups(members);
+  const q=param(sp,"q"),stato=param(sp,"stato"),tipo=param(sp,"tipo"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const visibleBatches=sortRows(batches.filter(b=>matches(q,b.fileName,b.kind,b.status)&&(!stato||b.status===stato)&&(!tipo||b.kind===tipo)),sort,dir,(b,k)=>k==="file"?b.fileName:k==="stato"?b.status:b.createdAt||"",["data","file","stato"],"data");
+  const visibleDuplicates=duplicates.filter(g=>matches(q,...g.members.map(m=>fullName(m))));
 
   return (
     <div>
@@ -45,7 +51,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
-      {duplicates.length?<section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati soci ({duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura prima di importare: nessuna fusione automatica.</p><div className="mt-3 space-y-2">{duplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section>:<Notice tone="ok" className="mb-6">Nessun possibile duplicato socio rilevato.</Notice>}<div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+      <ListToolbar action="/gestione/importa" q={q} placeholder="Cerca lotto, file, duplicato…" extra={batchId?{batch:batchId}:{}} fields={[{name:"stato",label:"Stato lotto",value:stato,options:[...new Set(batches.map(b=>b.status).filter(Boolean))].map(v=>({value:v,label:v}))},{name:"tipo",label:"Tipo lotto",value:tipo,options:[...new Set(batches.map(b=>b.kind).filter(Boolean))].map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"file",label:"File"},{value:"stato",label:"Stato"}]} total={batches.length+duplicates.length} shown={visibleBatches.length+visibleDuplicates.length}/>
+      {visibleDuplicates.length?<section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati soci ({visibleDuplicates.length} di {duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura prima di importare: nessuna fusione automatica.</p><div className="mt-3 space-y-2">{visibleDuplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section>:<Notice tone="ok" className="mb-6">Nessun possibile duplicato socio rilevato.</Notice>}<div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <form action={runImportAction} className="card space-y-5">
           <div>
             <h2 className="panel-title">Nuovo lotto</h2>
@@ -202,15 +209,15 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       </div>
 
       <section className="card mt-8">
-        <h2 className="panel-title mb-4">Lotti recenti</h2>
-        {batches.length ? (
+        <h2 className="panel-title mb-4">Lotti recenti ({visibleBatches.length} di {batches.length})</h2>
+        {visibleBatches.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
                 <tr><th>File</th><th>Tipo</th><th>Stato</th><th>Quando</th><th>Esito</th><th /></tr>
               </thead>
               <tbody>
-                {batches.slice(0, 30).map((b) => {
+                {visibleBatches.slice(0, 30).map((b) => {
                   const st = parseJson<any>(b.stats, {});
                   return (
                     <tr key={b.id}>

@@ -2,16 +2,22 @@ import Link from "next/link";
 import { EventCard } from "@/components/site/Cards";
 import { EmptyState, Icon, SectionHead } from "@/components/ui";
 import { getPublishedEvents } from "@/lib/content";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Eventi e gare" };
 
-export default async function EventsPage() {
-  const events = await getPublishedEvents(100);
+export default async function EventsPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  const sp=await searchParams; const q=param(sp,"q"),tipo=param(sp,"tipo"),periodo=param(sp,"periodo"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"asc";
+  const allEvents = await getPublishedEvents(100);
+  const types=[...new Set(allEvents.map(e=>e.type).filter(Boolean))];
+  const events=sortRows(allEvents.filter(e=>matches(q,e.title,e.locationName,e.address,e.description,e.type)&&(!tipo||e.type===tipo)),sort,dir,(e,k)=>k==="titolo"?e.title:k==="tipo"?e.type:e.startAt||"",["data","titolo","tipo"],"data");
   const now = new Date().toISOString();
-  const upcoming = events.filter((e) => !e.startAt || e.startAt >= now);
-  const past = events.filter((e) => e.startAt && e.startAt < now).reverse();
+  const upcoming = periodo==="passati"?[]:events.filter((e) => !e.startAt || e.startAt >= now);
+  const past = periodo==="prossimi"?[]:events.filter((e) => e.startAt && e.startAt < now);
   return (
     <div className="container-pb py-14 sm:py-20">
       <SectionHead
@@ -24,6 +30,7 @@ export default async function EventsPage() {
           </Link>
         }
       />
+      <ListToolbar action="/eventi" q={q} placeholder="Cerca evento, luogo…" fields={[{name:"tipo",label:"Tipo",value:tipo,options:types.map(t=>({value:t,label:t}))},{name:"periodo",label:"Periodo",value:periodo,options:[{value:"prossimi",label:"Prossimi"},{value:"passati",label:"Passati"}]}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo"},{value:"tipo",label:"Tipo"}]} total={allEvents.length} shown={events.length}/>
       {upcoming.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {upcoming.map((event) => (
