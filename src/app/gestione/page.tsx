@@ -5,7 +5,7 @@ import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/firebase";
 import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import { getSeasonSettings } from "@/lib/seasons-server";
-import { formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
+import { euro, formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +87,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
       </div>
 
+      <section className="card mt-4" aria-label="KPI operativi"><h2 className="panel-title mb-4">KPI operativi</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl bg-paper/60 p-4"><div className="eyebrow">Attivazione soci</div><div className="stat-value">{members.length?Math.round(activeMembers.length/members.length*100):0}%</div><p className="text-xs text-nero/65">{activeMembers.length}/{members.length} schede attive</p></div>
+        <div className="rounded-xl bg-paper/60 p-4"><div className="eyebrow">Valore ordini aperti</div><div className="stat-value">{euro(openOrders.reduce((a,o)=>a+Number(o.totalCents||0),0))}</div><p className="text-xs text-nero/65">{openOrders.length} ordini · {readyOrders.length} pronti ritiro</p></div>
+        <div className="rounded-xl bg-paper/60 p-4"><div className="eyebrow">Certificati ok</div><div className="stat-value">{activeMembers.length?Math.round((activeMembers.length-expiring.length)/activeMembers.length*100):0}%</div><p className="text-xs text-nero/65">{expiring.length} da controllare</p></div>
+        <div className="rounded-xl bg-paper/60 p-4"><div className="eyebrow">Prossimi eventi</div><div className="stat-value">{upcomingEvents.length}</div><p className="text-xs text-nero/65">{queued} messaggi in coda · {subscribers} mailing</p></div>
+      </div></section>
 
       <section className="card mt-8" aria-label="Mappa funzioni">
         <div className="mb-4 flex items-center justify-between gap-3"><h2 className="panel-title">Mappa funzioni</h2><Link href="/mappa" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Mappa pubblica</Link></div>
