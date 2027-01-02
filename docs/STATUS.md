@@ -1,5 +1,10 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — segreti mascherati e card area
+- Impostazioni admin non mostra più valori segreti in chiaro (cron, webhook Telegram/email, VAPID): solo presente/assente; URL webhook email con token mascherato; messaggio rotazione senza token.
+- Card area/statistiche: valore responsive con a-capo (niente troncamento), etichetta certificato completa.
+- Da verificare live dopo deploy: Impostazioni admin e area socio su produzione.
+
 ## Aggiornamento 2027-01-01 notte — pausa e ripresa 2027-01-02
 
 - Ricostruzione Supabase importata/verificata per conteggi: 1.076 documenti (121 soci, 107 tesseramenti, 93 certificati, 34 capi con foto, 81 ordini storici / 337 righe, 19 sponsor). Produzione flag DB+Auth Supabase, health ok prima della pausa, pagine pubbliche/mappa/vestiario/sponsor verificate.
