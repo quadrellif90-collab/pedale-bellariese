@@ -9,8 +9,8 @@
 - [x] **5 Catalogo/ordini**: catalogo bootstrap 34 capi/varianti/foto, filtri/ordinamento/popup, ordini vuoti empty-state.
 - [x] **6 Eventi/comunicazioni/notifiche**: empty-state, avvisi pubblicazione approvati, email/Telegram/push esistenti, blocco iscrizione regole MyACSI.
 - [x] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; Filippo ha detto «Passa step 7» il 2027-01-02.
-- [~] **8 Caricamento dati corretti**: dataset corretto preparato dal backup protetto pre-reset (799 righe idempotenti ON CONFLICT DO NOTHING: 120 soci/14 attivi, 26 contatti non tesserati dopo dedup, 107 tesseramenti, 93 certificati, 81 ordini/337 righe totale ricalcolato dalle righe 17.190 euro, 11 metadati documenti bucket; Colombari separato, Zamagni non attivo, bootstrap catalogo/sponsor/ruoli non sovrascritto, segreti system non ripristinati). Esecuzione SQL in Supabase e verifica conteggi live restano da completare nella sessione Filippo.
-- [ ] **9 Inviti/MFA/backup restore**: inviti approvati, MFA Filippo password+QR, backup dump + restore isolato verificato.
+- [x] **8 Caricamento dati corretti**: restore guidato completato e verificato live 2027-01-02 (799 documenti/16 collezioni: 120 soci, 107 tesseramenti, 93 certificati, 11/11 documenti, 81 ordini totale ricalcolato 17.190 euro, catalogo 34 capi foto/popup; messa in esercizio 14 pronti/1 da controllare/1 da fare cron). Nessun invito, MyACSI non modificato. Questione totale aperta: intestazione 14.545 euro vs righe 17.190 euro, quote associative 0, variazioni +5 euro non incluse (51 righe); Google Sheet in controllo sola lettura separato, non chiudere finché verificato. Backup pre-reset e file Step 8 non cancellare finché Filippo approva.
+- [~] **9 Inviti/MFA/backup restore**: prossimo step; inviti solo approvati Filippo (per ora nessuno), MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare.
 
 
 ## Wave master prompt 2027-01-01 (audit 2 lane)
