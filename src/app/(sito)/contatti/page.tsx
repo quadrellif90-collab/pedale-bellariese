@@ -2,6 +2,7 @@
 import { Notice, Icon, SectionHead, SubmitButton } from "@/components/ui";
 import { getSiteSettings } from "@/lib/content";
 import { contactAction, subscribeMailingAction } from "@/app/actions";
+import { SocialFollowButtons } from "@/components/site/SocialFollowButtons";
 
 export const dynamic = "force-dynamic";
 
@@ -91,14 +92,16 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               {settings.phone ? <div className="flex items-start gap-3"><Icon name="user" className="mt-0.5 text-cyano-dark" /><span>{settings.phone}</span></div> : null}
               <div className="flex items-start gap-3"><Icon name="clock" className="mt-0.5 text-cyano-dark" /><span>{settings.weekly_ride || "Uscite domenicali in gruppo"}</span></div>
             </div>
-            {settings.instagram || settings.facebook || settings.strava || settings.youtube ? (
-              <div className="mt-5 flex flex-wrap gap-2">
-                {settings.instagram ? <a href={settings.instagram} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Instagram</a> : null}
-                {settings.facebook ? <a href={settings.facebook} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Facebook</a> : null}
-                {settings.strava ? <a href={settings.strava} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Strava</a> : null}
-                {settings.youtube ? <a href={settings.youtube} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">YouTube</a> : null}
-              </div>
-            ) : null}
+            <div className="mt-5">
+              <div className="eyebrow mb-2">Seguici</div>
+              <SocialFollowButtons facebook={settings.facebook} instagram={settings.instagram} variant="light" />
+              {settings.strava || settings.youtube ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {settings.strava ? <a href={settings.strava} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">Strava</a> : null}
+                  {settings.youtube ? <a href={settings.youtube} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm border-paper/25 text-paper hover:bg-paper hover:text-nero">YouTube</a> : null}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="card">

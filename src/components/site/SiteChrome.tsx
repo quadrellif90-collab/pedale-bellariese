@@ -6,6 +6,7 @@ import { SiteHeaderActions } from "@/components/client/SiteSession";
 import type { SiteSettings } from "@/lib/defaults";
 import { normalizePublicBalanceSettings } from "@/lib/public-balance";
 import { subscribeMailingAction } from "@/app/actions";
+import { SocialFollowButtons, SocialFollowIconLinks } from "@/components/site/SocialFollowButtons";
 
 const NAV = [
   { href: "/club", label: "Il club" },
@@ -33,9 +34,12 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
           ))}
         </nav>
 
-        <SiteHeaderActions />
+        <div className="flex items-center gap-2">
+          <SocialFollowIconLinks facebook={settings.facebook} instagram={settings.instagram} />
+          <SiteHeaderActions />
+        </div>
 
-        <MobileMenu nav={NAV} />
+        <MobileMenu nav={NAV} facebook={settings.facebook} instagram={settings.instagram} />
       </div>
     </header>
   );
@@ -44,8 +48,6 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
   const publicBalanceEnabled = normalizePublicBalanceSettings(settings).enabled;
   const socials = [
-    { href: settings.instagram, label: "Instagram" },
-    { href: settings.facebook, label: "Facebook" },
     { href: settings.strava, label: "Strava" },
     { href: settings.youtube, label: "YouTube" },
   ].filter((s) => Boolean(s.href));
@@ -68,15 +70,19 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             ) : null}
             {settings.phone ? <div>{settings.phone}</div> : null}
           </div>
-          {socials.length ? (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {socials.map((s) => (
-                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-paper/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/90 hover:border-paper/60 hover:text-paper">
-                  {s.label}
-                </a>
-              ))}
-            </div>
-          ) : null}
+          <div className="mt-5">
+            <div className="eyebrow mb-2 text-paper/90">Seguici</div>
+            <SocialFollowButtons facebook={settings.facebook} instagram={settings.instagram} variant="light" compact />
+            {socials.length ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {socials.map((s) => (
+                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-paper/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-paper/90 hover:border-paper/60 hover:text-paper">
+                    {s.label}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <div>
