@@ -9,6 +9,7 @@ import { formatDateLong, todayInRome } from "@/lib/utils";
 import { ListToolbar } from "@/components/ListToolbar";
 import { matches, param, sortRows } from "@/lib/list-filters";
 import { joinLoadErrors, loadOrError } from "@/lib/load-or-error";
+import { maskFiscalCode } from "@/lib/privacy-rbac";
 
 import {
   buildCheckinRows,
@@ -118,7 +119,7 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
     >
       <div className="min-w-0">
         <div className={`font-display font-bold uppercase leading-none tracking-tight ${big ? "text-3xl" : "text-2xl"}`}>{row.name}</div>
-        <div className="mt-1.5 text-sm font-semibold text-nero/65">{row.fiscalCode || "—"}</div>
+        <div className="mt-1.5 text-sm font-semibold text-nero/65">{maskFiscalCode(row.fiscalCode) || "—"}</div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <Badge tone={row.certificateTone}>Certificato: {row.certificateLabel}</Badge>
           <Badge tone={row.feeTone}>Quota: {row.feeLabel}</Badge>

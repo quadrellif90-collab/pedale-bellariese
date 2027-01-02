@@ -253,7 +253,7 @@ describe("libro dei soci", () => {
       "Firma/Note",
     ]);
     expect(EXPORT_LISTS.librosoci).toEqual({
-      permission: "members.read",
+      permission: "members.write",
       filename: "libro-soci",
       sheet: "Libro soci",
     });

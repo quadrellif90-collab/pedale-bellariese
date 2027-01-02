@@ -801,7 +801,7 @@ export function buildOrderDocumentSections(input: {
   return {
     completo,
     riepilogo: completo,
-    distributore: [summarySection, distributorSection, variationSection],
+    distributore: [summarySection, articleSection, distributorSection],
     soci: [summarySection, matrixSection, variationSection, missingSection],
   };
 }

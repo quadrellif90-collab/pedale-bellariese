@@ -4,7 +4,7 @@
  * l'email. Funzioni pure senza accesso a database né allo storage.
  */
 
-import { isStoredMediaKey, mediaUrlForKey } from "./storage-keys";
+import { isStoredDocumentKey, isStoredMediaKey, mediaUrlForKey } from "./storage-keys";
 
 /** Numero massimo di documenti PDF allegabili a una comunicazione. */
 export const COMMUNICATION_ATTACHMENT_MAX_COUNT = 3;
@@ -103,7 +103,7 @@ export function normalizeCommunicationAttachmentRefs(value: any): CommunicationA
   const seen = new Set<string>();
   for (const item of list) {
     const fileId = String(item?.fileId ?? "").trim();
-    if (!fileId || seen.has(fileId) || !isStoredMediaKey(fileId)) continue;
+    if (!fileId || seen.has(fileId) || (!isStoredMediaKey(fileId) && !isStoredDocumentKey(fileId))) continue;
     seen.add(fileId);
     const fallbackName = fileId.split("/").pop() || "documento.pdf";
     out.push({
@@ -174,6 +174,7 @@ export function emailAttachmentsHtml(attachments: any, baseUrl: any = ""): strin
   const items = refs
     .map((ref) => {
       const url = communicationAttachmentUrl(baseUrl, ref.fileId);
+      if (!url) return `<li style="margin:0 0 6px">${escapeAttachmentHtml(ref.name)} <span style="color:#4c5a61;font-size:12px">(allegato a questa email)</span></li>`;
       const size = communicationAttachmentSizeLabel(ref.sizeBytes);
       return `<li style="margin:0 0 6px"><a href="${escapeAttachmentHtml(url)}" style="color:#0a7a88;font-weight:bold" target="_blank" rel="noopener noreferrer">${escapeAttachmentHtml(ref.name)}</a>${
         size ? ` <span style="color:#4c5a61;font-size:12px">(${escapeAttachmentHtml(size)})</span>` : ""
@@ -187,6 +188,6 @@ export function emailAttachmentsHtml(attachments: any, baseUrl: any = ""): strin
 export function emailAttachmentsText(attachments: any, baseUrl: any = ""): string {
   const refs = normalizeCommunicationAttachmentRefs(attachments);
   if (!refs.length) return "";
-  const lines = refs.map((ref) => `- ${ref.name}: ${communicationAttachmentUrl(baseUrl, ref.fileId)}`);
+  const lines = refs.map((ref) => { const url=communicationAttachmentUrl(baseUrl, ref.fileId); return url ? `- ${ref.name}: ${url}` : `- ${ref.name}: allegato a questa email`; });
   return `Documenti allegati:\n${lines.join("\n")}`;
 }

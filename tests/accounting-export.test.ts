@@ -288,7 +288,7 @@ describe("export CSV/XLSX della prima nota", () => {
   });
 
   it("registra l'elenco prima nota con permesso pagamenti e link con i filtri", () => {
-    expect(EXPORT_LISTS.primanota).toMatchObject({ permission: "payments.manage", filename: "prima-nota" });
+    expect(EXPORT_LISTS.primanota).toMatchObject({ permission: "finance.manage", filename: "prima-nota" });
     expect(exportUrl("primanota", "csv", { stagione: "2026", dal: "2026-01-01", al: "2026-03-31", vuoto: "" })).toBe(
       "/api/export/primanota?formato=csv&stagione=2026&dal=2026-01-01&al=2026-03-31",
     );

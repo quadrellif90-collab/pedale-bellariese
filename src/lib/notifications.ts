@@ -16,6 +16,7 @@ import {
   COLLECTIONS,
   FieldValue,
 } from "@/lib/data/db";
+import { downloadMedia, downloadPrivateFile } from "./object-storage";
 import { isStaleClaim } from "./queue-claim";
 import { isCancelledMessage, isScheduledMessage, isScheduledMessageDue } from "./campaign-status";
 import { emptyMessageStats, messageStatsFromDeliveries } from "./communication-metrics";
@@ -108,13 +109,13 @@ export async function getVapidKeys(): Promise<{ publicKey: string; privateKey: s
 async function getSigningSecret(): Promise<string> {
   const system = await getSystemConfig();
   if (system.unsubscribe_secret) return String(system.unsubscribe_secret);
-  return `${system.cron_secret || "pedale-dev"}::unsub`;
+  return system.cron_secret ? `${system.cron_secret}::unsub` : "";
 }
 
 export async function verifyUnsubscribeToken(memberId: string, token: string): Promise<boolean> {
   if (!memberId || !token) return false;
   const system = await getSystemConfig();
-  const secrets = [`${system.cron_secret || "pedale-dev"}::unsub`];
+  const secrets = system.cron_secret ? [`${system.cron_secret}::unsub`] : [];
   if (system.unsubscribe_secret) secrets.unshift(String(system.unsubscribe_secret));
   if (system.unsubscribe_legacy_secret) secrets.push(String(system.unsubscribe_legacy_secret));
   return secrets.some((secret) => verifyHmacToken(`member:${memberId}`, token, secret));
@@ -859,6 +860,11 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
     const unsub = category === "marketing" ? await unsubscribeUrlForRecipient(delivery.recipientType, delivery.recipientId, "email") : undefined;
     const baseUrl = await getBaseUrl();
     const attachments = normalizeCommunicationAttachmentRefs(message.attachments);
+    const fileAttachments = [];
+    for (const ref of attachments) {
+      const buffer = ref.fileId.startsWith("documents/") ? await downloadPrivateFile(ref.fileId) : (await downloadMedia(ref.fileId)).buffer;
+      fileAttachments.push({ name: ref.name, contentBase64: Buffer.from(buffer).toString("base64"), contentType: "application/pdf" });
+    }
     const html = emailLayout({ title, bodyMd, unsubscribeUrl: unsub, preheader: subject, baseUrl, attachments });
     const text = [markdownToText(bodyMd), emailAttachmentsText(attachments, baseUrl)].filter(Boolean).join("\n\n");
     await sendEmailNow({
@@ -870,6 +876,7 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
       marketing: category === "marketing",
       unsubscribeUrl: unsub,
       deliveryId: delivery.id,
+      fileAttachments,
     });
     return { status: "inviata" };
   }

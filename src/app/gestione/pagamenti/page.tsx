@@ -25,7 +25,7 @@ export default async function AdminPaymentsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const annoRaw = typeof sp.anno === "string" ? sp.anno.trim() : "";
   const anno = /^\d{4}$/.test(annoRaw) ? annoRaw : "";

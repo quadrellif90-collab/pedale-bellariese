@@ -1,7 +1,7 @@
 /**
  * Bilancio annuale inviato agli amministratori: impostazioni (opzione in
  * `settings/reminders`), anno riepilogato, composizione del messaggio e
- * destinatari con permesso `settings.manage`. Funzioni pure senza accesso a
+ * destinatari con permesso `finance.manage`. Funzioni pure senza accesso a
  * database; riusa il calcolo del bilancio annuale e i destinatari del
  * riepilogo mensile spese.
  */
@@ -15,7 +15,7 @@ import {
 import { euro, todayInRome } from "./utils";
 
 export const ANNUAL_BALANCE_DIGEST_RULE = "bilancio_annuale_digest";
-export const ANNUAL_BALANCE_DIGEST_PERMISSION = "settings.manage";
+export const ANNUAL_BALANCE_DIGEST_PERMISSION = "finance.manage";
 
 export type AnnualBalanceDigestSettings = { enabled: boolean };
 
@@ -75,7 +75,7 @@ export function buildAnnualBalanceDigest(input: AnnualBalanceDigestInput = {}): 
   });
 }
 
-/** Destinatari del bilancio annuale: utenti con permesso `settings.manage`, deduplicati per email. */
+/** Destinatari del bilancio annuale: utenti con permesso `finance.manage`, deduplicati per email. */
 export function resolveAnnualBalanceDigestRecipients(
   input: ResolveExpenseDigestRecipientsInput = {},
 ): ExpenseDigestRecipient[] {

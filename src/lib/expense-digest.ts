@@ -2,7 +2,7 @@
  * Riepilogo mensile delle spese per gli amministratori: impostazioni
  * (opzione in `settings/reminders`), mese precedente, dati del mese (totale,
  * movimenti, totali per categoria, stato dei budget mensili e fornitori
- * principali), destinatari con permesso `settings.manage` e composizione del
+ * principali), destinatari con permesso `finance.manage` e composizione del
  * messaggio. Funzioni pure senza accesso a database.
  */
 
@@ -13,7 +13,7 @@ import { resolveRolePermissions } from "./role-permissions";
 import { euro, isValidEmail, normalizeEmail, todayInRome } from "./utils";
 
 export const EXPENSE_DIGEST_RULE = "expense_monthly_digest";
-export const EXPENSE_DIGEST_PERMISSION = "settings.manage";
+export const EXPENSE_DIGEST_PERMISSION = "finance.manage";
 export const EXPENSE_DIGEST_TOP_SUPPLIERS = 5;
 
 export type ExpenseDigestSettings = { enabled: boolean };
@@ -165,7 +165,7 @@ export type ResolveExpenseDigestRecipientsInput = {
 };
 
 /**
- * Utenti con permesso `settings.manage` (l'amministratore lo ha sempre),
+ * Utenti con permesso `finance.manage` (l'amministratore lo ha sempre),
  * deduplicati per email. In caso di errore di lettura della configurazione
  * restituisce nessun destinatario (fail-closed); i preset valgono solo quando
  * la configurazione è assente e il bootstrap è previsto.

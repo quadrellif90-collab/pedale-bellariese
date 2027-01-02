@@ -235,7 +235,7 @@ describe("pagamenti online con Stripe Checkout", () => {
   it("firma e verifica il link di pagamento senza esporre altri pagamenti", () => {
     const secret = stripeLinkSecret({ checkin_secret: "checkin123" });
     expect(secret).toBe("checkin123::stripe-pay");
-    expect(stripeLinkSecret({})).toBe("pedale-dev::stripe-pay");
+    expect(stripeLinkSecret({})).toBe("");
     const token = stripePaymentToken("membership", "ms1", secret);
     expect(parseStripePaymentToken(token, secret)).toEqual({ targetType: "membership", targetId: "ms1" });
     expect(parseStripePaymentToken(stripePaymentToken("clothing_order", "o1", secret), secret)).toEqual({

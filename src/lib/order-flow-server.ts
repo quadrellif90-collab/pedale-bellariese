@@ -802,8 +802,11 @@ export async function emailOrderDocuments(input: {
   if (!to || !to.includes("@")) throw new Error("Indirizzo email destinatario non valido.");
   const data = await loadCampaignOrderData(input.campaignId);
   const generatedAt = new Date().toISOString();
-  // Decisione Filippo: email sempre solo Excel + PDF completi (2 allegati).
-  const kinds = ["completo"] as OrderDocumentKind[];
+  // Privacy: completo solo all'operatore che invia; a qualsiasi altro
+  // destinatario (distributore/esterno) solo aggregato senza nomi soci.
+  const actorEmail = normalizeEmail(input.actor.email || "");
+  const completeForActor = Boolean(actorEmail && to === actorEmail);
+  const kinds = [completeForActor ? "completo" : "distributore"] as OrderDocumentKind[];
   const formats = ["xlsx", "pdf"] as OrderDocumentFormat[];
   const documents = await generateOrderDocuments({
     ...data,
@@ -846,7 +849,7 @@ export async function emailOrderDocuments(input: {
     entityType: "order_campaign",
     entityId: input.campaignId,
     summary: `Inviati ${documents.length} documenti vestiario a ${to} (snapshot ${snapshot.id})`,
-    metadata: { snapshotId: snapshot.id, kinds, formats, attachments: documents.length },
+    metadata: { snapshotId: snapshot.id, kinds, formats, attachments: documents.length, recipientScope: completeForActor ? "operatore" : "esterno-aggregato" },
   });
   return { snapshot, documents };
 }

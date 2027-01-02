@@ -89,7 +89,7 @@ export function stripeLinkSecret(system: any): string {
   if (checkin) return `${checkin}::stripe-pay`;
   const cron = String(system?.cron_secret || "").trim();
   if (cron) return `${cron}::stripe-pay`;
-  return "pedale-dev::stripe-pay";
+  return "";
 }
 
 function normalizeStripeTargetType(value: any): StripeTargetType | "" {

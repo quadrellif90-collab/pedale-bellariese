@@ -21,7 +21,7 @@
 
 
 ## Lane 4 gap gratuiti 2027-01-02 (pubblicata PR #250)
-- [x] **Anteprima «cosa vede questo ruolo»** in Utenti e ruoli: spunte permessi con anteprima live prima del salvataggio (sezioni visibili/nascoste, fail-closed senza `admin.access`, avvisi permessi sensibili/incoerenti, nota multi-ruolo che somma). Menu gestione e anteprima condividono `src/lib/admin-nav.ts`; logica pura `src/lib/role-preview.ts` con test. Restano matrice preset tesoreria/incaricato MyACSI dedicati e controllo browser per ruolo.
+- [x] **Anteprima «cosa vede questo ruolo»** in Utenti e ruoli: spunte permessi con anteprima live prima del salvataggio (sezioni visibili/nascoste, fail-closed senza `admin.access`, avvisi permessi sensibili/incoerenti, nota multi-ruolo che somma). Menu gestione e anteprima condividono `src/lib/admin-nav.ts`; logica pura `src/lib/role-preview.ts` con test. Preset Tesoreria aggiunto 2027-01-02 con `finance.manage`; restano incaricato MyACSI dedicato opzionale e controllo browser per ruolo.
 - [x] **`loadOrError`** (`src/lib/load-or-error.ts`): niente liste vuote silenziose quando una lettura fallisce; adottato in Utenti, Soci, Registro attività e Check-in (prima `catch(() => [])`). Adozione nelle altre pagine resta lavoro meccanico.
 - [x] **Paginazione mirata** Soci e Registro attività (50/pagina, `?pagina=`, filtri preservati, link accessibili): rimosso il taglio silenzioso a 300 righe. Query mirate/push-down filtri e paginazione delle altre liste restano.
 - [x] **Comandi Telegram in sola lettura** `/aiuto` `/uscite` (solo eventi pubblicati) `/scadenze` e `/ordini` (solo socio collegato, solo dati propri, query mirate per memberId/chatId); parsing/formattazione puri con test. Prova live sul bot resta a collegamento Filippo; nessun invio ai soci nei test.
@@ -124,7 +124,7 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 
 ## Ruoli, permessi e controllo browser per lato utente (Filippo, 2027-01-01)
 
-- `[ ]` **Matrice ruoli chiara e decidibile dall'admin**: socio base (solo area socio), socio attivo, segreteria, tesoreria, responsabile vestiario, responsabile eventi, comunicazioni, incaricato MyACSI, admin. L'admin crea/modifica ruoli e permessi da Utenti e ruoli, assegna a soci/operatori, vede anteprima "cosa vede questo ruolo" prima di salvare; nessuna confusione tra scheda socio, account login e ruolo staff.
+- `[x]` **Matrice ruoli chiara e decidibile dall'admin**: socio base (solo area socio), socio attivo, segreteria, tesoreria, responsabile vestiario, responsabile eventi, comunicazioni, incaricato MyACSI, admin. L'admin crea/modifica ruoli e permessi da Utenti e ruoli, assegna a soci/operatori, vede anteprima "cosa vede questo ruolo" prima di salvare; nessuna confusione tra scheda socio, account login e ruolo staff.
 - `[ ]` **Controllo diretto browser per ogni lato utente**: account di prova dedicati per socio base, segreteria, vestiario, MyACSI, admin; Muse verifica dal browser ogni funzione per ruolo (menu visibili, permessi negati, ordini, certificati, inviti, comunicazioni, MyACSI, impostazioni) e riporta matrice ok/ko prima di ogni chiusura.
 - `[ ]` **MyACSI parallelo completo**: sync approvata tesseramenti, anagrafica completa, certificati/scadenze, documenti societari, foto e tesserini nel bucket privato collegati alla scheda; modifiche gestionale generate come lista da riportare su MyACSI, nessuna scrittura automatica là senza approvazione Filippo, file temporanei cancellati.
 

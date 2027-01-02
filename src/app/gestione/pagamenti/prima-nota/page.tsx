@@ -17,7 +17,7 @@ export default async function AccountingLedgerPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const rawFilters = {
     stagione: typeof sp.stagione === "string" ? sp.stagione : "",
     dal: typeof sp.dal === "string" ? sp.dal : "",

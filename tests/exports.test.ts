@@ -166,8 +166,8 @@ describe("export elenchi del gestionale", () => {
     expect(exportFilename("iscrizioni", "csv", "giro-colline", "2026-12-23")).toBe("iscrizioni-giro-colline-2026-12-23.csv");
     expect(exportFilename("pagamenti", "csv", "", "2026-12-23")).toBe("pagamenti-2026-12-23.csv");
     expect(exportFilename("socio", "xlsx", "rossi-mario", "2026-12-23")).toBe("scheda-socio-rossi-mario-2026-12-23.xlsx");
-    expect(EXPORT_LISTS.pagamenti.permission).toBe("payments.manage");
-    expect(EXPORT_LISTS.socio.permission).toBe("members.read");
+    expect(EXPORT_LISTS.pagamenti.permission).toBe("finance.manage");
+    expect(EXPORT_LISTS.socio.permission).toBe("members.write");
   });
 });
 
@@ -305,7 +305,7 @@ describe("export soci compatibile con MiaASD", () => {
   });
 
   it("registra l'elenco con permesso soci, link con filtri e nome file dedicato", () => {
-    expect(EXPORT_LISTS.miaasd.permission).toBe("members.read");
+    expect(EXPORT_LISTS.miaasd.permission).toBe("members.write");
     expect(exportUrl("miaasd", "csv", { q: "rossi", stato: "attivo" })).toBe("/api/export/miaasd?formato=csv&q=rossi&stato=attivo");
     expect(exportFilename("miaasd", "csv", "", "2026-12-23")).toBe("soci-miaasd-2026-12-23.csv");
   });

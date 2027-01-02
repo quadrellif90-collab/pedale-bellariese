@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
         actorName: "Webhook email",
         action: "email.webhook",
         entityType: "email",
-        entityId: email,
+        entityId: "email-event",
         summary: `Evento email ${event}`,
         metadata: { event, messageId: item?.messageId || item?.["message-id"] || item?.sg_message_id || "" },
       });
