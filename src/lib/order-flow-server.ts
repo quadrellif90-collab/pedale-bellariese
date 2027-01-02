@@ -28,6 +28,7 @@ import {
   buildOrderLines,
   enrichOrderItems,
   buildOrderPdf,
+  ORDER_SNAPSHOT_FORMATS,
   campaignOrderTotals,
   memberCanEditOrder,
   orderChangeSummary,
@@ -679,8 +680,13 @@ export async function createOrderSnapshot(input: {
   const data = input.prepared?.data || await loadCampaignOrderData(input.campaignId);
   const generatedAt = input.prepared?.generatedAt || new Date().toISOString();
   const kinds = input.kinds?.length ? input.kinds : (["completo"] as OrderDocumentKind[]);
-  const formats = input.formats?.length ? input.formats : (["xlsx", "pdf"] as OrderDocumentFormat[]);
-  const documents = input.prepared?.documents || await generateOrderDocuments({ ...data, kinds, formats, generatedAt });
+  // Decisione Filippo: snapshot solo Excel + PDF completi; mai CSV nello snapshot.
+  const formats = [...ORDER_SNAPSHOT_FORMATS] as OrderDocumentFormat[];
+  const preparedDocuments = input.prepared?.documents.filter((document) => formats.includes(document.format));
+  const preparedFormats = new Set(preparedDocuments?.map((document) => document.format));
+  const documents = preparedDocuments?.length && formats.every((format) => preparedFormats.has(format))
+    ? preparedDocuments
+    : await generateOrderDocuments({ ...data, kinds, formats, generatedAt });
   const sectionsByKind = buildOrderDocumentSections({ ...data, generatedAt });
   const totals = campaignOrderTotals(data.orders, data.items);
   const files: any[] = [];

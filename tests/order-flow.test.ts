@@ -8,6 +8,7 @@ import {
   matchedExistingOrderLines,
   memberCanEditOrder,
   ORDER_EMAIL_ATTACHMENTS,
+  ORDER_SNAPSHOT_FORMATS,
   orderConfirmationChannels,
   orderNotificationText,
   primaryOrderForMember,
@@ -134,6 +135,8 @@ describe("flusso ordini vestiario", () => {
       { kind: "completo", format: "xlsx" },
       { kind: "completo", format: "pdf" },
     ]);
+    expect(ORDER_SNAPSHOT_FORMATS).toEqual(["xlsx", "pdf"]);
+    expect(ORDER_SNAPSHOT_FORMATS).not.toContain("csv");
 
     const buffer = await buildXlsxWorkbook(sections.completo.map((section) => ({
       name: section.title,

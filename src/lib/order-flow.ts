@@ -408,8 +408,9 @@ export const ORDER_DOCUMENT_LABELS: Record<OrderDocumentKind, string> = {
   soci: "Ordini per socio",
 };
 
-/** Email e snapshot: solo Excel + PDF completi. CSV resta download gestionale. */
-export const ORDER_COMPLETE_DOCUMENT = { kind: "completo" as const, formats: ["xlsx", "pdf"] as const };
+/** Email e snapshot: solo Excel + PDF completi. CSV resta download gestionale separato. */
+export const ORDER_SNAPSHOT_FORMATS = ["xlsx", "pdf"] as const;
+export const ORDER_COMPLETE_DOCUMENT = { kind: "completo" as const, formats: ORDER_SNAPSHOT_FORMATS };
 export const ORDER_EMAIL_ATTACHMENTS = [
   { kind: "completo" as const, format: "xlsx" as const },
   { kind: "completo" as const, format: "pdf" as const },
