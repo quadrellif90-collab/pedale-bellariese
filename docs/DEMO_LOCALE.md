@@ -28,6 +28,12 @@ con ordini, eventi/news pubblicati, 19 sponsor, certificati (valido/in
 scadenza/in verifica/mancante), tesseramenti con numero tessera demo
 (MyACSI), pagamenti, notifiche staff. Email solo `@pedale.demo`.
 
+## Wizard attivazione demo
+Il socio fittizio `demo-m6` ha un invito pendente Admin+Atleta generato dal seed
+locale; il link è deterministico solo in demo e si ricava da
+`demoActivationInvite()` in `src/lib/demo/seed.ts`. Archivio file demo volatile
+in memoria per provare anche upload certificato.
+
 ## Pagine da provare
 Pubbliche: `/`, `/vestiario`, `/eventi`, `/news`, `/club`, `/login`
 Gestione (admin): `/gestione`, `/gestione/soci`, `/gestione/vestiario`,
