@@ -6,6 +6,8 @@ import { mergePrefs } from "@/lib/defaults";
 import { getVapidKeys } from "@/lib/notifications";
 import { savePreferencesAction, saveTelegramLinkCodeAction, unlinkTelegramAction } from "@/app/actions";
 import { formatDateTime } from "@/lib/utils";
+import { SocialFollowCard } from "@/components/SocialFollowCard";
+import { getSiteSettings } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +17,10 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const session = await requireMemberPage();
   const prefs = mergePrefs(session.member.prefs);
-  const [telegram, vapid] = await Promise.all([
+  const [telegram, vapid, settings] = await Promise.all([
     getDoc(COLLECTIONS.telegramLinks, session.uid).catch(() => null),
     getVapidKeys().catch(() => null),
+    getSiteSettings(),
   ]);
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const linked = Boolean(telegram?.active && telegram?.chatId);
@@ -35,6 +38,12 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {sp.ok === "salvato" ? <Notice tone="ok" className="mb-6">Preferenze aggiornate.</Notice> : null}
       {sp.ok === "telegram-scollegato" ? <Notice tone="ok" className="mb-6">Telegram scollegato da questo account.</Notice> : null}
+      {sp.ok === "social" ? <Notice tone="ok" className="mb-6">Collegamento social salvato nella tua area personale.</Notice> : null}
+      {sp.ok === "social-scollegato" ? <Notice tone="ok" className="mb-6">Collegamento social rimosso.</Notice> : null}
+
+      <div className="mb-6">
+        <SocialFollowCard member={session.member} facebook={settings.facebook} instagram={settings.instagram} />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="space-y-6">
