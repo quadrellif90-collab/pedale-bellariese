@@ -63,9 +63,9 @@ export function previewRole(input: Iterable<string>, opts: { slug?: string } = {
   for (const key of permissions) {
     if (SENSITIVE[key]) warnings.push(SENSITIVE[key]);
   }
-  if (canEnterAdmin && visible.length <= 2) {
+  if (canEnterAdmin && visible.length <= 3) {
     warnings.push(
-      "Entra in gestione ma vede solo Dashboard e Sicurezza MFA: aggiungi almeno il permesso della sezione che deve usare.",
+      "Entra in gestione ma vede solo Dashboard, Onboarding guidato e Sicurezza MFA: aggiungi almeno il permesso della sezione che deve usare.",
     );
   }
 

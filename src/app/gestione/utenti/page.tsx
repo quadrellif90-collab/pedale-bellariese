@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -15,7 +15,9 @@ import {
   operatorInviteDisplayStatus,
   operatorInviteDisplayStatusLabel,
 } from "@/lib/operator-invites";
-import { asDate, formatDate, todayInRome } from "@/lib/utils";
+import { asDate, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import { InviteGrantFields } from "@/components/client/InviteGrantFields";
+import { cleanInviteRoleIds } from "@/lib/operator-invites";
 import { ListToolbar } from "@/components/ListToolbar";
 import { RolePermissionsEditor } from "@/components/client/RolePermissionsEditor";
 import { joinLoadErrors, loadOrError } from "@/lib/load-or-error";
@@ -59,7 +61,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   const q=param(sp,"q"),ruolo=param(sp,"ruolo"),statoInvito=param(sp,"statoInvito"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
   const visibleRoles=sortRows(roles.filter(r=>matches(q,r.name,r.description)&&(!ruolo||r.id===ruolo)),sort,dir,(r,k)=>k==="data"?r.createdAt||"":r.name,["nome","data"],"nome");
   const visibleUserRoles=sortRows(userRoles.filter(r=>matches(q,r.userName,r.userEmail,rolesById[r.roleId]?.name)&&(!ruolo||r.roleId===ruolo)),sort,dir,(r,k)=>k==="data"?r.createdAt||"":r.userName||r.userEmail,["nome","data"],"nome");
-  const visibleInvites=sortRows(invites.filter(i=>matches(q,i.name,i.email,rolesById[i.roleId]?.name)&&(!ruolo||i.roleId===ruolo)&&(!statoInvito||operatorInviteDisplayStatus(i,todayInRome())===statoInvito)),sort,dir,(i,k)=>k==="data"?i.createdAt||i.expiresOn||"":i.name||i.email,["nome","data"],"nome");
+  const visibleInvites=sortRows(invites.filter(i=>matches(q,i.name,i.email,...cleanInviteRoleIds(i).map((r:string)=>rolesById[r]?.name))&&(!ruolo||cleanInviteRoleIds(i).includes(ruolo))&&(!statoInvito||operatorInviteDisplayStatus(i,todayInRome())===statoInvito)),sort,dir,(i,k)=>k==="data"?i.createdAt||i.expiresOn||"":i.name||i.email,["nome","data"],"nome");
   const today = todayInRome();
   const defaultInviteExpiry = defaultOperatorInviteExpiry(today);
 
@@ -161,11 +163,10 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             <p className="mt-3 text-xs leading-relaxed text-nero/65">La rimozione di un ruolo toglie l'accesso alla gestione ma non cancella l'account né la scheda socio. L'ultimo amministratore non può essere rimosso.</p>
           </div>
 
-          <div className="card">
-            <h2 className="panel-title mb-2">Invita operatore</h2>
+          <div className="card" id="invita-operatore">
+            <h2 className="panel-title mb-2">Invita con ruoli e permessi</h2>
             <p className="mb-4 text-sm leading-relaxed text-nero/60">
-              Generiamo un link firmato monouso valido fino alla scadenza scelta: l&apos;operatore imposta la password e attiva
-              l&apos;account con i permessi del ruolo selezionato. Se l&apos;email è già registrata, l&apos;account viene aggiornato.
+              Wizard admin: scegli più ruoli, override e scadenza; controlla anteprima permessi effettivi. Link firmato monouso: permessi applicati solo dopo attivazione guidata e MFA consigliata.
             </p>
             <form action={inviteOperatorAction} className="grid gap-4">
               <div>
@@ -176,12 +177,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 <label htmlFor="f-email" className="label">Email *</label>
                 <input id="f-email" name="email" type="email" required className="input" />
               </div>
-              <div>
-                <label htmlFor="f-role-id" className="label">Ruolo *</label>
-                <select id="f-role-id" name="role_id" required className="select" defaultValue="segreteria">
-                  {operatorRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                </select>
-              </div>
+              <InviteGrantFields roles={roles.map((r:any)=>({id:r.id,name:r.name,description:r.description,permissions:r.id==="admin"?PERMISSIONS.map(p=>p.key):permsMap[r.id]||[]}))} permissions={[...PERMISSIONS]} defaultRoleIds={["segreteria"]} />
               <div>
                 <label htmlFor="f-expires-on" className="label">Scadenza invito *</label>
                 <input
@@ -204,7 +200,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
             </p>
           </div>
 
-          <div className="card">
+          <div className="card" id="inviti-operatori">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Inviti operatori</h2>
               <Badge tone="neutral">{visibleInvites.length} di {invites.length}</Badge>
@@ -214,7 +210,7 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                 {visibleInvites.map((invite) => {
                   const status = operatorInviteDisplayStatus(invite, today);
                   const tone = status === "in_attesa" ? "warn" : status === "usato" ? "ok" : status === "annullato" ? "danger" : "neutral";
-                  const roleLabel = rolesById[invite.roleId]?.name || invite.roleName || invite.roleId || "—";
+                  const roleLabel = cleanInviteRoleIds(invite).map((r:string)=>rolesById[r]?.name||r).join(", ") || invite.roleName || "—";
                   return (
                     <div key={invite.id} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">

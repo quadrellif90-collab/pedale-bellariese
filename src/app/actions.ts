@@ -73,10 +73,11 @@ import { buildAudienceSegment } from "@/lib/audience-segments";
 import { canCancelScheduledMessage } from "@/lib/campaign-status";
 import { queuePublishNoticeDraft } from "@/lib/publish-notify-server";
 import {
-  operatorInviteDisplayStatus,
-  parseOperatorInviteToken,
-  validateOperatorInviteExpiry,
+  cleanInviteRoleIds, cleanPermissionOverrides, effectiveInvitePermissions, inviteGrantAllowed,
+  operatorInviteDisplayStatus, parseOperatorInviteToken, validateOperatorInviteExpiry,
 } from "@/lib/operator-invites";
+import { cleanOnboardingProgress, onboardingProgress, visibleOnboardingFlows } from "@/lib/onboarding";
+import { getRolePermissionsMap } from "@/lib/auth";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import {
   guardianEmails,
@@ -311,6 +312,20 @@ function withQuery(path: string, params: Record<string, string | undefined | nul
 function safeBack(input: any, fallback: string): string {
   const value = String(input || "");
   return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+}
+function parseInviteGrant(fd:FormData,fallbackRole=""){
+ const roleIds=cleanInviteRoleIds({roleIds:fd.getAll("role_ids").map(String),roleId:str(fd,"role_id")||fallbackRole});
+ const grant:string[]=[],deny:string[]=[];
+ for(const key of ALL_PERMISSION_KEYS){const v=str(fd,`override_${key}`);if(v==="grant")grant.push(key);if(v==="deny")deny.push(key);}
+ return{roleIds,permissionOverrides:roleIds.includes("admin")?{grant:[],deny:[]}:cleanPermissionOverrides({grant,deny},ALL_PERMISSION_KEYS)};
+}
+async function validateInviteGrant(session:any,grant:{roleIds:string[];permissionOverrides:any}){
+ if(!grant.roleIds.length)throw new Error("Seleziona almeno un ruolo.");
+ const roles=await Promise.all(grant.roleIds.map(id=>getDoc(COLLECTIONS.roles,id)));
+ if(roles.some(r=>!r))throw new Error("Uno dei ruoli selezionati non è valido.");
+ const effective=effectiveInvitePermissions(await getRolePermissionsMap(),grant.roleIds,grant.permissionOverrides,[...ALL_PERMISSION_KEYS]);
+ if(!inviteGrantAllowed({inviterIsAdmin:session.isAdmin,inviterPermissions:session.permissions||[],roleIds:grant.roleIds,effectivePermissions:effective}))throw new Error("Non puoi concedere ruoli o permessi superiori ai tuoi.");
+ return{roles,effectivePermissions:effective,roleNames:roles.map((r:any,i:number)=>String(r.name||grant.roleIds[i]))};
 }
 
 async function loadCampaignAttachments(fd: FormData): Promise<CommunicationAttachmentRef[]> {
@@ -4916,20 +4931,19 @@ async function queueOperatorInviteEmail(input: {
   inviteId: string;
   name: string;
   email: string;
-  roleId: string;
-  roleName: string;
-  expiresOn: string;
-  createdBy: string;
+  roleId: string; roleIds?: string[]; roleName: string; permissionOverrides?: any; memberId?: string;
+  expiresOn: string; createdBy: string;
 }): Promise<{ emailQueued: boolean; messageId: string }> {
   const { inviteId, name, email, roleId, roleName, expiresOn, createdBy } = input;
-  const token = await createOperatorInviteToken({ id: inviteId, email, roleId, expiresOn });
+  const roleIds=input.roleIds?.length?input.roleIds:[roleId];
+  const token = await createOperatorInviteToken({ id: inviteId, email, roleId, roleIds, permissionOverrides:input.permissionOverrides, memberId:input.memberId, expiresOn });
   const base = await getBaseUrl();
   const link = `${base}/invito/${encodeURIComponent(token)}`;
   const site = await getSetting<any>("site", {});
   const club = String(site?.club_name || "Pedale Bellariese");
   const bodyMd = `Ciao${name ? ` ${name}` : ""},
 
-la segreteria di ${club} ti ha invitato come operatore con il ruolo **${roleName}**.
+la segreteria di ${club} ti ha invitato come operatore con i ruoli **${roleName}**.
 
 [Attiva il tuo account](${link})
 
@@ -4945,7 +4959,7 @@ Se non riconosci questo invito, ignora questa email.`;
       category: "servizio",
       channels: ["email"],
       recipients: [{ type: "user", id: inviteId, name, email }],
-      audience: { kind: "operator_invite", inviteId, roleId },
+      audience: { kind: "operator_invite", inviteId, roleId, roleIds },
       createdBy,
       processNow: true,
     });
@@ -4967,30 +4981,22 @@ export async function inviteOperatorAction(fd: FormData) {
     const session = await requirePermission("users.manage");
     const name = str(fd, "name");
     const email = normalizeEmail(fd.get("email"));
-    const roleId = str(fd, "role_id");
-    if (!name || !emailOk(email) || !roleId) throw new Error("Nome, email e ruolo sono obbligatori.");
-    const role = await getDoc(COLLECTIONS.roles, roleId);
-    if (!role) throw new Error("Ruolo non valido.");
+    if (!name || !emailOk(email)) throw new Error("Nome ed email sono obbligatori.");
+    const grant=parseInviteGrant(fd,"segreteria"); const validated=await validateInviteGrant(session,grant);
+    const roleIds=grant.roleIds, roleId=roleIds[0];
     const expiry = validateOperatorInviteExpiry(fd.get("expires_on"), todayInRome());
     if (expiry.ok === false) throw new Error(expiry.error);
     const expiresOn = expiry.expiresOn;
-    const roleName = String(role.name || roleId);
+    const roleName = validated.roleNames.join(", ");
     const inviteId = await createDoc(COLLECTIONS.operatorInvites, {
       name,
       email,
-      roleId,
-      roleName,
-      expiresOn,
-      status: "in_attesa",
-      createdBy: session.uid,
+      roleId, roleIds, roleName, permissionOverrides:grant.permissionOverrides, effectivePermissions:validated.effectivePermissions,
+      expiresOn, status: "in_attesa", createdBy: session.uid,
       createdByName: session.displayName || session.email || "",
     });
     const mailing = await queueOperatorInviteEmail({
-      inviteId,
-      name,
-      email,
-      roleId,
-      roleName,
+      inviteId, name, email, roleId, roleIds, roleName, permissionOverrides:grant.permissionOverrides,
       expiresOn,
       createdBy: session.uid,
     });
@@ -5001,8 +5007,8 @@ export async function inviteOperatorAction(fd: FormData) {
       action: "utente.invito",
       entityType: "operator_invite",
       entityId: inviteId,
-      summary: `Invitato operatore ${name} (${email}) con ruolo ${roleName}, scadenza ${expiresOn}`,
-      metadata: { email, roleId, expiresOn, emailQueued, messageId: mailing.messageId },
+      summary: `Invitato operatore ${name} (${email}) con ruoli ${roleName}, scadenza ${expiresOn}`,
+      metadata: { email, roleId, roleIds, permissionOverrides:grant.permissionOverrides, expiresOn, emailQueued, messageId: mailing.messageId },
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -5039,7 +5045,7 @@ export async function revokeOperatorInviteAction(fd: FormData) {
       entityType: "operator_invite",
       entityId: inviteId,
       summary: `Revocato invito operatore per ${invite.name || invite.email} (${invite.email})`,
-      metadata: { email: invite.email, roleId: invite.roleId },
+      metadata: { email: invite.email, roleId: invite.roleId, roleIds: cleanInviteRoleIds(invite) },
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -5063,27 +5069,22 @@ export async function renewOperatorInviteAction(fd: FormData) {
     if (!existing) throw new Error("Invito non trovato.");
     const status = operatorInviteDisplayStatus(existing, todayInRome());
     if (status !== "in_attesa") throw new Error("Puoi generare un nuovo invito solo da un invito in attesa.");
-    const role = await getDoc(COLLECTIONS.roles, String(existing.roleId || ""));
-    if (!role) throw new Error("Il ruolo dell'invito non è più disponibile.");
+    const grant={roleIds:cleanInviteRoleIds(existing),permissionOverrides:cleanPermissionOverrides(existing.permissionOverrides,ALL_PERMISSION_KEYS)};
+    const validated=await validateInviteGrant(session,grant);
     const expiry = validateOperatorInviteExpiry(existing.expiresOn, todayInRome());
     if (expiry.ok === false) throw new Error(expiry.error);
     const name = String(existing.name || "").trim();
     const email = normalizeEmail(existing.email);
-    const roleId = String(existing.roleId || "");
+    const roleIds=grant.roleIds, roleId=roleIds[0]||"";
     if (!name || !emailOk(email) || !roleId) throw new Error("Dati dell'invito non validi.");
-    const roleName = String(role.name || existing.roleName || roleId);
+    const roleName = validated.roleNames.join(", ");
     const expiresOn = expiry.expiresOn;
     const actorName = session.displayName || session.email || "";
     const newInviteId = await createDoc(COLLECTIONS.operatorInvites, {
       name,
       email,
-      roleId,
-      roleName,
-      expiresOn,
-      status: "in_attesa",
-      createdBy: session.uid,
-      createdByName: actorName,
-      replacesInviteId: inviteId,
+      roleId, roleIds, roleName, permissionOverrides:grant.permissionOverrides, effectivePermissions:validated.effectivePermissions, memberId:existing.memberId||"",
+      expiresOn, status: "in_attesa", createdBy: session.uid, createdByName: actorName, replacesInviteId: inviteId,
     });
     await updateDoc(COLLECTIONS.operatorInvites, inviteId, {
       status: "annullato",
@@ -5093,11 +5094,7 @@ export async function renewOperatorInviteAction(fd: FormData) {
       replacedByInviteId: newInviteId,
     });
     const mailing = await queueOperatorInviteEmail({
-      inviteId: newInviteId,
-      name,
-      email,
-      roleId,
-      roleName,
+      inviteId: newInviteId, name, email, roleId, roleIds, roleName, permissionOverrides:grant.permissionOverrides, memberId:existing.memberId||"",
       expiresOn,
       createdBy: session.uid,
     });
@@ -5151,8 +5148,8 @@ export async function acceptOperatorInviteAction(fd: FormData) {
       action: "utente.operatore",
       entityType: "user",
       entityId: result.userId,
-      summary: `Attivato account operatore ${result.name || result.email} (${result.email}) con ruolo ${result.roleId}`,
-      metadata: { inviteId: result.inviteId, roleId: result.roleId, created: result.created },
+      summary: `Attivato account operatore ${result.name || result.email} (${result.email}) con ruoli ${result.roleIds.join(", ")}`,
+      metadata: { inviteId: result.inviteId, roleId: result.roleId, roleIds: result.roleIds, created: result.created },
     });
   } catch (e) {
     const message = getErrorMessage(e);
@@ -6159,28 +6156,44 @@ export async function sendMemberInviteAction(fd: FormData) {
     const memberId = str(fd, "member_id");
     const member = await getDoc(COLLECTIONS.members, memberId);
     if (!member) throw new Error("Socio non trovato.");
+    if (member.contactOnly || member.inviteDisabled) throw new Error("Questa scheda è solo contatto: invito disabilitato.");
     const email = normalizeEmail(member.email || "");
     if (!emailOk(email)) throw new Error("Il socio non ha un'email valida in scheda.");
-    const token = await createAccountToken(memberId, 14, "attivazione-socio");
+    const grant=parseInviteGrant(fd,"atleta");
+    if(grant.roleIds.some(r=>r!=="atleta")||grant.permissionOverrides.grant.length||grant.permissionOverrides.deny.length){
+      if(!hasPermission(session,"users.manage"))throw new Error("Per invitare con ruoli/permessi staff serve il permesso Utenti e ruoli.");
+    }
+    const validated=await validateInviteGrant(session,grant);
+    const days=Math.min(30,Math.max(1,Number(str(fd,"expires_days"))||14));
+    const nonce=`${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
+    await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid});
+    const token = await createAccountToken(memberId, days, "attivazione-socio");
     const base = await getBaseUrl();
     const link = `${base}/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}`;
     const name = `${member.firstName || ""} ${member.lastName || ""}`.trim();
-    const bodyMd = `Ciao${name ? ` ${name}` : ""},\n\nil Pedale Bellariese ti invita ad attivare la tua area socio. Controlla i tuoi dati, completali e scegli la password:\n\n[Attiva la tua area socio](${link})\n\nIl link è personale e valido 14 giorni. Se non sei tu, ignora questa email.`;
-    await sendEmailNow({
-      to: email, name: name || email,
-      subject: "Attiva la tua area socio · Pedale Bellariese",
-      html: emailLayout({ title: "Attiva la tua area socio", bodyMd }),
-      text: markdownToText(bodyMd),
-    });
-    await updateDoc(COLLECTIONS.members, memberId, { inviteSentAt: new Date().toISOString() });
-    await logAudit({
-      actorUserId: session.uid, actorName: session.displayName || session.email || "",
-      action: "socio.invito-attivazione", entityType: "member", entityId: memberId,
-      summary: `Invito attivazione inviato a ${name || email}`,
-    });
-  } catch (e) { error = getErrorMessage(e); }
-  revalidatePath("/gestione/soci");
-  redirect(error ? withQuery("/gestione/soci", { errore: error }) : withQuery("/gestione/soci", { ok: "invito-socio" }));
+    const bodyMd = `Ciao${name ? ` ${name}` : ""},
+
+il Pedale Bellariese ti invita ad attivare la tua area socio con ruoli **${validated.roleNames.join(", ")}**. Il wizard guidato ti mostrerà dati, consensi, certificato, tesseramento, vestiario e notifiche:
+
+[Attiva la tua area socio](${link})
+
+Il link è personale, monouso e valido ${days} giorni. Se non sei tu, ignora questa email.`;
+    await sendEmailNow({to:email,name:name||email,subject:"Attiva la tua area socio · Pedale Bellariese",html:emailLayout({title:"Attiva la tua area socio",bodyMd}),text:markdownToText(bodyMd)});
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-attivazione",entityType:"member",entityId:memberId,summary:`Invito attivazione inviato a ${name||email} con ruoli ${validated.roleNames.join(", ")}`,metadata:{roleIds:grant.roleIds,permissionOverrides:grant.permissionOverrides,expiresDays:days}});
+  } catch(e){error=getErrorMessage(e);}
+  revalidatePath("/gestione/soci"); revalidatePath("/gestione/utenti");
+  redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio"}));
+}
+export async function revokeMemberInviteAction(fd:FormData){
+ let error="";try{const session=await requirePermission("members.write");const memberId=str(fd,"member_id");const member=await getDoc(COLLECTIONS.members,memberId);if(!member)throw new Error("Socio non trovato.");await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteRevokedAt:new Date().toISOString(),inviteRevokedBy:session.uid});await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-revocato",entityType:"member",entityId:memberId,summary:"Revocato invito attivazione socio"});}catch(e){error=getErrorMessage(e);}revalidatePath("/gestione/soci");redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio-revocato"}));
+}
+export async function saveOnboardingProgressAction(fd:FormData){
+ const session=await getSessionUser();if(!session)redirect("/login");
+ const flowId=str(fd,"flow_id"),stepId=str(fd,"step_id"),done=bool(fd,"done"),back=safeBack(str(fd,"back"),"/gestione/onboarding");
+ const user:any=await getDoc(COLLECTIONS.users,session.uid).catch(()=>null);const progress=cleanOnboardingProgress(user?.onboardingProgress);
+ if(progress[flowId]){progress[flowId]=done?[...new Set([...progress[flowId],stepId])]:progress[flowId].filter(x=>x!==stepId);}
+ await upsertDoc(COLLECTIONS.users,session.uid,{onboardingProgress:progress,onboardingPending:visibleOnboardingFlows(session.permissions?.includes("admin.access")?"staff":"member",session.permissions||[],session.isAdmin).some(f=>onboardingProgress(f,progress[f.id]||[]).percent<100),updatedAt:FieldValue.serverTimestamp()});
+ revalidatePath(back);redirect(back);
 }
 
 export async function completeMemberWizardAction(fd: FormData) {
@@ -6192,6 +6205,16 @@ export async function completeMemberWizardAction(fd: FormData) {
       throw new Error("Link non valido o scaduto: chiedi un nuovo invito alla segreteria.");
     }
     if (str(fd, "password") !== str(fd, "password_confirm")) throw new Error("Le password non coincidono.");
+    const certFile=getFile(fd,"certificate_file"); const certExpiry=parseDateFlexible(fd.get("certificate_expires_on"));
+    let uploadedCert:any=null;
+    if(certFile){
+      if(certFile.size>10*1024*1024)throw new Error("Certificato oltre 10 MB.");
+      const mimeOk=["application/pdf","image/jpeg","image/png","image/webp"].includes(certFile.type||"");
+      const extOk=/\.(pdf|jpe?g|png|webp)$/i.test(certFile.name);
+      if(!mimeOk&&!extOk)throw new Error("Formato certificato non supportato: PDF o JPG/PNG/WebP.");
+      if(!certExpiry)throw new Error("Inserisci scadenza certificato.");
+      uploadedCert=await uploadPrivateDocument(Buffer.from(await certFile.arrayBuffer()),certFile.name);
+    }
     await activateMemberWizard(memberId, {
       firstName: str(fd, "first_name"), lastName: str(fd, "last_name"),
       phone: str(fd, "phone"), birthDate: str(fd, "birth_date"),
@@ -6206,6 +6229,17 @@ export async function completeMemberWizardAction(fd: FormData) {
         marketing: bool(fd, "consent_marketing"),
       },
     }, str(fd, "password"));
+    if(uploadedCert){
+      await createDoc(COLLECTIONS.medicalCertificates,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:uploadedCert.fileId,fileName:uploadedCert.name,reviewStatus:"in_attesa",notes:"Caricato da wizard attivazione",uploadedBy:memberId});
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:false});
+    } else if(certExpiry){
+      await createDoc(COLLECTIONS.medicalCertificates,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:"",fileName:"",reviewStatus:"in_attesa",notes:"Scadenza dichiarata da wizard, file da caricare",uploadedBy:memberId});
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
+    } else {
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
+      await createDoc(COLLECTIONS.notifications,{type:"certificato-mancante",audience:"staff",memberId,title:"Certificato mancante",body:"Un socio ha completato attivazione senza certificato.",read:false,createdAt:new Date().toISOString()}).catch(()=>undefined);
+    }
+    await updateDoc(COLLECTIONS.members,memberId,{prefs:JSON.stringify({email_service:bool(fd,"notify_email"),email_marketing:bool(fd,"consent_marketing"),telegram:bool(fd,"notify_telegram"),push:bool(fd,"notify_push"),inapp:true})}).catch(()=>undefined);
     await logAudit({
       actorUserId: memberId, actorName: `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim(),
       action: "socio.wizard-completato", entityType: "member", entityId: memberId,
