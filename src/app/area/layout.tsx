@@ -17,6 +17,7 @@ const TABS = [
   { href: "/area/vestiario", label: "Vestiario" },
   { href: "/area/eventi", label: "Eventi" },
   { href: "/area/comunicazioni", label: "Comunicazioni" },
+  { href: "/area/social", label: "Social e foto" },
   { href: "/area/onboarding", label: "Onboarding guidato" },
   { href: "/area/preferenze", label: "Preferenze" },
 ];
