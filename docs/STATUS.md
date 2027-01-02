@@ -1,5 +1,9 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
+
+- Anomalia corretta: snapshot documenti vestiario genera, mostra e scarica solo Excel completo e PDF completo; rimosso download CSV dallo snapshot e rifiutato `formato=csv` dalla route snapshot. CSV resta disponibile solo come export gestionale separato fuori snapshot. Nessun invio reale.
+
 ## Aggiornamento 2027-01-02 — fix correzione righe e conferma ordine staff
 
 - Bug produzione corretto: righe storiche/importate senza `campaignItemId` ora precompilano quantità/taglie/variazioni/note in “Correggi righe ordine” staff e area socio tramite aggancio capo+variante/taglia base; totale live parte dal totale esistente, diff righe/note/pezzi/totale visibile e conferma obbligatoria prima salvataggio staff. Salvataggio vuoto/azzeramento bloccato server-side senza motivo esplicito + conferma azzeramento; righe non agganciabili bloccano salvataggio per non perderle.

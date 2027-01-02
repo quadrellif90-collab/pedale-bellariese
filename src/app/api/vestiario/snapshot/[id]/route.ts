@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { COLLECTIONS, getDoc } from "@/lib/data";
-import { buildOrderDocumentSections, buildOrderPdf, type OrderDocumentKind } from "@/lib/order-flow";
+import { buildOrderDocumentSections, buildOrderPdf, ORDER_SNAPSHOT_FORMATS, type OrderDocumentKind } from "@/lib/order-flow";
 import { loadCampaignOrderData } from "@/lib/order-flow-server";
-import { toSectionedCsv } from "@/lib/exports";
 import { downloadPrivateFile } from "@/lib/storage";
 import { getErrorMessage } from "@/lib/utils";
 import { buildXlsxWorkbook } from "@/lib/xlsx-export";
@@ -18,7 +17,7 @@ function sectionsContainGenericCapo(sections: any[]): boolean {
 
 /**
  * Download snapshot: solo clothing.manage, audit.
- * Nuovi snapshot: Excel+PDF completi; CSV generato al download dalle sezioni.
+ * Snapshot: solo Excel+PDF completi; CSV non supportato (resta export gestionale separato).
  * Snapshot storici con fallback "Capo": sezioni rigenerate/mappate dal
  * catalogo corrente per mostrare articolo/tipo/taglia reali.
  */
@@ -31,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!snapshot) return new NextResponse("Snapshot non trovato", { status: 404 });
   const requestedKind = (req.nextUrl.searchParams.get("tipo") || "completo") as OrderDocumentKind;
   const format = req.nextUrl.searchParams.get("formato") || "xlsx";
-  if (!["completo", "riepilogo", "distributore", "soci"].includes(requestedKind) || !["xlsx", "csv", "pdf"].includes(format)) {
+  if (!["completo", "riepilogo", "distributore", "soci"].includes(requestedKind) || !(ORDER_SNAPSHOT_FORMATS as readonly string[]).includes(format)) {
     return new NextResponse("Documento non supportato", { status: 400 });
   }
   const kind: OrderDocumentKind = requestedKind === "riepilogo" ? "completo" : requestedKind;
@@ -40,8 +39,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     let buffer: Buffer;
     let filename = file?.name || `ordini-vestiario-completi.${format}`;
-    let contentType = file?.contentType || (format === "pdf" ? "application/pdf" : format === "csv" ? "text/csv; charset=utf-8" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    const needsRegeneration = !file?.fileId || format === "csv" || sectionsContainGenericCapo(storedSections) || kind === "completo" && !(snapshot.files || []).some((f: any) => f.kind === "completo");
+    let contentType = file?.contentType || (format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const needsRegeneration = !file?.fileId || sectionsContainGenericCapo(storedSections) || kind === "completo" && !(snapshot.files || []).some((f: any) => f.kind === "completo");
     if (file?.fileId && !needsRegeneration) {
       buffer = Buffer.from(await downloadPrivateFile(file.fileId));
     } else {
@@ -58,8 +57,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           columns: section.columns,
           rows: section.rows,
         })));
-      } else if (format === "csv") {
-        buffer = Buffer.from(`\uFEFF${toSectionedCsv(sections)}`, "utf8");
       } else {
         buffer = buildOrderPdf(`Ordini vestiario completi · ${snapshot.campaignName || "Vestiario"}`, sections);
       }

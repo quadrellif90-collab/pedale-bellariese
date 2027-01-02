@@ -565,7 +565,6 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                     <span className="flex flex-wrap gap-1">
                       <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=xlsx`} className="btn-outline btn-sm">Excel completo</a>
                       <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=pdf`} className="btn-outline btn-sm">PDF completo</a>
-                      <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=csv`} className="btn-outline btn-sm">CSV download</a>
                     </span>
                   </li>
                 ))}
