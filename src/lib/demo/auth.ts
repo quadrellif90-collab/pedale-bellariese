@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Auth demo locale: utenti fittizi, password unica documentata "demo1234".
- * Cookie fb_session = JSON {demo: uid}. Solo sviluppo (guard backend.ts).
+ * Cookie pb_session = JSON {demo: uid}. Solo sviluppo (guard backend.ts).
  * Login demo:
  *  admin@pedale.demo / demo1234       (admin)
  *  socio@pedale.demo / demo1234       (socio base)

@@ -23,7 +23,7 @@ export type { SessionUser, PermissionKey };
 export { ALL_PERMISSION_KEYS };
 
 export function sessionCookieName(): string {
-  return "fb_session";
+  return "pb_session";
 }
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {

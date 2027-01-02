@@ -15,7 +15,7 @@
 - [x] **8d Fix correzione righe/conferma staff**: precompilazione ordini storici senza `campaignItemId`, totale live/diff/conferma obbligatoria, blocco azzeramento senza motivo+conferma, righe non agganciabili protette; staff `clothing.manage` invia conferma al socio con anteprima destinatario/canali reali, audit/retry, senza modificare ordine. Nessun invio a soci reali nei test.
 - [x] **8e Snapshot solo Excel/PDF**: snapshot documenti vestiario senza CSV in generazione, interfaccia e download; CSV solo export gestionale separato.
 - [x] **8f Ordine vestiario compatto dropdown**: schede capo con foto sempre visibile, ricerca/categoria/solo selezionati, accordion uno alla volta, dropdown taglia/variante, quantità/variazione, aggiungi/modifica/rimuovi righe e riepilogo sticky; applicato area socio, inserimento staff e correzione staff preservando precompilazione/diff/anti-azzeramento.
-- [~] **9 Inviti/MFA/backup restore**: prossimo step; inviti solo approvati Filippo (per ora nessuno), MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare.
+- [~] **9 Inviti/MFA/backup restore**: prossimo step; inviti solo approvati Filippo (per ora nessuno), MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare. QA ruoli demo locale ripetuta 2027-01-02 (evidenza `docs/QA_RUOLI.md`, 3 bug corretti); restano browser Filippo: voce messa-in-esercizio «da controllare», cron GitHub verde, mobile reale.
 
 
 ## Wave master prompt 2027-01-01 (audit 2 lane)

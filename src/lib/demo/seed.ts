@@ -127,9 +127,9 @@ export function demoSeed(): Record<string, DemoDoc[]> {
       d("demo-cert2", { memberId: "demo-m5", status: "approved", expiresOn: "2027-01-20", expiryDate: "2027-01-20" }),
       d("demo-cert3", { memberId: "demo-m7", status: "pending", expiresOn: "2027-06-30", expiryDate: "2027-06-30" }),
     ],
-    membership_types: [d("demo-mt1", { name: "Quota annuale 2027", season: 2027, priceCents: 6000, active: true })],
+    membership_types: [d("demo-mt1", { name: "Quota annuale 2027", seasonYear: 2027, defaultFeeCents: 6000, active: true, sortOrder: 1 })],
     memberships: MEMBERS.slice(0, 5).map(([id], i) =>
-      d(`demo-ms${i + 1}`, { memberId: id, typeId: "demo-mt1", season: 2027, status: "attivo", cardNumber: "DEMO" + (1000 + i), category: "Amatori" })),
+      d(`demo-ms${i + 1}`, { memberId: id, typeId: "demo-mt1", membershipTypeName: "Quota annuale 2027", seasonYear: 2027, status: "attivo", paymentStatus: i === 1 ? "pagato" : "da_pagare", feeCents: 6000, validFrom: "2027-01-01", validUntil: "2027-12-31", cardNumber: "DEMO" + (1000 + i), category: "Amatori" })),
     payments: [
       d("demo-p1", { memberId: "demo-m2", amountCents: 6000, method: "bonifico", status: "registrato", paidOn: "2027-01-01", description: "Quota 2027 (demo)" }),
       d("demo-p2", { memberId: "demo-m5", amountCents: 10500, method: "contanti", status: "registrato", paidOn: "2027-01-01", description: "Ordine vestiario (demo)" }),

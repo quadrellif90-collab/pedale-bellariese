@@ -79,8 +79,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         intro={`Uno sguardo d'insieme su soci, scadenze, ordini ed eventi. ${session.displayName ? `Ciao ${String(session.displayName).split(" ")[0]}.` : ""}`}
         actions={
           <>
-            <Link href="/gestione/soci" className="btn-outline btn-sm">Soci</Link>
-            <Link href="/gestione/comunicazioni" className="btn-primary btn-sm"><Icon name="send" /> Nuova comunicazione</Link>
+            {hasPermission(session, "members.read") ? <Link href="/gestione/soci" className="btn-outline btn-sm">Soci</Link> : null}
+            {hasPermission(session, "communications.send") ? <Link href="/gestione/comunicazioni" className="btn-primary btn-sm"><Icon name="send" /> Nuova comunicazione</Link> : null}
           </>
         }
       />
@@ -89,10 +89,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
       <ListToolbar action="/gestione" q={q} placeholder="Cerca nelle liste dashboard…" total={expiring.length+upcomingEvents.length+unpaidMemberships.length} shown={expiringFiltered.length+eventsFiltered.length+unpaidFiltered.length} sort={sort} dir={dir} sortOptions={[{value:"scadenza",label:"Scadenza certificato"},{value:"nome",label:"Nome socio"}]} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
-        <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring30)} hint={`${pendingCerts.length} da verificare · ${expiring.length} soci da controllare`} href="/gestione/certificati" />
-        <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href="/gestione/tesseramenti" />
-        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href="/gestione/vestiario" />
+        <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href={hasPermission(session, "members.read") ? "/gestione/soci" : undefined} />
+        <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring30)} hint={`${pendingCerts.length} da verificare · ${expiring.length} soci da controllare`} href={hasPermission(session, "certificates.verify") ? "/gestione/certificati" : undefined} />
+        <StatCard label="Quote da incassare" value={String(unpaidMemberships.length)} hint={`Stagione ${year}`} href={hasPermission(session, "memberships.manage") ? "/gestione/tesseramenti" : undefined} />
+        <StatCard label="Ordini in lavorazione" value={String(openOrders.length)} hint={`${readyOrders.length} pronti per il ritiro · ${queued} messaggi in coda · ${subscribers} iscritti mailing`} href={hasPermission(session, "clothing.manage") ? "/gestione/vestiario" : undefined} />
       </div>
 
       <section className="card mt-4" aria-label="KPI operativi"><h2 className="panel-title mb-4">KPI operativi</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -119,7 +119,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Certificati da tenere d'occhio</h2>
-            <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
+            {hasPermission(session, "certificates.verify") ? <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link> : null}
           </div>
           {expiringFiltered.length ? (
             <div className="table-wrap">
@@ -182,7 +182,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Prossimi eventi</h2>
-            <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Gestisci</Link>
+            {hasPermission(session, "events.manage") ? <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Gestisci</Link> : null}
           </div>
           {eventsFiltered.length ? (
             <div className="space-y-2.5">
@@ -197,14 +197,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))}
             </div>
           ) : (
-            <p className="text-sm text-nero/65">Nessun evento pubblicato in programma. <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</p>
+            <p className="text-sm text-nero/65">Nessun evento pubblicato in programma.{hasPermission(session, "events.manage") ? <> <Link href="/gestione/eventi" className="font-semibold underline">Crea il primo evento</Link>.</> : null}</p>
           )}
         </section>
 
         <section className="card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="panel-title">Quote e tesseramenti</h2>
-            <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
+            {hasPermission(session, "memberships.manage") ? <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link> : null}
           </div>
           {unpaidFiltered.length ? (
             <div className="space-y-2.5">
