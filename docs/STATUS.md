@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — Step 7 chiuso, Step 8 dataset corretto pronto
+
+- Filippo ha detto «Passa step 7»: QA ruoli/browser/mobile chiusa per suo giudizio.
+- Step 8: dal backup protetto pre-reset (1.107 righe) preparato dataset corretto idempotente da 799 righe: 120 soci (14 attivi, 106 in attesa, 26 contatti non tesserati senza invito dopo rimozione 2 schede vuote duplicate), 107 tesseramenti (15 nel 2027, 14 attivi), 93 certificati, campagna vestiario 2027 con 81 ordini/337 righe e totale ricalcolato automaticamente dalle righe (17.190 euro), 11 metadati documenti collegati ai PDF già nel bucket privato. Colombari separato da Enrico secondo incrocio MyACSI, Zamagni non attivo finché non ufficializzato/senza certificato. Esclusi audit/rate-limit, catalogo/sponsor/ruoli bootstrap (riferimenti ordini rimappati agli ID bootstrap) e impostazioni site/system (bootstrap e segreti correnti non sovrascritti).
+- Non ancora verificato: esecuzione SQL nel Supabase di produzione (sessione Filippo) e conteggi live post-caricamento. Nessun invito inviato, MyACSI non modificato. Health produzione Supabase/storage ok e pagine pubbliche 200 verificati prima del caricamento.
+
 ## Aggiornamento 2027-01-02 — filtri e ordinamento ovunque
 
 - Ricerca/filtri/ordinamento asc-desc con componente condiviso `ListToolbar` estesi a liste pubbliche (eventi, news, vestiario, mappa, sponsor home), area soci (ordini, eventi, notifiche, certificati/documenti, tesseramento/pagamenti) e gestione (utenti/ruoli/inviti, audit, import/duplicati, verbali, messaggi, sponsor, contenuti, famiglie, fornitori, iscrizioni, libro soci, mailing, rimborsi, spese, stagioni, check-in, iscritti evento, prima nota, certificazione 730, magazzino varianti/giacenze, ricerca globale), oltre alle liste già coperte (soci, certificati, tesseramenti, pagamenti, eventi, comunicazioni, MyACSI/documenti, dashboard, ordini/capi vestiario).

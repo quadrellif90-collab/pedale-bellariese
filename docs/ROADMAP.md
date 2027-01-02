@@ -8,8 +8,8 @@
 - [x] **4 Soci/tessere/certificati**: validazioni/blocchi rinnovo-evento, CF univoco anteprima, categoria età warning, certificato scaduto/mancante blocco.
 - [x] **5 Catalogo/ordini**: catalogo bootstrap 34 capi/varianti/foto, filtri/ordinamento/popup, ordini vuoti empty-state.
 - [x] **6 Eventi/comunicazioni/notifiche**: empty-state, avvisi pubblicazione approvati, email/Telegram/push esistenti, blocco iscrizione regole MyACSI.
-- [~] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; giudizio mobile/browser Filippo resta.
-- [ ] **8 Caricamento dati corretti**: solo incrocio 2026/2027 approvato Filippo, anteprima, nessun dato non verificato.
+- [x] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; Filippo ha detto «Passa step 7» il 2027-01-02.
+- [~] **8 Caricamento dati corretti**: dataset corretto preparato dal backup protetto pre-reset (799 righe idempotenti ON CONFLICT DO NOTHING: 120 soci/14 attivi, 26 contatti non tesserati dopo dedup, 107 tesseramenti, 93 certificati, 81 ordini/337 righe totale ricalcolato dalle righe 17.190 euro, 11 metadati documenti bucket; Colombari separato, Zamagni non attivo, bootstrap catalogo/sponsor/ruoli non sovrascritto, segreti system non ripristinati). Esecuzione SQL in Supabase e verifica conteggi live restano da completare nella sessione Filippo.
 - [ ] **9 Inviti/MFA/backup restore**: inviti approvati, MFA Filippo password+QR, backup dump + restore isolato verificato.
 
 
