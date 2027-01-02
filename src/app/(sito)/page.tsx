@@ -4,6 +4,7 @@ import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
 import { ListToolbar } from "@/components/ListToolbar";
 import { SponsorCarousel } from "@/components/client/SponsorCarousel";
+import { SocialFollowButtons } from "@/components/site/SocialFollowButtons";
 import { toSponsorCarouselItems } from "@/lib/sponsors";
 import { matches, param, sortRows } from "@/lib/list-filters";
 
@@ -82,6 +83,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <Link href="/club" className="btn-outline w-full border-bianco/30 px-6 py-3.5 text-[15px] text-bianco hover:border-cyano hover:bg-cyano hover:text-nero sm:w-auto sm:px-7 sm:py-4">
                 Scopri il club
               </Link>
+            </div>
+            <div className="reveal reveal-delay-3 mt-5">
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-bianco/75">Segui il gruppo</div>
+              <SocialFollowButtons facebook={settings.facebook} instagram={settings.instagram} variant="light" />
             </div>
           </div>
           <aside className="hidden rounded-3xl border border-white/15 bg-white/[0.07] p-6 text-bianco backdrop-blur-xl lg:block" aria-label="Prossimi appuntamenti">
@@ -352,8 +357,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <p className="mt-2 text-sm leading-relaxed text-nero/65">Segui i canali ufficiali; foto e contenuti completi approvati dal club sono visibili in area soci dopo accesso.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {settings.instagram ? <a href={settings.instagram} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm">Segui su Instagram</a> : null}
-            {settings.facebook ? <a href={settings.facebook} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Gruppo Facebook</a> : null}
+            <SocialFollowButtons facebook={settings.facebook} instagram={settings.instagram} />
             <Link href="/login?next=/area/social" className="btn-outline btn-sm">Accedi alla gallery</Link>
           </div>
         </div>

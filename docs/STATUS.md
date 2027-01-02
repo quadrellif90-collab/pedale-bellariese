@@ -7,6 +7,11 @@
 - Feed automatico opzionale server-only: env Render `META_INSTAGRAM_USER_ID`, `META_INSTAGRAM_ACCESS_TOKEN`, `META_FACEBOOK_PAGE_ID`, `META_FACEBOOK_PAGE_ACCESS_TOKEN`; richiede account Instagram professionale/Pagina Facebook, Meta app/permessi/review e token inserito da Filippo. Senza configurazione resta gallery curata, niente scraping/password.
 - Sito pubblico: solo Follow Instagram/Facebook e invito login gallery, nessun contenuto social completo anonimo.
 - Sponsor in circolo: carousel con rotazione lenta, pausa hover/touch/focus/manuale, frecce, reduced-motion e dimensioni fisse in home, footer, eventi e area social; tutti i 19 sponsor bootstrap con logo ruotano/sono raggiungibili.
+## Aggiornamento 2027-01-02 — pulsanti Follow Facebook/Instagram
+
+- Sito: pulsanti ufficiali “Segui su Facebook” (gruppo club) e “Segui su Instagram” in header desktop, menu mobile, home, contatti e footer; accessibili, target touch mobile, nuova scheda con `noopener noreferrer`.
+- Area socio: card in Preferenze e onboarding se non completata; link ufficiali, conferma manuale “Ho già seguito”, profilo personale facoltativo URL/handle validato, modifica/scollega. Nessuna password, scraping o OAuth finto; OAuth automatico dichiarato non attivo perché richiederebbe app Meta/revisione/permessi.
+- Privacy: stato/profilo salvati in `members.socialFollows`, privato di default e visibile solo al socio; staff con `members.read` vede profilo solo se socio consente visibilità staff. Sollecito onboarding nascosto quando entrambi completati.
 
 ## Aggiornamento 2027-01-02 — fix Step 9 segreti/cron/MyACSI/Brevo
 
