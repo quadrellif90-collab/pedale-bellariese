@@ -40,6 +40,7 @@ import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-serve
 import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { isMinorMember, memberGuardians } from "@/lib/guardians";
+import { staffVisibleSocialFollows } from "@/lib/social-follow";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +97,7 @@ export default async function MemberDetailPage({
   const renewalSeason = renewal.status === "ok" ? renewal.seasonYear : 0;
   const seasonTypes = membershipTypesForSeason(types, year);
   const pendingMembership = memberships.find((m) => membershipHasUnpaidBalance(m, today));
+  const visibleSocialFollows = staffVisibleSocialFollows(member.socialFollows);
 
   return (
     <div>
@@ -263,6 +265,24 @@ export default async function MemberDetailPage({
               ) : null}
             </form>
           </section>
+
+          {visibleSocialFollows.length ? (
+            <section className="card">
+              <h2 className="panel-title mb-2">Profili social condivisi dal socio</h2>
+              <p className="mb-4 text-xs leading-relaxed text-nero/65">Visibili solo allo staff autorizzato perché il socio ha dato consenso. I profili privati non vengono mostrati.</p>
+              <div className="space-y-2">
+                {visibleSocialFollows.map((social) => (
+                  <div key={social.platform} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                    <div>
+                      <div className="text-sm font-semibold">{social.label} · segue il club</div>
+                      <div className="text-xs text-nero/65">{social.profileHandle || "Profilo non indicato"}</div>
+                    </div>
+                    {social.profileUrl ? <a href={social.profileUrl} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri profilo <Icon name="external" /></a> : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           {canVerify ? <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">

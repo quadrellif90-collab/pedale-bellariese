@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — pulsanti Follow Facebook/Instagram
+
+- Sito: pulsanti ufficiali “Segui su Facebook” (gruppo club) e “Segui su Instagram” in header desktop, menu mobile, home, contatti e footer; accessibili, target touch mobile, nuova scheda con `noopener noreferrer`.
+- Area socio: card in Preferenze e onboarding se non completata; link ufficiali, conferma manuale “Ho già seguito”, profilo personale facoltativo URL/handle validato, modifica/scollega. Nessuna password, scraping o OAuth finto; OAuth automatico dichiarato non attivo perché richiederebbe app Meta/revisione/permessi.
+- Privacy: stato/profilo salvati in `members.socialFollows`, privato di default e visibile solo al socio; staff con `members.read` vede profilo solo se socio consente visibilità staff. Sollecito onboarding nascosto quando entrambi completati.
+
 ## Aggiornamento 2027-01-02 — fix Step 9 segreti/cron/MyACSI/Brevo
 
 - Impostazioni: segreti interni cron/webhook Telegram/Brevo e VAPID solo booleani generato/mancante; URL webhook Brevo con token mascherato; valore cron non più renderizzato; rotazione Brevo via API Brevo senza URL/token nel redirect. Test sorgente anti-regressione.

@@ -77,6 +77,7 @@ import {
   operatorInviteDisplayStatus, parseOperatorInviteToken, validateOperatorInviteExpiry,
 } from "@/lib/operator-invites";
 import { cleanOnboardingProgress, onboardingProgress, visibleOnboardingFlows } from "@/lib/onboarding";
+import { unlinkSocialFollow, updateSocialFollow, type SocialPlatform } from "@/lib/social-follow";
 import { getRolePermissionsMap } from "@/lib/auth";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
 import {
@@ -968,6 +969,71 @@ export async function savePreferencesAction(fd: FormData) {
   }
   revalidatePath("/area/preferenze")
   redirect(error ? withQuery("/area/preferenze", { errore: error }) : "/area/preferenze?ok=salvato")
+}
+
+
+function socialFollowBack(fd: FormData): string {
+  const back = str(fd, "back");
+  return back === "/area/onboarding#social" ? back : "/area/preferenze#social";
+}
+
+export async function saveSocialFollowAction(fd: FormData) {
+  const back = socialFollowBack(fd);
+  let error = "";
+  try {
+    const { session, member } = await requireMemberSession();
+    const platform = str(fd, "platform") as SocialPlatform;
+    const socialFollows = updateSocialFollow(member.socialFollows, platform, {
+      profile: str(fd, "profile"),
+      visibility: bool(fd, "visibility_staff") ? "staff" : "private",
+    });
+    await updateDoc(COLLECTIONS.members, member.id, {
+      socialFollows,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
+      action: "socio.social-collega",
+      entityType: "member",
+      entityId: member.id,
+      summary: `Conferma manuale follow ${platform}`,
+      metadata: { platform, visibility: socialFollows[platform].visibility, profileLinked: Boolean(socialFollows[platform].profileUrl) },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/area/preferenze");
+  revalidatePath("/area/onboarding");
+  redirect(error ? withQuery(back.split("#")[0], { errore: error }) + "#social" : back.split("#")[0] + "?ok=social#social");
+}
+
+export async function unlinkSocialFollowAction(fd: FormData) {
+  const back = socialFollowBack(fd);
+  let error = "";
+  try {
+    const { session, member } = await requireMemberSession();
+    const platform = str(fd, "platform") as SocialPlatform;
+    const socialFollows = unlinkSocialFollow(member.socialFollows, platform);
+    await updateDoc(COLLECTIONS.members, member.id, {
+      socialFollows,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email,
+      action: "socio.social-scollega",
+      entityType: "member",
+      entityId: member.id,
+      summary: `Scollegamento follow ${platform}`,
+      metadata: { platform },
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/area/preferenze");
+  revalidatePath("/area/onboarding");
+  redirect(error ? withQuery(back.split("#")[0], { errore: error }) + "#social" : back.split("#")[0] + "?ok=social-scollegato#social");
 }
 
 export async function uploadCertificateAction(fd: FormData) {

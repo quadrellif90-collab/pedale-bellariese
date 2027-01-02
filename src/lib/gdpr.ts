@@ -168,6 +168,7 @@ export async function anonymizeMember(
     jerseySize: "",
     tags: ["anonimizzato"],
     notes: "",
+    socialFollows: {},
     prefs: JSON.stringify({ email_service: false, email_marketing: false, telegram: false, push: false, inapp: false }),
     status: "cessato",
     updatedAt: new Date().toISOString(),
