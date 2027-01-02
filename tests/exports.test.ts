@@ -102,7 +102,7 @@ describe("export elenchi del gestionale", () => {
     expect(rows[0]).toMatchObject({ garment: "Pantaloncino", variant: "M", quantity: 1, unitPrice: 45, lineTotal: 45, status: "Ordinato" });
     expect(rows[1]).toMatchObject({ garment: "Maglia estiva", variant: "S · Rosso", quantity: 3, unitPrice: 35, lineTotal: 105 });
     expect(rows[2]).toMatchObject({ garment: "Maglia estiva", quantity: 2, unitPrice: 35, lineTotal: 70, status: "Pronto per il ritiro" });
-    expect(ORDER_COLUMNS.map((c) => c.header)).toEqual(["Socio", "Ordine", "Campagna", "Capo", "Variante", "Variazione", "Quantità", "Prezzo base", "Supplemento variazione", "Prezzo unitario", "Totale", "Stato", "Pagamento", "Versione", "Note"]);
+    expect(ORDER_COLUMNS.map((c) => c.header)).toEqual(["Socio", "Ordine", "Campagna", "Articolo", "Tipo prodotto", "Variante", "Variazione", "Quantità", "Prezzo base", "Supplemento variazione", "Prezzo unitario", "Totale", "Stato", "Pagamento", "Versione", "Note"]);
   });
 
   it("esporta le iscrizioni all'evento: confermate, lista d'attesa, annullate", () => {
@@ -137,7 +137,7 @@ describe("export elenchi del gestionale", () => {
     const ordersCsv = toCsv(ORDER_COLUMNS, [
       { orderNumber: "PB-2026-1", garment: "Maglia", variant: "L", quantity: 2, unitPrice: 35, lineTotal: 70, status: "Inviata" },
     ]);
-    expect(ordersCsv.split("\r\n")[1]).toContain("PB-2026-1;;Maglia;L;;2;");
+    expect(ordersCsv.split("\r\n")[1]).toContain("PB-2026-1;;Maglia;;L;;2;");
   });
 
   it("genera il foglio di calcolo XLSX con le stesse righe e importi numerici", async () => {
@@ -151,7 +151,7 @@ describe("export elenchi del gestionale", () => {
     expect(ws!.getRow(1).getCell(1).value).toBe("Socio");
     expect(ws!.getRow(2).getCell(1).value).toBe("Mario Rossi");
     expect(ws!.getRow(2).getCell(9).value).toBe(50);
-    expect(ws!.getRow(2).getCell(9).numFmt).toBe("#,##0.00");
+    expect(ws!.getRow(2).getCell(9).numFmt).toBe("€ #,##0.00");
     expect(ws!.getRow(4).getCell(1).value).toBe("Luca Verdi");
   });
 
@@ -420,7 +420,7 @@ describe("export pagamenti e scheda socio", () => {
     expect(wb.worksheets.map((ws) => ws.name)).toEqual(["Anagrafica", "Certificati", "Tesseramenti", "Quote", "Ordini"]);
     expect(wb.getWorksheet("Anagrafica")!.getRow(2).getCell(1).value).toBe("Codice socio");
     expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).value).toBe(50);
-    expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).numFmt).toBe("#,##0.00");
+    expect(wb.getWorksheet("Quote")!.getRow(2).getCell(4).numFmt).toBe("€ #,##0.00");
     expect(wb.getWorksheet("Ordini")!.getRow(2).getCell(4).value).toBe("Maglia estiva");
   });
 });

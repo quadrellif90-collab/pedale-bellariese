@@ -307,7 +307,7 @@ describe("export CSV/XLSX della prima nota", () => {
     expect(movimenti.getRow(1).getCell(7).value).toBe("Importo lordo");
     expect(movimenti.getRow(1).getCell(8).value).toBe("Importo netto");
     expect(movimenti.getRow(2).getCell(7).value).toBe(70);
-    expect(movimenti.getRow(2).getCell(7).numFmt).toBe("#,##0.00");
+    expect(movimenti.getRow(2).getCell(7).numFmt).toBe("€ #,##0.00");
     const riepilogo = wb.getWorksheet("Riepilogo per conto")!;
     expect(riepilogo.getRow(1).getCell(1).value).toBe("Conto");
     expect(riepilogo.getRow(2).getCell(1).value).toBe("Cassa (contanti)");

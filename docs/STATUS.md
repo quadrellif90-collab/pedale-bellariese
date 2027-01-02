@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — fix correzione righe e conferma ordine staff
+
+- Bug produzione corretto: righe storiche/importate senza `campaignItemId` ora precompilano quantità/taglie/variazioni/note in “Correggi righe ordine” staff e area socio tramite aggancio capo+variante/taglia base; totale live parte dal totale esistente, diff righe/note/pezzi/totale visibile e conferma obbligatoria prima salvataggio staff. Salvataggio vuoto/azzeramento bloccato server-side senza motivo esplicito + conferma azzeramento; righe non agganciabili bloccano salvataggio per non perderle.
+- Staff `clothing.manage`: nuova funzione “Invia conferma ordine al socio” con anteprima destinatario/canali reali (in-app/email/Telegram collegato/push attiva), conferma invio, audit `ordine.conferma-inviata`, stato/retry esistenti; non modifica righe/totale/stato/versione. Nessun invio a soci reali nei test.
+- Resta prova Filippo su proprio ordine email/Telegram/snapshot e Step 9 inviti approvati/MFA/backup-restore/cron.
+
 ## Aggiornamento 2027-01-02 — flusso ordini completo e totale foglio chiuso
 
 - Correzione ordini dal foglio originale completata e verificata in produzione: **78 ordini, 279 righe, 312 pezzi, totale 13.965 euro**, health ok. Foglio originale non modificato; quote associative 0; variazioni +5 euro non incluse finché Filippo non decide diversamente. Voce totale chiusa.

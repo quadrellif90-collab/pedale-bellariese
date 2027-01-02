@@ -4,13 +4,21 @@ import {
   buildOrderLines,
   buildOrderPdf,
   campaignOrderTotals,
+  enrichOrderItems,
+  matchedExistingOrderLines,
   memberCanEditOrder,
+  ORDER_EMAIL_ATTACHMENTS,
+  orderConfirmationChannels,
   orderNotificationText,
   primaryOrderForMember,
   staffCanEditOrder,
+  unmatchedExistingOrderItems,
+  validateOrderEditSafety,
 } from "@/lib/order-flow";
 import { brevoEmailPayload, sendgridEmailPayload } from "@/lib/email-payload";
 import { buildDistributorExport, buildOrdersExport, EXPORT_LISTS } from "@/lib/exports";
+import { buildXlsxWorkbook } from "@/lib/xlsx-export";
+import ExcelJS from "exceljs";
 import { orderStage } from "@/lib/domain";
 import { pickableItems } from "@/lib/clothing";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
@@ -83,10 +91,75 @@ describe("flusso ordini vestiario", () => {
     ];
     expect(campaignOrderTotals(orders, items)).toMatchObject({ orders: 1, members: 1, pieces: 2, totalCents: 9000, drafts: 1, cancelled: 1 });
     const sections = buildOrderDocumentSections({ campaign, orders, items, members: [{ id: "m1", firstName: "Sara", lastName: "Demo" }] });
-    expect(sections.distributore[1].rows).toHaveLength(1);
-    expect(sections.soci[1].rows[0]).toMatchObject({ socio: "Sara Demo", variazione: "+2 cm", quantita: 2 });
+    expect(sections.completo.map((section) => section.title)).toEqual([
+      "Riepilogo",
+      "Riepilogo articoli",
+      "Ordini soci",
+      "Distributore",
+      "Variazioni",
+      "Chi manca",
+    ]);
+    expect(sections.distributore[1].rows[0]).toMatchObject({ articolo: "Maglia", quantita: 2 });
+    expect(sections.soci[1].rows[0]).toMatchObject({ socio: "Sara Demo", pezzi: 2, totale: 90 });
+    expect(sections.completo[4].rows[0]).toMatchObject({ socio: "Sara Demo", articolo: "Maglia", variazione: "+2 cm" });
     expect(buildDistributorExport(orders, items)).toHaveLength(1);
     expect(buildOrdersExport(orders, items, {}, [{ id: "m1", firstName: "Sara", lastName: "Demo" }], [campaign])[0]).toMatchObject({ member: "Sara Demo", variation: "+2 cm" });
+  });
+
+
+  it("documento completo: nomi/tipi reali da garmentId, matrice, chi manca, allegati email=2", async () => {
+    const realCatalog = [{
+      campaignItem: { id: "ci-body", campaignId: "c1", garmentId: "capo-body-ufficiale", priceCents: 10000 },
+      garment: { id: "capo-body-ufficiale", name: "Body Ufficiale", category: "Body", basePriceCents: 10000 },
+      variants: [{ id: "capo-body-ufficiale-m", garmentId: "capo-body-ufficiale", label: "M", size: "M", active: true }],
+    }];
+    const sections = buildOrderDocumentSections({
+      campaign,
+      orders: [{ id: "o1", memberId: "m1", campaignId: "c1", orderNumber: "PB-1", status: "ordinato", paymentStatus: "da_pagare", totalCents: 20000 }],
+      items: [{ orderId: "o1", garmentId: "capo-body-ufficiale", variantId: "capo-body-ufficiale-m", size: "M", quantity: 2, variation: "+2 cm busto", unitPriceCents: 10000 }],
+      members: [
+        { id: "m1", firstName: "Sara", lastName: "Demo", status: "attivo", email: "sara@example.test" },
+        { id: "m2", firstName: "Luca", lastName: "Demo", status: "attivo", email: "luca@example.test" },
+      ],
+      catalog: realCatalog,
+    });
+    const serialized = JSON.stringify(sections.completo);
+    expect(serialized).toContain("Body Ufficiale");
+    expect(serialized).toContain("Body");
+    expect(serialized).not.toContain('"Capo"');
+    expect(sections.completo[2].columns.map((column) => column.header)).toContain("Body Ufficiale (Body)");
+    expect(sections.completo[2].rows[0]).toMatchObject({ socio: "Sara Demo", pezzi: 2, totale: 200 });
+    expect(sections.completo[5].rows[0]).toMatchObject({ socio: "Luca Demo", stato: "Nessun ordine" });
+    expect(ORDER_EMAIL_ATTACHMENTS).toEqual([
+      { kind: "completo", format: "xlsx" },
+      { kind: "completo", format: "pdf" },
+    ]);
+
+    const buffer = await buildXlsxWorkbook(sections.completo.map((section) => ({
+      name: section.title,
+      columns: section.columns,
+      rows: section.rows,
+    })));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as any);
+    expect(wb.worksheets.map((sheet) => sheet.name)).toEqual([
+      "Riepilogo",
+      "Riepilogo articoli",
+      "Ordini soci",
+      "Distributore",
+      "Variazioni",
+      "Chi manca",
+    ]);
+    const distributor = wb.getWorksheet("Distributore")!;
+    expect(distributor.getRow(2).getCell(1).value).toBe("Body Ufficiale");
+    expect(distributor.getRow(2).getCell(2).value).toBe("Body");
+    expect(distributor.autoFilter).toBeTruthy();
+    expect(distributor.pageSetup.orientation).toBe("landscape");
+    expect((distributor.getRow(3).getCell(7).value as any).formula).toContain("SUM");
+    const pdf = buildOrderPdf("Ordini vestiario completi", sections.completo);
+    expect(pdf.toString("latin1")).toContain("Body Ufficiale");
+    expect(pdf.toString("latin1")).toContain("ORDINI VALIDI");
+    expect(pdf.toString("latin1")).toContain("Ordini soci");
   });
 
   it("PDF generato senza dipendenze e con totale", () => {
@@ -118,6 +191,61 @@ describe("flusso ordini vestiario", () => {
     expect(orderStage("bozza")).toBe("bozza");
     expect(pickableItems({ status: "bozza" }, [{ quantity: 1 }])).toHaveLength(0);
     expect(resolveStripePaymentTarget({ targetType: "clothing_order", order: { id: "o1", memberId: "m1", status: "bozza", totalCents: 4500 } }).ok).toBe(false);
+  });
+
+
+  it("regressione produzione: precompila righe storiche senza campaignItemId", () => {
+    const historicalCatalog = [{
+      campaignItem: { id: "ci-maglia", campaignId: "c1", garmentId: "capo-maglia", priceCents: 4500 },
+      garment: { id: "capo-maglia", name: "Maglia", basePriceCents: 4500 },
+      variants: [
+        { id: "capo-maglia-m", garmentId: "capo-maglia", label: "M", size: "M", active: true },
+        { id: "capo-maglia-l", garmentId: "capo-maglia", label: "L", size: "L", active: true },
+      ],
+    }];
+    const historicalItems = [
+      { id: "h1", orderId: "o1", garmentId: "capo-maglia", variantId: "capo-maglia-m", size: "M + 2cm manica", quantity: 2, variation: "+2cm manica", unitPriceCents: 4500 },
+      { id: "h2", orderId: "o1", garmentId: "capo-maglia", variantId: "", size: "L modello Aragon", quantity: 1, variation: "modello Aragon", unitPriceCents: 4500 },
+    ];
+    const matched = matchedExistingOrderLines(historicalCatalog, historicalItems);
+    expect(matched.get("ci-maglia|capo-maglia-m")).toMatchObject({ quantity: 2, variation: "+2cm manica" });
+    expect(matched.get("ci-maglia|capo-maglia-l")).toMatchObject({ quantity: 1, variation: "modello Aragon" });
+    expect(unmatchedExistingOrderItems(historicalCatalog, historicalItems)).toHaveLength(0);
+    expect(enrichOrderItems(historicalItems, historicalCatalog)[0]).toMatchObject({
+      nameSnapshot: "Maglia",
+      variantLabel: "M",
+      lineTotalCents: 9000,
+    });
+  });
+
+  it("staff: diff obbligatorio e azzeramento solo con motivo e conferma esplicita", () => {
+    const existingItems = [{ quantity: 2 }];
+    expect(() => validateOrderEditSafety({ actorKind: "staff", existingItems, newPieces: 2 })).toThrow(/differenze/);
+    expect(() => validateOrderEditSafety({ actorKind: "staff", existingItems, newPieces: 0, confirmDiff: true })).toThrow(/Azzeramento bloccato/);
+    expect(() => validateOrderEditSafety({
+      actorKind: "staff",
+      existingItems,
+      newPieces: 0,
+      confirmDiff: true,
+      confirmZero: true,
+      reason: "socio ha rinunciato",
+    })).not.toThrow();
+    expect(() => validateOrderEditSafety({ actorKind: "socio", existingItems, newPieces: 0 })).toThrow(/Azzeramento bloccato/);
+  });
+
+  it("anteprima conferma: canali solo secondo collegamenti reali", () => {
+    const channels = orderConfirmationChannels({
+      member: { userId: "u1", email: "socio@example.test" },
+      telegramLinked: true,
+      pushActive: false,
+    });
+    expect(channels.map((channel) => [channel.key, channel.available])).toEqual([
+      ["inapp", true],
+      ["email", true],
+      ["telegram", true],
+      ["push", false],
+    ]);
+    expect(orderConfirmationChannels({ member: { email: "" } }).every((channel) => !channel.available)).toBe(true);
   });
 
   it("documenti vestiario richiedono clothing.manage", () => {
