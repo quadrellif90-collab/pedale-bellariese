@@ -41,6 +41,7 @@ import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { isMinorMember, memberGuardians } from "@/lib/guardians";
 import { staffVisibleSocialFollows } from "@/lib/social-follow";
+import { identityVerificationSummary } from "@/lib/identity-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +99,7 @@ export default async function MemberDetailPage({
   const seasonTypes = membershipTypesForSeason(types, year);
   const pendingMembership = memberships.find((m) => membershipHasUnpaidBalance(m, today));
   const visibleSocialFollows = staffVisibleSocialFollows(member.socialFollows);
+  const verification = identityVerificationSummary(member);
 
   return (
     <div>
@@ -158,6 +160,7 @@ export default async function MemberDetailPage({
                 </details>
               ) : null}
             </div>
+            <div className="mb-4 flex flex-wrap gap-2"><Badge tone={verification.emailVerified?"ok":"warn"}>Email {verification.emailVerified?"verificata":"da verificare"}</Badge><Badge tone={verification.phoneVerified?"ok":"warn"}>Cellulare {verification.phoneVerified?`confermato via ${verification.phoneChannel}`:"non confermato"}</Badge><Badge tone={verification.identityVerified?"ok":"neutral"}>Identità {verification.identityVerified?"verificata":"da verificare"}</Badge></div>
             <form action={adminSaveMemberAction} className="grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="member_id" value={member.id} />
               <div>

@@ -31,6 +31,7 @@ import { normalizeStaffDigestSettings, STAFF_DIGEST_WEEKDAYS } from "@/lib/staff
 import { normalizeExpenseDigestSettings } from "@/lib/expense-digest";
 import { normalizeAnnualBalanceDigestSettings } from "@/lib/annual-balance-digest";
 import { normalizePublicBalanceSettings } from "@/lib/public-balance";
+import { normalizeIdentitySettings, smsProviderConfigured } from "@/lib/identity-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg : "";
-  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, receiptsRaw, stripeRaw, system] = await Promise.all([
+  const [siteRaw, emailRaw, telegramRaw, remindersRaw, backupRaw, receiptsRaw, stripeRaw, identityRaw, system] = await Promise.all([
     getSetting<any>("site", {}),
     getSetting<any>("email", {}),
     getSetting<any>("telegram", {}),
@@ -59,6 +60,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     getSetting<any>("backup", {}),
     getSetting<any>("receipts", {}),
     getSetting<any>("stripe", {}),
+    getSetting<any>("identity", {}),
     getSystemConfig().catch(() => ({})),
   ]);
   const site: SiteSettings = { ...DEFAULT_SITE, ...(siteRaw || {}) };
@@ -80,6 +82,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const receiptExample = formatReceiptNumber(receipts, todayInRome().slice(0, 4), receipts.startNumber);
   const stripe = normalizeStripeSettings(stripeRaw || {});
   const stripeStatus = stripeAvailability(stripe, stripeEnvConfig(process.env));
+  const identity = normalizeIdentitySettings(identityRaw);
+  const smsConfigured = smsProviderConfigured();
   const appUrl = (process.env.APP_URL || (await getBaseUrl())).replace(/\/+$/, "");
   const configured = isDataConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
@@ -404,6 +408,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
       </section> : null}
 
+
+      <section id="identita" className="card mb-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><div className="kicker mb-1">Sicurezza soci</div><h2 className="panel-title">Verifica email, cellulare e identità</h2></div>
+          <Badge tone={smsConfigured ? "ok" : "neutral"}>{smsConfigured ? "Provider SMS configurato" : "SMS non configurato"}</Badge>
+        </div>
+        <p className="mb-4 text-sm leading-relaxed text-nero/65">Invito personale e verifica email provano il possesso mailbox. Collegamento a scheda esistente richiede identità forte (CF oppure tessera+data nascita) e approvazione staff se email diversa/registrazione libera. Senza SMS, codice via Telegram collegato o email verificata conferma il canale ma non prova da solo la proprietà del numero. {identity.sms_cost_note}</p>
+        <form action={saveSettingsAction} className="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="section" value="identity" />
+          <div><label className="label" htmlFor="identity-phone-mode">Verifica cellulare</label><select id="identity-phone-mode" name="phone_verification_mode" defaultValue={identity.phone_verification_mode} className="input"><option value="off">Disattivata</option><option value="optional">Facoltativa</option><option value="required">Obbligatoria per attivazione/collegamento</option></select></div>
+          <div><label className="label" htmlFor="identity-sms-note">Nota costi SMS</label><input id="identity-sms-note" name="sms_cost_note" defaultValue={identity.sms_cost_note} className="input" /></div>
+          <div className="sm:col-span-2"><SubmitButton variant="primary" className="btn-sm"><Icon name="check" /> Salva verifica identità</SubmitButton></div>
+        </form>
+      </section>
       <div className="grid gap-8 xl:grid-cols-[1.05fr_0.95fr]">
         <section className="card">
           <div className="mb-5">

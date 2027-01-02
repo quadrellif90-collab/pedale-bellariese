@@ -1,3 +1,4 @@
+import { phoneIsVerified, validateFiscalCode } from "./identity-validation";
 export type MemberIdentityInput = {
   email?: string;
   fiscalCode?: string;
@@ -78,7 +79,7 @@ export function duplicateIdentityConflicts(members: any[], member: any) {
 }
 
 export function canApproveMemberLink(input: {
-  request: any; target: any; emailVerified: boolean; memberships?: any[];
+  request: any; target: any; emailVerified: boolean; memberships?: any[]; phoneRequired?: boolean;
 }) {
   const { request, target } = input;
   if (!request?.userId) return { ok: false, reason: "Richiesta senza account." };
@@ -87,6 +88,9 @@ export function canApproveMemberLink(input: {
     return { ok: false, reason: "Scheda già collegata a un altro account." };
   }
   if (!input.emailVerified) return { ok: false, reason: "Email registrazione non verificata." };
+  if (input.phoneRequired && !phoneIsVerified(request)) return { ok: false, reason: "Cellulare non verificato: approvazione bloccata dalla configurazione club." };
+  const cfCheck = validateFiscalCode(request.fiscalCode, request.birthDate || "");
+  if (cfCheck.present && !cfCheck.ok) return { ok: false, reason: "Codice fiscale non valido o non coerente con la data di nascita." };
   const identity = identityMatch(target, request, input.memberships || []);
   const sameEmail = normEmail(request.email) === normEmail(target.email);
   if (!sameEmail && !identity.ok) {
@@ -102,5 +106,7 @@ export function activationIdentityDecision(member: any, input: MemberIdentityInp
   const mismatches = identityMismatch(member, input, memberships);
   const verifiable = Boolean(normFiscalCode(member?.fiscalCode) || (normDate(member?.birthDate) && memberCardNumbers(member, memberships).length));
   const match = identityMatch(member, input, memberships);
+  const cfCheck = validateFiscalCode(input.fiscalCode, input.birthDate || "");
+  if (cfCheck.present && !cfCheck.ok) mismatches.push("codice-fiscale-non-valido");
   return { ok: mismatches.length === 0 && (!verifiable || match.ok), verifiable, mismatches, reasons: match.reasons };
 }
