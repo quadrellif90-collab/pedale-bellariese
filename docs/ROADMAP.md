@@ -9,7 +9,9 @@
 - [x] **5 Catalogo/ordini**: catalogo bootstrap 34 capi/varianti/foto, filtri/ordinamento/popup, ordini vuoti empty-state.
 - [x] **6 Eventi/comunicazioni/notifiche**: empty-state, avvisi pubblicazione approvati, email/Telegram/push esistenti, blocco iscrizione regole MyACSI.
 - [x] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; Filippo ha detto «Passa step 7» il 2027-01-02.
-- [x] **8 Caricamento dati corretti**: restore guidato completato e verificato live 2027-01-02 (799 documenti/16 collezioni: 120 soci, 107 tesseramenti, 93 certificati, 11/11 documenti, 81 ordini totale ricalcolato 17.190 euro, catalogo 34 capi foto/popup; messa in esercizio 14 pronti/1 da controllare/1 da fare cron). Nessun invito, MyACSI non modificato. Questione totale aperta: intestazione 14.545 euro vs righe 17.190 euro, quote associative 0, variazioni +5 euro non incluse (51 righe); Google Sheet in controllo sola lettura separato, non chiudere finché verificato. Backup pre-reset e file Step 8 non cancellare finché Filippo approva.
+- [x] **8 Caricamento dati corretti**: restore guidato completato e verificato live 2027-01-02 (799 documenti/16 collezioni: 120 soci, 107 tesseramenti, 93 certificati, 11/11 documenti, catalogo 34 capi foto/popup; messa in esercizio 14 pronti/1 da controllare/1 da fare cron). Nessun invito, MyACSI non modificato. Backup pre-reset e file Step 8 non cancellare finché Filippo approva.
+- [x] **8b Correzione ordini foglio originale**: foglio originale sola lettura verificato coerente e produzione corretta/verificata 2027-01-02: **78 ordini, 279 righe, 312 pezzi, totale 13.965 euro**, health ok. Quote associative 0; variazioni +5 euro non incluse finché Filippo non decide diversamente. Voce totale chiusa.
+- [x] **8c Flusso ordini completo**: ordine principale socio bozza/inviato modificabile fino a chiusura con precompilazione, variazioni per taglia, totale live, storico versioni/audit; staff `clothing.manage` corregge/annulla con motivo anche socio non attivo, chi manca/anteprima; documenti autoaggiornanti riepilogo/distributore/soci XLSX/CSV/PDF, snapshot privati versionati, invio email staff con allegati reali/anteprima/conferma/audit; conferme personali in-app/email/Telegram collegato/push attiva con stato e retry, staff aggregata. Nessun invio a soci reali nei test.
 - [~] **9 Inviti/MFA/backup restore**: prossimo step; inviti solo approvati Filippo (per ora nessuno), MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare.
 
 
@@ -149,7 +151,7 @@ Ordine domani:
 3. Smoke reale gestione/soci/vestiario/MyACSI/comunicazioni/impostazioni/area, ruoli multipli e negativi.
 4. Telegram: generazione codice, collegamento bot, notifica reale.
 5. Documenti MyACSI (documenti club + tesserini) nel bucket privato, metadati collegati, cancellazione temporanei dopo verifica.
-6. Pulizia duplicati soci 121 -> reali con anteprima/approvazione; chiarire totale ordini storici: somma righe 17.190 euro vs intestazione elenco 14.545 euro, quantità articolo esatte.
+6. Pulizia duplicati soci completata nel reload corretto; totale ordini storici chiuso dal foglio originale: 78 ordini/279 righe/312 pezzi/13.965 euro verificati in produzione.
 7. Inviti wizard soci a scaglioni, MFA Filippo.
 8. Solo dopo smoke completo: eliminare servizio demo Render e branch demo, verificare produzione resta online.
 9. Backup dump Supabase privato + prova ripristino isolata; privacy audit GitHub periodico.

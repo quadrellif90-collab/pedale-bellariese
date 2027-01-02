@@ -57,6 +57,7 @@ import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
 import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalanceCompareSections, buildAnnualBalanceSections } from "@/lib/annual-balance-export";
 import { buildXlsxBuffer, buildXlsxWorkbook } from "@/lib/xlsx-export";
+import { buildOrderDocumentSections, buildOrderPdf } from "@/lib/order-flow";
 import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } from "@/lib/members-book";
 import { FAMILY_COLUMNS, buildFamiliesExport } from "@/lib/families-export";
 import { isValidSeasonYear } from "@/lib/seasons";
@@ -298,17 +299,32 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
       }),
     };
   }
-  if (list === "ordini" || list === "distributore") {
-    const [orders, orderItems] = await Promise.all([
-      listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
-      listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
+  if (list === "ordini" || list === "distributore" || list === "campagna-vestiario") {
+    const [orders, orderItems, members, campaigns] = await Promise.all([
+      listAllDocs(COLLECTIONS.clothingOrders, [], null, 3000),
+      listAllDocs(COLLECTIONS.orderItems, [], null, 10000),
+      listAllDocs(COLLECTIONS.members, [], null, 5000),
+      listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
     ]);
+    const filters = { campagna: query.get("campagna") || "", stato: query.get("stato") || "" };
+    if (list === "campagna-vestiario") {
+      const campaign = campaigns.find((c) => c.id === filters.campagna) || campaigns[0];
+      if (!campaign) return new NextResponse("Campagna non trovata", { status: 404 });
+      const campaignOrders = orders.filter((o) => o.campaignId === campaign.id);
+      const orderIds = new Set(campaignOrders.map((o) => o.id));
+      const sections = buildOrderDocumentSections({
+        campaign,
+        orders: campaignOrders,
+        items: orderItems.filter((item) => orderIds.has(item.orderId)),
+        members,
+      }).riepilogo;
+      return { columns: sections[0].columns, rows: sections[0].rows, sections, suffix: String(campaign.season || campaign.id).slice(0, 40) };
+    }
     return {
       columns: list === "distributore" ? DISTRIBUTOR_COLUMNS : ORDER_COLUMNS,
-      rows: (list === "distributore" ? buildDistributorExport : buildOrdersExport)(orders, orderItems, {
-        campagna: query.get("campagna") || "",
-        stato: query.get("stato") || "",
-      }),
+      rows: list === "distributore"
+        ? buildDistributorExport(orders, orderItems, filters)
+        : buildOrdersExport(orders, orderItems, filters, members, campaigns),
     };
   }
   const eventId = (query.get("evento") || "").trim();
@@ -351,17 +367,28 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ list
   const config = EXPORT_LISTS[lista];
   if (!hasPermission(session, config.permission)) return new NextResponse("Non autorizzato", { status: 403 });
   const format = (req.nextUrl.searchParams.get("formato") || "csv").toLowerCase();
-  if (format !== "csv" && format !== "xlsx") return new NextResponse("Formato non supportato", { status: 400 });
+  if (!["csv", "xlsx", "pdf"].includes(format)) return new NextResponse("Formato non supportato", { status: 400 });
+  if (format === "pdf" && !["ordini", "distributore", "campagna-vestiario"].includes(lista)) {
+    return new NextResponse("PDF disponibile per i documenti vestiario", { status: 400 });
+  }
 
   try {
     const built = await buildExport(lista, req.nextUrl.searchParams);
     if (built instanceof NextResponse) return built;
-    const filename = exportFilename(lista, format, built.suffix || "");
+    const filename = exportFilename(lista, format as "csv" | "xlsx" | "pdf", built.suffix || "");
     const headers = {
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     };
+    if (format === "pdf") {
+      const sections = built.sections?.length ? built.sections : [{ title: config.sheet, columns: built.columns, rows: built.rows }];
+      const buffer = buildOrderPdf(config.sheet, sections);
+      return new NextResponse(buffer as any, {
+        status: 200,
+        headers: { ...headers, "Content-Type": "application/pdf" },
+      });
+    }
     if (built.sections && built.sections.length) {
       if (format === "xlsx") {
         const buffer = await buildXlsxWorkbook(

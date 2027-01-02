@@ -126,9 +126,9 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                   const payable = payableForOrder(o);
                   return (
                     <tr key={o.id}>
-                      <td className="font-mono text-xs font-bold">{o.orderNumber || o.id.slice(0, 8)}</td>
+                      <td className="font-mono text-xs font-bold"><Link href={`/area/vestiario/${o.campaignId}`} className="underline decoration-cyano decoration-2 underline-offset-4">{o.orderNumber || o.id.slice(0, 8)}</Link><div className="mt-1 font-sans font-normal text-nero/60">v{Number(o.version || 1)}{o.notificationStatus ? ` · notifiche ${o.notificationStatus.status}` : ""}</div></td>
                       <td className="font-semibold">{campaignNames[o.campaignId] || "—"}</td>
-                      <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt)}</td>
+                      <td className="whitespace-nowrap text-nero/60">{formatDate(o.submittedAt || o.savedAt || o.updatedAt)}</td>
                       <td className="font-semibold">{euro(o.totalCents)}</td>
                       <td>
                         <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>

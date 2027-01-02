@@ -37,8 +37,8 @@ export function docRef(path: string, id?: string): any {
 }
 export function col(path: string): any { return { path, doc: (id?:string)=>docRef(path,id) }; }
 function txQueue(queue: sbReal.SbOp[] = []): any {
-  const tx:any = { async get(ref:any){return ref.get();},
-    set(ref:any,data:any,opts?:any){queue.push({op:"set",collection:ref.collection,id:ref.id,data,merge:Boolean(opts?.merge)});return tx;},
+  const tx:any = { async get(ref:any){return ref.get();}, async getAll(...refs:any[]){return Promise.all(refs.map((ref)=>ref.get()));},
+    set(ref:any,data:any,opts?:any){queue.push({op:"set",collection:ref.collection,id:ref.id,data,merge:Boolean(opts?.merge),guardUpdatedAt:opts?.guardUpdatedAt});return tx;},
     create(ref:any,data:any){queue.push({op:"create",collection:ref.collection,id:ref.id,data});return tx;},
     update(ref:any,data:any){queue.push({op:"update",collection:ref.collection,id:ref.id,data});return tx;},
     delete(ref:any){queue.push({op:"delete",collection:ref.collection,id:ref.id});return tx;},

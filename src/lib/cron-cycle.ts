@@ -8,6 +8,7 @@ import { processQueue, releaseScheduledMessages } from "./notifications";
 import { purgeExpiredRateLimits } from "./rate-limit";
 import { runReminders } from "./reminders";
 import { runStaffDigest, staffDigestErrorResult, type StaffDigestRunResult } from "./staff-digest-server";
+import { snapshotClosedCampaigns } from "./order-flow-server";
 import { getErrorMessage } from "./utils";
 
 export type CronCycleResult = {
@@ -21,6 +22,7 @@ export type CronCycleResult = {
   importCleanup: { batches: number; files: number };
   rateLimitPurge: number;
   backup: ScheduledBackupOutcome;
+  orderSnapshots: Awaited<ReturnType<typeof snapshotClosedCampaigns>>;
   at: string;
 };
 
@@ -56,9 +58,13 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     return { batches: 0, files: 0 };
   });
   const rateLimitPurge = await purgeExpiredRateLimits().catch(() => 0);
+  const orderSnapshots = await snapshotClosedCampaigns().catch((error) => {
+    console.warn("[cron] snapshot vestiario:", getErrorMessage(error));
+    return { checked: 0, created: 0, errors: [getErrorMessage(error)] };
+  });
   const backup = await runScheduledBackupIfDue().catch((error) => {
     console.warn("[cron] backup:", getErrorMessage(error));
     return { ran: false, ok: false, message: getErrorMessage(error) };
   });
-  return { released, reminders, eventReminders, staffDigest, expenseDigest, annualBalanceDigest, processed, importCleanup, rateLimitPurge, backup, at: new Date().toISOString() };
+  return { released, reminders, eventReminders, staffDigest, expenseDigest, annualBalanceDigest, processed, importCleanup, rateLimitPurge, backup, orderSnapshots, at: new Date().toISOString() };
 }

@@ -223,6 +223,7 @@ export function resolveStripePaymentTarget(input: StripePayableInput = {}): Stri
   if (!targetId) return { ok: false, error: "Ordine mancante." };
   if (!memberId) return { ok: false, error: "Socio dell'ordine mancante." };
   if (orderStage(order.status) === "annullato") return { ok: false, error: "L'ordine è stato annullato." };
+  if (orderStage(order.status) === "bozza") return { ok: false, error: "Invia prima l'ordine: la bozza non è pagabile." };
   const paymentStatus = String(order.paymentStatus || "").trim().toLowerCase();
   if (paymentStatus === "esente") return { ok: false, error: "Questo ordine non richiede pagamento." };
   if (paymentStatus === "pagato") return { ok: false, error: "Questo ordine risulta già saldato." };

@@ -1,5 +1,5 @@
 ﻿import * as webpush from "web-push";
-import { brevoEmailPayload, emailProviderFromEnv, sendgridEmailPayload } from "./email-payload";
+import { brevoEmailPayload, emailProviderFromEnv, sendgridEmailPayload, type EmailFileAttachment } from "./email-payload";
 import {
   createDoc,
   updateDoc,
@@ -190,6 +190,7 @@ export async function sendEmailNow(opts: {
   replyTo?: string;
   /** Id della consegna: viaggia nei custom_args del provider e torna negli eventi del webhook. */
   deliveryId?: string;
+  fileAttachments?: EmailFileAttachment[];
 }): Promise<void> {
   const provider = emailProviderFromEnv();
   if (!provider) throw new Error("Né SENDGRID_API_KEY né BREVO_API_KEY configurate: il canale email non è attivo.");
@@ -205,6 +206,7 @@ export async function sendEmailNow(opts: {
     unsubscribeUrl: opts.unsubscribeUrl,
     replyTo: opts.replyTo,
     deliveryId: opts.deliveryId,
+    fileAttachments: opts.fileAttachments,
   };
 
   if (provider === "brevo") {
@@ -648,6 +650,8 @@ async function createMessageRow(input: {
   createdBy?: string;
   attachments?: CommunicationAttachmentRef[];
   link?: string;
+  entityType?: string;
+  entityId?: string;
 }): Promise<string> {
   return createDoc(COLLECTIONS.messages, {
     title: input.title,
@@ -661,6 +665,8 @@ async function createMessageRow(input: {
     createdBy: input.createdBy || "",
     attachments: normalizeCommunicationAttachmentRefs(input.attachments),
     ...(input.link ? { link: String(input.link).trim() } : {}),
+    ...(input.entityType ? { entityType: String(input.entityType) } : {}),
+    ...(input.entityId ? { entityId: String(input.entityId) } : {}),
     stats: JSON.stringify(emptyMessageStats()),
   });
 }
@@ -678,6 +684,8 @@ export async function queueBulkMessage(opts: {
   processNow?: boolean;
   attachments?: CommunicationAttachmentRef[];
   link?: string;
+  entityType?: string;
+  entityId?: string;
 }): Promise<{ messageId: string; queued: number }> {
   const messageId = await createMessageRow({
     title: opts.title,
@@ -690,6 +698,8 @@ export async function queueBulkMessage(opts: {
     createdBy: opts.createdBy,
     attachments: opts.attachments,
     link: opts.link,
+    entityType: opts.entityType,
+    entityId: opts.entityId,
   });
   const queued = await queueDeliveriesForRecipients({
     messageId,
@@ -839,7 +849,7 @@ async function deliverOne(delivery: any, message: any): Promise<{ status: "invia
     await sendPushToUser(delivery.recipientId, {
       title,
       body: truncate(markdownToText(bodyMd), 160),
-      url: "/area/comunicazioni",
+      url: message.link || "/area/comunicazioni",
       tag: message.id,
     });
     return { status: "inviata" };

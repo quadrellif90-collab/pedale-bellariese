@@ -216,6 +216,19 @@ import {
   createNotification,
 } from "@/lib/notifications";
 import { syncAllServices } from "@/lib/services-sync";
+import {
+  cancelClothingOrder,
+  createOrderSnapshot,
+  emailOrderDocuments,
+  loadOrderCatalog,
+  notifyClothingOrder,
+  parseOrderForm,
+  retryClothingOrderNotification,
+  safeOrderSnapshot,
+  saveClothingOrder,
+} from "@/lib/order-flow-server";
+import type { OrderDocumentKind } from "@/lib/order-flow";
+import type { OrderDocumentFormat } from "@/lib/order-flow-server";
 import { syncSendGridWebhook } from "@/lib/sendgrid";
 import { generateSystemSecret } from "@/lib/utils";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
@@ -1026,107 +1039,49 @@ export async function uploadMemberDocumentAction(fd: FormData) {
 export async function submitOrderAction(fd: FormData) {
   const campaignId = str(fd, "campaign_id")
   const back = `/area/vestiario/${campaignId}`
+  const mode = str(fd, "mode") === "bozza" ? "bozza" : "inviato"
   let error = ""
+  let ok = mode === "bozza" ? "bozza-salvata" : "ordine-inviato"
   try {
     const { session, member } = await requireMemberSession()
-    if (member.status !== "attivo") throw new Error("La tua iscrizione non è ancora attiva: contatta la segreteria.")
     const campaign = await getDoc(COLLECTIONS.orderCampaigns, campaignId)
     if (!campaign) throw new Error("Campagna ordini non trovata.")
-    if (campaignEffectiveStatus(campaign) !== "open") throw new Error("La campagna ordini non è aperta in questo momento.")
-    const items = (await listAllDocs(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 200)).filter((i) => i.active !== false)
-    const existingOrders = (await listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId), where("memberId", "==", member.id)], null, 500)).filter(
-      (o) => orderStage(o.status) !== "annullato",
-    )
-    const existingQty: Record<string, number> = {}
-    for (const order of existingOrders) {
-      const rows = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", order.id)], null, 500)
-      for (const r of rows) {
-        const key = `${r.campaignItemId}|${r.variantId}`
-        existingQty[key] = (existingQty[key] || 0) + Number(r.quantity || 0)
-      }
-    }
-    const lines: Array<Record<string, any>> = []
-    let total = 0
-    for (const ci of items) {
-      const garment = await getDoc(COLLECTIONS.garments, ci.garmentId)
-      if (!garment) continue
-      const variants = (await listAllDocs(COLLECTIONS.garmentVariants, [where("garmentId", "==", ci.garmentId)], orderBy("sortOrder", "asc"), 200)).filter((v) => v.active !== false)
-      for (const variant of variants) {
-        const raw = fd.get(`qty_${ci.id}_${variant.id}`)
-        const qty = Math.max(0, Math.min(99, Number.parseInt(String(raw || "0"), 10) || 0))
-        if (qty <= 0) continue
-        if (ci.maxPerMember && ci.maxPerMember > 0) {
-          const key = `${ci.id}|${variant.id}`
-          const already = existingQty[key] || 0
-          if (already + qty > ci.maxPerMember) {
-            throw new Error(`Massimo ${ci.maxPerMember} pezzi per ${garment.name} (${variant.label || variant.size || ""}).`)
-          }
-        }
-        const unit = Number(variant.priceCents || 0) > 0 ? Number(variant.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0)
-        lines.push({
-          campaignItemId: ci.id,
-          garmentId: garment.id,
-          variantId: variant.id,
-          nameSnapshot: garment.name || "Capo",
-          variantLabel: variant.label || [variant.size, variant.color].filter(Boolean).join(" · "),
-          unitPriceCents: unit,
-          quantity: qty,
-          lineTotalCents: unit * qty,
-        })
-        total += unit * qty
-      }
-    }
-    if (!lines.length) throw new Error("Seleziona almeno un capo e una quantità.")
-    const orderId = await createDoc(COLLECTIONS.clothingOrders, {
-      campaignId,
-      memberId: member.id,
-      orderNumber: makeOrderNumber(),
-      submittedAt: new Date().toISOString(),
-      status: "ordinato",
-      paymentStatus: total > 0 ? "da_pagare" : "esente",
-      totalCents: total,
+    const orderId = str(fd, "order_id")
+    const existingOrder = orderId ? await getDoc(COLLECTIONS.clothingOrders, orderId) : null
+    if (orderId && !existingOrder) throw new Error("Ordine non trovato.")
+    const catalog = await loadOrderCatalog(campaignId)
+    const saved = await saveClothingOrder({
+      actor: session,
+      actorKind: "socio",
+      member,
+      campaign,
+      existingOrder,
+      mode,
       notes: str(fd, "notes"),
+      inputs: parseOrderForm(fd, catalog),
+      expectedVersion: Number(str(fd, "expected_version")) || undefined,
     })
-    for (const line of lines) {
-      await createDoc(COLLECTIONS.orderItems, { orderId, ...line })
-    }
-    const limits: Record<string, number> = {}
-    for (const ci of items) {
-      if (ci.maxPerMember && ci.maxPerMember > 0) limits[ci.id] = Number(ci.maxPerMember)
-    }
-    if (Object.keys(limits).length) {
-      const orderKey = (o: any) => `${o.submittedAt || o.createdAt || ""}|${o.id}`
-      const currentKey = orderKey({ id: orderId, submittedAt: "9999" })
-      const peers = (await listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId), where("memberId", "==", member.id)], null, 500)).filter(
-        (o) => orderStage(o.status) !== "annullato" && orderKey(o) <= currentKey,
-      )
-      const qtyByKey: Record<string, number> = {}
-      for (const peer of peers) {
-        const rows = await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", peer.id)], null, 500)
-        for (const r of rows) {
-          const key = `${r.campaignItemId}|${r.variantId}`
-          qtyByKey[key] = (qtyByKey[key] || 0) + Number(r.quantity || 0)
-        }
-      }
-      const exceeded = lines.find((l) => limits[l.campaignItemId] && (qtyByKey[`${l.campaignItemId}|${l.variantId}`] || 0) > limits[l.campaignItemId])
-      if (exceeded) {
-        await updateDoc(COLLECTIONS.clothingOrders, orderId, { status: "annullato" })
-        throw new Error(`Massimo ${limits[exceeded.campaignItemId]} pezzi per ${exceeded.nameSnapshot} (${exceeded.variantLabel}): ordine non registrato.`)
-      }
-    }
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email,
-      action: "ordine.crea",
-      entityType: "clothing_order",
-      entityId: orderId,
-      summary: `Ordine inviato (${lines.length} righe, totale ${(total / 100).toFixed(2)} €)`,
+    const notification = await notifyClothingOrder({
+      actor: session,
+      actorKind: "socio",
+      member,
+      campaign,
+      order: saved.order,
+      items: saved.items,
+      actionLabel: mode === "bozza" ? "Bozza ordine salvata" : saved.created ? "Ordine ricevuto" : "Ordine aggiornato",
+      notifyStaff: mode !== "bozza",
     })
+    if (notification.status === "fallita" || notification.status === "parziale") ok = "ordine-salvato-notifica-da-controllare"
+    if (mode === "inviato") {
+      await safeOrderSnapshot({ actor: session, campaignId, reason: `ordine socio ${saved.order.orderNumber} v${saved.order.version}` })
+    }
   } catch (e) {
     error = getErrorMessage(e)
   }
   revalidatePath("/area/vestiario")
-  redirect(error ? withQuery(back, { errore: error }) : withQuery("/area/vestiario", { ok: "ordine-inviato" }))
+  revalidatePath(back)
+  revalidatePath("/gestione/vestiario")
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok }))
 }
 
 export async function registerEventAction(fd: FormData) {
@@ -3620,6 +3575,7 @@ export async function saveCampaignAction(fd: FormData) {
     const closesAt = localInputToIso(fd.get("closes_at"));
     if (opensAt && closesAt && closesAt <= opensAt) throw new Error("La chiusura deve essere successiva all'apertura.");
     const season = str(fd, "season") || String((await getSeasonSettings()).activeYear);
+    const previousCampaign = id ? await getDoc(COLLECTIONS.orderCampaigns, id) : null;
     const data: Record<string, any> = {
       name,
       slug: slugify(str(fd, "slug") || name) || `campagna-${Date.now()}`,
@@ -3631,9 +3587,15 @@ export async function saveCampaignAction(fd: FormData) {
       pickupInfo: str(fd, "pickup_info"),
       termsMd: str(fd, "terms_md"),
       sortOrder: Number(str(fd, "sort_order")) || 0,
+      variationFeeCents: Math.max(0, cents(fd, "variation_fee")),
     };
+    let campaignId = id;
     if (id) await updateDoc(COLLECTIONS.orderCampaigns, id, data);
-    else await createDoc(COLLECTIONS.orderCampaigns, data);
+    else campaignId = await createDoc(COLLECTIONS.orderCampaigns, data);
+    if (campaignId && ["closed", "completed"].includes(data.status) && !["closed", "completed"].includes(previousCampaign?.status || "")) {
+      const snapshot = await safeOrderSnapshot({ actor: session, campaignId, reason: "chiusura campagna" });
+      if (snapshot) await updateDoc(COLLECTIONS.orderCampaigns, campaignId, { closedSnapshotId: snapshot.id, closedSnapshotAt: snapshot.generatedAt });
+    }
     invalidateContent(["campaigns"]);
     await logAudit({
       actorUserId: session.uid,
@@ -3691,26 +3653,77 @@ export async function updateOrderStatusAction(fd: FormData) {
     const existing = await getDoc(COLLECTIONS.clothingOrders, orderId);
     if (!existing) throw new Error("Ordine non trovato.");
     const current = orderStage(existing.status);
-    const data: Record<string, any> = { processedBy: session.uid };
     const requested = str(fd, "status");
-    if (requested) {
-      const target = orderStage(requested);
+    const target = requested ? orderStage(requested) : current;
+    if (target === "annullato" && current !== "annullato") {
+      const [member, campaign] = await Promise.all([
+        getDoc(COLLECTIONS.members, existing.memberId),
+        getDoc(COLLECTIONS.orderCampaigns, existing.campaignId),
+      ]);
+      const cancelled = await cancelClothingOrder({ actor: session, order: existing, reason: str(fd, "reason") || str(fd, "notes") });
+      if (member && campaign) {
+        await notifyClothingOrder({ actor: session, actorKind: "staff", member, campaign, order: cancelled.order, items: cancelled.items, actionLabel: "Ordine annullato dalla segreteria" });
+        await safeOrderSnapshot({ actor: session, campaignId: campaign.id, reason: `annullamento ${cancelled.order.orderNumber} v${cancelled.order.version}` });
+      }
+    } else {
       if (target === "consegnato" && current !== "consegnato") {
         throw new Error("Per consegnare un ordine indica chi ritira nel riepilogo ritiri.");
       }
-      data.status = target;
+      if (current === "annullato" && target !== "annullato") throw new Error("Ordine annullato: crea un nuovo ordine se serve.");
+      const version = Number(existing.version || 1) + 1;
+      const data: Record<string, any> = {
+        processedBy: session.uid,
+        status: target,
+        version,
+        lastModifiedBy: session.uid,
+        lastModifiedByName: session.displayName || session.email || "",
+        lastModifiedByKind: "staff",
+      };
+      if (fd.has("payment_status")) data.paymentStatus = str(fd, "payment_status") || "da_pagare";
+      if (fd.has("notes")) data.notes = str(fd, "notes");
+      if (target === "ordinato" && current === "bozza") data.submittedAt = existing.submittedAt || new Date().toISOString();
+      await updateDoc(COLLECTIONS.clothingOrders, orderId, data);
+      const [member, campaign, items] = await Promise.all([
+        getDoc(COLLECTIONS.members, existing.memberId),
+        getDoc(COLLECTIONS.orderCampaigns, existing.campaignId),
+        listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", orderId)], null, 1000),
+      ]);
+      await createDoc(COLLECTIONS.orderVersions, {
+        orderId,
+        campaignId: existing.campaignId,
+        memberId: existing.memberId,
+        version,
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        actorKind: "staff",
+        mode: "stato",
+        reason: str(fd, "reason"),
+        summary: `Stato/pagamento aggiornati: ${orderStatusLabel(target)}`,
+        before: { status: existing.status, paymentStatus: existing.paymentStatus, totalCents: existing.totalCents, notes: existing.notes || "" },
+        after: { status: target, paymentStatus: data.paymentStatus || existing.paymentStatus, totalCents: existing.totalCents, notes: data.notes ?? existing.notes ?? "" },
+        createdAt: new Date().toISOString(),
+      });
+      await logAudit({
+        actorUserId: session.uid,
+        actorName: session.displayName || session.email || "",
+        action: "vestiario.ordine",
+        entityType: "clothing_order",
+        entityId: orderId,
+        summary: `Stato ordine ${existing.orderNumber || orderId}: ${orderStatusLabel(target)} (v${version})`,
+      });
+      if (member && campaign && target !== "bozza") {
+        await notifyClothingOrder({
+          actor: session,
+          actorKind: "staff",
+          member,
+          campaign,
+          order: { ...existing, ...data },
+          items,
+          actionLabel: target === "pronto_ritiro" ? "Ordine pronto per il ritiro" : "Ordine aggiornato dalla segreteria",
+        });
+        await safeOrderSnapshot({ actor: session, campaignId: campaign.id, reason: `stato ordine ${existing.orderNumber || orderId} v${version}` });
+      }
     }
-    if (fd.has("payment_status")) data.paymentStatus = str(fd, "payment_status") || "da_pagare";
-    if (fd.has("notes")) data.notes = str(fd, "notes");
-    await updateDoc(COLLECTIONS.clothingOrders, orderId, data);
-    await logAudit({
-      actorUserId: session.uid,
-      actorName: session.displayName || session.email || "",
-      action: "vestiario.ordine",
-      entityType: "clothing_order",
-      entityId: orderId,
-      summary: data.status ? `Stato ordine: ${orderStatusLabel(data.status)}` : "Aggiornato ordine",
-    });
   } catch (e) {
     error = getErrorMessage(e);
   }
@@ -6201,46 +6214,135 @@ export async function completeMemberWizardAction(fd: FormData) {
 }
 
 
-/** Ordine inserito dallo staff per un socio non ancora attivo/registrato online. */
+/** Ordine inserito/corretto dallo staff per un socio, anche non attivo online. */
 export async function adminCreateOrderAction(fd: FormData) {
   let error = "";
+  let ok = "ordine-staff";
   try {
     const session = await requirePermission("clothing.manage");
     const memberId = str(fd, "member_id");
     const campaignId = str(fd, "campaign_id");
-    const member = await getDoc(COLLECTIONS.members, memberId);
+    const orderId = str(fd, "order_id");
+    const mode = str(fd, "mode") === "bozza" ? "bozza" : "inviato";
+    const [member, campaign, existingOrder] = await Promise.all([
+      getDoc(COLLECTIONS.members, memberId),
+      getDoc(COLLECTIONS.orderCampaigns, campaignId),
+      orderId ? getDoc(COLLECTIONS.clothingOrders, orderId) : Promise.resolve(null),
+    ]);
     if (!member) throw new Error("Socio non trovato.");
-    const campaign = await getDoc(COLLECTIONS.orderCampaigns, campaignId);
     if (!campaign) throw new Error("Campagna non trovata.");
-    const items = (await listAllDocs(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], orderBy("sortOrder", "asc"), 200)).filter((i) => i.active !== false);
-    const lines: Array<Record<string, any>> = [];
-    let total = 0;
-    for (const ci of items) {
-      const garment = await getDoc(COLLECTIONS.garments, ci.garmentId);
-      if (!garment) continue;
-      const variants = (await listAllDocs(COLLECTIONS.garmentVariants, [where("garmentId", "==", ci.garmentId)], orderBy("sortOrder", "asc"), 200)).filter((v) => v.active !== false);
-      for (const variant of variants) {
-        const qty = Math.max(0, Math.min(99, Number.parseInt(String(fd.get(`qty_${ci.id}_${variant.id}`) || "0"), 10) || 0));
-        if (!qty) continue;
-        const unit = Number(variant.priceCents || 0) > 0 ? Number(variant.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0);
-        lines.push({ campaignItemId: ci.id, garmentId: garment.id, variantId: variant.id, nameSnapshot: garment.name || "Capo", variantLabel: variant.label || variant.size || "", unitPriceCents: unit, quantity: qty, lineTotalCents: unit * qty });
-        total += unit * qty;
-      }
-    }
-    if (!lines.length) throw new Error("Seleziona almeno un capo e una quantita.");
-    const orderId = await createDoc(COLLECTIONS.clothingOrders, {
-      campaignId, memberId, orderNumber: makeOrderNumber(),
-      submittedAt: new Date().toISOString(), status: "ordinato",
-      paymentStatus: total > 0 ? "da_pagare" : "esente", totalCents: total,
-      notes: str(fd, "notes"), createdByStaff: session.uid,
+    if (orderId && !existingOrder) throw new Error("Ordine non trovato.");
+    const catalog = await loadOrderCatalog(campaignId);
+    const saved = await saveClothingOrder({
+      actor: session,
+      actorKind: "staff",
+      member,
+      campaign,
+      existingOrder,
+      mode,
+      notes: str(fd, "notes"),
+      inputs: parseOrderForm(fd, catalog),
+      reason: str(fd, "reason"),
+      expectedVersion: Number(str(fd, "expected_version")) || undefined,
     });
-    for (const line of lines) await createDoc(COLLECTIONS.orderItems, { orderId, ...line });
-    await logAudit({
-      actorUserId: session.uid, actorName: session.displayName || session.email || "",
-      action: "ordine.crea-staff", entityType: "clothing_order", entityId: orderId,
-      summary: `Ordine inserito dallo staff per ${member.firstName || ""} ${member.lastName || ""} (${lines.length} righe, ${(total / 100).toFixed(2)} EUR)`,
+    const notification = await notifyClothingOrder({
+      actor: session,
+      actorKind: "staff",
+      member,
+      campaign,
+      order: saved.order,
+      items: saved.items,
+      actionLabel: mode === "bozza" ? "Bozza ordine salvata dalla segreteria" : saved.created ? "Ordine registrato dalla segreteria" : "Ordine corretto dalla segreteria",
+      notifyStaff: mode !== "bozza",
+    });
+    if (notification.status === "fallita" || notification.status === "parziale") ok = "ordine-salvato-notifica-da-controllare";
+    if (mode === "inviato") {
+      await safeOrderSnapshot({ actor: session, campaignId, orderId: saved.order.id, reason: `ordine staff ${saved.order.orderNumber} v${saved.order.version}` });
+    }
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/vestiario");
+  revalidatePath("/area/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok }));
+}
+
+export async function adminCancelOrderAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    const order = await getDoc(COLLECTIONS.clothingOrders, str(fd, "order_id"));
+    if (!order) throw new Error("Ordine non trovato.");
+    const [member, campaign] = await Promise.all([
+      getDoc(COLLECTIONS.members, order.memberId),
+      getDoc(COLLECTIONS.orderCampaigns, order.campaignId),
+    ]);
+    const cancelled = await cancelClothingOrder({ actor: session, order, reason: str(fd, "reason") });
+    if (member && campaign) {
+      await notifyClothingOrder({
+        actor: session,
+        actorKind: "staff",
+        member,
+        campaign,
+        order: cancelled.order,
+        items: cancelled.items,
+        actionLabel: "Ordine annullato dalla segreteria",
+      });
+      await safeOrderSnapshot({ actor: session, campaignId: campaign.id, reason: `annullamento ${cancelled.order.orderNumber} v${cancelled.order.version}` });
+    }
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/vestiario");
+  revalidatePath("/area/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "ordine-annullato" }));
+}
+
+export async function retryOrderNotificationAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/vestiario");
+  let error = "";
+  try {
+    const order = await getDoc(COLLECTIONS.clothingOrders, str(fd, "order_id"));
+    if (!order) throw new Error("Ordine non trovato.");
+    const session = await getSessionUser();
+    if (!session) throw new Error("Devi effettuare l'accesso.");
+    const member = await listDocs(COLLECTIONS.members, [where("userId", "==", session.uid)], null, 1);
+    const own = member[0]?.id === order.memberId;
+    if (!own && !hasPermission(session, "clothing.manage")) throw new Error("Non hai i permessi per questa operazione.");
+    await retryClothingOrderNotification(order);
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "notifica-riprovata" }));
+}
+
+export async function createOrderSnapshotAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    await createOrderSnapshot({
+      actor: session,
+      campaignId: str(fd, "campaign_id"),
+      reason: str(fd, "reason") || "snapshot manuale",
     });
   } catch (e) { error = getErrorMessage(e); }
   revalidatePath("/gestione/vestiario");
-  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "ordine-staff" }));
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "snapshot-creato" }));
+}
+
+export async function emailOrderDocumentsAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("clothing.manage");
+    if (!bool(fd, "confirm_send")) throw new Error("Conferma l'invio dopo aver controllato destinatario, documenti e anteprima.");
+    const kinds = fd.getAll("document_kinds").map(String).filter((v): v is OrderDocumentKind => ["riepilogo", "distributore", "soci"].includes(v));
+    const formats = fd.getAll("document_formats").map(String).filter((v): v is OrderDocumentFormat => ["xlsx", "csv", "pdf"].includes(v));
+    await emailOrderDocuments({
+      actor: session,
+      campaignId: str(fd, "campaign_id"),
+      to: str(fd, "recipient_email"),
+      recipientName: str(fd, "recipient_name"),
+      subject: str(fd, "subject"),
+      bodyMd: str(fd, "body"),
+      kinds,
+      formats,
+    });
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath("/gestione/vestiario");
+  redirect(error ? withQuery("/gestione/vestiario", { errore: error }) : withQuery("/gestione/vestiario", { ok: "documenti-inviati" }));
 }

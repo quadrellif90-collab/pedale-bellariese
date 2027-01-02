@@ -20,6 +20,8 @@ export const COLLECTIONS = {
   campaignItems: "campaign_items",
   clothingOrders: "clothing_orders",
   orderItems: "order_items",
+  orderVersions: "order_versions",
+  orderSnapshots: "order_snapshots",
   events: "events",
   eventRegistrations: "event_registrations",
   enrollmentForms: "enrollment_forms",

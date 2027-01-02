@@ -16,7 +16,13 @@ import {
   updateOrderStatusAction,
   updateVariantStockAction,
   adminCreateOrderAction,
+  adminCancelOrderAction,
+  createOrderSnapshotAction,
+  emailOrderDocumentsAction,
+  retryOrderNotificationAction,
 } from "@/app/actions";
+import OrderLiveTotal from "@/components/client/OrderLiveTotal";
+import { campaignOrderTotals, orderIsDraft, orderLineKey, variationFeeCents } from "@/lib/order-flow";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
 import {
@@ -45,10 +51,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
     campagna: typeof sp.campagna === "string" ? sp.campagna : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
   });
-  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [], orderItems: any[] = [];
+  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [], orderItems: any[] = [], orderVersions: any[] = [], orderSnapshots: any[] = [];
   let loadError = "";
   try {
-    [garments, variants, campaigns, items, orders, members, payments, orderItems] = await Promise.all([
+    [garments, variants, campaigns, items, orders, members, payments, orderItems, orderVersions, orderSnapshots] = await Promise.all([
       listAllDocs(COLLECTIONS.garments, [], null, 500),
       listAllDocs(COLLECTIONS.garmentVariants, [], null, 1000),
       listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
@@ -56,7 +62,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
       listAllDocs(COLLECTIONS.payments, [], null, 5000),
-      listAllDocs(COLLECTIONS.orderItems, [], null, 5000),
+      listAllDocs(COLLECTIONS.orderItems, [], null, 10000),
+      listAllDocs(COLLECTIONS.orderVersions, [], null, 3000).catch(() => []),
+      listAllDocs(COLLECTIONS.orderSnapshots, [], null, 300).catch(() => []),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
@@ -82,7 +90,16 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   const itemsByOrder: Record<string, any[]> = {};
   for (const it of orderItems) (itemsByOrder[it.orderId] = itemsByOrder[it.orderId] || []).push(it);
   const focusCampaign = campaignsById[filters.campaign] || openCampaigns[0] || campaigns[0];
-  const orderedMemberIds = new Set(orders.filter((o) => focusCampaign && o.campaignId === focusCampaign.id && orderStage(o.status) !== "annullato").map((o) => o.memberId));
+  const orderedMemberIds = new Set(orders.filter((o) => focusCampaign && o.campaignId === focusCampaign.id && !["annullato", "bozza"].includes(orderStage(o.status))).map((o) => o.memberId));
+  const draftMemberIds = new Set(orders.filter((o) => focusCampaign && o.campaignId === focusCampaign.id && orderIsDraft(o)).map((o) => o.memberId));
+  const focusOrders = focusCampaign ? orders.filter((o) => o.campaignId === focusCampaign.id) : [];
+  const focusOrderIds = new Set(focusOrders.map((o) => o.id));
+  const focusTotals = campaignOrderTotals(focusOrders, orderItems.filter((item) => focusOrderIds.has(item.orderId)));
+  const versionsByOrder: Record<string, any[]> = {};
+  for (const version of orderVersions) (versionsByOrder[version.orderId] = versionsByOrder[version.orderId] || []).push(version);
+  for (const list of Object.values(versionsByOrder)) list.sort((a, b) => Number(b.version || 0) - Number(a.version || 0));
+  const focusSnapshots = orderSnapshots.filter((snapshot) => !focusCampaign || snapshot.campaignId === focusCampaign.id)
+    .sort((a, b) => String(b.generatedAt || "").localeCompare(String(a.generatedAt || "")));
   const missingMembers = members.filter((m) => m.status === "attivo" && !orderedMemberIds.has(m.id));
   const variantsByGarment: Record<string, any[]> = {};
   for (const v of variants) (variantsByGarment[v.garmentId] = variantsByGarment[v.garmentId] || []).push(v);
@@ -208,6 +225,11 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         <label htmlFor="f-description" className="label">Descrizione</label>
                         <textarea id="f-description" name="description" defaultValue={c.description || ""} className="textarea" />
                       </div>
+                      <div>
+                        <label htmlFor={`f-variation-fee-${c.id}`} className="label">Supplemento variazione €/pezzo</label>
+                        <input id={`f-variation-fee-${c.id}`} name="variation_fee" inputMode="decimal" defaultValue={(variationFeeCents(c) / 100).toFixed(2).replace(".", ",")} className="input" />
+                        <p className="mt-1 text-xs text-nero/60">0 = variazioni annotate senza supplemento. Non cambia ordini storici già salvati.</p>
+                      </div>
                       <div className="sm:col-span-2">
                         <label htmlFor="f-terms-md" className="label">Note / condizioni</label>
                         <textarea id="f-terms-md" name="terms_md" defaultValue={c.termsMd || ""} className="textarea" />
@@ -254,6 +276,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               <div>
                 <label htmlFor="f-pickup-info-2" className="label">Ritiro</label>
                 <input id="f-pickup-info-2" name="pickup_info" className="input" placeholder="Es. in sede il venerdì sera" />
+              </div>
+              <div>
+                <label htmlFor="f-variation-fee-2" className="label">Supplemento variazione €/pezzo</label>
+                <input id="f-variation-fee-2" name="variation_fee" inputMode="decimal" defaultValue="0,00" className="input" />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="f-description-2" className="label">Descrizione</label>
@@ -397,13 +423,14 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
 
       <section className="card mt-8">
         <h2 className="panel-title">Chi manca {focusCampaign ? `· ${focusCampaign.name}` : ""}</h2>
-        <p className="mt-2 text-sm text-nero/65">{missingMembers.length} soci attivi senza ordine in questa campagna{missingMembers.length ? `: ${missingMembers.slice(0, 40).map((m) => fullName(m)).join(", ")}${missingMembers.length > 40 ? "…" : ""}` : "."}</p>
+        <p className="mt-2 text-sm text-nero/65">{missingMembers.length} soci attivi senza ordine inviato in questa campagna{draftMemberIds.size ? ` (${draftMemberIds.size} con sola bozza)` : ""}{missingMembers.length ? `: ${missingMembers.slice(0, 40).map((m) => fullName(m)).join(", ")}${missingMembers.length > 40 ? "…" : ""}` : "."}</p>
         <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em]">Inserisci ordine per un socio (anche non registrato online)</summary>
-          <form action={adminCreateOrderAction} className="mt-4 grid gap-4">
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em]">Inserisci o correggi ordine per un socio (anche non attivo)</summary>
+          <p className="mt-2 text-sm text-nero/65">Se il socio ha già l'ordine principale modificabile nella campagna, questo form lo aggiorna invece di duplicarlo. Per correggere un secondo ordine storico usa “Gestisci” sulla sua riga.</p>
+          <form id="staff-order-form" action={adminCreateOrderAction} className="mt-4 grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className="label" htmlFor="ao-member">Socio</label>
-                <select id="ao-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.map((m) => <option key={m.id} value={m.id}>{fullName(m)}{m.wizardCompletedAt ? "" : " (non attivo online)"}</option>)}</select></div>
+                <select id="ao-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.map((m) => <option key={m.id} value={m.id}>{fullName(m)}{m.status !== "attivo" ? ` (${m.status})` : ""}{m.wizardCompletedAt ? "" : " (non attivo online)"}</option>)}</select></div>
               <div><label className="label" htmlFor="ao-campaign">Campagna</label>
                 <select id="ao-campaign" name="campaign_id" required defaultValue={focusCampaign?.id || ""} className="select">{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             </div>
@@ -411,20 +438,116 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               {items.filter((ci) => !focusCampaign || ci.campaignId === focusCampaign.id).map((ci) => (
                 <div key={ci.id} className="rounded-2xl border border-nero/10 p-3">
                   <p className="font-semibold">{garmentsById[ci.garmentId]?.name || "Capo"} · {euro(ci.priceCents || garmentsById[ci.garmentId]?.basePriceCents)}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(variantsByGarment[ci.garmentId] || []).map((v: any) => (
-                      <label key={v.id} className="flex items-center gap-1 text-sm">{v.label || v.size}
-                        <input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={0} className="input w-16 text-center" /></label>
-                    ))}
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
+                      const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
+                      return (
+                        <div key={v.id} className="grid grid-cols-[1fr_76px] items-end gap-2 rounded-xl bg-paper/60 p-2">
+                          <label className="text-sm">{v.label || v.size}
+                            <input name={`variation_${ci.id}_${v.id}`} placeholder="Variazione" className="input mt-1 w-full" /></label>
+                          <label className="text-xs font-bold uppercase">Qtà
+                            <input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={0} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input mt-1 w-full text-center" /></label>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
             </div>
-            <div><label className="label" htmlFor="ao-notes">Note / variazioni (+5€ ciascuna da annotare)</label><textarea id="ao-notes" name="notes" className="textarea" /></div>
-            <SubmitButton variant="primary" pendingLabel="Inserimento…">Inserisci ordine</SubmitButton>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label className="label" htmlFor="ao-notes">Note ordine</label><textarea id="ao-notes" name="notes" className="textarea" /></div>
+              <div><label className="label" htmlFor="ao-reason">Motivo correzione staff</label><textarea id="ao-reason" name="reason" className="textarea" placeholder="Es. taglia comunicata via WhatsApp" /></div>
+            </div>
+            <OrderLiveTotal formId="staff-order-form" variationFeeCents={focusCampaign ? variationFeeCents(focusCampaign) : 0} />
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" name="mode" value="bozza" className="btn-outline">Salva bozza</button>
+              <button type="submit" name="mode" value="inviato" className="btn-primary">Salva e conferma al socio</button>
+            </div>
           </form>
         </details>
       </section>
+
+      {focusCampaign ? (
+        <section className="card mt-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="panel-title">Documenti campagna · {focusCampaign.name}</h2>
+              <p className="mt-2 text-sm text-nero/65">Autoaggiornanti dai dati correnti: {focusTotals.orders} ordini validi, {focusTotals.members} soci, {focusTotals.pieces} pezzi, totale {euro(focusTotals.totalCents)}. Bozze e annullati esclusi dai documenti distributore.</p>
+            </div>
+            <form action={createOrderSnapshotAction}>
+              <input type="hidden" name="campaign_id" value={focusCampaign.id} />
+              <input type="hidden" name="reason" value="snapshot manuale" />
+              <SubmitButton variant="dark" className="btn-sm">Crea snapshot versionato</SubmitButton>
+            </form>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {([
+              ["campagna-vestiario", "Riepilogo completo"],
+              ["distributore", "Distributore articolo/taglia"],
+              ["ordini", "Ordini per socio"],
+            ] as const).map(([list, label]) => (
+              <div key={list} className="rounded-2xl border border-nero/10 p-3">
+                <p className="font-semibold">{label}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(["xlsx", "csv", "pdf"] as const).map((format) => (
+                    <a key={format} href={exportUrl(list, format, { campagna: focusCampaign.id })} className="btn-outline btn-sm"><Icon name="download" /> {format.toUpperCase()}</a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <details className="mt-5 rounded-2xl border border-nero/10 p-4">
+            <summary className="cursor-pointer font-bold">Invia documenti via email con allegati</summary>
+            <form action={emailOrderDocumentsAction} className="mt-4 grid gap-4">
+              <input type="hidden" name="campaign_id" value={focusCampaign.id} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><label className="label" htmlFor="doc-recipient">Email destinatario/distributore</label><input id="doc-recipient" name="recipient_email" type="email" required className="input" /></div>
+                <div><label className="label" htmlFor="doc-recipient-name">Nome destinatario</label><input id="doc-recipient-name" name="recipient_name" className="input" /></div>
+              </div>
+              <div><label className="label" htmlFor="doc-subject">Oggetto</label><input id="doc-subject" name="subject" defaultValue={`Ordini vestiario · ${focusCampaign.name}`} className="input" /></div>
+              <div><label className="label" htmlFor="doc-body">Messaggio / anteprima</label><textarea id="doc-body" name="body" defaultValue={`In allegato i documenti aggiornati della campagna ${focusCampaign.name}: ${focusTotals.orders} ordini, ${focusTotals.pieces} pezzi, totale ${euro(focusTotals.totalCents)}.`} className="textarea" /></div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <fieldset className="rounded-xl border border-nero/10 p-3">
+                  <legend className="px-1 text-sm font-bold">Documenti</legend>
+                  {[["riepilogo", "Riepilogo completo"], ["distributore", "Distributore"], ["soci", "Ordini per socio"]].map(([value, label]) => (
+                    <label key={value} className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="document_kinds" value={value} defaultChecked className="checkbox" /> {label}</label>
+                  ))}
+                </fieldset>
+                <fieldset className="rounded-xl border border-nero/10 p-3">
+                  <legend className="px-1 text-sm font-bold">Formati allegati</legend>
+                  {["xlsx", "csv", "pdf"].map((format) => (
+                    <label key={format} className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="document_formats" value={format} defaultChecked={format !== "csv"} className="checkbox" /> {format.toUpperCase()}</label>
+                  ))}
+                </fieldset>
+              </div>
+              <label className="flex items-start gap-2 rounded-xl bg-cream p-3 text-sm font-semibold">
+                <input type="checkbox" name="confirm_send" required className="checkbox mt-0.5" />
+                Confermo destinatario, documenti e messaggio: invia una sola email con allegati reali e salva snapshot/audit.
+              </label>
+              <SubmitButton variant="primary">Invia email con allegati</SubmitButton>
+            </form>
+          </details>
+
+          <div className="mt-5">
+            <h3 className="font-bold">Snapshot privati versionati</h3>
+            {focusSnapshots.length ? (
+              <ul className="mt-2 space-y-2 text-sm">
+                {focusSnapshots.slice(0, 12).map((snapshot: any) => (
+                  <li key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 p-3">
+                    <span>{formatDateTime(snapshot.generatedAt)} · {snapshot.reason} · {snapshot.totals?.orders || 0} ordini · {snapshot.totals?.pieces || 0} pezzi · {euro(snapshot.totals?.totalCents || 0)} · {snapshot.status}{snapshot.emailedTo ? ` · inviato a ${snapshot.emailedTo}` : ""}</span>
+                    <span className="flex flex-wrap gap-1">
+                      {(snapshot.files || []).slice(0, 9).map((file: any) => (
+                        <a key={`${file.kind}-${file.format}`} href={`/api/vestiario/snapshot/${snapshot.id}?tipo=${file.kind}&formato=${file.format}`} className="btn-outline btn-sm">{file.kind} {String(file.format).toUpperCase()}</a>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-2 text-sm text-nero/65">Nessuno snapshot ancora: viene creato a ogni ordine inviato/corretto, annullamento, chiusura e invio email.</p>}
+          </div>
+        </section>
+      ) : null}
 
       <div className="mt-8"><ListToolbar action="/gestione/vestiario" q={q} placeholder="Socio, campagna, ordine…" total={orders.length} shown={filteredOrders.length} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data ordine"},{value:"totale",label:"Totale"},{value:"nome",label:"Nome socio"},{value:"stato",label:"Stato"}]} fields={[{name:"campagna",label:"Campagna",value:filters.campaign,options:campaigns.map((c:any)=>({value:c.id,label:c.name||"Campagna"}))},{name:"stato",label:"Stato ordine",value:filters.status,options:ORDER_STATUS_OPTIONS},{name:"pagamento",label:"Pagamento",value:pagamento,options:[{value:"da_pagare",label:"Da pagare"},{value:"pagato",label:"Pagato"},{value:"parziale",label:"Parziale"}]}]} /></div>
 
@@ -437,6 +560,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
             <a href={exportUrl("ordini", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
             <a href={exportUrl("distributore", "xlsx", exportFilters)} className="btn-primary btn-sm"><Icon name="download" /> File distributore XLSX</a>
             <a href={exportUrl("distributore", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Distributore CSV</a>
+            <a href={exportUrl("distributore", "pdf", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Distributore PDF</a>
+            <a href={exportUrl("campagna-vestiario", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Completo XLSX</a>
+            <a href={exportUrl("campagna-vestiario", "pdf", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Completo PDF</a>
           </div>
         </div>
         {filteredOrders.length ? (
@@ -482,6 +608,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 <div className="rounded-xl border border-nero/10 bg-bianco px-3.5 py-2.5 text-sm font-semibold">Consegnato</div>
                               ) : (
                                 <select id="f-status-3" name="status" defaultValue={orderStage(o.status)} className="select">
+                                  <option value="bozza">Bozza</option>
                                   <option value="ordinato">Ordinato</option>
                                   <option value="pronto_ritiro">Pronto per il ritiro</option>
                                   <option value="annullato">Annullato</option>
@@ -498,18 +625,85 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                               </select>
                             </div>
                             <div>
-                              <label htmlFor="f-notes" className="label">Note</label>
-                              <textarea id="f-notes" name="notes" defaultValue={o.notes || ""} className="textarea min-h-[70px]" />
+                              <label htmlFor={`f-notes-${o.id}`} className="label">Note</label>
+                              <textarea id={`f-notes-${o.id}`} name="notes" defaultValue={o.notes || ""} className="textarea min-h-[70px]" />
                             </div>
-                            <SubmitButton variant="primary" className="btn-sm">Aggiorna ordine</SubmitButton>
+                            <div>
+                              <label htmlFor={`f-reason-${o.id}`} className="label">Motivo (obbligatorio se annulli)</label>
+                              <input id={`f-reason-${o.id}`} name="reason" className="input" />
+                            </div>
+                            <SubmitButton variant="primary" className="btn-sm">Aggiorna stato</SubmitButton>
                           </form>
                           <div className="mt-4 border-t border-nero/10 pt-3 text-sm">
-                            <p className="label">Anteprima ordine</p>
+                            <p className="label">Anteprima ordine · versione {Number(o.version || 1)}</p>
                             {(itemsByOrder[o.id] || []).length ? (itemsByOrder[o.id] || []).map((it: any) => (
-                              <p key={it.id} className="flex justify-between gap-2 py-1"><span>{it.quantity} × {it.nameSnapshot} · {it.variantLabel}</span><strong>{euro(it.lineTotalCents)}</strong></p>
+                              <p key={it.id} className="flex justify-between gap-2 py-1"><span>{it.quantity} × {it.nameSnapshot} · {it.variantLabel || it.size}{it.variation ? ` · variazione: ${it.variation}${Number(it.variationFeeCents || 0) ? ` (+${euro(it.variationFeeCents)}/pz)` : " (supplemento non applicato)"}` : ""}</span><strong>{euro(it.lineTotalCents)}</strong></p>
                             )) : <p className="text-nero/60">Nessuna riga.</p>}
                             <p className="mt-2 flex justify-between border-t border-nero/10 pt-2"><span>Totale</span><strong>{euro(o.totalCents)}</strong></p>
+                            {o.notificationStatus ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-nero/65">
+                                <span>Notifica socio: <strong>{o.notificationStatus.status}</strong>{o.notificationStatus.channels?.length ? ` (${o.notificationStatus.channels.join(", ")})` : ""}</span>
+                                {["fallita", "parziale"].includes(o.notificationStatus.status) ? (
+                                  <form action={retryOrderNotificationAction}>
+                                    <input type="hidden" name="order_id" value={o.id} />
+                                    <input type="hidden" name="back" value="/gestione/vestiario" />
+                                    <SubmitButton variant="outline" className="btn-sm">Riprova notifica</SubmitButton>
+                                  </form>
+                                ) : null}
+                              </div>
+                            ) : null}
+                            {(versionsByOrder[o.id] || []).length ? (
+                              <details className="mt-3">
+                                <summary className="cursor-pointer font-bold">Storico versioni ({(versionsByOrder[o.id] || []).length})</summary>
+                                <ul className="mt-2 space-y-1 text-xs text-nero/65">
+                                  {(versionsByOrder[o.id] || []).map((version: any) => <li key={version.id}>v{version.version} · {formatDateTime(version.createdAt)} · {version.actorName || version.actorKind} · {version.summary}{version.reason ? ` · motivo: ${version.reason}` : ""}</li>)}
+                                </ul>
+                              </details>
+                            ) : null}
                           </div>
+                          {!["consegnato", "annullato"].includes(orderStage(o.status)) ? (
+                            <details className="mt-4 border-t border-nero/10 pt-3">
+                              <summary className="cursor-pointer font-bold">Correggi righe ordine</summary>
+                              <form id={`staff-edit-${o.id}`} action={adminCreateOrderAction} className="mt-3 grid gap-3">
+                                <input type="hidden" name="member_id" value={o.memberId || ""} />
+                                <input type="hidden" name="campaign_id" value={o.campaignId || ""} />
+                                <input type="hidden" name="order_id" value={o.id} />
+                                <input type="hidden" name="expected_version" value={Number(o.version || 1)} />
+                                {items.filter((ci) => ci.campaignId === o.campaignId).map((ci) => (
+                                  <div key={ci.id} className="rounded-xl border border-nero/10 p-2">
+                                    <p className="text-sm font-semibold">{garmentsById[ci.garmentId]?.name || "Capo"}</p>
+                                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                      {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
+                                        const line = (itemsByOrder[o.id] || []).find((it: any) => orderLineKey(it.campaignItemId, it.variantId) === orderLineKey(ci.id, v.id));
+                                        const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
+                                        return (
+                                          <div key={v.id} className="grid grid-cols-[1fr_72px] items-end gap-2 rounded-lg bg-paper/60 p-2">
+                                            <label className="text-xs">{v.label || v.size}<input name={`variation_${ci.id}_${v.id}`} defaultValue={line?.variation || ""} placeholder="Variazione" className="input mt-1 w-full" /></label>
+                                            <label className="text-xs font-bold uppercase">Qtà<input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(line?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input mt-1 w-full text-center" /></label>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                  <label className="text-sm">Note<textarea name="notes" defaultValue={o.notes || ""} className="textarea mt-1" /></label>
+                                  <label className="text-sm">Motivo correzione<textarea name="reason" className="textarea mt-1" /></label>
+                                </div>
+                                <OrderLiveTotal formId={`staff-edit-${o.id}`} variationFeeCents={campaignsById[o.campaignId] ? variationFeeCents(campaignsById[o.campaignId]) : 0} />
+                                <div className="flex flex-wrap gap-2">
+                                  <button type="submit" name="mode" value="bozza" className="btn-outline btn-sm">Salva bozza</button>
+                                  <button type="submit" name="mode" value="inviato" className="btn-primary btn-sm">Salva correzione e conferma</button>
+                                </div>
+                              </form>
+                              <form action={adminCancelOrderAction} className="mt-4 grid gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
+                                <input type="hidden" name="order_id" value={o.id} />
+                                <label className="text-sm font-bold" htmlFor={`cancel-reason-${o.id}`}>Annulla ordine con motivo</label>
+                                <input id={`cancel-reason-${o.id}`} name="reason" required className="input" />
+                                <SubmitButton variant="dark" className="btn-sm">Annulla e notifica socio</SubmitButton>
+                              </form>
+                            </details>
+                          ) : null}
                           {canPay && !["pagato", "esente"].includes(o.paymentStatus) && Number(o.totalCents || 0) > 0 ? (
                             <form action={adminRecordPaymentAction} className="mt-4 grid gap-3 border-t border-nero/10 pt-4">
                               <input type="hidden" name="member_id" value={o.memberId || ""} />
