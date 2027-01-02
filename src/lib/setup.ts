@@ -33,10 +33,11 @@ const EXPECTED_COLLECTIONS = Object.values(COLLECTIONS);
  * GitHub Actions cron in Impostazioni → Sistema.
  */
 export async function collectSetup(opts: { verify: boolean; currentHost?: string }): Promise<SetupReport> {
-  const [system, email, telegram] = await Promise.all([
+  const [system, email, telegram, backup] = await Promise.all([
     getSystemConfig().catch(() => ({})),
     getSetting<any>("email", {}).catch(() => ({})),
     getSetting<any>("telegram", {}).catch(() => ({})),
+    getSetting<any>("backup", {}).catch(() => ({})),
   ]);
   let current: Record<string, any> = system || {};
   if (opts.verify) {
@@ -68,6 +69,8 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     currentHost: (opts.currentHost || "").toLowerCase(),
     lastBackupAt: String(current?.last_backup_at || ""),
     lastBackupSource: String(current?.last_backup_source || ""),
+    backupFrequency: String(backup?.frequency || "off"),
+    lastBackupStatus: String(current?.last_backup_status || ""),
   };
   const live: SetupLiveData = opts.verify
     ? await probeLive(env, { githubCronAt: String(current?.github_cron_at || "") })

@@ -42,6 +42,10 @@ export type SetupEnv = {
   /** Data ISO dell'ultimo backup riuscito (manuale o pianificato) e origine. */
   lastBackupAt?: string;
   lastBackupSource?: string;
+  /** Pianificazione backup salvata: "off" | "daily" | "weekly". */
+  backupFrequency?: string;
+  /** Esito dell'ultimo tentativo di backup: "ok" | "errore" | "". */
+  lastBackupStatus?: string;
 };
 
 export type SetupLiveData = {
@@ -155,6 +159,25 @@ export function cronRunFresh(lastRunAt: string, now = Date.now()): boolean {
 function listNames(names: string[], max = 6): string {
   if (names.length <= max) return names.join(", ");
   return `${names.slice(0, max).join(", ")} e altre ${names.length - max}`;
+}
+
+/** Finestra di freschezza dell'ultimo backup riuscito per frequenza. */
+export function backupSetupState(
+  env: Pick<SetupEnv, "lastBackupAt" | "backupFrequency" | "lastBackupStatus">,
+  now: Date = new Date(),
+): { state: SetupState; reason: string } {
+  const frequency = String(env.backupFrequency || "off").trim().toLowerCase();
+  if (frequency !== "daily" && frequency !== "weekly") {
+    return { state: "warn", reason: "pianificazione disattivata" };
+  }
+  if (String(env.lastBackupStatus || "") === "errore") {
+    return { state: "warn", reason: "ultimo tentativo non riuscito" };
+  }
+  const last = Date.parse(String(env.lastBackupAt || ""));
+  if (!Number.isFinite(last)) return { state: "warn", reason: "nessun backup riuscito registrato" };
+  const maxAgeMs = (frequency === "daily" ? 2 : 14) * 24 * 60 * 60 * 1000;
+  if (now.getTime() - last > maxAgeMs) return { state: "warn", reason: "ultimo backup riuscito troppo vecchio" };
+  return { state: "ok", reason: "" };
 }
 
 export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupItem[] {
@@ -547,18 +570,20 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
 
   const lastBackupAt = String(env.lastBackupAt || "");
   const lastBackupSource = String(env.lastBackupSource || "");
+  const backupState = backupSetupState(env);
   items.push({
     id: "backup",
     step: 5,
     title: "Backup database e archivio file e prova di ripristino",
-    state: lastBackupAt ? "ok" : "warn",
+    state: backupState.state,
     manual: true,
     detail: lastBackupAt
-      ? `Ultimo backup riuscito: ${formatDateTime(lastBackupAt)}${lastBackupSource ? ` (${lastBackupSource})` : ""}.`
-      : "Nessun backup riuscito registrato dal sito.",
-    hint: lastBackupAt
-      ? "Scarica il backup completo da Impostazioni → Backup e conservane una copia fuori dal provider; prova un ripristino su un progetto di prova prima di caricare dati reali."
-      : "Apri Impostazioni → Backup, scarica il backup completo (dati NDJSON e file del bucket) o attiva la pianificazione con il cron; verifica l'ultimo backup e prova un ripristino prima di caricare dati reali.",
+      ? `Ultimo backup riuscito: ${formatDateTime(lastBackupAt)}${lastBackupSource ? ` (${lastBackupSource})` : ""}${backupState.reason ? `; ${backupState.reason}` : ""}.`
+      : `Nessun backup riuscito registrato dal sito; ${backupState.reason}.`,
+    hint:
+      backupState.state === "ok"
+        ? "Scarica periodicamente il backup completo da Impostazioni → Backup e conservane una copia fuori dal provider; la prova di ripristino isolata resta da registrare."
+        : "Apri Impostazioni → Backup: attiva la pianificazione giornaliera con il cron (conserva gli ultimi 7 archivi nel bucket privato), verifica che l'ultimo backup pianificato riesca e scarica una copia fuori dal provider.",
     href: "/gestione/impostazioni#backup",
   });
 

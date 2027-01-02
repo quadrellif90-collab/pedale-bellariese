@@ -1,3 +1,4 @@
+import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
   BACKUP_FORMAT,
@@ -17,7 +18,9 @@ import {
   scheduledBackupKey,
   selectOldBackupKeys,
   staleRestoreIds,
+  unzipBackupZip,
   validateBackupManifest,
+  validateBackupZipEntries,
 } from "../src/lib/backup";
 import { isBackupKey } from "../src/lib/storage-keys";
 
@@ -76,17 +79,26 @@ describe("formato del backup", () => {
   it("in settings/system sostituisce solo i segreti con il segnaposto", () => {
     const row = {
       id: "system",
-      value: JSON.stringify({ cron_secret: "abc", vapid_private_key: "privata", club_name: "Pedale" }),
+      value: JSON.stringify({
+        cron_secret: "abc",
+        vapid_private_key: "privata",
+        vapid_public_key: "pubblica",
+        club_name: "Pedale",
+      }),
     };
     const striped = backupStripedRow("settings", row);
     const parsed = JSON.parse(striped.value);
     expect(parsed.cron_secret).toBe(BACKUP_SECRET_PLACEHOLDER);
     expect(parsed.vapid_private_key).toBe(BACKUP_SECRET_PLACEHOLDER);
+    // La coppia VAPID si oscura intera: mai pubblica dell'origine su privata altrui.
+    expect(parsed.vapid_public_key).toBe(BACKUP_SECRET_PLACEHOLDER);
     expect(parsed.club_name).toBe("Pedale");
   });
 
   it("riconosce le chiavi segrete di settings/system", () => {
     expect(isBackupSecretSettingKey("cron_secret")).toBe(true);
+    expect(isBackupSecretSettingKey("vapid_public_key")).toBe(true);
+    expect(isBackupSecretSettingKey("vapid_private_key")).toBe(true);
     expect(isBackupSecretSettingKey("sendgrid_webhook_secret")).toBe(true);
     expect(isBackupSecretSettingKey("nome_secret")).toBe(true);
     expect(isBackupSecretSettingKey("club_name")).toBe(false);
@@ -176,12 +188,25 @@ describe("ripristino di settings/system", () => {
     expect(merged.club_name).toBe("Nuovo");
   });
 
-  it("accetta anche valori reali dei segreti se presenti nel backup", () => {
+  it("non importa mai segreti reali dal backup: restano quelli del server", () => {
     const merged = mergeSystemSettingsForRestore(
-      { cron_secret: "attuale" },
-      { cron_secret: "dal-backup" },
+      { cron_secret: "attuale", vapid_public_key: "pub-destinazione", vapid_private_key: "priv-destinazione" },
+      { cron_secret: "dal-backup", vapid_public_key: "pub-origine", vapid_private_key: "priv-origine" },
     );
-    expect(merged.cron_secret).toBe("dal-backup");
+    expect(merged.cron_secret).toBe("attuale");
+    // Coppia VAPID della destinazione intatta, non mescolata con l'origine.
+    expect(merged.vapid_public_key).toBe("pub-destinazione");
+    expect(merged.vapid_private_key).toBe("priv-destinazione");
+  });
+
+  it("senza segreti sul server rimuove anche i valori reali del backup (rigenerati dal bootstrap)", () => {
+    const merged = mergeSystemSettingsForRestore(
+      { club_name: "Vecchio" },
+      { cron_secret: "dal-backup", vapid_public_key: "pub-origine", club_name: "Nuovo" },
+    );
+    expect(merged.cron_secret).toBeUndefined();
+    expect(merged.vapid_public_key).toBeUndefined();
+    expect(merged.club_name).toBe("Nuovo");
   });
 });
 
@@ -215,5 +240,41 @@ describe("ripristino con segnaposto oscurati", () => {
     expect(mergeRedactedPlaceholders(incoming, { contatti: { password: "attuale" } })).toEqual({
       contatti: { email: "m@example.it", password: "attuale" },
     });
+  });
+});
+
+describe("limiti ZIP di ripristino", () => {
+  it("rifiuta voci duplicate, percorsi non validi e contenuto espanso oltre il tetto", () => {
+    expect(validateBackupZipEntries([{ name: "manifest.json", originalSize: 10 }])).toBeNull();
+    expect(
+      validateBackupZipEntries([
+        { name: "manifest.json", originalSize: 10 },
+        { name: "manifest.json", originalSize: 10 },
+      ]),
+    ).toContain("duplicata");
+    expect(validateBackupZipEntries([{ name: "../fuori.txt", originalSize: 1 }])).toContain("percorso non valido");
+    expect(validateBackupZipEntries([{ name: "/assoluto.txt", originalSize: 1 }])).toContain("percorso non valido");
+    expect(
+      validateBackupZipEntries([{ name: "data.ndjson", originalSize: 2000 }], { maxExpandedBytes: 1000 }),
+    ).toContain("espanso troppo grande");
+    expect(
+      validateBackupZipEntries(
+        [
+          { name: "a", originalSize: 1 },
+          { name: "b", originalSize: 1 },
+        ],
+        { maxEntries: 1 },
+      ),
+    ).toContain("troppe voci");
+  });
+
+  it("unzipBackupZip blocca zip bomb e file oltre il limite compresso prima del ripristino", () => {
+    const bomb = zipSync({ "data.ndjson": new Uint8Array(100000) });
+    expect(bomb.byteLength).toBeLessThan(10000);
+    expect(() => unzipBackupZip(bomb, { maxExpandedBytes: 1000 })).toThrow("espanso troppo grande");
+    expect(() => unzipBackupZip(bomb, { maxCompressedBytes: 10 })).toThrow("troppo grande");
+    expect(() => unzipBackupZip(new Uint8Array([1, 2, 3]))).toThrow("non è un archivio ZIP valido");
+    const ok = unzipBackupZip(zipSync({ "manifest.json": new TextEncoder().encode("{}") }));
+    expect(Object.keys(ok)).toEqual(["manifest.json"]);
   });
 });

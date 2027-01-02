@@ -1,5 +1,5 @@
 import "server-only";
-import { unzipSync, zipSync } from "fflate";
+import { zipSync } from "fflate";
 import { Timestamp, getDoc, setDoc, getBatch, docRef } from "./data/db";
 import { COLLECTIONS } from "./data/collections";
 import { getSetting, listAllDocs, setSetting } from "./data/db";
@@ -20,6 +20,7 @@ import {
   BACKUP_FORMAT,
   BACKUP_INCLUDED,
   BACKUP_KEEP,
+  BACKUP_MAX_RESTORE_BYTES,
   BACKUP_VERSION,
   backupDue,
   backupFileName,
@@ -33,6 +34,7 @@ import {
   scheduledBackupKey,
   selectOldBackupKeys,
   staleRestoreIds,
+  unzipBackupZip,
   validateBackupManifest,
   type BackupManifest,
 } from "./backup";
@@ -227,6 +229,19 @@ export async function runScheduledBackupIfDue(now: Date = new Date()): Promise<S
   }
   try {
     const built = await buildBackupZip(now);
+    if (built.manifest.data.errors.length) {
+      // Un backup con collezioni non lette non è un backup riuscito: non
+      // salvarlo né segnarlo ok, altrimenti la ritenzione sostituirebbe
+      // archivi buoni con uno incompleto.
+      throw new Error(
+        `Lettura non riuscita per ${built.manifest.data.errors.map((e) => e.table).join(", ")}: backup pianificato non salvato.`,
+      );
+    }
+    if (built.zip.byteLength > BACKUP_MAX_RESTORE_BYTES) {
+      throw new Error(
+        `Backup di ${Math.round(built.zip.byteLength / (1024 * 1024))} MB oltre il limite di ripristino guidato (120 MB): non salvato nel bucket, scarica il backup manuale da Impostazioni → Backup e conservalo fuori dal provider.`,
+      );
+    }
     const key = scheduledBackupKey(now);
     await putStoredObject(key, built.zip, "application/zip");
     let deleted = 0;
@@ -320,9 +335,9 @@ export async function restoreBackupZip(
   const warnings: string[] = [];
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(new Uint8Array(zipBytes)) as Record<string, Uint8Array>;
-  } catch {
-    return restoreFailure("Il file scelto non è un archivio ZIP valido.");
+    entries = unzipBackupZip(zipBytes);
+  } catch (error) {
+    return restoreFailure(getErrorMessage(error));
   }
   const decoder = new TextDecoder();
   const manifestRaw = entries["manifest.json"];
@@ -336,7 +351,13 @@ export async function restoreBackupZip(
   const knownTables = new Set<string>(Object.values(COLLECTIONS) as string[]);
   let dataResult: RestoreBackupResult["data"] = null;
   let filesResult: RestoreBackupResult["files"] = null;
+  // Conteggi parziali: se una scrittura fallisce a metà, il risultato deve
+  // dire cosa è già stato scritto (il ripristino non è transazionale).
+  let partialDocuments = 0;
+  const partialTables = new Set<string>();
+  let restoreError = "";
 
+  try {
   if (options.restoreData) {
     const dataFile = manifest.data.file || "data.ndjson";
     const dataEntry = entries[dataFile];
@@ -393,7 +414,9 @@ export async function restoreBackupZip(
       // sono già stati riportati in `merged` da mergeSystemSettingsForRestore.
       await setDoc("settings", "system", { value: merged });
       documents++;
+      partialDocuments = documents;
       touchedTables.add("settings");
+      partialTables.add("settings");
     }
     for (let i = 0; i < pending.length; i += RESTORE_BATCH_SIZE) {
       const chunk = pending.slice(i, i + RESTORE_BATCH_SIZE);
@@ -404,6 +427,8 @@ export async function restoreBackupZip(
       }
       await batch.commit();
       documents += chunk.length;
+      partialDocuments = documents;
+      for (const item of chunk) partialTables.add(item.table);
     }
     let deletedDocuments = 0;
     const replaceCollections = manifest.replace_collections || [];
@@ -464,6 +489,19 @@ export async function restoreBackupZip(
     if (failed > 5) warnings.push(`Altri ${failed - 5} file non ripristinati.`);
     filesResult = { uploaded, skipped, failed };
   }
+  } catch (error) {
+    restoreError = getErrorMessage(error);
+    warnings.push(`Ripristino interrotto: ${restoreError}`);
+    if (options.restoreData && !dataResult) {
+      dataResult = {
+        documents: partialDocuments,
+        collections: partialTables.size,
+        skippedTables: [],
+        skippedRows: 0,
+        deletedDocuments: 0,
+      };
+    }
+  }
 
   if (options.restoreData || options.restoreFiles) invalidateContent();
   const parts: string[] = [];
@@ -475,8 +513,21 @@ export async function restoreBackupZip(
     action: "backup.ripristino",
     entityType: "backup",
     entityId: manifest.project_id || projectIdOrFallback(),
-    summary: `Ripristino da backup del ${manifest.created_at || "?"}: ${parts.join(", ") || "nessuna modifica"}`,
+    summary: `Ripristino da backup del ${manifest.created_at || "?"}: ${parts.join(", ") || "nessuna modifica"}${restoreError ? ` (interrotto: ${restoreError})` : filesResult?.failed ? ` (${filesResult.failed} file non ripristinati)` : ""}`,
   }).catch(() => undefined);
 
+  // File non caricati o interruzione a metà: ripristino parziale, non riuscito.
+  if (restoreError) {
+    return { ok: false, error: `Ripristino parziale: ${restoreError}`, data: dataResult, files: filesResult, warnings };
+  }
+  if (filesResult && filesResult.failed > 0) {
+    return {
+      ok: false,
+      error: `Ripristino parziale: ${filesResult.failed} file non ripristinati (dati già scritti).`,
+      data: dataResult,
+      files: filesResult,
+      warnings,
+    };
+  }
   return { ok: true, data: dataResult, files: filesResult, warnings };
 }

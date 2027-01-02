@@ -46,7 +46,12 @@ export async function GET(req: NextRequest) {
       return zipResponse(file.buffer, key.split("/").pop() || "backup.zip");
     }
     const built = await buildBackupZip(new Date());
-    await recordManualBackup({
+    const collectionErrors = built.manifest.data.errors;
+    if (collectionErrors.length) {
+      // ZIP parziale: si scarica comunque (meglio di niente), ma non si
+      // registra come ultimo backup riuscito.
+      console.warn("[backup] collezioni non lette:", collectionErrors.map((e) => e.table).join(", "));
+    } else await recordManualBackup({
       fileName: built.fileName,
       size: built.zip.byteLength,
       files: built.manifest.files.count,
@@ -58,7 +63,7 @@ export async function GET(req: NextRequest) {
       action: "backup.scarica",
       entityType: "backup",
       entityId: built.manifest.project_id,
-      summary: `Backup completo scaricato: ${built.manifest.data.documents} documenti, ${built.manifest.files.count} file`,
+      summary: `Backup completo scaricato: ${built.manifest.data.documents} documenti, ${built.manifest.files.count} file${collectionErrors.length ? ` (parziale, collezioni non lette: ${collectionErrors.map((e) => e.table).join(", ")})` : ""}`,
     }).catch((error) => console.warn("[backup] audit:", getErrorMessage(error)));
     return zipResponse(built.zip, built.fileName);
   } catch (error) {

@@ -2,10 +2,10 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { unzipSync } from "fflate";
 import {
   BACKUP_MAX_RESTORE_BYTES,
   parseBackupNdjson,
+  unzipBackupZip,
   validateBackupManifest,
   type BackupManifest,
   type ParsedBackupNdjson,
@@ -74,7 +74,7 @@ export function BackupRestoreWizard() {
     setReading(true);
     try {
       const bytes = new Uint8Array(await selected.arrayBuffer());
-      const entries = unzipSync(bytes) as Record<string, Uint8Array>;
+      const entries = unzipBackupZip(bytes);
       const manifestBytes = entries["manifest.json"];
       if (!manifestBytes) throw new Error("manifest.json mancante: non è un backup di questo gestionale.");
       const decoder = new TextDecoder();
@@ -129,11 +129,13 @@ export function BackupRestoreWizard() {
         credentials: "include",
       });
       const data: RestoreResponse | null = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
+      if (!data?.ok && !data?.data && !data?.files) {
         throw new Error(data?.error || `Ripristino non riuscito (HTTP ${res.status}).`);
       }
+      // Ripristino parziale (ok:false con conteggi): mostra cosa è stato
+      // scritto e cosa è fallito, senza dichiararlo completato.
       setResult(data);
-      setMessage("Ripristino completato.");
+      setMessage(data.ok ? "Ripristino completato." : data.error || "Ripristino parziale.");
       setConfirm("");
       router.refresh();
     } catch (e: any) {

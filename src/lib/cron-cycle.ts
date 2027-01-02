@@ -10,8 +10,12 @@ import { runReminders } from "./reminders";
 import { runStaffDigest, staffDigestErrorResult, type StaffDigestRunResult } from "./staff-digest-server";
 import { snapshotClosedCampaigns } from "./order-flow-server";
 import { getErrorMessage } from "./utils";
+import { cronCycleErrors } from "./cron-cycle-result";
 
 export type CronCycleResult = {
+  /** Falso se un sotto-job (backup, digest, snapshot) è fallito: niente verde falso. */
+  ok: boolean;
+  errors: string[];
   released: number;
   reminders: Awaited<ReturnType<typeof runReminders>>;
   eventReminders: EventReminderRunResult;
@@ -66,5 +70,6 @@ export async function runCronCycle(): Promise<CronCycleResult> {
     console.warn("[cron] backup:", getErrorMessage(error));
     return { ran: false, ok: false, message: getErrorMessage(error) };
   });
-  return { released, reminders, eventReminders, staffDigest, expenseDigest, annualBalanceDigest, processed, importCleanup, rateLimitPurge, backup, orderSnapshots, at: new Date().toISOString() };
+  const errors = cronCycleErrors({ backup, eventReminders, staffDigest, expenseDigest, annualBalanceDigest, orderSnapshots });
+  return { ok: errors.length === 0, errors, released, reminders, eventReminders, staffDigest, expenseDigest, annualBalanceDigest, processed, importCleanup, rateLimitPurge, backup, orderSnapshots, at: new Date().toISOString() };
 }
