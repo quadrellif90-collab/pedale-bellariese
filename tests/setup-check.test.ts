@@ -26,10 +26,10 @@ const EMPTY_ENV: SetupEnv = {
   hasSendGridKey: false,
   fromEmail: "",
   hasTelegramToken: false,
-  telegramWebhookSecret: "",
+  telegramWebhookSecret: false,
   telegramChannelId: "",
-  sendgridWebhookSecret: "",
-  cronSecret: "",
+  sendgridWebhookSecret: false,
+  cronSecret: false,
   cronFunctionStatus: "",
   currentHost: "",
 };
@@ -41,13 +41,14 @@ const FULL_ENV: SetupEnv = {
   bootstrapAdminEmail: "admin@example.it",
   storageConfigured: true,
   storageMissing: [],
-  hasSendGridKey: true,
+  hasSendGridKey: false,
+  hasBrevoKey: true,
   fromEmail: "info@example.it",
   hasTelegramToken: true,
-  telegramWebhookSecret: "whsec",
+  telegramWebhookSecret: true,
   telegramChannelId: "-100123",
-  sendgridWebhookSecret: "sendgrid-secret",
-  cronSecret: "cron-secret",
+  sendgridWebhookSecret: true,
+  cronSecret: true,
   cronFunctionStatus: "active",
   currentHost: "pedale.example.it",
 };
@@ -108,7 +109,7 @@ describe("buildSetupChecklist", () => {
       "rules",
       "secrets",
       "telegram-webhook",
-      "sendgrid-webhook",
+      "brevo-webhook",
       "data",
       "certificates",
       "payments",
@@ -167,10 +168,10 @@ describe("buildSetupChecklist", () => {
     expect(byId(items, "domain").state).toBe("ok");
   });
 
-  it("segnala lo Scheduler non configurato o in errore", () => {
+  it("segnala cron GitHub Actions senza ciclo recente", () => {
     const failed = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "failed" }, OK_LIVE);
     expect(byId(failed, "cron").state).toBe("warn");
-    const missing = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "non_distribuita" }, OK_LIVE);
+    const missing = buildSetupChecklist({ ...FULL_ENV, cronFunctionStatus: "never" }, OK_LIVE);
     expect(byId(missing, "cron").state).toBe("todo");
   });
 
@@ -339,4 +340,14 @@ describe("utility", () => {
     expect(email.detail).toContain("BREVO_API_KEY");
   });
 
+});
+
+describe("segreti e label Step 9", () => {
+  it("checklist usa Brevo e non espone valori segreti", () => {
+    const items = buildSetupChecklist(FULL_ENV, OK_LIVE);
+    expect(byId(items, "brevo").title).toContain("Brevo");
+    expect(byId(items, "brevo-webhook").title).toContain("Brevo");
+    expect(JSON.stringify(items)).not.toContain("cron-secret");
+    expect(JSON.stringify(items)).not.toContain("Cloud Scheduler");
+  });
 });

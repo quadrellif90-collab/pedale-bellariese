@@ -21,10 +21,10 @@ export type ServicesSyncResult = {
   actions: string[];
 };
 
-/** Provider attivo per le email transazionali: SendGrid, poi Brevo come alternativa. */
+/** Provider attivo per le email transazionali: Brevo, poi SendGrid legacy. */
 function emailWebhookProvider(): "sendgrid" | "brevo" | "" {
-  if (isSendGridConfigured()) return "sendgrid";
   if (isBrevoWebhookConfigured()) return "brevo";
+  if (isSendGridConfigured()) return "sendgrid";
   return "";
 }
 
@@ -85,7 +85,7 @@ async function collectReport(appUrlOverride?: string): Promise<ServicesReport> {
 
 /**
  * Lettura dello stato di allineamento con i servizi collegati.
- * Interroga Supabase, il job Cloud Scheduler, il webhook Telegram (getWebhookInfo) e l'elenco webhook email.
+ * Interroga Supabase, lo stato cron GitHub Actions, il webhook Telegram (getWebhookInfo) e l'elenco webhook email.
  * Non modifica nulla: aggiorna solo lo stato del cron in settings/system.
  */
 export async function collectServicesReport(opts: { appUrl?: string } = {}): Promise<ServicesReport> {
@@ -99,9 +99,9 @@ export async function collectServicesReport(opts: { appUrl?: string } = {}): Pro
 /**
  * Allinea i servizi collegati con lo stato del sito:
  * - genera i segreti interni mancanti (cron, unsubscribe, webhook Telegram, webhook Brevo, VAPID) scrivendo `settings/system`;
- * - se APP_URL c'è, ricrea/aggiorna il job Cloud Scheduler «pedale-cron» (URL, segreto e schedule attuali);
+ * - il workflow GitHub Actions cron.yml resta la pianificazione;
  * - se il bot è configurato, reimposta il webhook Telegram con lo stesso URL del sito;
- * - se SENDGRID_API_KEY o BREVO_API_KEY ci sono, crea/aggiorna l'event webhook con l'URL e il segreto attuali.
+ * - se BREVO_API_KEY c'è, crea/aggiorna l'event webhook con l'URL e il segreto attuali.
  *
  * Con `throttleMs` il riallineamento viene saltato se l'ultimo è più recente: serve al reconcile
  * automatico all'avvio, che non deve martellare i servizi a ogni riavvio dell'istanza.

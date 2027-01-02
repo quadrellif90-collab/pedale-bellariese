@@ -61,10 +61,10 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
     hasBrevoKey: Boolean(process.env.BREVO_API_KEY),
     fromEmail: String(email?.from_email || ""),
     hasTelegramToken: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-    telegramWebhookSecret: String(current?.telegram_webhook_secret || current?.telegramWebhookSecret || ""),
+    telegramWebhookSecret: Boolean(current?.telegram_webhook_secret || current?.telegramWebhookSecret),
     telegramChannelId: String(telegram?.channel_id || ""),
-    sendgridWebhookSecret: String(current?.sendgrid_webhook_secret || current?.brevo_webhook_secret || ""),
-    cronSecret: String(current?.cron_secret || current?.cronSecret || ""),
+    sendgridWebhookSecret: Boolean(current?.sendgrid_webhook_secret || current?.brevo_webhook_secret),
+    cronSecret: Boolean(current?.cron_secret || current?.cronSecret),
     cronFunctionStatus: String(current?.cron_function_status || current?.tick_function_status || ""),
     currentHost: (opts.currentHost || "").toLowerCase(),
     lastBackupAt: String(current?.last_backup_at || ""),
@@ -159,11 +159,17 @@ async function probeGithubCron(lastRunAt = ""): Promise<string> {
     const res = await fetch(
       `https://api.github.com/repos/${repository}/actions/workflows/${GITHUB_CRON_WORKFLOW}/runs?per_page=1`,
       {
-        headers: { accept: "application/vnd.github+json", "user-agent": "pedale-bellariese" },
+        headers: {
+          accept: "application/vnd.github+json",
+          "user-agent": "pedale-bellariese",
+          ...((process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "").trim()
+            ? { authorization: `Bearer ${(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "").trim()}` }
+            : {}),
+        },
         cache: "no-store",
       },
     );
-    if (!res.ok) return githubCronFallback(lastRunAt, `errore: API GitHub ${res.status}`);
+    if (!res.ok) return githubCronFallback(lastRunAt, `verifica API GitHub non riuscita (${res.status}); workflow non giudicabile da questa lettura`);
     const data: any = await res.json().catch(() => ({}));
     const run = Array.isArray(data?.workflow_runs) ? data.workflow_runs[0] : null;
     if (!run) return githubCronFallback(lastRunAt, "nessuna esecuzione");

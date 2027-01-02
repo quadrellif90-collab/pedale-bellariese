@@ -33,10 +33,10 @@ export type SetupEnv = {
   hasBrevoKey?: boolean;
   fromEmail: string;
   hasTelegramToken: boolean;
-  telegramWebhookSecret: string;
+  telegramWebhookSecret: boolean;
   telegramChannelId: string;
-  sendgridWebhookSecret: string;
-  cronSecret: string;
+  sendgridWebhookSecret: boolean;
+  cronSecret: boolean;
   cronFunctionStatus: string;
   currentHost: string;
   /** Data ISO dell'ultimo backup riuscito (manuale o pianificato) e origine. */
@@ -115,10 +115,10 @@ export const EMPTY_LIVE: SetupLiveData = {
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
   { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
   { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Supabase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
-  { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
+  { id: 3, title: "Operatori, MFA, Telegram e webhook Brevo", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
   { id: 5, title: "Backup", intro: "Backup completo da Impostazioni → Backup (dati NDJSON e file del bucket), pianificazione con il cron e prova di ripristino." },
-  { id: 6, title: "Dominio pubblico e cron", intro: "Pubblicazione, APP_URL allineato e Cloud Scheduler configurato." },
+  { id: 6, title: "Dominio pubblico e cron", intro: "Pubblicazione, APP_URL allineato e cron GitHub Actions verificata." },
 ];
 
 export function hostOf(url: string): string {
@@ -250,15 +250,15 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     });
   }
 
-  const emailKey = env.hasSendGridKey
-    ? "SENDGRID_API_KEY"
-    : env.hasBrevoKey
-      ? "BREVO_API_KEY"
+  const emailKey = env.hasBrevoKey
+    ? "BREVO_API_KEY"
+    : env.hasSendGridKey
+      ? "SENDGRID_API_KEY"
       : "";
   items.push({
     id: "brevo",
     step: 1,
-    title: "Email transazionali (SendGrid/Brevo)",
+    title: env.hasBrevoKey ? "Email transazionali (Brevo)" : "Email transazionali",
     state: emailKey && env.fromEmail ? "ok" : "warn",
     detail: emailKey && env.fromEmail
       ? `${emailKey} presente · mittente ${env.fromEmail}`
@@ -271,7 +271,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       ? undefined
       : env.hasTelegramToken && !emailKey
         ? undefined
-        : "Aggiungi SENDGRID_API_KEY oppure BREVO_API_KEY all'hosting e imposta il mittente verificato.",
+        : "Aggiungi BREVO_API_KEY all'hosting e imposta il mittente verificato.",
     href: "/gestione/impostazioni#email",
   });
 
@@ -505,15 +505,15 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   });
 
   items.push({
-    id: "sendgrid-webhook",
+    id: "brevo-webhook",
     step: 3,
-    title: "Webhook email (SendGrid)",
+    title: "Webhook email (Brevo)",
     state: env.appUrl && env.sendgridWebhookSecret ? "ok" : supabase ? "todo" : "todo",
     detail:
       env.appUrl && env.sendgridWebhookSecret
-        ? "URL pronto: lo crea o aggiorna «Allinea tutti i servizi» con SENDGRID_API_KEY."
+        ? "URL pronto: lo crea o aggiorna «Allinea tutti i servizi» con BREVO_API_KEY; token mai mostrato."
         : "URL non disponibile: servono APP_URL e il segreto del webhook email.",
-    hint: "Se non usi la chiave API, incolla l'URL mostrato in Impostazioni → Sistema nella sezione webhook di SendGrid: aggiorna disiscrizioni, rimbalzi e consegne.",
+    hint: "Usa «Allinea tutti i servizi» per creare o aggiornare il webhook Brevo via API senza esporre il token.",
     href: "/gestione/impostazioni#sistema",
   });
 
@@ -612,7 +612,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   items.push({
     id: "cron",
     step: 6,
-    title: "Cron (Cloud Scheduler o GitHub Actions)",
+    title: "Cron GitHub Actions",
     state: cronOk
       ? "ok"
       : !env.appUrl
@@ -620,20 +620,20 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
         : cronStatus === "failed" || cronStatus === "error" || cronStatus === "errore"
           ? "warn"
           : "todo",
-    detail: cronStatus === "active"
-      ? `Scheduler attivo, ${describeCronSchedule(getCronSchedule())}.`
-      : githubCron === "active"
-        ? "Cron di GitHub Actions: ultimo ciclo riuscito."
-        : !env.appUrl
-          ? "Imposta APP_URL, poi configura la cron."
-          : githubCron
-            ? `Cloud Scheduler: ${cronStatus || "non configurato"}; GitHub Actions: ${githubCron}.`
-            : cronStatus
-              ? `Stato Scheduler: ${cronStatus}.`
-              : "Scheduler non ancora configurato.",
+    detail: githubCron === "active" || cronStatus === "active"
+      ? `GitHub Actions: ultimo ciclo riuscito, ${describeCronSchedule(getCronSchedule())}.`
+      : !env.appUrl
+        ? "Imposta APP_URL, poi configura la cron GitHub Actions."
+        : githubCron
+          ? `GitHub Actions: ${githubCron}.`
+          : cronStatus === "stale"
+            ? "GitHub Actions: nessun ciclo recente registrato dal gestionale."
+            : cronStatus === "never"
+              ? "GitHub Actions: nessun ciclo registrato dal gestionale."
+              : "GitHub Actions: stato non ancora verificato.",
     hint: cronOk
       ? undefined
-      : "In Impostazioni → Sistema premi «Distribuisci / aggiorna cron», poi «Aggiorna stato Scheduler»; nel frattempo puoi usare «Esegui ciclo ora». Senza Cloud Scheduler (che richiede la fatturazione) c'è la cron gratuita di GitHub Actions: `.github/workflows/cron.yml`, con il secret `CRON_SECRET` e la variable `APP_URL` in GitHub → Settings → Secrets and variables → Actions.",
+      : "Controlla workflow `.github/workflows/cron.yml`, secret `CRON_SECRET` e variable `APP_URL` in GitHub → Settings → Secrets and variables → Actions. Un errore API GitHub non prova che il workflow sia fermo: conta l’ultimo ciclo registrato dal gestionale.",
     href: "/gestione/impostazioni#sistema",
   });
 

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs, getSetting } from "@/lib/data";
-import { myAcsiYear,myAcsiKpis,documentChecklist,memberBlocks } from "@/lib/myacsi-rules";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
+import { myAcsiYear,myAcsiKpis,documentChecklist,memberBlocks,membershipYear } from "@/lib/myacsi-rules";
+import { getSeasonSettings } from "@/lib/seasons-server";
+import { formatDateTime } from "@/lib/utils";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { fullName, todayInRome } from "@/lib/utils";
 import { uploadMyAcsiDocumentAction, deleteMyAcsiDocumentFileAction } from "@/app/actions";
@@ -27,11 +29,14 @@ export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Re
     listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []),
     listAllDocs((COLLECTIONS as any).memberDocuments || "member_documents", [], null, 5000).catch(() => []),
   ]);
-  const today = todayInRome(); const season:any=await getSetting("season",{}).catch(()=>({})); const year=myAcsiYear(sp.anno,season?.activeSeason); const kpi=myAcsiKpis(members as any[],memberships as any[],certs as any[],year,today); const checklist=documentChecklist(docs as any[],year);
+  const today = todayInRome(); const season=await getSeasonSettings().catch(()=>({activeYear:Number(today.slice(0,4))})); const year=myAcsiYear(sp.anno,season); const kpi=myAcsiKpis(members as any[],memberships as any[],certs as any[],year,today); const checklist=documentChecklist(docs as any[],year);
   const latest = latestCertificateByMember(certs as any[]);
-  const blocked=(members as any[]).map(m=>({m,blocks:memberBlocks(m,(memberships as any[]).find(x=>x.memberId===m.id&&Number(x.season||x.year)===year),latest[m.id],today)})).filter(x=>x.blocks.length);
-  const active = (members as any[]).filter((m) => m.status === "attivo");
-  const noCard = active.filter((m) => !m.cardNumber && !m.membershipNumber && !m.tessera);
+  const blocked=(members as any[]).map(m=>({m,blocks:memberBlocks(m,(memberships as any[]).find(x=>x.memberId===m.id&&membershipYear(x)===year),latest[m.id],today)})).filter(x=>x.blocks.length);
+  const yearMemberships=(memberships as any[]).filter((m)=>membershipYear(m)===year);
+  const yearMemberIds=new Set(yearMemberships.map((m)=>m.memberId));
+  const active = (members as any[]).filter((m) => yearMemberIds.has(m.id));
+  const membershipByMember=new Map(yearMemberships.map((m)=>[m.memberId,m]));
+  const noCard = active.filter((m) => {const x=membershipByMember.get(m.id);return !x?.cardNumber && !x?.membershipNumber;});
   const certMissing = active.filter((m) => certificateStatus(latest[m.id] || null).tone !== "ok");
   const certExpiring = active.filter((m) => {
     const exp = String(latest[m.id]?.expiresOn || "");
@@ -39,7 +44,8 @@ export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Re
   });
   const q=param(sp,"q"),tipoDoc=param(sp,"tipo"),fileDoc=param(sp,"file"),sort=param(sp,"sort")||"titolo",dir=param(sp,"dir")||"asc";
   const filteredDocs=sortRows((docs as any[]).filter((d:any)=>matches(q,d.title,d.fileName,d.docType,d.type)&&(!tipoDoc||(tipoDoc==="atleta"?!!d.memberId:!d.memberId))&&(!fileDoc||(fileDoc==="si"?!!d.fileId:!d.fileId))),sort,dir,(d:any,k:string)=>k==="stato"?d.status||"":d.title||d.fileName||"",["titolo","stato"],"titolo");
-  const activeMemberships = (memberships as any[]).filter((m) => m.status === "attiva" && String(m.validUntil || "9999") >= today);
+  const activeMemberships = yearMemberships.filter((m) => /ufficial|attiv|pubblic/i.test(String(m.status||"")) && !/ufficializzare/i.test(String(m.status||"")));
+  const lastDataAt=[...yearMemberships,...(docs as any[])].map((x:any)=>String(x.updatedAt||x.importedAt||x.sourceUpdatedAt||x.uploadedAt||x.createdAt||"")).filter(Boolean).sort().at(-1)||"";
 
   return (
     <div>
@@ -52,13 +58,13 @@ export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Re
         Regole: su MyACSI non modificare/eliminare nulla senza approvazione del responsabile. I file export contengono dati sensibili: importali subito da Importa dati, verifica l'anteprima e cancella il file dal computer.
       </Notice>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Soci attivi" value={String(active.length)} hint={`${members.length} schede totali`} />
-        <StatCard label="Senza numero tessera" value={String(noCard.length)} hint="Da verificare su MyACSI" />
+        <StatCard label={`Tesserati ${year}`} value={String(kpi.members)} hint={`${kpi.memberships} tesseramenti · ${members.length} schede totali`} />
+        <StatCard label="Con numero tessera" value={String(kpi.withCard)} hint={`${kpi.withoutCard} senza numero nel ${year}`} />
         <StatCard label="Certificato non valido" value={String(certMissing.length)} hint="Mancante, scaduto o da verificare" />
-        <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring.length)} hint={`${activeMemberships.length} tesseramenti attivi qui`} />
+        <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring.length)} hint={`${activeMemberships.length} ufficializzati/attivi ${year}`} />
       </div>
 
-      <section className="card mt-6"><h2 className="panel-title">Anno {year} · KPI e blocchi</h2><form className="mt-3 flex gap-2"><label className="text-sm">Anno globale <input name="anno" type="number" min="2000" max="2100" defaultValue={year} className="input w-28"/></label><button className="btn-primary btn-sm">Applica</button></form><p className="mt-3 text-sm text-nero/70">Tesseramenti {kpi.memberships} · ufficializzati/attivi {kpi.official} · bloccati {kpi.blocked} · certificati scaduti {kpi.expired} · mancanti {kpi.missingCert} · in scadenza 30gg {kpi.expiring}. Blocco evento/rinnovo se tessera non ufficializzata, certificato scaduto/mancante, CF/consenso mancante o categoria da verificare.</p>{blocked.length?<ul className="mt-3 space-y-1 text-sm">{blocked.slice(0,50).map(x=><li key={x.m.id}><strong>{fullName(x.m)}</strong>: {x.blocks.join(", ")}</li>)}</ul>:<p className="mt-3 text-sm">Nessun blocco per anno {year}.</p>}</section>
+      <section className="card mt-6"><h2 className="panel-title">Anno {year} · KPI e blocchi</h2><form className="mt-3 flex gap-2"><label className="text-sm">Anno globale <input name="anno" type="number" min="2000" max="2100" defaultValue={year} className="input w-28"/></label><button className="btn-primary btn-sm">Applica</button></form><p className="mt-3 text-sm text-nero/70">Tesseramenti {kpi.memberships} · soci {kpi.members} · con tessera {kpi.withCard} · ufficializzati/attivi {kpi.official} · bloccati {kpi.blocked} · certificati scaduti {kpi.expired} · mancanti {kpi.missingCert} · in scadenza 30gg {kpi.expiring}. Dati nel gestionale aggiornati: {lastDataAt?formatDateTime(lastDataAt):"data non registrata"}; nessuna sincronizzazione automatica da MyACSI. Blocco evento/rinnovo se tessera non ufficializzata, certificato scaduto/mancante, CF/consenso mancante o categoria da verificare.</p>{blocked.length?<ul className="mt-3 space-y-1 text-sm">{blocked.slice(0,50).map(x=><li key={x.m.id}><strong>{fullName(x.m)}</strong>: {x.blocks.join(", ")}</li>)}</ul>:<p className="mt-3 text-sm">Nessun blocco per anno {year}.</p>}</section>
       <section className="card mt-6"><h2 className="panel-title">Checklist documenti societari {year}</h2><ul className="mt-3 space-y-2 text-sm">{checklist.map(d=><li key={d.title} className="flex justify-between gap-3"><span>{d.title}</span><Badge tone={d.status==="archiviato"?"ok":"warn"}>{d.status}{d.version?` · v${d.version}`:""}</Badge></li>)}</ul><p className="mt-3 text-xs text-nero/60">Versioni: sostituzione PDF conserva audit; download solo incaricati myacsi.manage.</p></section>
       <section className="card mt-6"><h2 className="panel-title">Guida operativa MyACSI</h2><div className="mt-3 grid gap-3 text-sm text-nero/70 md:grid-cols-2"><p><strong>Squadre:</strong> dati/affiliazione, presidente/consiglio, documenti checklist/archivio, attività, stampe, rubrica. Solo lettura qui; modifiche MyACSI approvate una alla volta.</p><p><strong>Tesserati:</strong> filtri stato/categoria/certificato, export anteprima, rinnovo solo senza blocchi, CF univoco, categoria coerente età.</p><p><strong>Eventi:</strong> iscrizione bloccata se tessera non ufficializzata o certificato scaduto/mancante.</p><p><strong>Download/privacy:</strong> token/export sensibili, mai in chat/GitHub, import anteprima approvata da autorizzati, cancella file dopo import, audit ogni download/upload.</p></div></section>
 <section className="card mt-8">
