@@ -425,7 +425,10 @@ body::before {
     backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
   .stat-value {
-    @apply font-display text-5xl font-extrabold leading-none tracking-tight text-nero;
+    @apply font-display font-extrabold leading-[1.05] tracking-tight text-nero;
+    font-size: clamp(1.6rem, 4.5vw, 3rem);
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
   .stat-label {
     @apply mt-2 text-xs font-bold uppercase tracking-[0.12em] text-nero/65;

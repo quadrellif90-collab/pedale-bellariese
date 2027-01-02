@@ -79,7 +79,7 @@ export default async function AreaHomePage({ searchParams }: { searchParams: Pro
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label.split(" ")[0]) : "—"} hint={latestCert?.expiresOn ? `Scadenza ${formatDate(latestCert.expiresOn)}` : "Nessun certificato caricato"} href="/area/certificati" />
+        <StatCard label="Certificato medico" value={latestCert ? (certState.code === "valido" ? "OK" : certState.code === "scaduto" ? "Scaduto" : certState.label) : "—"} hint={latestCert?.expiresOn ? `Scadenza ${formatDate(latestCert.expiresOn)}` : "Nessun certificato caricato"} href="/area/certificati" />
         <StatCard label="Tesseramento" value={membership ? membershipStatusLabel(membership.status) : "—"} hint={membership ? `${membership.seasonYear} · ${paymentStatusLabel(membership.paymentStatus)}` : "Nessun tesseramento"} href="/area/tesseramento" />
         <StatCard label="Ordini in corso" value={String(openOrders.length)} hint={readyOrders.length ? `${readyOrders.length} pronti per il ritiro` : openOrders[0] ? `Ultimo: ${openOrders[0].orderNumber || "ordine"}` : "Nessun ordine aperto"} href="/area/vestiario" />
         <StatCard label="Notifiche non lette" value={String(unread)} hint="Comunicazioni e avvisi del club" href="/area/comunicazioni" />

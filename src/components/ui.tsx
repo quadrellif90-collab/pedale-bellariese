@@ -85,7 +85,7 @@ export function StatCard({ label, value, hint, href }: { label: string; value: R
     <>
       <div className="stat-value">{value}</div>
       <div className="stat-label">{label}</div>
-      {hint ? <div className="mt-1 text-xs text-nero/65">{hint}</div> : null}
+      {hint ? <div className="mt-1 break-words text-xs text-nero/65">{hint}</div> : null}
     </>
   );
   return href ? (

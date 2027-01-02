@@ -5657,12 +5657,11 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
       action: "failed" as const,
       message: getErrorMessage(error),
     }));
-    const manualUrl = `${base}/api/webhooks/brevo?token=${system.brevo_webhook_secret}`;
     if (sync.ok) {
       ok = true;
       message = `${sync.message} Nessun intervento richiesto.`;
     } else {
-      message = `${sync.message} Aggiorna a mano il webhook: ${manualUrl}`;
+      message = `${sync.message} Webhook da riallineare da Impostazioni → Allinea tutti i servizi (il token non viene mostrato).`;
     }
     await logAudit({
       actorUserId: session.uid,
