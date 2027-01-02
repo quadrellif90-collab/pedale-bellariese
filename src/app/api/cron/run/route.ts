@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
-import { setSetting } from "@/lib/firebase/firestore";
+import { ensureDataReady } from "@/lib/data/bootstrap";
+import { setSetting } from "@/lib/data/db";
 import { getSystemConfig } from "@/lib/notifications";
 import { runCronCycle } from "@/lib/cron-cycle";
 import { getErrorMessage, safeEqual } from "@/lib/utils";
@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 
 async function run(req: NextRequest) {
   try {
-    await ensureFirebaseReady();
+    await ensureDataReady();
     const system = await getSystemConfig();
     const secret = req.headers.get("x-cron-secret") || "";
     if (!system?.cron_secret || !safeEqual(secret, system.cron_secret)) {

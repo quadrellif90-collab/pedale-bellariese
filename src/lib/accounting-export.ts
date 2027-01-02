@@ -3,7 +3,7 @@
  * righe dell'export contabile dai pagamenti registrati (data, stagione, tipo
  * incasso, causale, socio/ordine, conto, importo lordo e netto, metodo,
  * ricevuta e riferimento Stripe), applicano i filtri per stagione e periodo e
- * calcolano il riepilogo per conto. Nessun accesso a Firestore.
+ * calcolano il riepilogo per conto. Nessun accesso a database.
  */
 
 import { paymentReasonLabel, type ExportColumn, type ExportRow, type ExportSection } from "./exports";

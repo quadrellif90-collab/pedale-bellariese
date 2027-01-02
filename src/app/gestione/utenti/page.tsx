@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage, getRolePermissionsMap } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
   inviteOperatorAction,

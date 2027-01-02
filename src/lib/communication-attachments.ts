@@ -1,7 +1,7 @@
 /**
  * Allegati PDF delle comunicazioni: limiti, validazione, riferimenti salvati
  * sulla comunicazione, link di download da /api/media e blocco HTML/testo per
- * l'email. Funzioni pure senza accesso a Firestore né allo storage.
+ * l'email. Funzioni pure senza accesso a database né allo storage.
  */
 
 import { isStoredMediaKey, mediaUrlForKey } from "./storage-keys";

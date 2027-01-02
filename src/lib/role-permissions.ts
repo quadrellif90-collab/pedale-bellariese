@@ -3,7 +3,7 @@
  * dei ruoli assente/non inizializzata, configurazione valida (anche vuota) ed
  * errore di lettura, e applica i preset ROLE_PRESETS solo quando la
  * configurazione non esiste ancora e il bootstrap è previsto. Nessun accesso a
- * Firestore, coperta dai test unitari.
+ * database, coperta dai test unitari.
  */
 
 import { ROLE_PRESETS } from "./permissions";

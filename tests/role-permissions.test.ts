@@ -87,7 +87,7 @@ describe("permessi personalizzati fail-closed", () => {
   });
 
   it("in caso di errore o timeout nega i permessi protetti senza aggiungere privilegi dai preset", () => {
-    for (const readError of [true, "timeout", "Firestore non disponibile"]) {
+    for (const readError of [true, "timeout", "database non disponibile"]) {
       const result = resolveRolePermissions({
         roles: ["segreteria"],
         roleDefinitions: [],

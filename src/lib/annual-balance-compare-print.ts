@@ -2,7 +2,7 @@
  * Stampa del confronto tra due anni del bilancio: funzione pura che compone
  * titolo, riepilogo affiancato con differenze in euro e percentuale, spese per
  * categoria e variazioni mensili per il foglio A4 in bianco e nero. Nessun
- * accesso a Firestore, coperta dai test unitari.
+ * accesso a database, coperta dai test unitari.
  */
 
 import type { AnnualBalanceYearsComparison } from "./annual-balance-compare";

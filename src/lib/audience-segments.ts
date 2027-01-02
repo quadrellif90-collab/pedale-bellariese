@@ -1,6 +1,6 @@
 /**
  * Segmenti di pubblico riutilizzabili del composer delle comunicazioni.
- * Funzioni pure (senza Firestore): normalizzano i filtri prima di salvarli in
+ * Funzioni pure (senza database): normalizzano i filtri prima di salvarli in
  * `audience_segments` e li riapplicano ai campi del composer con un clic.
  */
 

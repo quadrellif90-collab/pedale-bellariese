@@ -3,7 +3,7 @@ import { Icon, Notice, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { exportUrl } from "@/lib/exports";
 import { buildMembersBook } from "@/lib/members-book";
 import { getActiveSeasonYear } from "@/lib/seasons-server";

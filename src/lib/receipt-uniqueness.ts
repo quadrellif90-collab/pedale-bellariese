@@ -3,7 +3,7 @@
  * calcola l'id deterministico del documento di vincolo (`receipt_claims`) e
  * assegna il numero dentro una transazione applicativa con controllo dei
  * pagamenti esistenti, creazione del vincolo persistente e retry in caso di
- * collisione. Nessun accesso a Firestore, coperto dai test unitari.
+ * collisione. Nessun accesso a database, coperto dai test unitari.
  */
 
 import { createHash } from "node:crypto";
@@ -46,7 +46,7 @@ export function receiptClaimDocumentId(receiptNo: any): string {
   return `rcpt_${hash}`;
 }
 
-/** Vero per un conflitto di scrittura del vincolo o per una transazione annullata da Firestore. */
+/** Vero per un conflitto di scrittura del vincolo o per una transazione annullata da database. */
 export function isReceiptClaimConflict(error: any): boolean {
   if (!error) return false;
   if (error instanceof ReceiptDuplicateError) return false;
@@ -96,7 +96,7 @@ export type ReceiptAssignmentResult = {
 /**
  * Un singolo tentativo di assegnazione: legge impostazioni, contatore, numeri
  * esistenti e vincolo, poi crea il vincolo persistente e aggiorna il contatore.
- * Tutte le letture precedono le scritture, come richiesto da Firestore.
+ * Tutte le letture precedono le scritture, come richiesto da database.
  */
 export async function executeReceiptAssignment(
   store: ReceiptAssignmentStore,
@@ -196,7 +196,7 @@ export async function executeReceiptAssignment(
 
 /**
  * Esegue un tentativo di transazione e lo ripete, con un numero limitato di
- * tentativi, quando il vincolo viene creato in concorrenza o Firestore annulla
+ * tentativi, quando il vincolo viene creato in concorrenza o database annulla
  * la transazione. Un numero manuale già usato termina subito con errore.
  */
 export async function runWithReceiptRetry<T>(

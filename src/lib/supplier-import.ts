@@ -3,7 +3,7 @@
  * riconoscimento delle intestazioni (anche con sinonimi), validazione dei campi,
  * anteprima con avvisi, scarti e possibili duplicati per ragione sociale o
  * P.IVA/CF rispetto ai fornitori già presenti. Funzioni pure senza accesso a
- * Firestore, coperte dai test.
+ * database, coperte dai test.
  */
 
 import ExcelJS from "exceljs";

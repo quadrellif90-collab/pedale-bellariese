@@ -4,7 +4,7 @@ import { Icon, Notice, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
+import { COLLECTIONS, getDoc } from "@/lib/data";
 import { buildMeetingMinutesSheet } from "@/lib/meeting-minutes";
 import { todayInRome } from "@/lib/utils";
 

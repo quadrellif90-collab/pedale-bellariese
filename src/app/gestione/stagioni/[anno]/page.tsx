@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import {
   buildSeasonSummaries,
   seasonEvents,

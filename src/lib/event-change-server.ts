@@ -1,5 +1,5 @@
 import "server-only";
-import { COLLECTIONS, listAllDocs, updateDoc } from "@/lib/firebase/firestore";
+import { COLLECTIONS, listAllDocs, updateDoc } from "@/lib/data/db";
 import { logAudit } from "./audit";
 import {
   buildEventCancellationMessage,

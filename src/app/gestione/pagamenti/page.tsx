@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl, filterPaymentsForList, paymentReasonLabel } from "@/lib/exports";
 

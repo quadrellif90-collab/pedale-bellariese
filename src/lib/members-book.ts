@@ -3,7 +3,7 @@
  * progressivo dato dal numero tessera o dal codice socio, cognome e nome,
  * codice fiscale, tipo socio, data di ammissione, eventuale data di dimissione
  * e stato), l'ordinamento per numero, i totali, il titolo con la stagione e le
- * righe per CSV/XLSX. Nessun accesso a Firestore, coperta dai test unitari.
+ * righe per CSV/XLSX. Nessun accesso a database, coperta dai test unitari.
  */
 
 import { memberStatusLabel } from "./domain";

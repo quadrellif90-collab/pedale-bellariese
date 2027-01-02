@@ -1,6 +1,6 @@
 /**
  * Metriche di aperture e click delle comunicazioni email.
- * Funzioni pure (senza Firestore): il webhook del provider registra gli eventi
+ * Funzioni pure (senza database): il webhook del provider registra gli eventi
  * sulle consegne (`openedAt`/`clickedAt` e contatori), `recomputeMessageStats`
  * aggrega i numeri in `messages.stats` e la tabella del gestionale mostra le
  * percentuali di apertura e click per comunicazione.

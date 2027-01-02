@@ -15,7 +15,7 @@ import {
   runTransaction,
   COLLECTIONS,
   FieldValue,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import { isStaleClaim } from "./queue-claim";
 import { isCancelledMessage, isScheduledMessage, isScheduledMessageDue } from "./campaign-status";
 import { emptyMessageStats, messageStatsFromDeliveries } from "./communication-metrics";
@@ -626,9 +626,9 @@ async function queueDeliveriesForRecipients(opts: {
     }
   }
   if (rows.length) {
-    const batch = (await import("@/lib/firebase/firestore")).getBatch();
+    const batch = (await import("@/lib/data/db")).getBatch();
     for (const row of rows) {
-      const ref = (await import("@/lib/firebase/firestore")).docRef(COLLECTIONS.messageDeliveries);
+      const ref = (await import("@/lib/data/db")).docRef(COLLECTIONS.messageDeliveries);
       batch.set(ref, row);
     }
     await batch.commit();

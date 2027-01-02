@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { loginAction } from "@/app/actions";
-import { isFirebaseConfigured } from "@/lib/firebase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const next = typeof sp.next === "string" && sp.next.startsWith("/") ? sp.next : "";
-  const configured = isFirebaseConfigured();
+  const configured = isSupabaseConfigured();
   return (
     <div>
       <div className="kicker mb-2">Area soci</div>
@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {!configured ? (
         <Notice tone="warn" className="mt-6">
-          Firebase non ancora configurato. Imposta NEXT_PUBLIC_FIREBASE_API_KEY e altre variabili nelle impostazioni e ricarica la pagina.
+          Supabase non ancora configurato. Imposta SUPABASE_URL e altre variabili nelle impostazioni e ricarica la pagina.
         </Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}

@@ -7,9 +7,9 @@ import {
   updateDoc,
   deleteDoc,
   COLLECTIONS,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import { deleteStoredFile } from "@/lib/storage";
-import { getAdminAuth } from "@/lib/firebase/admin";
+import { deleteAuthUser } from "@/lib/data/auth";
 import { logAudit } from "./audit";
 import { normalizeEmail } from "./utils";
 
@@ -135,7 +135,7 @@ export async function anonymizeMember(
       await deleteDoc(COLLECTIONS.pushSubscriptions, row.id).catch(() => undefined);
     }
     try {
-      await getAdminAuth().deleteUser(oldUserId);
+      await deleteAuthUser(oldUserId);
       accountDeleted = true;
     } catch (error: any) {
       if (error?.code === "auth/user-not-found") accountDeleted = true;

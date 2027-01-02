@@ -2,7 +2,7 @@
  * Confronto tra due anni del bilancio del club: riusa `buildAnnualBalance` per
  * i due anni scelti e calcola differenze in euro e percentuale, totali delle
  * spese per categoria affiancati e variazioni mese per mese, limitati al
- * periodo «Dal mese»/«Al mese» scelto. Funzioni pure senza accesso a Firestore.
+ * periodo «Dal mese»/«Al mese» scelto. Funzioni pure senza accesso a database.
  */
 
 import { buildAnnualBalance } from "./annual-balance";

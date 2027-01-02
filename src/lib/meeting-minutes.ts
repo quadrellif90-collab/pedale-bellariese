@@ -3,7 +3,7 @@
  * normalizzare i dati del verbale, filtrare e ordinare l'elenco per tipo e
  * anno, raccogliere gli anni disponibili e comporre il foglio A4 di stampa
  * (intestazione, dati, partecipanti, ordine del giorno, testo e firme).
- * Nessun accesso a Firestore, coperta dai test unitari.
+ * Nessun accesso a database, coperta dai test unitari.
  */
 
 import type { SiteSettings } from "./defaults";

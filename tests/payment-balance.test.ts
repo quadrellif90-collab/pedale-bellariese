@@ -70,7 +70,7 @@ function memoryStore(state: MemoryState): AdminPaymentStore {
   };
 }
 
-/** Transazione in memoria: su errore ripristina lo stato iniziale, come Firestore. */
+/** Transazione in memoria: su errore ripristina lo stato iniziale, come database. */
 async function runAtomic(state: MemoryState, input: AdminPaymentInput) {
   const snapshot = structuredClone(state);
   try {
@@ -83,7 +83,7 @@ async function runAtomic(state: MemoryState, input: AdminPaymentInput) {
   }
 }
 
-/** Richieste concorrenti serializzate sul documento di destinazione, come le transazioni Firestore. */
+/** Richieste concorrenti serializzate sul documento di destinazione, come le transazioni database. */
 function concurrentRuns(state: MemoryState, inputs: AdminPaymentInput[]) {
   let chain: Promise<unknown> = Promise.resolve();
   return inputs.map((input) => {

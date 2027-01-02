@@ -4,7 +4,7 @@ import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { CoverFrame } from "@/components/site/Cards";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
 import { resolveStripePaymentTarget } from "@/lib/stripe";

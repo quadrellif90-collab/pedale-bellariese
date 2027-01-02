@@ -2,7 +2,7 @@
  * Promemoria per gli eventi pubblicati in programma nelle prossime 48 ore:
  * funzioni pure che scelgono gli eventi dovuti, selezionano gli iscritti
  * confermati contattabili e compongono titolo, oggetto e testo del messaggio
- * con data e ora in Europe/Rome, luogo e link all'evento. Nessun accesso a Firestore.
+ * con data e ora in Europe/Rome, luogo e link all'evento. Nessun accesso a database.
  */
 
 import { guardianEmails } from "./guardians";

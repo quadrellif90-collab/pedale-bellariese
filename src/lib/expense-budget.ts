@@ -2,7 +2,7 @@
  * Budget mensile per categoria di spesa: normalizzazione degli importi salvati
  * in `settings/expense_budgets` (centesimi), calcolo dello speso del mese
  * corrente a Roma e stato del budget (residuo, percentuale, superamento).
- * Funzioni pure senza accesso a Firestore.
+ * Funzioni pure senza accesso a database.
  */
 
 import { EXPENSE_CATEGORIES, normalizeExpenseCategory, type ExpenseCategory } from "./expenses";

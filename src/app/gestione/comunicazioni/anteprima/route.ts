@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { emailContent } from "@/lib/notifications";
 import { getBaseUrl } from "@/lib/utils";
-import { COLLECTIONS, getDoc } from "@/lib/firebase/firestore";
+import { COLLECTIONS, getDoc } from "@/lib/data/db";
 import { normalizeCommunicationAttachmentIds, normalizeCommunicationAttachmentRefs } from "@/lib/communication-attachments";
 
 export const dynamic = "force-dynamic";

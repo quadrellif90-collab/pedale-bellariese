@@ -1,6 +1,6 @@
 /**
  * Riepilogo incassi per mese e metodo: funzioni pure di aggregazione sui
- * pagamenti registrati, senza accesso a Firestore né nuove collezioni.
+ * pagamenti registrati, senza accesso a database né nuove collezioni.
  * La pagina /gestione/pagamenti/riepilogo e l'export CSV/XLSX usano gli
  * stessi dati, filtrati per anno.
  */

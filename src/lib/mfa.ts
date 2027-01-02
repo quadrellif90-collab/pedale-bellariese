@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { COLLECTIONS, getDoc, updateDoc } from "@/lib/firebase/firestore";
+import { COLLECTIONS, getDoc, updateDoc } from "@/lib/data/db";
 import { randomToken } from "./utils";
 
 export type PendingMfa = {
@@ -96,7 +96,7 @@ export async function clearMfaRecoveryCodes() {
   await clear(cookieName("mfa_codes"));
 }
 
-/* --------------------------- Stato MFA su Firestore --------------------------- */
+/* --------------------------- Stato MFA su database --------------------------- */
 
 export async function getMfaRecord(userId: string): Promise<MfaRecord | null> {
   if (!userId) return null;
@@ -115,7 +115,7 @@ export async function saveMfaRecord(userId: string, patch: Partial<MfaRecord>): 
   const current = await getMfaRecord(userId);
   await updateDoc(COLLECTIONS.users, userId, { mfa: { ...(current || {}), ...patch } }).catch(async () => {
     // il documento non esiste ancora: lo crea con i dati minimi
-    const { setDoc } = await import("@/lib/firebase/firestore");
+    const { setDoc } = await import("@/lib/data/db");
     await setDoc(COLLECTIONS.users, userId, { mfa: { ...(current || {}), ...patch } });
   });
 }

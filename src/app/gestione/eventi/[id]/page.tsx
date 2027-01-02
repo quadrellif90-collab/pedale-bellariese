@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-// tipi e helper Firebase importati sopra
+// tipi e helper Supabase importati sopra
 import { paymentStatusLabel, registrationStatusLabel } from "@/lib/domain";
 import { adminRecordPaymentAction, duplicateEventAction, promoteWaitlistedRegistrationAction, saveEventAction, updateRegistrationAdminAction } from "@/app/actions";
 import { euro, formatDate, formatDateTime, fullName, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";

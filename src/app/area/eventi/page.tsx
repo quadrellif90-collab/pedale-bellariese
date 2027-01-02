@@ -2,7 +2,7 @@
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getPublishedEvents } from "@/lib/content";
-import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, listDocs, where } from "@/lib/data";
 import { eventRegistrationState, registrationStatusLabel } from "@/lib/domain";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { cancelRegistrationAction, registerEventAction } from "@/app/actions";

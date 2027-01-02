@@ -14,7 +14,7 @@ describe("chiavi degli oggetti", () => {
     expect(isStoredMediaKey(MEDIA_KEY)).toBe(true);
     expect(isStoredMediaKey(DOCUMENT_KEY)).toBe(false);
     expect(isStoredMediaKey("media/../../documents/certificato.pdf")).toBe(false);
-    expect(isStoredMediaKey("old-firebase-object-id")).toBe(false);
+    expect(isStoredMediaKey("old-supabase-object-id")).toBe(false);
   });
 
   it("accetta solo chiavi documento generate nel namespace privato", () => {

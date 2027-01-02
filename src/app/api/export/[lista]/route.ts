@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { getErrorMessage } from "@/lib/utils";
 import {
   ATTENDANCE_COLUMNS,

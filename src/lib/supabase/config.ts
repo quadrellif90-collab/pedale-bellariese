@@ -4,7 +4,7 @@
  *
  * - URL e chiave pubblicabile sono pubblici: possono stare nel browser.
  * - La chiave secret (service role) è un segreto: arriva solo dalle schede
- *   protette dell'hosting e resta sul server (`src/lib/supabase/admin.ts`).
+ *   protette dell'hosting e resta sul server (`src/lib/supabase/documents.ts`).
  *
  * File senza `server-only`: lo usano sia il client del browser sia il server.
  */

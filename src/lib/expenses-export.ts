@@ -2,7 +2,7 @@
  * Export del registro spese: colonne e righe del file CSV/XLSX con le stesse
  * spese filtrate per anno, periodo (dal/al), categoria, fornitore, testo e
  * metodo della pagina /gestione/spese, ordinate dalla più recente. Funzione
- * pura senza accesso a Firestore.
+ * pura senza accesso a database.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

@@ -3,7 +3,7 @@
  * superamento rispetto a `settings/expense_budgets`, chiave di deduplica per
  * mese e categoria (`AAAA-MM:categoria`), destinatari con permesso
  * `payments.manage` e composizione di titolo, email e notifica interna.
- * Funzioni pure senza accesso a Firestore.
+ * Funzioni pure senza accesso a database.
  */
 
 import { compareExpenseBudget, expenseBudgetMonthLabel, normalizeExpenseBudgets } from "./expense-budget";

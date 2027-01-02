@@ -19,8 +19,9 @@ import {
   verifyCurrentPassword,
   activateMemberWizard,
   logOutCurrent,
-} from "@/lib/firebase/auth";
-import { getAdminAuth } from "@/lib/firebase/admin";
+  verifySessionCookie,
+  findUserByEmail,
+} from "@/lib/data/auth";
 import { logAudit } from "@/lib/audit";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "@/lib/defaults";
 import { anonymizeMember } from "@/lib/gdpr";
@@ -215,7 +216,7 @@ import {
 } from "@/lib/notifications";
 import { syncAllServices } from "@/lib/services-sync";
 import { syncSendGridWebhook } from "@/lib/sendgrid";
-import { generateSystemSecret } from "@/lib/firebase/admin";
+import { generateSystemSecret } from "@/lib/utils";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import {
   getBaseUrl,
@@ -255,7 +256,7 @@ import {
   FieldValue,
   Timestamp,
   COLLECTIONS,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import {
   uploadMedia,
   uploadPrivateDocument,
@@ -320,8 +321,8 @@ function friendlyAuthError(error: any): string {
   if (type === "WEAK_PASSWORD") return "La password non rispetta i requisiti (almeno 8 caratteri).";
   if (type === "USER_DISABLED") return "Account disattivato: contatta la segreteria.";
   if (type === "TOO_MANY_ATTEMPTS_TRY_LATER") return "Troppi tentativi ravvicinati: riprova più tardi.";
-  if (type === "OPERATION_NOT_ALLOWED" || type === "PASSWORD_LOGIN_DISABLED") return "Accesso con email e password non abilitato nel progetto Firebase.";
-  if (type === "CONFIGURATION_NOT_FOUND") return "Chiavi Firebase mancanti: imposta NEXT_PUBLIC_FIREBASE_API_KEY e le credenziali Admin.";
+  if (type === "OPERATION_NOT_ALLOWED" || type === "PASSWORD_LOGIN_DISABLED") return "Accesso con email e password non abilitato nel progetto Supabase.";
+  if (type === "CONFIGURATION_NOT_FOUND") return "Configurazione Supabase mancante: imposta SUPABASE_URL e chiavi Supabase.";
   return getErrorMessage(error) || "Operazione non riuscita.";
 }
 function emailOk(email: string): boolean {
@@ -447,8 +448,7 @@ export async function verifyMfaAction(fd: FormData) {
     if (pending.factor !== "recoveryCode" && !/^\d{6}$/.test(code)) {
       throw new Error("Il codice deve avere 6 cifre.");
     }
-    const auth = getAdminAuth();
-    const decoded = await auth.verifyIdToken(pending.sessionSecret).catch(() => null);
+    const decoded = await verifySessionCookie(pending.sessionSecret).catch(() => null);
     if (!decoded) throw new Error("Verifica scaduta: accedi di nuovo.");
     const uid = decoded.uid;
     const record = await getMfaRecord(uid);
@@ -462,12 +462,12 @@ export async function verifyMfaAction(fd: FormData) {
     const sessionCookie = await createSessionCookie(pending.sessionSecret);
     await setSessionCookieCookie(sessionCookie);
     await clearPendingMfa();
-    const user = await auth.getUser(uid);
+    const user = decoded;
     const roles = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", uid)], null, 20);
     const staff = roles.length > 0;
     await logAudit({
       actorUserId: uid,
-      actorName: user?.displayName || user?.email || "",
+      actorName: user?.name || user?.email || "",
       action: "auth.mfa",
       entityType: "user",
       entityId: uid,
@@ -490,8 +490,7 @@ export async function mfaRecoveryCodeAction(fd: FormData) {
     const limit = await rateLimit(`${await clientKey("mfa")}:${pending.sessionSecret.slice(0, 10)}`, RATE_LIMITS.mfa.limit, RATE_LIMITS.mfa.windowMs);
     if (!limit.allowed) throw new Error(rateLimitMessage(limit));
     await savePendingMfa({ sessionSecret: pending.sessionSecret, challengeId: pending.challengeId, factor: "recoveryCode" });
-    const auth = getAdminAuth();
-    const decoded = await auth.verifyIdToken(pending.sessionSecret).catch(() => null);
+    const decoded = await verifySessionCookie(pending.sessionSecret).catch(() => null);
     if (decoded) {
       await logAudit({
         actorUserId: decoded.uid,
@@ -701,8 +700,7 @@ export async function forgotPasswordAction(fd: FormData) {
   const email = normalizeEmail(fd.get("email"))
   if (!emailOk(email)) redirect(withQuery("/recupera-password", { errore: "Inserisci un indirizzo email valido." }))
   try {
-    const auth = getAdminAuth()
-    const user = await auth.getUserByEmail(email)
+    const user = await findUserByEmail(email)
     if (user) await sendPasswordResetEmailMessage(user.uid, email)
   } catch (error) {
     console.warn("[auth] recupero password:", getErrorMessage(error))
@@ -2129,7 +2127,7 @@ export async function sendPublicBalanceReportAction(fd: FormData) {
   redirect(error ? withQuery(base, { errore: error }) : withQuery(base, { ok: "rendiconto", msg }))
 }
 
-/* ---------------------- Azioni ripristinate (Firebase) ---------------------- */
+/* ---------------------- Azioni ripristinate (Supabase) ---------------------- */
 
 export async function saveNewsAction(fd: FormData) {
   let error = "";
@@ -5200,7 +5198,7 @@ export async function saveSettingsAction(fd: FormData) {
   let error = "";
   try {
     const session = await requirePermission("settings.manage");
-    const { getSetting, setSetting } = await import("@/lib/firebase/firestore");
+    const { getSetting, setSetting } = await import("@/lib/data/db");
     if (section === "site") {
       const current = await getSetting<any>("site", {});
       const keys = [
@@ -5427,8 +5425,8 @@ export async function runCronNowAction() {
   let message = "";
   try {
     const session = await requirePermission("settings.manage");
-    const { ensureFirebaseReady } = await import("@/lib/firebase/bootstrap");
-    await ensureFirebaseReady();
+    const { ensureDataReady } = await import("@/lib/data/bootstrap");
+    await ensureDataReady();
     const { runCronCycle } = await import("@/lib/cron-cycle");
     const { staffDigestOutcomeLabel } = await import("@/lib/staff-digest-server");
     const { expenseDigestOutcomeLabel } = await import("@/lib/expense-digest-server");
@@ -5461,7 +5459,7 @@ export async function refreshTickFunctionAction() {
   let message = "";
   try {
     await requirePermission("settings.manage");
-    const { getCronFunctionStatus } = await import("@/lib/firebase/functions");
+    const { getCronFunctionStatus } = await import("@/lib/data/cron");
     const { getSystemConfig } = await import("@/lib/notifications");
     const status = await getCronFunctionStatus().catch(() => "");
     const system = await getSystemConfig();
@@ -5472,7 +5470,7 @@ export async function refreshTickFunctionAction() {
     delete system.cronFunctionStatus;
     delete system.tickFunctionStatus;
     delete system.tickFunctionCheckedAt;
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
     ok = true;
     message = `Stato Function: ${status || "sconosciuto"}.`;
@@ -5489,7 +5487,7 @@ export async function deployFunctionAction() {
   let message = "";
   try {
     await requirePermission("settings.manage");
-    const { deployCronFunction } = await import("@/lib/firebase/functions");
+    const { deployCronFunction } = await import("@/lib/data/cron");
     // Senza APP_URL si usa l'host da cui si preme il pulsante: il job punta al sito reale.
     const res = await deployCronFunction({ force: true, baseUrl: await getBaseUrl() });
     ok = res.ok;
@@ -5499,8 +5497,8 @@ export async function deployFunctionAction() {
   }
   try {
     // L'esito resta in settings/system: la scheda Scheduler mostra il motivo
-    // dell'eventuale errore (per esempio API Cloud Scheduler non abilitata).
-    const { getSetting, setSetting } = await import("@/lib/firebase/firestore");
+    // dell'eventuale errore (per esempio API GitHub Actions cron non abilitata).
+    const { getSetting, setSetting } = await import("@/lib/data/db");
     const system = await getSetting<any>("system", {});
     await setSetting("system", { ...system, cron_deploy_error: ok ? "" : String(message).slice(0, 240) });
   } catch (e) {
@@ -5515,7 +5513,7 @@ export async function deployRulesAction() {
   let message = "";
   try {
     const session = await requirePermission("settings.manage");
-    const { deploySecurityRules } = await import("@/lib/firebase/rules");
+    const { deploySecurityRules } = await import("@/lib/data/rules");
     const report = await deploySecurityRules();
     ok = report.ok;
     message = [report.message, ...report.steps].filter(Boolean).join(" ");
@@ -5576,12 +5574,12 @@ export async function rotateCronSecretAction(fd: FormData) {
     delete system.cronSecret;
     delete system.secretsRotatedAt;
     delete system.unsubscribeLegacySecret;
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
-    const { deployCronFunction } = await import("@/lib/firebase/functions");
+    const { deployCronFunction } = await import("@/lib/data/cron");
     const deploy = await deployCronFunction({ force: true });
     ok = deploy.ok;
-    message = deploy.ok ? `${deploy.message} Il job Cloud Scheduler usa già il nuovo segreto.` : `Segreto cron rigenerato, ma il job non è stato aggiornato: ${deploy.message}`;
+    message = deploy.ok ? `${deploy.message} Il job GitHub Actions cron usa già il nuovo segreto.` : `Segreto cron rigenerato, ma il job non è stato aggiornato: ${deploy.message}`;
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",
@@ -5609,7 +5607,7 @@ export async function rotateTelegramWebhookSecretAction(fd: FormData) {
     system.secrets_rotated_at = { ...(system.secrets_rotated_at || system.secretsRotatedAt || {}), telegram_webhook: new Date().toISOString() };
     delete system.telegramWebhookSecret;
     delete system.secretsRotatedAt;
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
     if (isTelegramConfigured()) {
       const res = await setupTelegramWebhook(await getBaseUrl());
@@ -5649,7 +5647,7 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
     system.secrets_rotated_at = { ...(system.secrets_rotated_at || system.secretsRotatedAt || {}), brevo_webhook: new Date().toISOString() };
     delete system.sendgridWebhookSecret;
     delete system.secretsRotatedAt;
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
     const base = await getBaseUrl();
     const sync = await syncSendGridWebhook({ appUrl: base, secret: String(system.brevo_webhook_secret) }).catch((error) => ({
@@ -5657,11 +5655,12 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
       action: "failed" as const,
       message: getErrorMessage(error),
     }));
+    const manualUrl = `${base}/api/webhooks/brevo?token=${system.brevo_webhook_secret}`;
     if (sync.ok) {
       ok = true;
       message = `${sync.message} Nessun intervento richiesto.`;
     } else {
-      message = `${sync.message} Webhook da riallineare da Impostazioni → Allinea tutti i servizi (il token non viene mostrato).`;
+      message = `${sync.message} Aggiorna a mano il webhook: ${manualUrl}`;
     }
     await logAudit({
       actorUserId: session.uid,
@@ -5694,7 +5693,7 @@ export async function storageRuntimeTestAction() {
       ? `Prova archivio riuscita: ${report.steps.length} passi verificati (i file di prova sono stati rimossi).`
       : `Prova archivio incompleta: ${failed.map((step) => `${step.title}: ${step.detail}`).join(" · ")}`;
     const system = await getSystemConfig();
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", {
       ...system,
       storage_test_at: report.at,

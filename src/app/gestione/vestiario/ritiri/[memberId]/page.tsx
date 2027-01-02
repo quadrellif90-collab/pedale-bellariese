@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { deliveredQtyFor, pickupSummary, remainingToDeliver } from "@/lib/clothing";
 import { deliverOrderAction, updateOrderStatusAction } from "@/app/actions";

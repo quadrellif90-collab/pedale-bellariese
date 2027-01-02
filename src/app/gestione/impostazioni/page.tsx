@@ -1,7 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { getSetting } from "@/lib/firebase";
-import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
+import { getSetting } from "@/lib/data";
+import { isDataConfigured } from "@/lib/data/bootstrap";
 import { DEFAULT_EMAIL, DEFAULT_REMINDERS, DEFAULT_SITE, DEFAULT_TELEGRAM, type SiteSettings } from "@/lib/defaults";
 import { getSystemConfig, isEmailConfigured, isTelegramConfigured } from "@/lib/notifications";
 import {
@@ -80,7 +80,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const stripe = normalizeStripeSettings(stripeRaw || {});
   const stripeStatus = stripeAvailability(stripe, stripeEnvConfig(process.env));
   const appUrl = (process.env.APP_URL || (await getBaseUrl())).replace(/\/+$/, "");
-  const configured = isFirebaseAdminConfigured();
+  const configured = isDataConfigured();
   const storageConfigured = Boolean(getStorageConfiguration().config);
   const brevo = isEmailConfigured();
   const tgToken = isTelegramConfigured();
@@ -89,10 +89,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const functionStatus = cronStatus || (system.cron_deploy_hash ? "deploy_in_corso" : "non_distribuita");
   const rotated: Record<string, string | undefined> =
     system.secrets_rotated_at && typeof system.secrets_rotated_at === "object" ? system.secrets_rotated_at : {};
-  const cronSecret = Boolean(system.cron_secret);
-  const telegramSecret = Boolean(system.telegram_webhook_secret);
-  const emailWebhookSecret = Boolean(system.sendgrid_webhook_secret || system.brevo_webhook_secret);
-  const vapidKey = Boolean(system.vapid_public_key);
+  const cronSecret = String(system.cron_secret || "");
+  const telegramSecret = String(system.telegram_webhook_secret || "");
+  const emailWebhookSecret = String(system.sendgrid_webhook_secret || system.brevo_webhook_secret || "");
+  const vapidKey = String(system.vapid_public_key || "");
   const rulesStatus = String(system.rules_status || "");
   const rulesDeployedAt = String(system.rules_deployed_at || "");
   const rulesError = String(system.rules_error || "");
@@ -141,11 +141,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="kicker mb-1">Sistema</div>
             <h2 className="panel-title">Collegamenti e scheduler</h2>
           </div>
-          <Badge tone={configured ? "ok" : "warn"}>{configured ? "Firebase collegato" : "Firebase non configurato"}</Badge>
+          <Badge tone={configured ? "ok" : "warn"}>{configured ? "Supabase collegato" : "Supabase non configurato"}</Badge>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
-            ["Backend Firebase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Firebase"],
+            ["Backend Supabase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Supabase"],
             ["Archivio file (S3)", storageConfigured, storageConfigured ? "Credenziali e bucket configurati" : "Configura S3_* nell'hosting"],
             ["Email (SendGrid/Brevo)", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY o BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
@@ -186,7 +186,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook email</div>
-            <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=•••••••• (nascosto)` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
+            <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${emailWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-nero/65">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
             <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>SENDGRID_API_KEY</code> (o <code>BREVO_API_KEY</code>) impostata il webhook eventi viene creato o aggiornato da solo nel provider (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
           </div>
@@ -196,17 +196,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Regole di sicurezza e indici</div>
-              <div className="text-sm font-semibold">Regole Firestore e indici; file gestiti dall&apos;archivio S3 lato server</div>
+              <div className="text-sm font-semibold">Regole database e indici; file gestiti dall&apos;archivio S3 lato server</div>
             </div>
             <Badge tone={rulesStatus === "active" ? "ok" : rulesStatus === "error" ? "danger" : "warn"}>
               {rulesStatus === "active" ? "Distribuite" : rulesStatus === "error" ? "Errore" : "Mai distribuite da qui"}
             </Badge>
           </div>
           <p className="mb-3 text-xs leading-relaxed text-nero/65">
-            «Distribuisci regole e indici» invia a Firebase <code>firestore.rules</code> e gli indici mancanti di
-            <code className="mx-1">firestore.indexes.json</code> usando le credenziali Admin: è lo stesso deploy di
-            <code className="mx-1">firebase deploy --only firestore:rules,firestore:indexes</code>, senza passare da GitHub.
-            Il service account deve avere il ruolo <strong>Firebase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Firebase Admin</strong> che copre entrambi. L&apos;archivio file non usa regole Firebase Storage.
+            «Distribuisci regole e indici» invia a Supabase <code>supabase/migrations (RLS)</code> e gli indici mancanti di
+            <code className="mx-1">supabase/migrations (indici)</code> usando le credenziali Admin: è lo stesso deploy di
+            <code className="mx-1">supabase deploy --only supabase/migrations (RLS),database:indexes</code>, senza passare da GitHub.
+            Il service account deve avere il ruolo <strong>Supabase Rules Admin</strong> (e <strong>Cloud Datastore Index Admin</strong> per gli indici), oppure <strong>Supabase Admin</strong> che copre entrambi. L&apos;archivio file non usa regole Supabase Storage.
           </p>
           <div className="mb-3 text-xs text-nero/65">
             Ultima distribuzione da qui: {rulesDeployedAt ? formatDateTime(rulesDeployedAt) : "—"} · verifica delle regole attive: Gestione → Messa in esercizio.
@@ -221,7 +221,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow mb-1">Allineamento servizi</div>
-              <div className="text-sm font-semibold">Sito, Firebase, cron, Telegram ed email con gli stessi segreti</div>
+              <div className="text-sm font-semibold">Sito, Supabase, cron, Telegram ed email con gli stessi segreti</div>
             </div>
             {services ? (
               <Badge tone={services.summary.done ? "ok" : services.summary.errori ? "danger" : "warn"}>
@@ -307,9 +307,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   Ultima rotazione: {rotated[item.key] ? formatDateTime(rotated[item.key]) : "mai"}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.warning}</p>
-                <div className="mt-2 text-xs text-nero/65">
-                  Valore: <strong>{item.value ? "presente (nascosto)" : "assente"}</strong> · mai mostrato in chiaro
-                </div>
+                {item.key === "cron" && item.value ? (
+                  <div className="mt-2">
+                    <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/55">
+                      Valore per CRON_SECRET (GitHub) o x-cron-secret
+                    </div>
+                    <code className="block break-all rounded-md bg-nero/5 px-2.5 py-2 text-[11px] text-nero">{item.value}</code>
+                  </div>
+                ) : null}
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
                   <SubmitButton variant="outline" className="btn-sm"><Icon name="shield" /> Rigenera</SubmitButton>

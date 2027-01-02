@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COLLECTIONS, FieldValue, docRef, runTransaction } from "@/lib/firebase/firestore";
+import { COLLECTIONS, FieldValue, docRef, runTransaction } from "@/lib/data/db";
 import { logAudit } from "@/lib/audit";
 import { assignReceiptNumberInTransaction } from "@/lib/payment-recording";
 import { runWithReceiptRetry } from "@/lib/receipt-uniqueness";

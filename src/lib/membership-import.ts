@@ -3,7 +3,7 @@
  * riconoscimento delle intestazioni (anche con sinonimi), abbinamento del socio
  * per codice fiscale o email, validazione di stagione, quota e stato pagamento,
  * anteprima con avvisi, scarti e possibili duplicati per socio e stagione
- * rispetto ai tesseramenti già presenti. Funzioni pure senza accesso a Firestore,
+ * rispetto ai tesseramenti già presenti. Funzioni pure senza accesso a database,
  * coperte dai test.
  */
 

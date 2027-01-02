@@ -2,7 +2,7 @@
  * Piano rate della quota di tesseramento: funzioni pure che compongono le rate
  * (importi e scadenze mensili), calcolano lo stato di ogni rata (da pagare,
  * pagata, scaduta), il saldo residuo e lo stato del pagamento del tesseramento.
- * Nessun accesso a Firestore.
+ * Nessun accesso a database.
  */
 
 import { todayInRome } from "./utils";

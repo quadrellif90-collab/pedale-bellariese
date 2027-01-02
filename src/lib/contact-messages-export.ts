@@ -1,7 +1,7 @@
 /**
  * Export dei messaggi dal sito: colonne e righe del file CSV/XLSX con gli stessi
  * messaggi filtrati per stato e testo della pagina /gestione/messaggi, ordinati
- * dal più recente. Funzione pura senza accesso a Firestore.
+ * dal più recente. Funzione pura senza accesso a database.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

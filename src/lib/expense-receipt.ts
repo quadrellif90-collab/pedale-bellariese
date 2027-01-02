@@ -2,7 +2,7 @@
  * Ricevute e documenti di spesa: funzioni pure per validare tipo e dimensione
  * dei file (PDF, JPG o PNG), normalizzare il MIME e comporre un nome file
  * leggibile e sicuro per l'archivio privato `documents/`. Nessun accesso a
- * Firestore o allo storage, coperte dai test unitari.
+ * database o allo storage, coperte dai test unitari.
  */
 
 export const EXPENSE_RECEIPT_MAX_BYTES = 10 * 1024 * 1024;

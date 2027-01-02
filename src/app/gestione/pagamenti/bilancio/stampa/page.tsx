@@ -6,7 +6,7 @@ import { normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { buildAnnualBalancePrint } from "@/lib/annual-balance-print";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import { getErrorMessage, todayInRome } from "@/lib/utils";
 

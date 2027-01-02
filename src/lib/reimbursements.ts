@@ -1,7 +1,7 @@
 /**
  * Rimborsi spese ai soci: normalizzazione dei campi, filtri per anno e stato,
  * totali, stato del rimborso e composizione della descrizione del movimento
- * collegato in `expenses`. Funzioni pure senza accesso a Firestore.
+ * collegato in `expenses`. Funzioni pure senza accesso a database.
  */
 
 import { EXPENSE_PAYMENT_METHODS } from "./expenses";

@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
 import { romeDay } from "@/lib/checkin";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { buildEmergencySheetRows } from "@/lib/emergency-sheet";
 import { formatDate, formatDateLong } from "@/lib/utils";
 

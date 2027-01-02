@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getDoc, listAllDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { getDoc, listAllDocs, updateDoc, where, COLLECTIONS } from "@/lib/data/db";
 import { getSystemConfig, sendTelegramMessage } from "@/lib/notifications";
 import { getErrorMessage, safeEqual } from "@/lib/utils";
 

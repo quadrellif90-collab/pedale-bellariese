@@ -1,7 +1,7 @@
 /**
  * Export del bilancio annuale: colonne, righe e sezioni per CSV/XLSX con i
  * dodici mesi (incassi, spese e saldo), le spese per categoria e il confronto
- * con l'anno precedente. Funzioni pure senza accesso a Firestore.
+ * con l'anno precedente. Funzioni pure senza accesso a database.
  */
 
 import type { AnnualBalance } from "./annual-balance";

@@ -1,6 +1,6 @@
 /**
  * Inviti operatori da link firmato monouso: funzioni pure per scadenza,
- * token HMAC e controllo dello stato dell'invito. Nessun accesso a Firestore:
+ * token HMAC e controllo dello stato dell'invito. Nessun accesso a database:
  * il token è legato a id invito, email, ruolo e scadenza ed è firmato con il
  * segreto email dell'app.
  */

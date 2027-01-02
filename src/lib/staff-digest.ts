@@ -2,7 +2,7 @@
  * Digest settimanale per lo staff: impostazioni, raccolta delle scadenze
  * (certificati, tesseramenti, quote, iscrizioni eventi, ordini vestiario),
  * scelta dei destinatari in base ai permessi e composizione del messaggio.
- * Funzioni pure senza accesso a Firestore: le usano il ciclo cron, la pagina
+ * Funzioni pure senza accesso a database: le usano il ciclo cron, la pagina
  * Comunicazioni (anteprima) e i test unitari.
  */
 

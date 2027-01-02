@@ -4,7 +4,7 @@ import { Icon, PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { buildRegistrantsListRows } from "@/lib/registrants-list";
 import { formatDateLong } from "@/lib/utils";
 

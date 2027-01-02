@@ -1,5 +1,5 @@
 import "server-only";
-import { COLLECTIONS, createDoc, getSetting, listAllDocs, listDocs, where } from "@/lib/firebase/firestore";
+import { COLLECTIONS, createDoc, getSetting, listAllDocs, listDocs, where } from "@/lib/data/db";
 import { logAudit } from "./audit";
 import {
   ANNUAL_BALANCE_DIGEST_RULE,

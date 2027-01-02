@@ -1,6 +1,6 @@
 /**
  * Importazione eventi da un file iCalendar (.ics) esportato da un altro calendario.
- * Funzioni pure, senza Firestore: estraggono titolo, inizio, fine, giornata intera,
+ * Funzioni pure, senza database: estraggono titolo, inizio, fine, giornata intera,
  * luogo e descrizione, espandono le regole semplici (RRULE giornaliera o settimanale
  * con intervallo, data di fine o numero di volte) nelle occorrenze dei prossimi
  * 12 mesi e segnalano i duplicati per titolo e data di inizio già presenti.

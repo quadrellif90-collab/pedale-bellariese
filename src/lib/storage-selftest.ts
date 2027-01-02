@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { COLLECTIONS, createDoc, deleteDoc, listDocs, where } from "@/lib/firebase/firestore";
+import { COLLECTIONS, createDoc, deleteDoc, listDocs, where } from "@/lib/data/db";
 import {
   deleteStoredFile,
   downloadMedia,

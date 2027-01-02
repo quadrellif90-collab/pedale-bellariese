@@ -6,8 +6,8 @@ Documento aggiornato al **2026-12-27**. L'architettura di riferimento è in [`do
 
 L'app non dipende da un hosting specifico. I servizi esterni usati sono:
 
-- **Firebase Authentication** per account e sessioni applicative;
-- **Cloud Firestore** per tutti i dati del club (accesso solo server-side con Admin SDK);
+- **Supabase Authentication** per account e sessioni applicative;
+- **Cloud database Supabase** per tutti i dati del club (accesso solo server-side con Admin SDK);
 - **archivio compatibile S3** per `media/`, `documents/` e `backups/` (provider corrente: Supabase Storage; endpoint, regione, bucket e credenziali sono variabili d'ambiente);
 - **provider email** SendGrid o Brevo (se ne usa uno in base alla chiave presente, con priorità SendGrid → Brevo);
 - **GitHub Actions** per CI, cron orario e keepalive, oppure **Cloud Scheduler** via API se disponibile la fatturazione Google Cloud;
@@ -23,8 +23,8 @@ Tutte le variabili sono documentate in `.env.example`; i valori pubblici di defa
 
 | Gruppo | Variabili | Note |
 | --- | --- | --- |
-| Firebase client | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | Configurazione web pubblica; default pubblici in `project-defaults.ts`. |
-| Firebase Admin | `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL`, `FIREBASE_ADMIN_PRIVATE_KEY` | `FIREBASE_ADMIN_PRIVATE_KEY` può contenere il JSON completo del service account o il solo PEM; è un segreto. |
+| Supabase client | `NEXT_PUBLIC_SUPABASE_URL` | Configurazione web pubblica; default pubblici in `project-defaults.ts`. |
+| Supabase Admin | `SUPABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | `SUPABASE_SECRET_KEY` può contenere il JSON completo del service account o il solo PEM; è un segreto. |
 | Archivio S3 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE` | Endpoint/regione/bucket hanno default pubblici; le credenziali sono obbligatorie e segrete. |
 | Applicazione | `APP_URL`, `NEXT_PUBLIC_APP_NAME`, `CSP_MODE`, `PREVIEW_HOST_SUFFIXES` | `APP_URL` serve a link, cron e webhook; in sua assenza i link generati da una richiesta usano l'host reale, mentre cron e webhook richiedono un URL stabile. |
 | Cron | `CRON_SECRET`, `CRON_SCHEDULE`, `GITHUB_REPOSITORY` | `CRON_SCHEDULE` default orario; il cron GitHub usa secret `CRON_SECRET` e variable `APP_URL` nelle impostazioni GitHub Actions. |
@@ -41,28 +41,28 @@ I segreti interni dell'app (`cron_secret`, `unsubscribe_secret`, `checkin_secret
 
 1. Costruisci l'immagine dal `Dockerfile` (build `standalone`, utente non-root, healthcheck `/api/health`).
 2. Imposta le variabili d'ambiente nell'hosting (vedi tabella e `.env.example`); usa le schede protette per i segreti.
-3. Avvia il contenitore: ascolta su `PORT` (default 8080) e al primo avvio con credenziali Admin valide genera i segreti interni mancanti e i ruoli predefiniti in Firestore.
-4. Imposta `APP_URL` al dominio pubblico e aggiungi il dominio ai **domini autorizzati** di Firebase Authentication (senza, verifica email e reset password non funzionano).
-5. Esegui la verifica in Gestione → Messa in esercizio (Firestore, storage, regole/indici, admin, soci); se usi cron GitHub, aggiorna la variable `APP_URL` del repository e verifica un ciclo manuale.
-6. Se usi un nome di hosting o un dominio nuovo, aggiorna eventuali elenchi di anteprime (`PREVIEW_HOST_SUFFIXES`) e i domini autorizzati Firebase.
+3. Avvia il contenitore: ascolta su `PORT` (default 8080) e al primo avvio con credenziali Admin valide genera i segreti interni mancanti e i ruoli predefiniti in database Supabase.
+4. Imposta `APP_URL` al dominio pubblico e aggiungi il dominio ai **domini autorizzati** di Supabase Authentication (senza, verifica email e reset password non funzionano).
+5. Esegui la verifica in Gestione → Messa in esercizio (database Supabase, storage, regole/indici, admin, soci); se usi cron GitHub, aggiorna la variable `APP_URL` del repository e verifica un ciclo manuale.
+6. Se usi un nome di hosting o un dominio nuovo, aggiorna eventuali elenchi di anteprime (`PREVIEW_HOST_SUFFIXES`) e i domini autorizzati Supabase.
 
 Nessun percorso del codice contiene il nome dell'hosting: il trasferimento richiede solo configurazione e un backup/ripristino se cambia anche il backend dati.
 
-## Spostare il backend dati (nuovo progetto Firebase o nuovo bucket S3)
+## Spostare il backend dati (nuovo progetto Supabase o nuovo bucket S3)
 
 ### Stesso progetto, altro hosting o altro bucket
 - **Altro hosting**: cambia solo dove gira il server Next.js; non servono modifiche ai dati.
 - **Altro bucket S3**: crea il bucket privato nel nuovo provider, imposta endpoint/regione/bucket e credenziali, quindi sposta i file con un backup/ripristino o con gli strumenti S3 del provider. I namespace restano `media/`, `documents/` e `backups/`.
 
-### Nuovo progetto Firebase
-1. Crea il progetto Firebase in regione UE e abilita Authentication (email/password) e Firestore.
-2. Genera una chiave di servizio e imposta le variabili Firebase Admin/Client; aggiungi il dominio del sito ai domini autorizzati.
-3. Avvia l'app: il bootstrap crea i segreti interni e i ruoli predefiniti; le collezioni Firestore nascono alla prima scrittura.
-4. Distribuisci `firestore.rules` e gli indici mancanti da Impostazioni → Sistema → «Distribuisci regole e indici» (servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin) oppure con il workflow `deploy-rules.yml`.
+### Nuovo progetto Supabase
+1. Crea il progetto Supabase in regione UE e abilita Authentication (email/password) e database Supabase.
+2. Genera una chiave di servizio e imposta le variabili Supabase Admin/Client; aggiungi il dominio del sito ai domini autorizzati.
+3. Avvia l'app: il bootstrap crea i segreti interni e i ruoli predefiniti; le collezioni database Supabase nascono alla prima scrittura.
+4. Distribuisci `supabase/migrations (RLS)` e gli indici mancanti da Impostazioni → Sistema → «Distribuisci regole e indici» (servono i ruoli Supabase Rules Admin e Cloud Datastore Index Admin, oppure Supabase Admin) oppure con il workflow `deploy-rules.yml`.
 5. Configura nuovamente i servizi esterni (provider email, Telegram, Stripe) e i loro webhook con il nuovo `APP_URL`; per il cron GitHub aggiorna `CRON_SECRET`/`APP_URL`.
 6. Migra i dati ripristinando un **backup ZIP** o importando l'export NDJSON; i file vengono ripristinati dal backup o copiati nel nuovo bucket.
 
-**Attenzione**: il backup ZIP contiene Firestore e i file `media/`/`documents/`, non gli account Firebase Authentication (password, MFA, sessioni). Gli account vanno ricreati o migrati con procedura dedicata; i vecchi pagamenti e le ricevute restano nei documenti Firestore e non vanno rinumerati.
+**Attenzione**: il backup ZIP contiene database Supabase e i file `media/`/`documents/`, non gli account Supabase Authentication (password, MFA, sessioni). Gli account vanno ricreati o migrati con procedura dedicata; i vecchi pagamenti e le ricevute restano nei documenti database Supabase e non vanno rinumerati.
 
 ## Export completo NDJSON
 
@@ -73,7 +73,7 @@ Nessun percorso del codice contiene il nome dell'hosting: il trasferimento richi
 - **Manuale**: Gestione → Impostazioni → Backup scarica lo ZIP completo (`manifest.json`, `data.ndjson`, `files/…`) e registra in `settings/system` data, origine, dimensione e esito.
 - **Pianificato**: il cron esegue il backup se dovuto (`off`, `daily`, `weekly`) e lo salva in `backups/` sul bucket S3, conservando gli ultimi 7 archivi; `GET /api/backup?ultimo=1` scarica l'ultimo pianificato.
 - **Ripristino**: `POST /api/backup/ripristino` (permesso `settings.manage`, conferma `RIPRISTINA`, fino a 120 MB) ripristina dati e/o file; `settings/system` viene unito ai segreti correnti del server e le chiavi/collezioni non riconosciute vengono saltate con avvisi.
-- **Esclusioni**: account Firebase Auth, segreti e variabili d'ambiente correnti, regole/indici (versionati nel repository), backup pianificati precedenti e file legacy Firebase Storage.
+- **Esclusioni**: account Supabase Auth, segreti e variabili d'ambiente correnti, regole/indici (versionati nel repository), backup pianificati precedenti e file legacy Supabase Storage.
 
 Prima di un'emergenza reale, provare il ripristino su un progetto/bucket isolato e verificare conteggi, file e conservazione dei segreti (vedi `docs/STATUS.md` §4).
 
@@ -83,4 +83,4 @@ Prima di un'emergenza reale, provare il ripristino su un progetto/bucket isolato
 - GitHub Actions può ritardare le esecuzioni programmate e le sospende dopo 60 giorni senza attività nel repository.
 - Cloud Scheduler richiede un account di fatturazione Google Cloud; in sua assenza il cron operativo è GitHub Actions.
 - Supabase Postgres/Auth/Realtime/Edge Functions non sono usati per i dati del club: non aspettarsi tabelle o dati applicativi lì.
-- I file Firebase Storage legacy non sono migrati automaticamente e non sono serviti dal proxy; vanno spostati a parte se servono.
+- I file Supabase Storage legacy non sono migrati automaticamente e non sono serviti dal proxy; vanno spostati a parte se servono.

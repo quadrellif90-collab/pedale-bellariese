@@ -5,10 +5,10 @@ import { supabaseSecretKey, supabaseUrl } from "./config";
 
 /**
  * Adapter documenti su Postgres/Supabase: stessa semantica generica di
- * `src/lib/firebase/firestore.ts` (collection/id/data JSONB), accesso solo
+ * `src/lib/data/db.ts` (collection/id/data JSONB), accesso solo
  * server con service role. Filtri/ordinamento applicati in JS dopo la lettura
  * della collezione (scala club: centinaia di documenti; Postgres non ha la
- * quota letture Firestore). Ottimizzazione futura: push-down JSONB.
+ * quota letture database). Ottimizzazione futura: push-down JSONB.
  */
 export type WhereFilter = [string, "<" | "<=" | "==" | ">=" | ">" | "array-contains" | "array-contains-any" | "in" | "not-in", any];
 export type Doc<T = any> = T & { id: string };
@@ -26,7 +26,7 @@ export function __setSupabaseAdminForTest(c: SupabaseClient | null) { client = c
 
 const DELETE = Symbol("delete-field");
 
-/** Normalizza valori Firestore (Timestamp, Date, FieldValue) in JSON. */
+/** Normalizza valori database (Timestamp, Date, FieldValue) in JSON. */
 export function normalizeValue(value: any, current?: any): any {
   if (value === null || value === undefined) return value ?? null;
   if (value instanceof Date) return value.toISOString();

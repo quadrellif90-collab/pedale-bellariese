@@ -3,7 +3,7 @@ import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { buildReimbursementPrint } from "@/lib/reimbursement-print";
 import {
   REIMBURSEMENT_STATUSES,

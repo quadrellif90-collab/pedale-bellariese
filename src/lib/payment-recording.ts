@@ -1,6 +1,6 @@
 import "server-only";
-import type { Transaction } from "firebase-admin/firestore";
-import { col, docRef, FieldValue, runTransaction, COLLECTIONS } from "@/lib/firebase/firestore";
+import type { Transaction } from "@/lib/data/db";
+import { col, docRef, FieldValue, runTransaction, COLLECTIONS } from "@/lib/data/db";
 import {
   executeAdminPaymentTransaction,
   type AdminPaymentInput,
@@ -60,7 +60,7 @@ function createReceiptAssignmentStore(tx: Transaction): ReceiptAssignmentStore {
 }
 
 /**
- * Assegna il numero ricevuta dentro una transazione Firestore: usa il numero
+ * Assegna il numero ricevuta dentro una transazione database: usa il numero
  * indicato (allineando il contatore se più alto) oppure calcola il prossimo
  * progressivo dell'anno da `settings/receipts`, `settings/receipt_counter`, dai
  * pagamenti esistenti e dal vincolo persistente in `receipt_claims`.
@@ -156,7 +156,7 @@ function createTransactionPaymentStore(tx: Transaction): AdminPaymentStore {
 }
 
 /**
- * Registra in un'unica transazione Firestore il pagamento e l'aggiornamento
+ * Registra in un'unica transazione database il pagamento e l'aggiornamento
  * dello stato di tesseramento, ordine o iscrizione, calcolando il residuo dai
  * dati persistiti. Con una chiave di richiesta valida il documento pagamento
  * ha id deterministico e le richieste duplicate non registrano due volte.

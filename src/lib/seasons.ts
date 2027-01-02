@@ -2,7 +2,7 @@
  * Stagioni del club e archivio storico: funzioni pure per l'anno attivo,
  * la cronologia delle stagioni aperte, i conteggi per stagione (soci,
  * tesseramenti, eventi e ordini), i filtri di archivio e la copia dei tipi
- * di tesseramento da una stagione alla successiva. Nessun accesso a Firestore.
+ * di tesseramento da una stagione alla successiva. Nessun accesso a database.
  */
 
 import { asDate, slugify, todayInRome } from "./utils";

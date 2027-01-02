@@ -1,5 +1,5 @@
 import "server-only";
-import { COLLECTIONS, createDoc, listDocs, where } from "@/lib/firebase/firestore";
+import { COLLECTIONS, createDoc, listDocs, where } from "@/lib/data/db";
 import { publishNotice } from "./publish-notify";
 
 /** Crea la bozza di avviso pubblicazione (email+Telegram+inapp) in attesa di

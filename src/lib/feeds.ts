@@ -1,6 +1,6 @@
 /**
  * Feed pubblici del sito: calendario iCalendar degli eventi (/eventi.ics) e
- * feed RSS delle news (/news/rss.xml). Funzioni pure, senza Firestore né
+ * feed RSS delle news (/news/rss.xml). Funzioni pure, senza database né
  * intestazioni della richiesta: le rotte passano i dati pubblicati e l'URL
  * pubblico (APP_URL). I feed si aggiornano quando si pubblica o modifica un
  * evento o una news.

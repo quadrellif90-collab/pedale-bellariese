@@ -8,7 +8,7 @@ import {
   getBatch,
   orderBy,
   COLLECTIONS,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import { uploadPrivateFile, deleteStoredFile } from "@/lib/storage";
 import { logAudit } from "./audit";
 import { extractFiles, pickFile } from "./import-parse";

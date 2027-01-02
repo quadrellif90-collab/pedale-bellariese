@@ -8,7 +8,7 @@ import {
   saveExpenseBudgetsAction,
   uploadExpenseReceiptAction,
 } from "@/app/actions";
-import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/data";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_METHODS,

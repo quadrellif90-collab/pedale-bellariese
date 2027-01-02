@@ -2,7 +2,7 @@
  * Duplicazione di un evento: funzioni pure che compongono il titolo con
  * «(copia)», lo slug univoco e i dati della bozza copiata dall'evento di
  * partenza (descrizione, luogo, quota, lista d'attesa, campi personalizzati e
- * copertina), senza iscrizioni. Nessun accesso a Firestore.
+ * copertina), senza iscrizioni. Nessun accesso a database.
  */
 
 import { slugify } from "./utils";

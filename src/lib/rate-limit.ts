@@ -7,12 +7,12 @@ import {
   runTransaction,
   COLLECTIONS,
   FieldValue,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 
 /**
  * Rate limiting condiviso tra istanze: contatore atomico nella collezione `rate_limits`.
  * Le chiavi (che possono contenere email o IP) sono salvate solo come hash.
- * Se Firestore non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
+ * Se database non è configurato o non risponde, ripiega su un contatore in memoria per istanza.
  */
 type Bucket = { count: number; resetAt: number };
 
@@ -51,7 +51,7 @@ function memoryRateLimit(key: string, limit: number, windowMs: number): RateLimi
 }
 
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
-  // Try Firestore first, fallback to memory.
+  // Try database first, fallback to memory.
   // Lettura e incremento stanno in un'unica transazione: evita che due richieste
   // concorrenti azzerino lo stesso contatore scaduto (e risparmia due andate e ritorno).
   try {
@@ -77,7 +77,7 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
       };
     });
   } catch (error) {
-    console.warn("[rate-limit] Firestore non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
+    console.warn("[rate-limit] database non disponibile, uso il contatore in memoria:", error instanceof Error ? error.message : error);
     return memoryRateLimit(key, limit, windowMs);
   }
 }

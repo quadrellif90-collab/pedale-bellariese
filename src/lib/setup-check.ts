@@ -1,10 +1,10 @@
 ﻿/**
  * Controlli della messa in esercizio (Fase 0 di docs/ROADMAP.md).
- * Funzioni pure, senza rete né Firebase, così sono testabili con Vitest.
+ * Funzioni pure, senza rete né Supabase, così sono testabili con Vitest.
  * I dati dal vivo (collezioni, admin, Telegram) arrivano da `src/lib/setup.ts`.
  */
 
-import { describeCronSchedule, getCronSchedule, firebaseProjectId } from "./deploy-config";
+import { describeCronSchedule, getCronSchedule } from "./deploy-config";
 import { formatDateTime } from "./utils";
 
 export type SetupState = "ok" | "warn" | "todo";
@@ -65,13 +65,13 @@ export type SetupLiveData = {
   rules: RulesLive;
 };
 
-/** Stato delle regole distribuite, letto dall'API Firebase Rules. */
+/** Stato delle regole distribuite, letto dall'API Supabase Rules. */
 export type RulesLive = {
-  firestore: boolean;
+  database: boolean;
   /** Contenuto identico ai file del repository (null se non verificabile). */
   aligned: boolean | null;
   error: string;
-  /** Indici composti attesi da firestore.indexes.json. */
+  /** Indici composti attesi da supabase/migrations (indici). */
   indexesExpected: number;
   /** Indici composti presenti e pronti (READY). */
   indexesReady: number;
@@ -82,7 +82,7 @@ export type RulesLive = {
 };
 
 export const EMPTY_RULES: RulesLive = {
-  firestore: false,
+  database: false,
   aligned: null,
   error: "",
   indexesExpected: 0,
@@ -110,7 +110,7 @@ export const EMPTY_LIVE: SetupLiveData = {
 
 export const SETUP_STEPS: Array<{ id: number; title: string; intro: string }> = [
   { id: 1, title: "Chiavi e configurazione", intro: "Le chiavi si impostano nelle variabili d'ambiente dell'hosting, mai nel repository." },
-  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Firebase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
+  { id: 2, title: "Primo avvio e primo amministratore", intro: "Inizializzazione Supabase, archivio file (API S3) e registrazione con l'email indicata in BOOTSTRAP_ADMIN_EMAIL." },
   { id: 3, title: "Operatori, MFA, Telegram e webhook SendGrid", intro: "Ruoli, verifica in due passaggi e collegamenti in uscita." },
   { id: 4, title: "Dati reali del club", intro: "Soci, certificati, tesseramenti e quote correnti." },
   { id: 5, title: "Backup", intro: "Backup completo da Impostazioni → Backup (dati NDJSON e file del bucket), pianificazione con il cron e prova di ripristino." },
@@ -129,7 +129,7 @@ export function isPreviewHost(host: string): boolean {
   const name = String(host || "").trim().toLowerCase().replace(/:\d+$/, "");
   if (!name) return false;
   if (name === "localhost" || /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.endsWith(".local")) return true;
-  const suffixes = [".appwrite.site", ".firebaseapp.com", ".web.app", ...(process.env.PREVIEW_HOST_SUFFIXES || "").split(",")]
+  const suffixes = [".appwrite.site", ".supabaseapp.com", ".web.app", ...(process.env.PREVIEW_HOST_SUFFIXES || "").split(",")]
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   return suffixes.some((suffix) => name === suffix.replace(/^\./, "") || name.endsWith(suffix.startsWith(".") ? suffix : `.${suffix}`));
@@ -159,7 +159,7 @@ function listNames(names: string[], max = 6): string {
 
 export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupItem[] {
   const items: SetupItem[] = [];
-  const firebase = Boolean(env.projectId);
+  const supabase = Boolean(env.projectId);
   const httpsUrl = /^https:\/\//i.test(env.appUrl);
   const appHost = hostOf(env.appUrl);
   const hostMismatch = Boolean(env.currentHost && appHost && env.currentHost !== appHost);
@@ -168,15 +168,15 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   /* ------------------------------ 1. Chiavi ------------------------------- */
 
   items.push({
-    id: "firebase",
+    id: "supabase",
     step: 1,
-    title: "Firebase: Project ID e credenziali",
-    state: firebase ? "ok" : "todo",
-    detail: firebase ? `Progetto ${env.projectId}` : "Mancano NEXT_PUBLIC_FIREBASE_PROJECT_ID e/o credenziali Admin.",
-    hint: firebase
+    title: "Supabase: Project ID e credenziali",
+    state: supabase ? "ok" : "todo",
+    detail: supabase ? `Progetto ${env.projectId}` : "Mancano SUPABASE_URL e SUPABASE_SECRET_KEY.",
+    hint: supabase
       ? undefined
-      : "Crea il progetto Firebase nella regione UE. Abilita Authentication (email/password) e Firestore; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano un archivio compatibile S3, non Firebase Storage.",
-    external: firebase ? undefined : "https://console.firebase.google.com",
+      : "Crea il progetto Supabase nella regione UE. Abilita Authentication (email/password) e database; copia le chiavi client e Admin SDK nelle variabili d'ambiente. I file usano un archivio compatibile S3, non Supabase Storage.",
+    external: supabase ? undefined : "https://console.supabase.google.com",
   });
 
   items.push({
@@ -206,7 +206,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
       title: "URL pubblico del sito (APP_URL)",
       state: "warn",
       detail: `APP_URL non inizia con https: ${env.appUrl}`,
-      hint: "Firebase e i webhook accettano solo https.",
+      hint: "Supabase e i webhook accettano solo https.",
     });
   } else if (hostMismatch) {
     items.push({
@@ -265,29 +265,29 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
 
   /* ----------------------------- 2. Primo avvio ---------------------------- */
 
-  if (!firebase) {
+  if (!supabase) {
     items.push({
-      id: "firestore",
+      id: "database",
       step: 2,
-      title: "Firestore: collezioni e indici",
+      title: "database: collezioni e indici",
       state: "todo",
-      detail: "Si controllano dopo l'inserimento delle chiavi Firebase.",
+      detail: "Si controllano dopo l'inserimento delle chiavi Supabase.",
       hint: "Le collezioni e gli indici nascono al primo deploy: Impostazioni → Sistema → «Distribuisci regole e indici».",
     });
   } else if (!live.checked) {
     items.push({
-      id: "firestore",
+      id: "database",
       step: 2,
-      title: "Firestore: collezioni e indici",
+      title: "database: collezioni e indici",
       state: "todo",
-      detail: "Premi «Esegui verifica» per controllare collezioni e indici su Firestore.",
-      hint: "La verifica legge Firestore dal server: non modifica nulla.",
+      detail: "Premi «Esegui verifica» per controllare collezioni e indici su database.",
+      hint: "La verifica legge database dal server: non modifica nulla.",
     });
   } else if (live.error && live.collectionsTotal === 0) {
     items.push({
-      id: "firestore",
+      id: "database",
       step: 2,
-      title: "Firestore: collezioni e indici",
+      title: "database: collezioni e indici",
       state: "warn",
       detail: `Verifica non riuscita: ${live.error}`,
       hint: "Controlla Project ID e credenziali Admin, poi fai deploy delle regole e indici.",
@@ -295,9 +295,9 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     });
   } else if (live.collectionsMissing.length) {
     items.push({
-      id: "firestore",
+      id: "database",
       step: 2,
-      title: "Firestore: collezioni e indici",
+      title: "database: collezioni e indici",
       state: "warn",
       detail: `Nessun documento in ${live.collectionsMissing.length} collezioni su ${live.collectionsTotal}: ${listNames(live.collectionsMissing)}.`,
       hint: "Le collezioni si popolano con i dati del club; gli indici si creano da Impostazioni → Sistema → «Distribuisci regole e indici».",
@@ -305,9 +305,9 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     });
   } else {
     items.push({
-      id: "firestore",
+      id: "database",
       step: 2,
-      title: "Firestore: collezioni e indici",
+      title: "database: collezioni e indici",
       state: "ok",
       detail: `Tutte le ${live.collectionsTotal} collezioni sono presenti.`,
     });
@@ -343,20 +343,20 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     external: !env.storageConfigured ? "https://supabase.com/docs/guides/storage/s3/authentication" : undefined,
   });
 
-  const rulesAligned = live.checked && live.rules.firestore && live.rules.aligned === true;
+  const rulesAligned = live.checked && live.rules.database && live.rules.aligned === true;
   const indexesPending = live.rules.indexesPending || [];
   const indexesOk = !live.rules.indexesError && indexesPending.length === 0;
   items.push({
     id: "rules",
     step: 2,
-    title: "Regole Firestore e indici distribuiti",
-    state: !firebase
+    title: "Regole database e indici distribuiti",
+    state: !supabase
       ? "todo"
       : !live.checked
         ? "todo"
-        : live.rules.error && !live.rules.firestore
+        : live.rules.error && !live.rules.database
           ? "warn"
-          : !live.rules.firestore
+          : !live.rules.database
             ? "todo"
             : live.rules.aligned === false || live.rules.aligned === null
               ? "warn"
@@ -365,40 +365,40 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
                 : indexesPending.length
                   ? "warn"
                   : "ok",
-    detail: !firebase
-      ? "Si controllano dopo l'inserimento delle chiavi Firebase."
+    detail: !supabase
+      ? "Si controllano dopo l'inserimento delle chiavi Supabase."
       : !live.checked
         ? "Premi «Esegui verifica» per leggere le regole e gli indici attivi sul progetto."
-        : live.rules.error && !live.rules.firestore
+        : live.rules.error && !live.rules.database
           ? `Non riesco a leggere le regole attive: ${live.rules.error}`
-          : !live.rules.firestore
-            ? "Regole Firestore non ancora distribuite sul progetto."
+          : !live.rules.database
+            ? "Regole database non ancora distribuite sul progetto."
             : live.rules.aligned === false
               ? "Regole distribuite ma diverse dai file del repository: ridistribuiscile."
               : live.rules.aligned === null
-                ? "Regole Firestore attive, ma l'allineamento non è verificabile."
+                ? "Regole database attive, ma l'allineamento non è verificabile."
                 : live.rules.indexesError
                   ? `Non riesco a leggere gli indici composti: ${live.rules.indexesError}`
                   : indexesPending.length
                     ? `Indici composti non pronti: ${indexesPending.length} su ${live.rules.indexesExpected} (${listNames(indexesPending)}).`
                     : live.rules.indexesExpected
-                      ? `Regole Firestore attive e allineate al repository; ${live.rules.indexesReady} indici composti pronti.`
-                      : "Regole Firestore attive e allineate al repository.",
+                      ? `Regole database attive e allineate al repository; ${live.rules.indexesReady} indici composti pronti.`
+                      : "Regole database attive e allineate al repository.",
     hint: !rulesAligned
-      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Firebase Rules Admin e Cloud Datastore Index Admin, oppure Firebase Admin). In alternativa: workflow «Deploy regole Firebase» su GitHub o firebase deploy --only firestore:rules,firestore:indexes."
+      ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» (al service account servono i ruoli Supabase Rules Admin e Cloud Datastore Index Admin, oppure Supabase Admin). In alternativa: workflow «Deploy regole Supabase» su GitHub o supabase deploy --only supabase/migrations (RLS),database:indexes."
       : !indexesOk
-        ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» per creare gli indici mancanti e aspetta che Firestore finisca di costruirli (stato «Abilitato» nella Console). Al service account serve il ruolo Cloud Datastore Index Admin."
+        ? "In Impostazioni → Sistema premi «Distribuisci regole e indici» per creare gli indici mancanti e aspetta che database finisca di costruirli (stato «Abilitato» nella Console). Al service account serve il ruolo Cloud Datastore Index Admin."
         : undefined,
     href: "/gestione/impostazioni#regole",
   });
 
-  if (!firebase) {
+  if (!supabase) {
     items.push({
       id: "first-admin",
       step: 2,
       title: "Primo amministratore",
       state: "todo",
-      detail: "Si registra dopo il primo avvio con Firebase configurato.",
+      detail: "Si registra dopo il primo avvio con Supabase configurato.",
       hint: "Vai su /registrati con l'email di BOOTSTRAP_ADMIN_EMAIL: dopo la registrazione entri subito in gestione come amministratore.",
     });
   } else if (!live.checked) {
@@ -485,7 +485,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     id: "sendgrid-webhook",
     step: 3,
     title: "Webhook email (SendGrid)",
-    state: env.appUrl && env.sendgridWebhookSecret ? "ok" : firebase ? "todo" : "todo",
+    state: env.appUrl && env.sendgridWebhookSecret ? "ok" : supabase ? "todo" : "todo",
     detail:
       env.appUrl && env.sendgridWebhookSecret
         ? "URL pronto: lo crea o aggiorna «Allinea tutti i servizi» con SENDGRID_API_KEY."
@@ -550,7 +550,7 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
   items.push({
     id: "backup",
     step: 5,
-    title: "Backup Firestore e archivio file e prova di ripristino",
+    title: "Backup database e archivio file e prova di ripristino",
     state: lastBackupAt ? "ok" : "warn",
     manual: true,
     detail: lastBackupAt
@@ -577,8 +577,8 @@ export function buildSetupChecklist(env: SetupEnv, live: SetupLiveData): SetupIt
     hint: !env.currentHost
       ? "Apri la pagina dall'indirizzo pubblico del sito per confermare il dominio."
       : previewHost
-        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Firebase → Authentication → Authorized domains."
-        : "Verifica che il dominio sia tra gli Authorized domains di Firebase, altrimenti verifica email e recupero password non funzionano.",
+        ? "Pubblica il sito e imposta APP_URL con il dominio pubblico; se il club usa un dominio proprio aggiungilo in Supabase → Authentication → Authorized domains."
+        : "Verifica che il dominio sia tra gli Authorized domains di Supabase, altrimenti verifica email e recupero password non funzionano.",
   });
 
   const cronStatus = env.cronFunctionStatus;

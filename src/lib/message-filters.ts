@@ -1,7 +1,7 @@
 /**
  * Filtri dei messaggi dal sito: funzioni pure per stato (nuovo, letto,
  * archiviato) e testo libero su nome, email, oggetto e messaggio. Le righe
- * restano nell'ordine ricevuto. Nessun accesso a Firestore.
+ * restano nell'ordine ricevuto. Nessun accesso a database.
  */
 
 export const CONTACT_MESSAGE_STATUSES = [

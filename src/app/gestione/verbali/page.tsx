@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import {
   MEETING_MINUTES_TYPES,
   availableMeetingMinutesYears,

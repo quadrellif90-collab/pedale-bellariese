@@ -8,7 +8,7 @@ Riferimenti: `docs/OPERATIONS.md` §1 (configurazione locale e QA), `docs/STATUS
 
 - **Stato complessivo**: piano pronto, **esecuzione live bloccata**. Nessuna delle prove `QA-01`–`QA-12` è stata eseguita: 0 passate, 0 fallite, 12 bloccate.
 - **Versione di riferimento**: commit `ddb5586` su `main` (2026-12-28), versione applicazione `1.0.0` (`package.json`).
-- **Ambiente QA**: **non disponibile**. Non esiste un'istanza con progetto Firebase e bucket S3 dedicati né le credenziali di prova per entrarci.
+- **Ambiente QA**: **non disponibile**. Non esiste un'istanza con progetto Supabase e bucket S3 dedicati né le credenziali di prova per entrarci.
 - **Anteprima disponibile**: il build di anteprima del progetto risponde, ma **non è un ambiente QA isolato**: non è dichiarato come separato dal progetto del club, non espone l'identità di progetto/bucket e usa la configurazione pubblica predefinita. È stata usata solo per un controllo di sola lettura (§2); nessuna scrittura, registrazione, email o pagamento è stata eseguita per non toccare dati reali.
 - **Verifiche automatiche di supporto**: la CI esegue `typecheck`, i test unitari Vitest e `build` (`.github/workflows/ci.yml`). I test su funzioni pure riguardano iscrizioni (`tests/enrollment-forms.test.ts`), pagamenti e residui (`tests/payment-balance.test.ts`, `tests/membership-installments.test.ts`), numerazione e unicità ricevute (`tests/receipt-numbering.test.ts`, `tests/receipt-uniqueness.test.ts`), ricevute (`tests/payment-receipt.test.ts`), export e 730 (`tests/exports.test.ts`, `tests/tax-certificate.test.ts`), email e coda (`tests/email-payload.test.ts`, `tests/queue-claim.test.ts`, `tests/communication-metrics.test.ts`). Sono copertura automatica, **non** sostituiscono le prove live di questo collaudo.
 
@@ -17,7 +17,7 @@ Riferimenti: `docs/OPERATIONS.md` §1 (configurazione locale e QA), `docs/STATUS
 | Risorsa | Requisito minimo per il QA | Stato attuale |
 | --- | --- | --- |
 | Ambiente applicativo QA | Istanza dell'app costruita dal commit di riferimento, su URL HTTPS pubblico dedicato, con `APP_URL` uguale a quell'URL e variabili d'ambiente **diverse dalla produzione**. | Da provisionare; l'anteprima non è dichiarata isolata. |
-| Firebase QA | Progetto Firebase dedicato (con preferenza in regione UE): Authentication email/password e Firestore attivi; regole `firestore.rules` e indici `firestore.indexes.json` distribuiti solo su quel progetto; chiave di servizio del progetto QA; configurazione web `NEXT_PUBLIC_FIREBASE_*` del progetto QA; `FIREBASE_ADMIN_*` del progetto QA. | Da provisionare; oggi l'app usa i default/configurazione del progetto del club. |
+| Supabase QA | Progetto Supabase dedicato (con preferenza in regione UE): Authentication email/password e database Supabase attivi; regole `supabase/migrations (RLS)` e indici `supabase/migrations (indici)` distribuiti solo su quel progetto; chiave di servizio del progetto QA; configurazione web `NEXT_PUBLIC_SUPABASE_*` del progetto QA; `SUPABASE_SECRET_KEY` del progetto QA. | Da provisionare; oggi l'app usa i default/configurazione del progetto del club. |
 | Archivio file QA | Bucket S3 **privato** dedicato (endpoint, regione, bucket, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` di prova), vuoto o solo con file sintetici. | Da provisionare. |
 | Email QA | Chiave di test di un provider (SendGrid o Brevo) con mittente/dominio verificato e in grado di consegnare a una **casella di prova controllata**, non a indirizzi di soci reali; `SENDGRID_FROM_EMAIL`/`RESEND_FROM_EMAIL` (e nome) allineati a Impostazioni → Email. Con Resend senza dominio verificato il mittente `onboarding@resend.dev` consegna solo all'indirizzo dell'account: per il QA va verificato il dominio o usata una casella dell'account di prova. | Da provisionare; `RESEND_API_KEY` di produzione ha dominio non verificato. |
 | Primo amministratore QA | `BOOTSTRAP_ADMIN_EMAIL` impostata su un alias della casella di prova (non l'email di un amministratore reale), registrazione su `/registrati` per creare il primo admin, accesso a tutte le sezioni del gestionale. | Da creare sul progetto QA. |
@@ -38,8 +38,8 @@ Riferimenti: `docs/OPERATIONS.md` §1 (configurazione locale e QA), `docs/STATUS
 Eseguito il **2026-12-28** sull'anteprima FreeMilk del progetto, senza login e senza scrivere dati:
 
 - pagine pubbliche e `/registrati` raggiungibili; il modulo di registrazione si renderizza correttamente;
-- `GET /api/health`: al primo controllo, subito dopo la pubblicazione dell'anteprima, `ok: true`, `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`, `components.firestore: "errore"` (timeout del probe di 3 secondi durante l'avvio a freddo), `components.storage: "ok"`; al controllo successivo `components.firestore: "ok"`, `components.storage: "ok"`.
-- Il controllo dimostra solo che il build e il backend configurato rispondono. **Non dimostra l'isolamento**: l'anteprima non dichiara quale progetto Firebase/bucket usi e non c'è evidenza che sia diversa dalla produzione. Per questo non è stata usata per registrazioni, invii o pagamenti e i casi `QA-01`–`QA-12` restano bloccati.
+- `GET /api/health`: al primo controllo, subito dopo la pubblicazione dell'anteprima, `ok: true`, `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`, `components.database: "errore"` (timeout del probe di 3 secondi durante l'avvio a freddo), `components.storage: "ok"`; al controllo successivo `components.database: "ok"`, `components.storage: "ok"`.
+- Il controllo dimostra solo che il build e il backend configurato rispondono. **Non dimostra l'isolamento**: l'anteprima non dichiara quale progetto Supabase/bucket usi e non c'è evidenza che sia diversa dalla produzione. Per questo non è stata usata per registrazioni, invii o pagamenti e i casi `QA-01`–`QA-12` restano bloccati.
 
 ## 3. Dati fixture sintetici da preparare in QA
 
@@ -61,12 +61,12 @@ Ogni caso riporta ambiente e versione, prerequisiti, passaggi, risultato atteso,
 ### QA-01 — Ambiente QA isolato e pronto
 
 - **Prerequisiti**: risorse di §1.1 provisionate; URL QA e credenziali dell'amministratore QA disponibili.
-- **Passaggi**: aprire `GET {APP_URL_QA}/api/health`; verificare i campi `backendConfigured`, `storageConfigured`, `storageMissing`, `components.firestore`, `components.storage`. Accedere come amministratore QA, aprire Gestione → Messa in esercizio → «Esegui verifica» e controllare collezioni, regole/indici, bucket, amministratori, soci. Aprire Gestione → Soci, Pagamenti, Comunicazioni, Registro attività e verificare che contengano solo dati sintetici. Controllare che i link generati (per esempio il link pubblico di un modulo) puntino all'URL QA e non a un altro ambiente.
-- **Risultato atteso**: `/api/health` risponde 200 con `ok: true`, `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`, `components.firestore: "ok"`, `components.storage: "ok"`. La Messa in esercizio non segnala errori bloccanti e i controlli facoltativi non configurati (Telegram, Cloud Scheduler, eventuale Stripe) sono gli unici «Da fare»/«Da controllare». Le pagine mostrano solo dati sintetici e nessun dato reale del club; `APP_URL` punta all'ambiente QA. Audit e log non contengono dati di produzione.
+- **Passaggi**: aprire `GET {APP_URL_QA}/api/health`; verificare i campi `backendConfigured`, `storageConfigured`, `storageMissing`, `components.database`, `components.storage`. Accedere come amministratore QA, aprire Gestione → Messa in esercizio → «Esegui verifica» e controllare collezioni, regole/indici, bucket, amministratori, soci. Aprire Gestione → Soci, Pagamenti, Comunicazioni, Registro attività e verificare che contengano solo dati sintetici. Controllare che i link generati (per esempio il link pubblico di un modulo) puntino all'URL QA e non a un altro ambiente.
+- **Risultato atteso**: `/api/health` risponde 200 con `ok: true`, `backendConfigured: true`, `storageConfigured: true`, `storageMissing: []`, `components.database: "ok"`, `components.storage: "ok"`. La Messa in esercizio non segnala errori bloccanti e i controlli facoltativi non configurati (Telegram, Cloud Scheduler, eventuale Stripe) sono gli unici «Da fare»/«Da controllare». Le pagine mostrano solo dati sintetici e nessun dato reale del club; `APP_URL` punta all'ambiente QA. Audit e log non contengono dati di produzione.
 - **Risultato osservato**: non eseguito — manca l'ambiente QA isolato. L'anteprima corrente ha dato esito parziale non conclusivo (§2): health ok, ma isolamento non dimostrato.
 - **Evidenza non sensibile**: da registrare (copia dei campi di `/api/health` senza URL/segreti, conteggi sintetici della Messa in esercizio, screenshot delle pagine con dati fittizi).
 - **Esito**: `BLOCCATO`.
-- **Problema residuo**: manca un'istanza QA con progetto Firebase e bucket S3 separati e credenziali di prova; l'anteprima non è dichiarata isolata.
+- **Problema residuo**: manca un'istanza QA con progetto Supabase e bucket S3 separati e credenziali di prova; l'anteprima non è dichiarata isolata.
 
 ### QA-02 — Creazione del modulo di iscrizione pubblica
 
@@ -197,7 +197,7 @@ Ogni caso riporta ambiente e versione, prerequisiti, passaggi, risultato atteso,
 ### QA-12 — Igiene dei dati e chiusura del collaudo
 
 - **Prerequisiti**: tutte le prove precedenti eseguite o esplicitamente bloccate; accesso all'ambiente QA e al bucket QA.
-- **Passaggi**: verificare che in QA non siano presenti dati personali reali né pagamenti o email reali; controllare che i nomi e gli importi dei fixture siano riconoscibili come QA; verificare che le evidenze salvate non contengano chiavi, token, URL privati o indirizzi reali; annotare nel registro data, versione, ambiente, esito e problemi residui di ogni prova; se si vuole ripartire da zero, ricreare progetto Firebase/bucket QA oppure rimuovere i soli dati sintetici secondo la procedura concordata.
+- **Passaggi**: verificare che in QA non siano presenti dati personali reali né pagamenti o email reali; controllare che i nomi e gli importi dei fixture siano riconoscibili come QA; verificare che le evidenze salvate non contengano chiavi, token, URL privati o indirizzi reali; annotare nel registro data, versione, ambiente, esito e problemi residui di ogni prova; se si vuole ripartire da zero, ricreare progetto Supabase/bucket QA oppure rimuovere i soli dati sintetici secondo la procedura concordata.
 - **Risultato atteso**: il registro è completo per tutte le prove; nessun dato reale o segreto nelle evidenze; eventuali problemi residui sono registrati con impatto e proprietario; l'ambiente QA resta riutilizzabile o viene ripulito senza toccare la produzione.
 - **Risultato osservato**: parziale — il piano e il registro sono presenti; nessuna prova live da ripulire è stata ancora eseguita.
 - **Evidenza non sensibile**: il presente documento e l'elenco delle evidenze raccolte.
@@ -208,7 +208,7 @@ Ogni caso riporta ambiente e versione, prerequisiti, passaggi, risultato atteso,
 
 | ID | Area | Esito | Risultato osservato | Problema residuo |
 | --- | --- | --- | --- | --- |
-| QA-01 | Ambiente QA | BLOCCATO | Non eseguito; anteprima non isolata (§2) | Manca ambiente QA con Firebase/bucket dedicati |
+| QA-01 | Ambiente QA | BLOCCATO | Non eseguito; anteprima non isolata (§2) | Manca ambiente QA con Supabase/bucket dedicati |
 | QA-02 | Modulo iscrizione | BLOCCATO | Non eseguito | Manca ambiente QA |
 | QA-03 | Iscrizione, firma, tutore | BLOCCATO | Non eseguito | Manca ambiente QA, casella e bucket di prova |
 | QA-04 | Email transazionali | BLOCCATO | Non eseguito | Manca provider email di test e casella controllata |

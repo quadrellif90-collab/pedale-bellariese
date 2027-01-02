@@ -1,7 +1,7 @@
 /**
  * Tutori dei soci minorenni: normalizzazione, validazione e utility pure per
  * l'anagrafica, il modulo di iscrizione pubblica, le comunicazioni e i
- * promemoria. Nessun accesso a Firestore e nessuna dipendenza server: il
+ * promemoria. Nessun accesso a database e nessuna dipendenza server: il
  * modulo si può usare anche nei componenti client.
  */
 

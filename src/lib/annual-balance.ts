@@ -2,7 +2,7 @@
  * Bilancio annuale del club: funzioni pure che aggregano per mese gli incassi
  * della prima nota e le spese registrate, calcolano saldo, totali per
  * categoria e confronto con l'anno precedente. Il periodo «Dal mese»/«Al
- * mese» limita totali, categorie, mesi e confronto. Nessun accesso a Firestore.
+ * mese» limita totali, categorie, mesi e confronto. Nessun accesso a database.
  */
 
 import {

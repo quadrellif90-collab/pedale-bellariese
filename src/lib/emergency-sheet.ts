@@ -1,7 +1,7 @@
 /**
  * Foglio di emergenza degli iscritti confermati a un evento: una riga per
  * iscritto con nome, data di nascita, telefoni, contatto di emergenza, stato
- * del certificato e della quota. Funzione pura, senza Firestore, coperta dai
+ * del certificato e della quota. Funzione pura, senza database, coperta dai
  * test unitari.
  */
 

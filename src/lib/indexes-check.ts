@@ -1,8 +1,8 @@
 /**
- * Confronto fra gli indici composti attesi in `firestore.indexes.json` e quelli
- * presenti sul progetto Firebase. Funzioni pure: nessuna rete né credenziali.
+ * Confronto fra gli indici composti attesi in `supabase/migrations (indici)` e quelli
+ * presenti sul progetto Supabase. Funzioni pure: nessuna rete né credenziali.
  *
- * Le voci a campo singolo non si confrontano: Firestore le crea da solo.
+ * Le voci a campo singolo non si confrontano: database le crea da solo.
  */
 
 export type WantedIndex = { collectionGroup: string; signature: string; label: string };
@@ -13,7 +13,7 @@ export type IndexesComparison = { expected: number; ready: number; pending: stri
 export function indexFieldSignature(field: any): string {
   const path = String(field?.fieldPath || "").trim();
   if (!path) return "";
-  // Firestore aggiunge sempre `__name__` come ultimo campo degli indici composti:
+  // database aggiunge sempre `__name__` come ultimo campo degli indici composti:
   // non fa parte della definizione nei file del repository, quindi si ignora.
   if (path === "__name__") return "";
   if (field?.order) return `${path}:${String(field.order).toUpperCase()}`;
@@ -41,12 +41,12 @@ function indexLabel(index: any): string {
 
 /** Indici composti attesi dal file del repository. */
 export function parseWantedIndexes(raw: string | undefined): { wanted: WantedIndex[]; error: string } {
-  if (!raw) return { wanted: [], error: "firestore.indexes.json non leggibile." };
+  if (!raw) return { wanted: [], error: "supabase/migrations (indici) non leggibile." };
   let parsed: any;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { wanted: [], error: "firestore.indexes.json non è un JSON valido." };
+    return { wanted: [], error: "supabase/migrations (indici) non è un JSON valido." };
   }
   const wanted: WantedIndex[] = [];
   for (const index of Array.isArray(parsed?.indexes) ? parsed.indexes : []) {

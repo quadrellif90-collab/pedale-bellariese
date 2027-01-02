@@ -5,7 +5,6 @@ import {
   cronIntervalMinutes,
   deployTarget,
   describeCronSchedule,
-  firebaseProjectId,
   getCronSchedule,
 } from "../src/lib/deploy-config";
 import { DEFAULT_APP_URL } from "../src/lib/project-defaults";
@@ -96,9 +95,9 @@ describe("appUrl", () => {
 });
 
 describe("deployTarget", () => {
-  it("default firebase", () => {
+  it("default render", () => {
     delete process.env.DEPLOY_TARGET;
-    expect(deployTarget()).toBe("firebase");
+    expect(deployTarget()).toBe("render");
   });
 
   it("legge il valore esplicito", () => {
@@ -107,28 +106,3 @@ describe("deployTarget", () => {
   });
 });
 
-describe("firebaseProjectId", () => {
-  it("legge l'ID progetto esplicito", () => {
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "club-web";
-    process.env.FIREBASE_ADMIN_PROJECT_ID = "club-admin";
-    expect(firebaseProjectId()).toBe("club-web");
-  });
-
-  it("ricava il project_id dal JSON del service account incollato nella chiave", () => {
-    delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-    delete process.env.FIREBASE_ADMIN_PROJECT_ID;
-    process.env.FIREBASE_ADMIN_PRIVATE_KEY = JSON.stringify({
-      project_id: "club-123",
-      client_email: "firebase-adminsdk@club-123.iam.gserviceaccount.com",
-      private_key: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
-    });
-    expect(firebaseProjectId()).toBe("club-123");
-  });
-
-  it("restituisce stringa vuota con un JSON malformato", () => {
-    delete process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-    delete process.env.FIREBASE_ADMIN_PROJECT_ID;
-    process.env.FIREBASE_ADMIN_PRIVATE_KEY = "{non valido";
-    expect(firebaseProjectId()).toBe("");
-  });
-});

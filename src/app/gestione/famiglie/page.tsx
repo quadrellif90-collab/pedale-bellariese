@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { exportUrl } from "@/lib/exports";
 import { buildFamilyHouseholds } from "@/lib/families";
 import { collectSeasonYears, isValidSeasonYear } from "@/lib/seasons";

@@ -2,7 +2,7 @@
  * Solleciti in blocco per le quote da incassare: funzioni pure che scelgono i
  * tesseramenti non pagati della stagione corrente (saltando chi ha già
  * ricevuto il sollecito oggi e chi non ha né email né account) e compongono il
- * riepilogo dell'invio. Nessun accesso a Firestore.
+ * riepilogo dell'invio. Nessun accesso a database.
  */
 
 import { todayInRome } from "./utils";

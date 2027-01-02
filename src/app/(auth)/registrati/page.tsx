@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { registerAction } from "@/app/actions";
-import { isFirebaseAdminConfigured } from "@/lib/firebase/bootstrap";
+import { isDataConfigured } from "@/lib/data/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "Registrati" };
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const configured = isFirebaseAdminConfigured();
+  const configured = isDataConfigured();
   return (
     <div>
       <div className="kicker mb-2">Diventa socio</div>
@@ -20,7 +20,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </p>
 
       {!configured ? (
-        <Notice tone="warn" className="mt-6">Backend Firebase non ancora configurato: la registrazione sarà possibile dopo aver inserito le credenziali Firebase.</Notice>
+        <Notice tone="warn" className="mt-6">Backend Supabase non ancora configurato: la registrazione sarà possibile dopo aver inserito le credenziali Supabase.</Notice>
       ) : null}
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
 

@@ -1,6 +1,6 @@
 ﻿import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { adminDeleteContactMessageAction, adminUpdateContactMessageAction } from "@/app/actions";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 import { exportUrl } from "@/lib/exports";

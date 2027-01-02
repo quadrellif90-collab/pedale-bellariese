@@ -5,9 +5,9 @@ import { supabaseAdmin } from "./documents";
 
 /**
  * Auth Supabase server-side (AUTH_BACKEND=supabase). Il cookie esistente
- * `fb_session` trasporta JSON {access, refresh}: verify con getUser e
+ * `pb_session` trasporta JSON {access, refresh}: verify con getUser e
  * refresh trasparente. Ruoli/permessi restano nei documenti applicativi.
- * Hash password Firebase NON migrabili: utenti esistenti ricreati via
+ * Hash password Supabase NON migrabili: utenti esistenti ricreati via
  * invito/reset (vedi docs/ROADMAP.md).
  */
 export interface SupabaseIdentity {
@@ -81,3 +81,5 @@ export async function sbPasswordUpdatedAt(uid: string): Promise<string> {
   const { data } = await supabaseAdmin().auth.admin.getUserById(uid);
   return data.user?.updated_at || "";
 }
+
+export async function sbDeleteUser(uid:string){ const {error}=await supabaseAdmin().auth.admin.deleteUser(uid); if(error) throw new Error(error.message); }

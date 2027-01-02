@@ -1,7 +1,7 @@
 /**
  * Rendiconto annuale pubblico (/trasparenza): impostazioni dell'opzione
  * «Rendiconto pubblico» e composizione dei dati aggregati da pubblicare,
- * senza dati personali. Funzioni pure senza accesso a Firestore.
+ * senza dati personali. Funzioni pure senza accesso a database.
  */
 
 import { availableBalanceYears, buildAnnualBalance } from "./annual-balance";

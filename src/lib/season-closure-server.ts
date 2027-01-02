@@ -1,5 +1,5 @@
 import "server-only";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase/firestore";
+import { COLLECTIONS, listAllDocs } from "@/lib/data/db";
 
 export type SeasonClosureSources = {
   members: any[];

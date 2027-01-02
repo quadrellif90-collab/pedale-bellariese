@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { deleteSupplierAction, saveSupplierAction } from "@/app/actions";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { buildSupplierSummaries, filterSuppliersForList, hasSupplierFilters, normalizeSupplierFilters } from "@/lib/suppliers";
 import { exportUrl } from "@/lib/exports";
 import { euro, getErrorMessage } from "@/lib/utils";

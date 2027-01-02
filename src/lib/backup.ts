@@ -2,7 +2,7 @@
  * Backup completo del club: formato del file ZIP (manifest, dati NDJSON,
  * file del bucket), lettura per anteprima e ripristino, regole della
  * pianificazione con il cron e fusione dei segreti di `settings/system`.
- * Funzioni pure, senza Firestore né filesystem: le usano il server, la
+ * Funzioni pure, senza database né filesystem: le usano il server, la
  * procedura guidata nel browser e i test unitari.
  */
 
@@ -23,16 +23,16 @@ export function normalizeBackupFrequency(value: unknown): BackupFrequency {
 }
 
 export const BACKUP_INCLUDED = [
-  "Tutti i dati Firestore del club in data.ndjson (una riga JSON per documento, con la collezione): soci, certificati, tesseramenti, quote, eventi, iscrizioni, vestiario, comunicazioni, contenuti, impostazioni e registro attività.",
+  "Tutti i dati database del club in data.ndjson (una riga JSON per documento, con la collezione): soci, certificati, tesseramenti, quote, eventi, iscrizioni, vestiario, comunicazioni, contenuti, impostazioni e registro attività.",
   "Tutti i file dell'archivio nel bucket nelle cartelle media/ (loghi, immagini) e documents/ (certificati, documenti), dentro files/ nello stesso ZIP.",
   "manifest.json con data, progetto, numero di documenti per collezione, elenco dei file e cosa è incluso o escluso.",
 ] as const;
 
 export const BACKUP_EXCLUDED = [
-  "Account e credenziali di Firebase Authentication (password, MFA, sessioni): restano nel progetto Firebase.",
+  "Account e credenziali di Supabase Authentication (password, MFA, sessioni): restano nel progetto Supabase.",
   "Segreti interni e chiavi d'ambiente (cron_secret, webhook, chiave VAPID privata, chiave Admin, S3, SendGrid, Telegram): nel backup sono oscurati e il ripristino lascia quelli attuali del server.",
-  "Regole e indici Firestore: sono nel repository (firestore.rules, firestore.indexes.json) e si pubblicano con «Distribuisci regole e indici».",
-  "I backup pianificati precedenti nella cartella backups/ del bucket e i file legacy su Firebase Storage non migrati.",
+  "Regole e indici database: sono nel repository (supabase/migrations (RLS), supabase/migrations (indici)) e si pubblicano con «Distribuisci regole e indici».",
+  "I backup pianificati precedenti nella cartella backups/ del bucket e i file legacy su Supabase Storage non migrati.",
 ] as const;
 
 /** Chiavi di `settings/system` che nel backup sono oscurate e non vanno sovrascritte al ripristino. */
@@ -219,7 +219,7 @@ export function parseBackupNdjson(text: string): ParsedBackupNdjson {
   return result;
 }
 
-/** I timestamp Firestore in JSON diventano { _seconds, _nanoseconds }. */
+/** I timestamp database in JSON diventano { _seconds, _nanoseconds }. */
 export function isBackupTimestamp(value: unknown): value is { _seconds: number; _nanoseconds: number } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;

@@ -5,7 +5,7 @@ import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
-import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
+import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
 
 export const dynamic = "force-dynamic";

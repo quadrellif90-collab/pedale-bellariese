@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { createDoc, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { createDoc, listDocs, updateDoc, where, COLLECTIONS } from "@/lib/data/db";
 import { getSessionUser } from "@/lib/auth";
 import { getErrorMessage, isPublicHttpsUrl } from "@/lib/utils";
 

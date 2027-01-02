@@ -2,7 +2,7 @@
  * Ricerca globale del gestionale: normalizzazione della query, filtro dei
  * risultati per sezione (soci, tesseramenti, eventi, iscrizioni eventi,
  * ordini, pagamenti, spese, fornitori, rimborsi, news, messaggi dal sito,
- * verbali, comunicazioni), limiti e permessi. Funzioni pure senza accesso a Firestore.
+ * verbali, comunicazioni), limiti e permessi. Funzioni pure senza accesso a database.
  */
 
 import { registrationStatusLabel } from "./domain";

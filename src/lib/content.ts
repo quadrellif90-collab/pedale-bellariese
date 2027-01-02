@@ -1,5 +1,5 @@
 import "server-only";
-import { getDoc, getSetting, listDocs, countDocs, where, orderBy, COLLECTIONS } from "@/lib/firebase/firestore";
+import { getDoc, getSetting, listDocs, countDocs, where, orderBy, COLLECTIONS } from "@/lib/data/db";
 import { cachedContent } from "./content-cache";
 import { DEFAULT_PAGES, DEFAULT_SITE, type SiteSettings } from "./defaults";
 
@@ -132,7 +132,7 @@ export async function getOpenCampaigns(): Promise<any[]> {
 export async function getCampaignItems(campaignId: string): Promise<any[]> {
   try {
     return await cachedContent(`campaign:${campaignId}:items`, { ttlSeconds: TTL_LIST_SECONDS, tags: ["campaigns"] }, async () => {
-      // Ordinamento in memoria: l'indice composto campaignId + sortOrder non è in firestore.indexes.json.
+      // Ordinamento in memoria: l'indice composto campaignId + sortOrder non è in supabase/migrations (indici).
       const rows = await listDocs<any>(COLLECTIONS.campaignItems, [where("campaignId", "==", campaignId)], null, 100);
       return rows
         .filter((r) => r.active !== false)
@@ -170,7 +170,7 @@ export async function getVariantsForGarment(garmentId: string): Promise<any[]> {
 }
 
 /** Numero di soci attivi mostrato nella home: query di aggregazione in cache,
- *  così la home non legge Firestore a ogni visita. */
+ *  così la home non legge database a ogni visita. */
 export async function getActiveMembersCount(): Promise<number> {
   try {
     return await cachedContent("members:active-count", { ttlSeconds: TTL_COUNT_SECONDS, tags: ["members"] }, () =>
@@ -193,7 +193,7 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
 }
 
 export async function getMemberCertificates(memberId: string): Promise<any[]> {
-  // L'indice composto memberId + uploadedAt DESC non è in firestore.indexes.json:
+  // L'indice composto memberId + uploadedAt DESC non è in supabase/migrations (indici):
   // si legge per socio (lista corta) e si ordina in memoria.
   const rows = await listDocs<any>(COLLECTIONS.medicalCertificates, [where("memberId", "==", memberId)], null, 100);
   return rows.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));

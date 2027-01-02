@@ -190,7 +190,7 @@ describe("unicità dei numeri ricevuta: concorrenza, collisioni e retry", () => 
     expect(state.counter).toMatchObject({ byYear: { "2026": 2 } });
   });
 
-  it("riprova sugli errori di conflitto Firestore e non su un duplicato manuale", async () => {
+  it("riprova sugli errori di conflitto database e non su un duplicato manuale", async () => {
     let attempts = 0;
     const value = await runWithReceiptRetry(async () => {
       attempts += 1;

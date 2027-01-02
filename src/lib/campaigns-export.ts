@@ -2,7 +2,7 @@
  * Export delle comunicazioni inviate: colonne e righe del file CSV/XLSX con le
  * stesse comunicazioni filtrate per stato, periodo e testo della pagina
  * /gestione/comunicazioni, ordinate dalla più recente, con i conteggi di
- * consegne, aperture e click. Funzione pura senza accesso a Firestore.
+ * consegne, aperture e click. Funzione pura senza accesso a database.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

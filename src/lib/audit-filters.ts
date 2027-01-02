@@ -1,7 +1,7 @@
 /**
  * Filtri del registro attività: funzioni pure per intervallo di date (dal/al,
  * giorni di calendario a Roma), azione e operatore. Le righe restano
- * nell'ordine ricevuto (dalla più recente). Nessun accesso a Firestore.
+ * nell'ordine ricevuto (dalla più recente). Nessun accesso a database.
  */
 
 import { asDate, todayInRome } from "./utils";

@@ -2,7 +2,7 @@
  * Registro delle spese del club: categorie, filtri per anno, categoria, testo
  * (descrizione, fornitore, documento), metodo di pagamento, fornitore e
  * intervallo di date («Dal»/«Al»), e totali per anno, per categoria e numero
- * di movimenti. Funzioni pure senza accesso a Firestore.
+ * di movimenti. Funzioni pure senza accesso a database.
  */
 
 export const EXPENSE_CATEGORIES = [

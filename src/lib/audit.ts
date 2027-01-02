@@ -1,5 +1,5 @@
 ﻿import "server-only";
-import { createDoc, COLLECTIONS } from "@/lib/firebase/firestore";
+import { createDoc, COLLECTIONS } from "@/lib/data/db";
 import { getErrorMessage } from "./utils";
 
 export async function logAudit(input: {

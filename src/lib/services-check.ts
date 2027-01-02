@@ -1,6 +1,6 @@
 ﻿/**
  * Controlli di allineamento con i servizi collegati (Fase 1).
- * Funzioni pure, senza rete né Firebase: testabili con Vitest.
+ * Funzioni pure, senza rete né Supabase: testabili con Vitest.
  * I dati reali (Cloud Scheduler, webhook Telegram, webhook email) arrivano da `src/lib/services-sync.ts`.
  */
 
@@ -9,7 +9,7 @@ import { describeCronSchedule, getCronSchedule } from "./deploy-config";
 export type ServiceState = "allineato" | "da_allineare" | "non_configurato" | "errore";
 
 export type ServiceItem = {
-  id: "firebase" | "cron" | "telegram" | "brevo" | "push";
+  id: "supabase" | "cron" | "telegram" | "brevo" | "push";
   title: string;
   state: ServiceState;
   detail: string;
@@ -18,7 +18,7 @@ export type ServiceItem = {
 
 export type ServiceReportInput = {
   appUrl: string;
-  firebase: boolean;
+  supabase: boolean;
   cron: {
     secret: boolean;
     status: string;
@@ -64,13 +64,13 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   const expectedTelegram = `${input.appUrl.replace(/\/+$/, "")}/api/telegram/webhook`;
 
   items.push({
-    id: "firebase",
-    title: "Firebase: Auth, Firestore, Functions",
-    state: input.firebase ? "allineato" : "non_configurato",
-    detail: input.firebase
-      ? "Configurazione Firebase presente: Auth, Firestore e Functions attivi; i file restano sull'archivio S3."
-      : "Mancano variabili Firebase (NEXT_PUBLIC_FIREBASE_* e FIREBASE_ADMIN_*).",
-    hint: input.firebase ? undefined : "Inserisci le variabili Firebase nelle variabili d'ambiente, poi riavvia l'app.",
+    id: "supabase",
+    title: "Supabase: Auth, database, Functions",
+    state: input.supabase ? "allineato" : "non_configurato",
+    detail: input.supabase
+      ? "Configurazione Supabase presente: Auth, database e Functions attivi; i file restano sull'archivio S3."
+      : "Mancano variabili Supabase (SUPABASE_URL e SUPABASE_SECRET_KEY).",
+    hint: input.supabase ? undefined : "Inserisci le variabili Supabase nelle variabili d'ambiente, poi riavvia l'app.",
   });
 
   const cronStatus = String(input.cron.status || "");
