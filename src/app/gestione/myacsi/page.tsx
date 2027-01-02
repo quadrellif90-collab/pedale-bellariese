@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { fullName, todayInRome } from "@/lib/utils";
+import { uploadMyAcsiDocumentAction, deleteMyAcsiDocumentFileAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "MyACSI" };
@@ -14,7 +15,8 @@ const LINKS = [
   { label: "MyACSI · Area download / export", href: "https://www.myacsiciclismo.it/index.php?mac=area_download" },
 ];
 
-export default async function MyAcsiPage() {
+export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  const sp=await searchParams;
   await requireStaffPage("myacsi.manage");
   const [members, certs, memberships, docs] = await Promise.all([
     listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
@@ -40,7 +42,7 @@ export default async function MyAcsiPage() {
         title="MyACSI."
         intro="Lavoro parallelo controllato: su MyACSI si opera col proprio login, qui si sincronizza con export e anteprima approvata. Nessuna credenziale MyACSI salvata, nessuna modifica automatica sul loro sito."
       />
-      <Notice tone="warn" className="mb-6">
+      {typeof sp.errore==="string"?<Notice tone="error" className="mb-6">{sp.errore}</Notice>:null}{typeof sp.ok==="string"?<Notice tone="ok" className="mb-6">Operazione completata.</Notice>:null}<Notice tone="warn" className="mb-6">
         Regole: su MyACSI non modificare/eliminare nulla senza approvazione del responsabile. I file export contengono dati sensibili: importali subito da Importa dati, verifica l'anteprima e cancella il file dal computer.
       </Notice>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -70,7 +72,7 @@ export default async function MyAcsiPage() {
         </ol>
       </section>
 
-      <section className="card mt-6"><h2 className="panel-title">Documenti societari e atleta</h2><p className="mt-2 text-sm text-nero/65">Metadati collegati alle schede; i PDF privati si aprono solo con permesso e audit. Se manca il file, resta da caricare nel bucket privato.</p><div className="mt-4 space-y-2">{(docs as any[]).length?(docs as any[]).slice(0,40).map(d=><div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3"><div><div className="text-sm font-semibold">{d.title||d.fileName||"Documento"}</div><div className="text-xs text-nero/65">{d.docType||d.type||"documento"}{d.memberId?" · scheda atleta":" · societario"}{d.status?` · ${d.status}`:""}</div></div>{d.fileId?<a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri PDF</a>:<Badge tone="warn">File da caricare</Badge>}</div>):<p className="text-sm text-nero/65">Nessun metadato documento presente.</p>}</div></section>
+      <section className="card mt-6"><h2 className="panel-title">Documenti societari e atleta</h2><p className="mt-2 text-sm text-nero/65">Metadati collegati alle schede; i PDF privati si aprono solo con permesso e audit. Se manca il file, resta da caricare nel bucket privato.</p><div className="mt-4 space-y-2">{(docs as any[]).length?(docs as any[]).slice(0,40).map(d=><div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3"><div><div className="text-sm font-semibold">{d.title||d.fileName||"Documento"}</div><div className="text-xs text-nero/65">{d.docType||d.type||"documento"}{d.memberId?" · scheda atleta":" · societario"}{d.status?` · ${d.status}`:""}</div></div><div className="flex flex-wrap items-center gap-2">{d.fileId?<a href={`/api/documenti?tipo=documento&id=${d.id}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Apri PDF</a>:<Badge tone="warn">File da caricare</Badge>}<form action={uploadMyAcsiDocumentAction} className="flex flex-wrap items-center gap-2"><input type="hidden" name="document_id" value={d.id}/><label className="sr-only" htmlFor={`doc-${d.id}`}>PDF {d.title||"documento"}</label><input id={`doc-${d.id}`} name="file" type="file" required accept=".pdf,application/pdf" className="input max-w-[220px] py-1 text-xs"/><SubmitButton variant="primary" className="btn-sm">{d.fileId?"Sostituisci":"Carica PDF"}</SubmitButton></form>{d.fileId?<details><summary className="cursor-pointer text-xs font-bold text-red-700">Elimina file</summary><form action={deleteMyAcsiDocumentFileAction} className="mt-2 flex gap-2"><input type="hidden" name="document_id" value={d.id}/><input name="confirm" required placeholder="ELIMINA" aria-label="Scrivi ELIMINA per confermare" className="input max-w-[110px] py-1 text-xs"/><SubmitButton variant="outline" className="btn-sm">Conferma</SubmitButton></form></details>:null}</div></div>):<p className="text-sm text-nero/65">Nessun metadato documento presente.</p>}</div></section>
       <section className="card mt-6">
         <h2 className="panel-title">Checklist da allineare</h2>
         <p className="mt-3 text-sm text-nero/65">

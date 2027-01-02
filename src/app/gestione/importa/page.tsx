@@ -1,10 +1,11 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs } from "@/lib/data";
 import { runImportAction } from "@/app/actions";
 import { IMPORT_PRESET_OPTIONS } from "@/lib/import-presets";
-import { formatDate, formatDateTime, getErrorMessage, parseJson } from "@/lib/utils";
+import { formatDate, formatDateTime, fullName, getErrorMessage, parseJson } from "@/lib/utils";
+import { duplicateGroups } from "@/lib/duplicate-members";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +16,18 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   await requireStaffPage("import.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const batchId = typeof sp.batch === "string" ? sp.batch : "";
-  let batches: any[] = [];
+  let batches: any[] = []; let members: any[] = [];
   let loadError = "";
   try {
     batches = await listAllDocs(COLLECTIONS.importBatches, [], null, 200);
+    members = await listAllDocs(COLLECTIONS.members, [], null, 5000);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   batches.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const batch = batchId ? await getDoc(COLLECTIONS.importBatches, batchId).catch(() => null) : null;
   const result = batch ? parseJson<any>(batch.stats, null) : null;
+  const duplicates = duplicateGroups(members);
 
   return (
     <div>
@@ -42,7 +45,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
-      <div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+      {duplicates.length?<section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati soci ({duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura prima di importare: nessuna fusione automatica.</p><div className="mt-3 space-y-2">{duplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section>:<Notice tone="ok" className="mb-6">Nessun possibile duplicato socio rilevato.</Notice>}<div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
         <form action={runImportAction} className="card space-y-5">
           <div>
             <h2 className="panel-title">Nuovo lotto</h2>

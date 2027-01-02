@@ -1,4 +1,4 @@
-﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
+import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { getSetting } from "@/lib/data";
 import { isDataConfigured } from "@/lib/data/bootstrap";
@@ -86,7 +86,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const tgToken = isTelegramConfigured();
   const fromEmail = Boolean(email.from_email);
   const cronStatus = String(system.cron_function_status || system.tick_function_status || "");
-  const functionStatus = cronStatus || (system.cron_deploy_hash ? "deploy_in_corso" : "non_distribuita");
+  const githubCronAt = String(system.github_cron_at || "");
+  const functionStatus = cronStatus || (githubCronAt ? `GitHub Actions ultimo ciclo ${formatDateTime(githubCronAt)}` : system.cron_deploy_hash ? "deploy_in_corso" : "in attesa primo ciclo GitHub Actions");
   const rotated: Record<string, string | undefined> =
     system.secrets_rotated_at && typeof system.secrets_rotated_at === "object" ? system.secrets_rotated_at : {};
   const cronSecret = String(system.cron_secret || "");
@@ -164,9 +165,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Scheduler</div>
-            <div className="text-sm font-semibold">Cloud Scheduler «pedale-cron»</div>
+            <div className="text-sm font-semibold">Cron GitHub Actions / scheduler</div>
             <div className="mt-1 text-xs text-nero/65">Stato: <strong>{functionStatus}</strong> · cron {describeCronSchedule(getCronSchedule())} verso <code className="break-all">/api/cron/run</code></div>
-            <div className="mt-1 text-xs text-nero/65">Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
+            <div className="mt-1 text-xs text-nero/65">Ultimo ciclo cron registrato: {githubCronAt ? formatDateTime(githubCronAt) : "—"} · Ultimo bootstrap schema: {system.last_bootstrap_at ? formatDateTime(system.last_bootstrap_at) : "—"}</div>
             {system.cron_deploy_error || system.tick_function_error ? <div className="mt-2 rounded-lg bg-cyano/10 px-3 py-2 text-xs text-cyano-dark">{String(system.cron_deploy_error || system.tick_function_error)}</div> : null}
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><SubmitButton variant="primary" className="btn-sm"><Icon name="clock" /> Esegui ciclo ora</SubmitButton></form>
@@ -280,7 +281,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "cron",
                 label: "Segreto cron",
                 value: cronSecret,
-                warning: "Il job Cloud Scheduler «pedale-cron» viene ricreato; i link di disiscrizione già inviati restano validi.",
+                warning: "Il job Cron GitHub Actions / scheduler viene ricreato; i link di disiscrizione già inviati restano validi.",
                 action: rotateCronSecretAction,
               },
               {
@@ -339,7 +340,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div className="eyebrow mb-1">Backup completo</div>
               <div className="text-sm font-semibold">Dati del club, file del bucket e ripristino guidato</div>
             </div>
-            <Badge tone={lastBackupAt ? "ok" : "warn"}>{lastBackupAt ? "Backup registrato" : "Nessun backup registrato"}</Badge>
+            <Badge tone={lastBackupAt ? "ok" : "warn"}>{lastBackupAt ? `Backup ${lastBackupSource||"registrato"} ${formatDateTime(lastBackupAt)}` : "Nessun backup registrato"}</Badge>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-lg border border-nero/10 bg-cream/60 p-3">
