@@ -1,10 +1,9 @@
 ﻿import Link from "next/link";
-import GarmentPopup from "@/components/GarmentPopup";
-import { mediaUrl } from "@/lib/storage";
+import { CoverFrame } from "@/components/site/Cards";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/data";
+import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import {
@@ -261,13 +260,13 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h2 className="panel-title mb-4">Capi e varianti</h2>
+          <h2 className="panel-title mb-4">Magazzino</h2><div className="mb-6 grid gap-3 sm:grid-cols-3"><div className="card-flat"><div className="eyebrow">Pezzi a magazzino</div><div className="stat-value">{variants.reduce((a,v)=>a+Number(v.stockQty||0),0)}</div></div><div className="card-flat"><div className="eyebrow">Varianti a zero</div><div className="stat-value">{variants.filter(v=>Number(v.stockQty||0)<=0).length}</div></div><div className="card-flat"><div className="eyebrow">Capi catalogo</div><div className="stat-value">{garments.length}</div></div></div><h2 className="panel-title mb-4">Capi e varianti</h2>
           <div className="space-y-4">
             {garments.length ? garments.map((g) => {
               const vs = variants.filter((v) => v.garmentId === g.id);
               return (
                 <article key={g.id} className="card-flat">
-                  <GarmentPopup name={g.name} category={g.category} description={g.description} imageUrl={mediaUrl(g.imageFileId)||g.imageUrl} priceLabel={euro(g.basePriceCents)} variants={vs.map(v=>({...v,priceLabel:Number(v.priceCents||0)>0?euro(v.priceCents):undefined}))} triggerClassName="mb-4 h-60 w-full rounded-2xl" />
+                  <CoverFrame fileId={g.imageFileId} imageUrl={g.imageUrl} label={g.category || "Vestiario"} className="mb-4 h-52 w-full rounded-2xl" />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="eyebrow">{g.category || "Abbigliamento"}</div>

@@ -5,8 +5,9 @@ import { requireStaffPage, hasPermission } from "@/lib/auth";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
-import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
+import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/firebase";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
+import { duplicateGroups } from "@/lib/duplicate-members";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const latest = latestCertificateByMember(certs);
   const filtered = filterMembersForList(members, { q, stato });
   const canWrite = hasPermission(session, "members.write");
+  const duplicates = duplicateGroups(members);
   const pending = members
     .filter((m) => m.status === "in_attesa")
     .sort((a, b) => String(b.joinedOn || b.createdAt || "").localeCompare(String(a.joinedOn || a.createdAt || "")));
@@ -53,6 +55,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
+      {duplicates.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati da verificare ({duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura: nessuna fusione automatica. Apri le schede e decidi quale tenere.</p><div className="mt-3 space-y-2">{duplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section> : null}
       {pending.length ? (
         <section className="card mb-6 border-cyano/25">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

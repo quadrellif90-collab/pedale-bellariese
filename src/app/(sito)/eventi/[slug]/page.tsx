@@ -68,7 +68,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
                     <Icon name="calendar" /> Aggiungi al calendario
                   </a>
                 ) : null}
-                <a href={icsHref} download className="btn-outline btn-sm">
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address||event.locationName||"Bellaria-Igea Marina")}`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Mappa ritrovo</a><a href={`https://open-meteo.com/en/docs#latitude=44.15&longitude=12.47`} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Meteo Bellaria</a><a href={icsHref} download className="btn-outline btn-sm">
                   <Icon name="download" /> Scarica .ics
                 </a>
               </div>
