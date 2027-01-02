@@ -10,3 +10,19 @@ export function sortRows<T>(rows:T[],key:string,dir:string,get:(r:T,k:string)=>u
   return c*m;});
 }
 export const sortLabel=(k:string,dir:string)=>`${k}:${dir==="desc"?"desc":"asc"}`;
+
+export type Page<T>={rows:T[];page:number;totalPages:number;total:number;pageSize:number;from:number;to:number};
+/** Pagina richiesta dai parametri URL: intero >=1, altrimenti 1. */
+export const pageParam=(sp:SearchParams,k="pagina")=>{const n=Number.parseInt(param(sp,k),10);return Number.isFinite(n)&&n>0?n:1;};
+/**
+ * Paginazione lato presentazione per le liste già filtrate/ordinate: pagina
+ * fuori range riportata all'ultima valida, mai righe perse in silenzio
+ * (prima alcune liste tagliavano a 300 senza modo di vedere il resto).
+ */
+export function paginate<T>(rows:T[],page:number,pageSize=50):Page<T>{
+ const total=rows.length; const size=Math.max(1,Math.floor(pageSize)||50);
+ const totalPages=Math.max(1,Math.ceil(total/size));
+ const current=Math.min(Math.max(1,Math.floor(page)||1),totalPages);
+ const start=(current-1)*size; const slice=rows.slice(start,start+size);
+ return {rows:slice,page:current,totalPages,total,pageSize:size,from:total?start+1:0,to:start+slice.length};
+}

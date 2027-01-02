@@ -5,6 +5,14 @@
 - Crawl HTTP demo locale su build produzione (anonimo/socio/segreteria+comunicazioni/vestiario+eventi/admin, 14 pubbliche + 9 area + 30 gestione): RBAC pagine corretto, negativi fail-closed, ricevuta altrui 404; evidenza in `docs/QA_RUOLI.md`. Mobile solo HTTP/CSS, viewport reale non provato.
 - Corretti: link/card dashboard gestione verso sezioni negate al ruolo, seed demo tesseramenti (`seasonYear`/`paymentStatus`/`feeCents`, via «Tesseramento undefined»), nome cookie `pb_session` allineato in codice/AGENTS.
 - Checklist messa in esercizio da codice: 16 voci automatiche + 2 manuali, coerente con stato noto produzione 14 pronti/1 da controllare/1 da fare (cron). Cron pronta solo con Cloud Scheduler attivo o ciclo GitHub Actions riuscito da meno di 12 ore; verifica secret/variable GitHub, run e voce «da controllare» restano da browser/account Filippo. Nessun invito/MFA/MyACSI/dominio/Stripe/WhatsApp toccato.
+## Aggiornamento 2027-01-02 — lane 4 gap roadmap
+
+- Anteprima live «cosa vede questo ruolo» in Utenti e ruoli prima del salvataggio, da menu condiviso `admin-nav` (layout e anteprima allineati) e logica pura testata; avvisi fail-closed/sensibili/multi-ruolo.
+- Helper `loadOrError`: errori di lettura espliciti invece di liste vuote silenziose in Utenti, Soci, Registro attività, Check-in.
+- Paginazione 50/pagina con filtri preservati in Soci e Registro attività (via il taglio silenzioso a 300).
+- Comandi Telegram sola lettura `/aiuto` `/uscite` `/scadenze` `/ordini`: eventi solo pubblicati, scadenze/ordini solo del socio collegato; nessuna scrittura, nessun invio reale nei test.
+- Verificato senza duplicare: magazzino/giacenze, QR tessera/check-in e cache contenuti pubblici esistono già.
+- Resta: pubblicazione branch, prova live bot Telegram con collegamento Filippo, controllo browser anteprima ruoli, adozione loadOrError/paginazione nelle altre liste, cache HTML C4, Step 9 inviti approvati/MFA/backup-restore/cron.
 
 ## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
 

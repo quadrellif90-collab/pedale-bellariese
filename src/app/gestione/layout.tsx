@@ -6,33 +6,11 @@ import { logoutAction } from "@/app/actions";
 import { NavLink } from "@/components/client/NavLink";
 import { AdminMobileMenu } from "@/components/client/AdminMobileMenu";
 import { PERMISSIONS_UNAVAILABLE_ERROR } from "@/lib/role-permissions";
+import { ADMIN_NAV } from "@/lib/admin-nav";
 
 export const dynamic = "force-dynamic";
 
-const NAV: Array<{ href: string; label: string; icon: string; perm?: string }> = [
-  { href: "/gestione", label: "Dashboard", icon: "chart" },
-  { href: "/gestione/soci", label: "Soci", icon: "users", perm: "members.read" },
-  { href: "/gestione/iscrizioni", label: "Iscrizioni", icon: "edit", perm: "members.write" },
-  { href: "/gestione/certificati", label: "Certificati", icon: "file", perm: "certificates.verify" },
-  { href: "/gestione/tesseramenti", label: "Tesseramenti", icon: "shield", perm: "memberships.manage" },
-  { href: "/gestione/myacsi", label: "MyACSI", icon: "shield", perm: "myacsi.manage" },
-  { href: "/gestione/stagioni", label: "Stagioni", icon: "calendar", perm: "settings.manage" },
-  { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "payments.manage" },
-  { href: "/gestione/vestiario", label: "Vestiario", icon: "shirt", perm: "clothing.manage" },
-  { href: "/gestione/eventi", label: "Eventi", icon: "flag", perm: "events.manage" },
-  { href: "/gestione/verbali", label: "Verbali", icon: "file", perm: "members.read" },
-  { href: "/gestione/comunicazioni", label: "Comunicazioni", icon: "send", perm: "communications.send" },
-  { href: "/gestione/mailing", label: "Mailing list", icon: "mail", perm: "mailing.manage" },
-  { href: "/gestione/contenuti", label: "Contenuti", icon: "edit", perm: "content.manage" },
-  { href: "/gestione/sponsor", label: "Sponsor", icon: "shield", perm: "content.manage" },
-  { href: "/gestione/messaggi", label: "Messaggi sito", icon: "bookmark", perm: "content.manage" },
-  { href: "/gestione/importa", label: "Importa dati", icon: "upload", perm: "import.manage" },
-  { href: "/gestione/utenti", label: "Utenti e ruoli", icon: "user", perm: "users.manage" },
-  { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
-  { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
-  { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
-  { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
-];
+const NAV = ADMIN_NAV;
 
 function GlobalSearchForm({
   id,
