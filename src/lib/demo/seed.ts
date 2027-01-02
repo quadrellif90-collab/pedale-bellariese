@@ -138,18 +138,19 @@ export function demoSeed(): Record<string, DemoDoc[]> {
     order_campaigns: [d("demo-campagna-2027", {
       name: "Vestiario 2027", season: 2027, status: "open",
       opensAt: "2027-01-01T00:00:00.000Z", closesAt: "2027-03-31T21:59:00.000Z",
-      description: "Campagna ordini demo", pickupInfo: "Ritiro in sede (demo)", termsMd: "",
+      description: "Campagna ordini demo", variationFeeCents: 0, pickupInfo: "Ritiro in sede (demo)", termsMd: "",
     })],
     campaign_items: campaignItems,
     clothing_orders: [
-      d("demo-o1", { memberId: "demo-m2", campaignId: "demo-campagna-2027", status: "inviato", totalCents: 10500, notes: "Variazione +2cm manica (demo)", createdByStaff: false }),
-      d("demo-o2", { memberId: "demo-m5", campaignId: "demo-campagna-2027", status: "confermato", totalCents: 6000, notes: "", createdByStaff: true }),
+      d("demo-o1", { memberId: "demo-m2", campaignId: "demo-campagna-2027", orderNumber: "PB-DEMO-1", status: "ordinato", paymentStatus: "da_pagare", totalCents: 10500, pieces: 2, version: 1, submittedAt: now, savedAt: now, notes: "Demo", createdByStaff: false, notificationStatus: { status: "inviata", channels: ["inapp"], queued: 1, sent: 1, failed: 0, updatedAt: now } }),
+      d("demo-o2", { memberId: "demo-m5", campaignId: "demo-campagna-2027", orderNumber: "PB-DEMO-2", status: "ordinato", paymentStatus: "da_pagare", totalCents: 6000, pieces: 1, version: 1, submittedAt: now, savedAt: now, notes: "", createdByStaff: true }),
     ],
     order_items: [
-      d("demo-oi1", { orderId: "demo-o1", garmentId: "demo-g1", variantId: "demo-v1-2", quantity: 1, unitPriceCents: 4500 }),
-      d("demo-oi2", { orderId: "demo-o1", garmentId: "demo-g9", variantId: "demo-v9-2", quantity: 1, unitPriceCents: 6000 }),
-      d("demo-oi3", { orderId: "demo-o2", garmentId: "demo-g10", variantId: "demo-v10-3", quantity: 1, unitPriceCents: 6000 }),
+      d("demo-oi1", { orderId: "demo-o1", campaignItemId: "demo-ci1", garmentId: "demo-g1", variantId: "demo-v1-2", nameSnapshot: "Maglia Ufficiale Estiva Nera", variantLabel: "M", size: "M", variation: "+2 cm manica", baseUnitPriceCents: 4500, variationFeeCents: 0, quantity: 1, unitPriceCents: 4500, lineTotalCents: 4500, deliveredQty: 0 }),
+      d("demo-oi2", { orderId: "demo-o1", campaignItemId: "demo-ci9", garmentId: "demo-g9", variantId: "demo-v9-2", nameSnapshot: "Pantalone Estivo Ufficiale", variantLabel: "M", size: "M", variation: "", baseUnitPriceCents: 6000, variationFeeCents: 0, quantity: 1, unitPriceCents: 6000, lineTotalCents: 6000, deliveredQty: 0 }),
+      d("demo-oi3", { orderId: "demo-o2", campaignItemId: "demo-ci10", garmentId: "demo-g10", variantId: "demo-v10-3", nameSnapshot: "Pantalone Estivo Grigio", variantLabel: "L", size: "L", variation: "", baseUnitPriceCents: 6000, variationFeeCents: 0, quantity: 1, unitPriceCents: 6000, lineTotalCents: 6000, deliveredQty: 0 }),
     ],
+    order_versions: [], order_snapshots: [],
     events: [
       d("demo-e1", { title: "Uscita sociale demo", slug: "uscita-sociale-demo", status: "published", startAt: "2027-01-10T08:30:00.000Z", location: "Lungomare Bellaria", description: "Evento fittizio per prova locale." }),
       d("demo-e2", { title: "Granfondo demo", slug: "granfondo-demo", status: "published", startAt: "2027-03-15T07:00:00.000Z", location: "Bellaria-Igea Marina", description: "Evento fittizio per prova locale." }),

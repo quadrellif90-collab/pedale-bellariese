@@ -2,12 +2,14 @@
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import GarmentPopup from "@/components/GarmentPopup";
+import OrderLiveTotal from "@/components/client/OrderLiveTotal";
 import { mediaUrl } from "@/lib/storage";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
-import { startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
+import { retryOrderNotificationAction, startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
+import { memberCanEditOrder, orderIsDraft, orderLineKey, primaryOrderForMember, variationFeeCents } from "@/lib/order-flow";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, formatDateTime } from "@/lib/utils";
@@ -48,7 +50,17 @@ export default async function OrderCampaignPage({
     }),
   );
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const canOrder = status === "open" && session.member.status === "attivo";
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const primaryOrder = primaryOrderForMember(myOrders);
+  const primaryItems = primaryOrder ? orderItemsByOrder[primaryOrder.id] || [] : [];
+  const primaryByKey = new Map(primaryItems.map((item: any) => [orderLineKey(item.campaignItemId, item.variantId), item]));
+  const editCheck = memberCanEditOrder(campaign, primaryOrder, session.member);
+  const canOrder = editCheck.ok;
+  const feeCents = variationFeeCents(campaign);
+  const versions = primaryOrder
+    ? (await listAllDocs(COLLECTIONS.orderVersions, [where("orderId", "==", primaryOrder.id)], null, 100).catch(() => []))
+        .sort((a: any, b: any) => Number(b.version || 0) - Number(a.version || 0))
+    : [];
 
   return (
     <div>
@@ -62,6 +74,7 @@ export default async function OrderCampaignPage({
         actions={<Badge tone={status === "open" ? "ok" : status === "scheduled" ? "info" : "neutral"}>{campaignStatusLabel(status)}</Badge>}
       />
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {ok ? <Notice tone="ok" className="mb-6">{ok === "bozza-salvata" ? "Bozza salvata: puoi modificarla fino alla chiusura." : ok === "ordine-salvato-notifica-da-controllare" ? "Ordine salvato, ma una notifica non è partita: puoi riprovarla qui sotto." : ok === "notifica-riprovata" ? "Notifica riprovata." : "Ordine salvato e confermato. Puoi modificarlo fino alla chiusura."}</Notice> : null}
       {stripeState.settings.enabled && !stripeState.availability.ready ? (
         <Notice tone="warn" className="mb-6">{stripeState.availability.memberMessage}</Notice>
       ) : null}
@@ -90,13 +103,15 @@ export default async function OrderCampaignPage({
       ) : null}
 
       {canOrder && expanded.length ? (
-        <form action={submitOrderAction} className="space-y-6">
+        <form id="order-form" action={submitOrderAction} className="space-y-6">
           <ol className="grid gap-3 sm:grid-cols-3 text-sm font-semibold">
             <li className="card-flat">1 · Scegli capi e taglie dalle foto</li>
-            <li className="card-flat">2 · Indica quantità e variazioni nelle note (+5€)</li>
-            <li className="card-flat">3 · Controlla e invia: paghi come indicato dalla segreteria</li>
+            <li className="card-flat">2 · Indica quantità e variazione per ogni taglia{feeCents ? ` (+${euro(feeCents)}/pz)` : " (nessun supplemento applicato)"}</li>
+            <li className="card-flat">3 · Salva bozza o invia: modificabile fino alla chiusura</li>
           </ol>
           <input type="hidden" name="campaign_id" value={campaignId} />
+          {primaryOrder ? <><input type="hidden" name="order_id" value={primaryOrder.id} /><input type="hidden" name="expected_version" value={Number(primaryOrder.version || 1)} /></> : null}
+          {primaryOrder ? <Notice tone="info">Stai modificando l'ordine {primaryOrder.orderNumber} · {orderStatusLabel(primaryOrder.status)} · versione {Number(primaryOrder.version || 1)}. Un solo ordine principale per campagna.</Notice> : null}
           {expanded.map(({ ci, garment, variants }) =>
             garment ? (
               <section key={ci.id} className="card">
@@ -116,15 +131,18 @@ export default async function OrderCampaignPage({
                   <div className="mt-4 space-y-2.5">
                     {variants.map((v) => {
                       const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0);
+                      const existingLine = primaryByKey.get(orderLineKey(ci.id, v.id));
                       return (
-                        <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
+                        <div key={v.id} className="grid gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
                           <div>
                             <div className="font-semibold">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}</div>
-                            <div className="text-xs text-nero/65">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}</div>
+                            <div className="text-xs text-nero/65">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}{feeCents ? ` · variazione +${euro(feeCents)}/pz` : ""}</div>
+                            <label className="mt-2 block text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`variation_${ci.id}_${v.id}`}>Variazione taglia</label>
+                            <input id={`variation_${ci.id}_${v.id}`} name={`variation_${ci.id}_${v.id}`} defaultValue={existingLine?.variation || ""} placeholder="Es. +2 cm manica" className="input mt-1 w-full" />
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`qty_${ci.id}_${v.id}`}>Quantità </label>
-                            <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={20} defaultValue={0} className="input w-20 text-center" />
+                            <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(existingLine?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input w-20 text-center" />
                           </div>
                         </div>
                       );
@@ -138,12 +156,16 @@ export default async function OrderCampaignPage({
           )}
           <section className="card">
             <label className="label" htmlFor="order-notes">Note per la segreteria (facoltative)</label>
-            <textarea id="order-notes" name="notes" className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
+            <textarea id="order-notes" name="notes" defaultValue={primaryOrder?.notes || ""} className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-xl text-xs leading-relaxed text-nero/65">Inviando l'ordine accetti le condizioni indicate dalla campagna. Il pagamento viene registrato manualmente dalla segreteria (bonifico, contanti o POS).</p>
-              <SubmitButton variant="primary">Invia ordine <Icon name="arrow" /></SubmitButton>
+              <p className="max-w-xl text-xs leading-relaxed text-nero/65">Bozza e ordine inviato restano modificabili fino alla chiusura. Ricevi conferma in-app, email, Telegram se collegato e push se attiva.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" name="mode" value="bozza" className="btn-outline">Salva bozza</button>
+                <button type="submit" name="mode" value="inviato" className="btn-primary">{primaryOrder && !orderIsDraft(primaryOrder) ? "Salva modifiche" : "Invia ordine"} <Icon name="arrow" /></button>
+              </div>
             </div>
           </section>
+          <OrderLiveTotal formId="order-form" variationFeeCents={feeCents} />
         </form>
       ) : expanded.length ? null : (
         <Notice tone="info">Questa campagna non ha ancora articoli pubblicati.</Notice>
@@ -170,7 +192,7 @@ export default async function OrderCampaignPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="font-mono text-xs font-bold text-nero/65">{o.orderNumber}</div>
-                    <div className="mt-1 text-sm text-nero/65">Inviato il {formatDate(o.submittedAt)}</div>
+                    <div className="mt-1 text-sm text-nero/65">{orderIsDraft(o) ? "Bozza salvata" : "Inviato"} il {formatDate(o.submittedAt || o.savedAt || o.updatedAt)} · versione {Number(o.version || 1)}{primaryOrder?.id === o.id ? " · ordine principale modificabile" : " · storico/secondo ordine"}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
@@ -191,12 +213,32 @@ export default async function OrderCampaignPage({
                 <ul className="mt-4 space-y-1.5 border-t border-nero/10 pt-3 text-sm text-nero/70">
                   {(orderItemsByOrder[o.id] || []).map((it) => (
                     <li key={it.id} className="flex justify-between gap-4">
-                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}{Number(it.deliveredQty || 0) > 0 ? ` · ${it.deliveredQty} ritirati` : ""}</span>
+                      <span>{it.quantity} × {it.nameSnapshot}{it.variantLabel ? ` · ${it.variantLabel}` : ""}{it.variation ? ` · variazione: ${it.variation}${Number(it.variationFeeCents || 0) ? ` (+${euro(it.variationFeeCents)}/pz)` : ""}` : ""}{Number(it.deliveredQty || 0) > 0 ? ` · ${it.deliveredQty} ritirati` : ""}</span>
                       <span className="font-semibold">{euro(it.lineTotalCents)}</span>
                     </li>
                   ))}
                 </ul>
                 {o.notes ? <p className="mt-3 text-xs text-nero/65">Note: {o.notes}</p> : null}
+                {o.notificationStatus ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-nero/65">
+                    <span>Notifiche: <strong>{o.notificationStatus.status}</strong>{o.notificationStatus.channels?.length ? ` (${o.notificationStatus.channels.join(", ")})` : ""}</span>
+                    {["fallita", "parziale"].includes(o.notificationStatus.status) ? (
+                      <form action={retryOrderNotificationAction}>
+                        <input type="hidden" name="order_id" value={o.id} />
+                        <input type="hidden" name="back" value={`/area/vestiario/${campaignId}`} />
+                        <SubmitButton variant="outline" className="btn-sm">Riprova notifica</SubmitButton>
+                      </form>
+                    ) : null}
+                  </div>
+                ) : null}
+                {primaryOrder?.id === o.id && versions.length ? (
+                  <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer font-bold">Storico versioni ({versions.length})</summary>
+                    <ul className="mt-2 space-y-1 text-xs text-nero/65">
+                      {versions.map((version: any) => <li key={version.id}>v{version.version} · {formatDateTime(version.createdAt)} · {version.actorName || version.actorKind} · {version.summary}</li>)}
+                    </ul>
+                  </details>
+                ) : null}
                 {payable.ok && stripeState.availability.ready ? (
                   <div className="mt-4 border-t border-nero/10 pt-3">
                     <form action={startStripeCheckoutAction}>

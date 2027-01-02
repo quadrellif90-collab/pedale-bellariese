@@ -7,6 +7,7 @@
 import { orderStage } from "./domain";
 
 export const ORDER_STATUS_OPTIONS = [
+  { value: "bozza", label: "Bozza" },
   { value: "ordinato", label: "Ordinato" },
   { value: "pronto_ritiro", label: "Pronto per il ritiro" },
   { value: "consegnato", label: "Consegnato" },

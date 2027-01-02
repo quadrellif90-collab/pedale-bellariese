@@ -45,7 +45,7 @@ export function isOpenOrder(order: any): boolean {
 
 /** Capi di un ordine ancora da ritirare (righe con quantità residua). */
 export function pickableItems(order: any, items: any[]): any[] {
-  if (orderStage(order?.status) === "annullato") return [];
+  if (["annullato", "bozza"].includes(orderStage(order?.status))) return [];
   return (items || []).filter((item) => remainingToDeliver(item) > 0);
 }
 
@@ -109,7 +109,7 @@ export function pickupSummary(orders: any[], items: any[]): { toPick: PickupOrde
   const delivered: PickupOrder[] = [];
   for (const order of orders || []) {
     const stage = orderStage(order?.status);
-    if (stage === "annullato") continue;
+    if (stage === "annullato" || stage === "bozza") continue;
     const rows = byOrder[order.id] || [];
     if (!rows.length) continue;
     if (stage === "consegnato") {

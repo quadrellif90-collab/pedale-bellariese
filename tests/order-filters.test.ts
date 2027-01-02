@@ -36,6 +36,7 @@ describe("filtri dell'elenco ordini vestiario", () => {
     expect(hasOrderFilters({ campagna: "c1" })).toBe(true);
     expect(hasOrderFilters({ stato: "ordinato" })).toBe(true);
     expect(ORDER_STATUS_OPTIONS.map((status) => status.value)).toEqual([
+      "bozza",
       "ordinato",
       "pronto_ritiro",
       "consegnato",

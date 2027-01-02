@@ -228,11 +228,12 @@ export function paymentStatusLabel(status: string): string {
 }
 
 /** Fasi di un ordine di vestiario: ordinato → pronto per il ritiro → consegnato (o annullato). */
-export type OrderStage = "ordinato" | "pronto_ritiro" | "consegnato" | "annullato";
+export type OrderStage = "bozza" | "ordinato" | "pronto_ritiro" | "consegnato" | "annullato";
 
 /** Normalizza lo stato dell'ordine, compresi i valori legacy (inviata, confermata, consegnata, annullata). */
 export function orderStage(status: any): OrderStage {
   const s = String(status || "").trim().toLowerCase();
+  if (s === "bozza") return "bozza";
   if (s === "annullata" || s === "annullato") return "annullato";
   if (s === "consegnata" || s === "consegnato") return "consegnato";
   if (s === "pronto_ritiro") return "pronto_ritiro";
@@ -241,6 +242,8 @@ export function orderStage(status: any): OrderStage {
 
 export function orderStatusTone(status: any): "ok" | "warn" | "info" | "danger" | "neutral" {
   switch (orderStage(status)) {
+    case "bozza":
+      return "warn";
     case "annullato":
       return "danger";
     case "consegnato":
@@ -254,8 +257,9 @@ export function orderStatusTone(status: any): "ok" | "warn" | "info" | "danger" 
 
 export function orderStatusLabel(status: string): string {
   const s = String(status || "").trim().toLowerCase();
-  if (s === "bozza") return "Bozza";
   switch (orderStage(s)) {
+    case "bozza":
+      return "Bozza";
     case "annullato":
       return "Annullato";
     case "consegnato":

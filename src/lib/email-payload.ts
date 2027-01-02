@@ -5,6 +5,12 @@
 
 export type EmailProvider = "sendgrid" | "brevo" | "";
 
+export type EmailFileAttachment = {
+  name: string;
+  contentBase64: string;
+  contentType: string;
+};
+
 export type OutgoingEmail = {
   to: string;
   name?: string;
@@ -16,6 +22,8 @@ export type OutgoingEmail = {
   replyTo?: string;
   /** Id della consegna: viaggia nei custom_args di SendGrid e torna negli eventi del webhook. */
   deliveryId?: string;
+  /** Allegati reali del messaggio (non link): contenuto base64 già validato dal chiamante. */
+  fileAttachments?: EmailFileAttachment[];
 };
 
 export type EmailSender = { email: string; name: string };
@@ -52,6 +60,15 @@ export function sendgridEmailPayload(opts: OutgoingEmail, from: EmailSender): Re
     ],
   };
   if (opts.replyTo) body.reply_to = { email: opts.replyTo, name: from.name };
+  const attachments = (opts.fileAttachments || []).filter((a) => a?.name && a?.contentBase64);
+  if (attachments.length) {
+    body.attachments = attachments.map((a) => ({
+      content: a.contentBase64,
+      filename: a.name,
+      type: a.contentType || "application/octet-stream",
+      disposition: "attachment",
+    }));
+  }
   return body;
 }
 
@@ -65,6 +82,10 @@ export function brevoEmailPayload(opts: OutgoingEmail, from: EmailSender): Recor
     textContent: opts.text,
   };
   if (opts.replyTo) body.replyTo = { email: opts.replyTo, name: from.name };
+  const attachments = (opts.fileAttachments || []).filter((a) => a?.name && a?.contentBase64);
+  if (attachments.length) {
+    body.attachment = attachments.map((a) => ({ content: a.contentBase64, name: a.name }));
+  }
   const headers = listUnsubscribeHeaders(opts);
   if (Object.keys(headers).length) body.headers = headers;
   return body;
