@@ -233,3 +233,4 @@ Principio: free prima, privacy by design, approvazione umana per invii/pubblicaz
 
 Dominio/Stripe sospesi; WhatsApp Business API a pagamento; sync salute Strava/Garmin invasiva; OCR auto-approvante; auto-post social senza approvazione; NFC prima QR; realtime ovunque; nuove app native.
 - [x] Invito socio: errori chiari specifici, niente falso pendente se email fallisce, schede non invitabili senza pulsante.
+- [x] Attivazione invito idempotente: elaborazione/completato espliciti, doppio submit e post-step non mostrano falso link scaduto, claim interrotto recuperabile, token legacy compatibili.
