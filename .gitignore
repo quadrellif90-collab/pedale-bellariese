@@ -21,3 +21,16 @@ next-env.d.ts
 npm-debug.log*
 .vercel
 *.tsbuildinfo
+
+# dati personali, export e credenziali: mai nel repository pubblico
+*.key
+*.p12
+credentials*
+*secret*
+.env.*
+!.env.example
+/pedale-*-import.csv
+/pedale-rebuild/
+/pedale-step8/
+/pedale-orders-fix/
+/browser_downloads/
