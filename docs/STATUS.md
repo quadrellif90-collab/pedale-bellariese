@@ -164,3 +164,4 @@ Priorità: **P0** = blocca l'uso reale o i dati; **P1** = necessaria per dichiar
 - QA demo 2027-01-01: pagine pubbliche/gestione/area verificate; corretti seed permessi demo (role_permissions da preset) e redirect permessi pagine staff/socio (redirect Next invece di errore generico).
 
 - 2027-01-02 UI/UX: popup capo accessibile pubblico/area/gestione (foto grande, prezzo, taglie/varianti, descrizione, ordina, Esc/fuori/chiudi, mobile), KPI operativi dashboard, documenti societari/atleta metadati in MyACSI con stato file bucket. Sponsor/mappa già presenti e verificati in produzione pagine pubbliche.
+- Roadmap onda: anteprima duplicati soci sola lettura, meteo/mappa ritrovo eventi (ICS/Google già presenti), riepilogo magazzino, pagina offline PWA senza cache dati riservati. QR tessera/check-in, backup ZIP, Excel import/export già presenti.

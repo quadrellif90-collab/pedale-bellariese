@@ -261,7 +261,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h2 className="panel-title mb-4">Capi e varianti</h2>
+          <h2 className="panel-title mb-4">Magazzino</h2><div className="mb-6 grid gap-3 sm:grid-cols-3"><div className="card-flat"><div className="eyebrow">Pezzi a magazzino</div><div className="stat-value">{variants.reduce((a,v)=>a+Number(v.stockQty||0),0)}</div></div><div className="card-flat"><div className="eyebrow">Varianti a zero</div><div className="stat-value">{variants.filter(v=>Number(v.stockQty||0)<=0).length}</div></div><div className="card-flat"><div className="eyebrow">Capi catalogo</div><div className="stat-value">{garments.length}</div></div></div><h2 className="panel-title mb-4">Capi e varianti</h2>
           <div className="space-y-4">
             {garments.length ? garments.map((g) => {
               const vs = variants.filter((v) => v.garmentId === g.id);
