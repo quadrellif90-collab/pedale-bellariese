@@ -16,9 +16,9 @@
 - [x] **8e Snapshot solo Excel/PDF**: snapshot documenti vestiario senza CSV in generazione, interfaccia e download; CSV solo export gestionale separato.
 - [x] **8f Ordine vestiario compatto dropdown**: schede capo con foto sempre visibile, ricerca/categoria/solo selezionati, accordion uno alla volta, dropdown taglia/variante, quantità/variazione, aggiungi/modifica/rimuovi righe e riepilogo sticky; applicato area socio, inserimento staff e correzione staff preservando precompilazione/diff/anti-azzeramento.
 - [x] **8g Impaginazione documenti ordini**: PDF A4 landscape con sezioni a pagina nuova, header ripetuti, wrap completo senza slice e ordini soci in dettaglio leggibile per articolo/tipo/taglia/variazione/note/totali (matrice 34+ colonne solo Excel); Excel altezze righe/header dinamiche, matrice compatta con legenda variazioni, stampa multipagina leggibile con titoli riga/colonna ripetuti, area stampa, filtri senza totale, freeze/formule/euro. Email resta solo Excel+PDF completi.
-- [x] **8i Social gallery soci + sponsor in circolo**: Area soci → Social e foto con contenuti Instagram/Facebook approvati/moderati, click-to-load privacy, embed ufficiali per post pubblici e link per gruppo Facebook (Meta non offre embed gruppi); API Meta opzionale server-only con env dedicate e wizard staff, fallback curato senza scraping/password/token esposti. Sito pubblico solo Follow/login. Sponsor carousel rotazione lenta/pausa/reduced-motion home, footer, eventi e area social, tutti 19 sponsor.
 - [x] **8h Social follow**: pulsanti ufficiali Facebook gruppo/Instagram header/menu mobile/home/contatti/footer; area socio Preferenze/onboarding con conferma manuale, profilo facoltativo validato, privato default/consenso staff, modifica/scollega; niente password/scraping/OAuth finto.
-- [~] **9 Inviti/MFA/backup restore**: inviti multi-ruolo/override + wizard onboarding pronti; invio reale solo Filippo quando tutto pronto, MFA Filippo password+QR. Lane cron/backup/restore pubblicata (niente verde falso, VAPID/limiti ZIP, restore isolato locale sintetico verificato). QA ruoli demo 2027-01-02 (`docs/QA_RUOLI.md`). Fix browser Step 9: segreti mascherati, cron GitHub onesto, MyACSI anno attivo/statistiche anno, label Brevo. Resta: workflow+secret/variable GitHub via browser/Filippo, backup giornaliero attivo, run schedulato verde, checklist «da controllare», mobile reale, QA-BR due installazioni.
+- [x] **8i Social gallery soci + sponsor in circolo**: Area soci → Social e foto con contenuti Instagram/Facebook approvati/moderati, click-to-load privacy, embed ufficiali per post pubblici e link per gruppo Facebook (Meta non offre embed gruppi); API Meta opzionale server-only con env dedicate e wizard staff, fallback curato senza scraping/password/token esposti. Sito pubblico solo Follow/login. Sponsor carousel rotazione lenta/pausa/reduced-motion home, footer, eventi e area social, tutti 19 sponsor.
+- [~] **9 Inviti/MFA/backup restore**: inviti multi-ruolo/override + wizard onboarding pubblicati PR #255; collegamento sicuro scheda esistente/email diversa/registrazione libera con approvazione admin; invio reale solo Filippo quando tutto pronto, MFA Filippo password+QR. Lane cron/backup/restore pubblicata PR #253 (niente verde falso, VAPID/limiti ZIP, restore isolato locale sintetico verificato). QA ruoli demo 2027-01-02 (`docs/QA_RUOLI.md`). Fix browser Step 9: segreti mascherati, cron GitHub onesto, MyACSI anno attivo/statistiche anno, label Brevo. Resta: workflow+secret/variable GitHub via browser/Filippo, backup giornaliero attivo, run schedulato verde, checklist «da controllare», mobile reale, QA-BR due installazioni.
 
 
 ## Lane 4 gap gratuiti 2027-01-02 (pubblicata PR #250)
@@ -30,7 +30,7 @@
 
 ## Wave master prompt 2027-01-01 (audit 2 lane)
 
-- [x] **A1 P0 collegamento socio**: scheda importata collegata solo a email verificata (`linkPendingMemberId` + `linkVerifiedMember`), niente impersonificazione da registrazione.
+- [x] **A1 P0 collegamento socio**: registrazione libera crea richiesta separata; collegamento a scheda importata solo con approvazione admin dopo verifica email e identità forte/email scheda, niente auto-merge/impersonificazione.
 - [x] **A2 token reset monouso**: impronta `tokensValidAfterTime` nel MAC; dopo il reset il link muore.
 - [x] **A3 MFA re-auth**: password corrente per setup TOTP e rigenerazione recovery code (disattivazione gia protetta).
 - [x] **B1 loading.tsx** gestione/area/sito; **B2 push allowlist** host noti; **B3 webhook/cron safeEqual** a tempo costante.
@@ -233,3 +233,4 @@ Principio: free prima, privacy by design, approvazione umana per invii/pubblicaz
 ### Da non fare ora
 
 Dominio/Stripe sospesi; WhatsApp Business API a pagamento; sync salute Strava/Garmin invasiva; OCR auto-approvante; auto-post social senza approvazione; NFC prima QR; realtime ovunque; nuove app native.
+- [x] Invito socio: errori chiari specifici, niente falso pendente se email fallisce, schede non invitabili senza pulsante.
