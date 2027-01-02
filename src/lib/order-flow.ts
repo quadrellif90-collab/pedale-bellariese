@@ -434,10 +434,15 @@ export function campaignOrderTotals(orders: any[], items: any[]): { orders: numb
   };
 }
 
+export type OrderDocumentColumn = { header: string; key: string; width?: number; money?: boolean; align?: "left" | "center" | "right" };
 export type OrderDocumentSection = {
   title: string;
-  columns: Array<{ header: string; key: string; width?: number; money?: boolean }>;
+  columns: OrderDocumentColumn[];
   rows: Array<Record<string, string | number>>;
+  /** Layout PDF alternativo quando la matrice Excel sarebbe illeggibile in A4. */
+  pdfTitle?: string;
+  pdfColumns?: OrderDocumentColumn[];
+  pdfRows?: Array<Record<string, string | number>>;
 };
 
 function productName(item: any): string {
@@ -510,6 +515,7 @@ export function buildOrderDocumentSections(input: {
     { voce: "Bozze escluse", valore: totals.drafts },
     { voce: "Annullati esclusi", valore: totals.cancelled },
     { voce: "Supplemento variazione configurato", valore: variationFeeCents(campaign) / 100 },
+    { voce: "Legenda matrice Excel", valore: "* = variazione presente: testo completo nel foglio Variazioni e nel PDF dettaglio" },
   ];
 
   const articleAgg = new Map<string, Record<string, string | number>>();
@@ -555,7 +561,8 @@ export function buildOrderDocumentSections(input: {
   });
 
   // Matrice soci x articolo, come Ordini Tesserati ma con una colonna per
-  // articolo e cella "taglia × quantità" (variazione inclusa).
+  // articolo e cella compatta "taglia × quantità *": testo variazione completo
+  // nel foglio Variazioni e nel dettaglio PDF, così la matrice resta leggibile.
   const products: Array<{ key: string; name: string; type: string }> = [];
   const productSeen = new Set<string>();
   for (const entry of catalog) {
@@ -598,7 +605,7 @@ export function buildOrderDocumentSections(input: {
       const key = productKeyByGarment.get(String(item.garmentId || productName(item)));
       if (!key) continue;
       const variation = String(item.variation || "").trim();
-      const cell = `${sizeLabel(item) || "Taglia n.d."} ×${Number(item.quantity || 0)}${variation ? ` (${variation})` : ""}`;
+      const cell = `${sizeLabel(item) || "Taglia n.d."} ×${Number(item.quantity || 0)}${variation ? " *" : ""}`;
       cells.set(key, [...(cells.get(key) || []), cell]);
       productPieceTotals.set(key, (productPieceTotals.get(key) || 0) + Number(item.quantity || 0));
     }
@@ -623,6 +630,60 @@ export function buildOrderDocumentSections(input: {
   }
   matrixRows.push(matrixTotal);
 
+  // PDF: dettaglio leggibile per socio/articolo. La matrice completa resta
+  // in Excel; in A4 34+ colonne venivano schiacciate e troncate.
+  const memberDetailRows: Array<Record<string, string | number>> = [];
+  for (const order of sortedOrders) {
+    const member = membersById.get(order.memberId);
+    const memberName = member ? fullName(member) : "Socio non trovato";
+    const orderLabel = `${order.orderNumber || order.id || ""} · ${orderStatusLabel(order.status)} · ${paymentStatusLabel(order.paymentStatus)}`;
+    const orderItems = itemsByOrder.get(order.id) || [];
+    orderItems.forEach((item, itemIndex) => {
+      memberDetailRows.push({
+        socio: itemIndex === 0 ? memberName : "",
+        ordine: itemIndex === 0 ? orderLabel : "",
+        articolo: productType(item) ? `${productName(item)} (${productType(item)})` : productName(item),
+        tipo: productType(item),
+        taglia: sizeLabel(item),
+        quantita: Number(item.quantity || 0),
+        variazione: String(item.variation || ""),
+        totale: lineTotalCents(item) / 100,
+      });
+    });
+    if (String(order.notes || "").trim()) {
+      memberDetailRows.push({
+        socio: "",
+        ordine: "",
+        articolo: "Note ordine",
+        tipo: "",
+        taglia: "",
+        quantita: "",
+        variazione: String(order.notes || ""),
+        totale: "",
+      });
+    }
+    memberDetailRows.push({
+      socio: "",
+      ordine: "",
+      articolo: "TOTALE ORDINE",
+      tipo: "",
+      taglia: "",
+      quantita: orderPieces(orderItems),
+      variazione: "",
+      totale: Number(order.totalCents || 0) / 100,
+    });
+  }
+  memberDetailRows.push({
+    socio: "TOTALE",
+    ordine: `${totals.orders} ordini`,
+    articolo: "",
+    tipo: "",
+    taglia: "",
+    quantita: totals.pieces,
+    variazione: "",
+    totale: totals.totalCents / 100,
+  });
+
   const variationRows: Array<Record<string, string | number>> = [];
   for (const order of sortedOrders) {
     const member = membersById.get(order.memberId);
@@ -632,7 +693,7 @@ export function buildOrderDocumentSections(input: {
       variationRows.push({
         socio: member ? fullName(member) : "Socio non trovato",
         ordine: String(order.orderNumber || order.id || ""),
-        articolo: productName(item),
+        articolo: productType(item) ? `${productName(item)} (${productType(item)})` : productName(item),
         tipo: productType(item),
         taglia: sizeLabel(item),
         variazione,
@@ -664,55 +725,66 @@ export function buildOrderDocumentSections(input: {
   const articleSection: OrderDocumentSection = {
     title: "Riepilogo articoli",
     columns: [
-      { header: "Articolo", key: "articolo", width: 42 },
-      { header: "Tipo prodotto", key: "tipo", width: 22 },
-      { header: "Pezzi", key: "pezzi", width: 12 },
-      { header: "Totale", key: "totale", width: 16, money: true },
+      { header: "Articolo", key: "articolo", width: 32 },
+      { header: "Tipo prodotto", key: "tipo", width: 15 },
+      { header: "Pezzi", key: "pezzi", width: 11, align: "right" },
+      { header: "Totale", key: "totale", width: 14, money: true, align: "right" },
     ],
     rows: articleRows,
   };
   const matrixSection: OrderDocumentSection = {
     title: "Ordini soci",
     columns: [
-      { header: "Socio", key: "socio", width: 30 },
-      { header: "Ordine", key: "ordine", width: 16 },
-      { header: "Stato", key: "stato", width: 16 },
-      { header: "Pagamento", key: "pagamento", width: 16 },
+      { header: "Socio", key: "socio", width: 25 },
+      { header: "Ordine", key: "ordine", width: 15 },
+      { header: "Stato", key: "stato", width: 14 },
+      { header: "Pagamento", key: "pagamento", width: 14 },
       ...products.map((product) => ({
         header: product.type ? `${product.name} (${product.type})` : product.name,
         key: product.key,
-        width: 22,
+        width: 19,
       })),
-      { header: "Pezzi", key: "pezzi", width: 10 },
-      { header: "Totale", key: "totale", width: 14, money: true },
+      { header: "Pezzi", key: "pezzi", width: 10, align: "right" },
+      { header: "Totale", key: "totale", width: 14, money: true, align: "right" },
       { header: "Note", key: "note", width: 30 },
     ],
     rows: matrixRows,
+    pdfTitle: "Ordini soci - dettaglio leggibile",
+    pdfColumns: [
+      { header: "Socio", key: "socio", width: 25 },
+      { header: "Ordine / stato / pagamento", key: "ordine", width: 22 },
+      { header: "Articolo (tipo prodotto)", key: "articolo", width: 44 },
+      { header: "Taglia", key: "taglia", width: 11, align: "center" },
+      { header: "Qtà", key: "quantita", width: 8, align: "right" },
+      { header: "Variazione / note", key: "variazione", width: 38 },
+      { header: "Totale riga", key: "totale", width: 15, money: true, align: "right" },
+    ],
+    pdfRows: memberDetailRows,
   };
   const distributorSection: OrderDocumentSection = {
     title: "Distributore",
     columns: [
-      { header: "Articolo", key: "articolo", width: 42 },
-      { header: "Tipo prodotto", key: "tipo", width: 22 },
-      { header: "Taglia", key: "taglia", width: 18 },
-      { header: "Variazione", key: "variazione", width: 30 },
-      { header: "Quantità", key: "quantita", width: 12 },
-      { header: "Prezzo unitario", key: "prezzoUnitario", width: 16, money: true },
-      { header: "Totale", key: "totale", width: 16, money: true },
+      { header: "Articolo", key: "articolo", width: 32 },
+      { header: "Tipo prodotto", key: "tipo", width: 15 },
+      { header: "Taglia", key: "taglia", width: 12, align: "center" },
+      { header: "Variazione", key: "variazione", width: 22 },
+      { header: "Quantità", key: "quantita", width: 10, align: "right" },
+      { header: "Prezzo unitario", key: "prezzoUnitario", width: 14, money: true, align: "right" },
+      { header: "Totale", key: "totale", width: 14, money: true, align: "right" },
     ],
     rows: distributorRows,
   };
   const variationSection: OrderDocumentSection = {
     title: "Variazioni",
     columns: [
-      { header: "Socio", key: "socio", width: 30 },
-      { header: "Ordine", key: "ordine", width: 16 },
-      { header: "Articolo", key: "articolo", width: 42 },
-      { header: "Tipo prodotto", key: "tipo", width: 22 },
-      { header: "Taglia", key: "taglia", width: 18 },
-      { header: "Variazione", key: "variazione", width: 34 },
-      { header: "Quantità", key: "quantita", width: 12 },
-      { header: "Supplemento/pz", key: "supplemento", width: 16, money: true },
+      { header: "Socio", key: "socio", width: 25 },
+      { header: "Ordine", key: "ordine", width: 15 },
+      { header: "Articolo", key: "articolo", width: 32 },
+      { header: "Tipo prodotto", key: "tipo", width: 15 },
+      { header: "Taglia", key: "taglia", width: 12, align: "center" },
+      { header: "Variazione", key: "variazione", width: 22 },
+      { header: "Quantità", key: "quantita", width: 10, align: "right" },
+      { header: "Supplemento/pz", key: "supplemento", width: 14, money: true, align: "right" },
     ],
     rows: variationRows,
   };
@@ -764,13 +836,15 @@ function wrapPdfLine(line: string, max = 112): string[] {
   return out;
 }
 
-/** PDF testuale multipagina senza dipendenze aggiuntive (font Helvetica). */
+/** PDF A4 landscape leggibile: copertina KPI, sezioni a pagina nuova,
+ * intestazioni ripetute, wrap completo senza troncamenti. */
 export function buildOrderPdf(title: string, sections: OrderDocumentSection[]): Buffer {
-  // A4 landscape, copertina KPI + tabelle con intestazione ripetuta.
   const pageWidth = 842;
   const pageHeight = 595;
-  const margin = 36;
+  const margin = 34;
+  const footerY = 22;
   const contentWidth = pageWidth - margin * 2;
+  const contentBottom = margin + 16;
   type Draw = { text: string; x: number; y: number; size: number; bold?: boolean; color?: string };
   type Rect = { x: number; y: number; w: number; h: number; color: string };
   const pages: Array<{ draws: Draw[]; rects: Rect[] }> = [];
@@ -781,43 +855,49 @@ export function buildOrderPdf(title: string, sections: OrderDocumentSection[]): 
     page = { draws: [], rects: [] };
     y = pageHeight - margin;
   };
-  const ensure = (height: number) => {
-    if (y - height < margin + 18) newPage();
-  };
   const draw = (text: string, x: number, yy: number, size = 9, bold = false, color = "0.12 0.16 0.20") => {
     page.draws.push({ text: pdfEscape(text), x, y: yy, size, bold, color });
   };
   const rect = (x: number, yy: number, w: number, h: number, color: string) => {
     page.rects.push({ x, y: yy, w, h, color });
   };
-  const wrapCell = (value: string, width: number, size = 7.5): string[] => {
-    const maxChars = Math.max(4, Math.floor(width / (size * 0.52)));
-    const words = String(value || "").split(/\s+/).filter(Boolean);
-    if (!words.length) return [""];
+  const textWidth = (text: string, size: number, bold = false) => pdfEscape(text).length * size * (bold ? 0.56 : 0.52);
+  const wrapCell = (value: string, width: number, size = 8.5): string[] => {
+    const maxChars = Math.max(3, Math.floor((width - 8) / (size * 0.52)));
+    const paragraphs = String(value ?? "").split(/\r?\n/);
     const lines: string[] = [];
-    let current = "";
-    for (const word of words) {
-      const chunks = word.length > maxChars ? word.match(new RegExp(`.{1,${maxChars}}`, "g")) || [word] : [word];
-      for (const chunk of chunks) {
-        if (!current) current = chunk;
-        else if (`${current} ${chunk}`.length <= maxChars) current += ` ${chunk}`;
-        else { lines.push(current); current = chunk; }
+    for (const paragraph of paragraphs) {
+      const words = paragraph.split(/\s+/).filter(Boolean);
+      if (!words.length) { lines.push(""); continue; }
+      let current = "";
+      for (const word of words) {
+        const chunks = word.length > maxChars ? word.match(new RegExp(`.{1,${maxChars}}`, "g")) || [word] : [word];
+        for (const chunk of chunks) {
+          if (!current) current = chunk;
+          else if (`${current} ${chunk}`.length <= maxChars) current += ` ${chunk}`;
+          else { lines.push(current); current = chunk; }
+        }
       }
+      if (current) lines.push(current);
     }
-    if (current) lines.push(current);
-    return lines.slice(0, 4);
+    return lines.length ? lines : [""];
   };
-  const cellText = (column: OrderDocumentSection["columns"][number], value: string | number | undefined) => {
+  const cellText = (column: OrderDocumentColumn, value: string | number | undefined) => {
     if (typeof value === "number" && column.money) return euro(Math.round(value * 100));
     return String(value ?? "");
   };
+  const drawWrapped = (text: string, x: number, yy: number, width: number, size: number, bold = false, color?: string, lineHeight = size + 3) => {
+    const lines = wrapCell(text, width, size);
+    lines.forEach((line, index) => draw(line, x, yy - index * lineHeight, size, bold, color));
+    return lines.length * lineHeight;
+  };
 
   // Copertina
-  rect(0, pageHeight - 118, pageWidth, 118, "0.06 0.16 0.26");
-  draw("PEDALE BELLARIESE", margin, pageHeight - 48, 11, true, "0.35 0.85 0.95");
-  draw(title, margin, pageHeight - 82, 24, true, "1 1 1");
-  draw("Documento completo generato dai dati correnti del gestionale", margin, pageHeight - 104, 10, false, "0.85 0.92 0.96");
-  y = pageHeight - 152;
+  rect(0, pageHeight - 122, pageWidth, 122, "0.06 0.16 0.26");
+  draw("PEDALE BELLARIESE", margin, pageHeight - 44, 11, true, "0.35 0.85 0.95");
+  drawWrapped(title, margin, pageHeight - 74, contentWidth, 23, true, "1 1 1", 27);
+  draw("Documento completo generato dai dati correnti del gestionale", margin, pageHeight - 108, 10, false, "0.85 0.92 0.96");
+  y = pageHeight - 158;
   const summary = (sections || []).find((section) => section.title === "Riepilogo");
   const summaryMap = new Map((summary?.rows || []).map((row) => [String(row.voce), row.valore]));
   const kpis = [
@@ -829,64 +909,92 @@ export function buildOrderPdf(title: string, sections: OrderDocumentSection[]): 
   const kpiWidth = (contentWidth - 36) / 4;
   kpis.forEach(([label, value], index) => {
     const x = margin + index * (kpiWidth + 12);
-    rect(x, y - 72, kpiWidth, 72, "0.93 0.97 0.98");
-    draw(label.toUpperCase(), x + 14, y - 24, 8, true, "0.25 0.38 0.48");
-    draw(value, x + 14, y - 56, 20, true, "0.06 0.16 0.26");
+    rect(x, y - 76, kpiWidth, 76, "0.93 0.97 0.98");
+    draw(label.toUpperCase(), x + 14, y - 25, 8, true, "0.25 0.38 0.48");
+    const size = textWidth(value, 20, true) > kpiWidth - 24 ? 16 : 20;
+    draw(value, x + 14, y - 58, size, true, "0.06 0.16 0.26");
   });
-  y -= 104;
-  draw(`Campagna: ${String(summaryMap.get("Campagna") || "")}`, margin, y, 11, true);
-  y -= 18;
-  draw(`Generato il: ${String(summaryMap.get("Generato il") || "")} · Stato: ${String(summaryMap.get("Stato campagna") || "")}`, margin, y, 9);
-  y -= 28;
-  draw("Contenuto: riepilogo articoli, ordini soci a matrice, distributore articolo/tipo/taglia, variazioni, chi manca.", margin, y, 9);
-  newPage();
+  y -= 112;
+  y -= drawWrapped(`Campagna: ${String(summaryMap.get("Campagna") || "")}`, margin, y, contentWidth, 12, true, undefined, 16) + 4;
+  y -= drawWrapped(`Generato il: ${String(summaryMap.get("Generato il") || "")} · Stato: ${String(summaryMap.get("Stato campagna") || "")}`, margin, y, contentWidth, 9.5, false, undefined, 14) + 8;
+  drawWrapped("Contenuto: riepilogo articoli; ordini soci in dettaglio leggibile per articolo/taglia; distributore articolo/tipo/taglia; variazioni; chi manca. La matrice completa resta nel foglio Excel Ordini soci.", margin, y, contentWidth, 9.5, false, undefined, 14);
 
-  for (const section of sections || []) {
-    if (section.title === "Riepilogo") continue;
-    const columns = section.columns || [];
-    if (!columns.length) continue;
+  const visibleSections = (sections || []).filter((section) => section.title !== "Riepilogo" && (section.pdfColumns || section.columns)?.length);
+  for (const section of visibleSections) {
+    newPage();
+    const columns = section.pdfColumns || section.columns;
+    const rows = section.pdfRows || section.rows || [];
+    const sectionTitle = section.pdfTitle || section.title;
+    const fontSize = columns.length <= 4 ? 9.5 : columns.length <= 6 ? 9 : 8.5;
+    const lineHeight = fontSize + 2.8;
     const totalWeight = columns.reduce((sum, column) => sum + Number(column.width || 16), 0) || 1;
-    const widths = columns.map((column) => Math.max(34, contentWidth * Number(column.width || 16) / totalWeight));
-    const scale = contentWidth / widths.reduce((sum, width) => sum + width, 0);
-    const finalWidths = widths.map((width) => width * scale);
+    const widths = columns.map((column) => contentWidth * Number(column.width || 16) / totalWeight);
+    const headerLines = columns.map((column, index) => wrapCell(column.header, widths[index], 8));
+    const headerHeight = Math.max(28, Math.max(...headerLines.map((lines) => lines.length)) * 10 + 12);
+    let firstPageOfSection = true;
     const drawHeader = () => {
-      ensure(58);
-      draw(section.title, margin, y, 16, true, "0.06 0.16 0.26");
-      y -= 24;
-      rect(margin, y - 20, contentWidth, 24, "0.06 0.16 0.26");
+      draw(firstPageOfSection ? sectionTitle : `${sectionTitle} (continua)`, margin, y, 17, true, "0.06 0.16 0.26");
+      y -= 16;
+      draw(`${rows.length} righe · Pedale Bellariese`, margin, y, 8.5, false, "0.35 0.42 0.48");
+      y -= 14;
+      rect(margin, y - headerHeight + 10, contentWidth, headerHeight, "0.06 0.16 0.26");
       let x = margin;
       columns.forEach((column, index) => {
-        const lines = wrapCell(column.header, finalWidths[index] - 6, 7);
-        lines.slice(0, 2).forEach((line, lineIndex) => draw(line, x + 3, y - 8 - lineIndex * 8, 7, true, "1 1 1"));
-        x += finalWidths[index];
+        headerLines[index].forEach((line, lineIndex) => {
+          const align = column.align || (column.money ? "right" : "left");
+          const tx = align === "right" ? x + widths[index] - 5 - textWidth(line, 8, true)
+            : align === "center" ? x + Math.max(4, (widths[index] - textWidth(line, 8, true)) / 2)
+            : x + 5;
+          draw(line, tx, y - 5 - lineIndex * 10, 8, true, "1 1 1");
+        });
+        x += widths[index];
       });
-      y -= 28;
+      y -= headerHeight + 2;
+      firstPageOfSection = false;
     };
     drawHeader();
-    if (!section.rows.length) {
-      draw("Nessuna riga.", margin, y, 9);
-      y -= 22;
+    if (!rows.length) {
+      draw("Nessuna riga.", margin, y - 4, 9.5);
+      y -= 24;
+      continue;
     }
-    section.rows.forEach((row, rowIndex) => {
-      const wrapped = columns.map((column, index) => wrapCell(cellText(column, row[column.key]), finalWidths[index] - 6));
-      const rowHeight = Math.max(16, Math.max(...wrapped.map((lines) => lines.length)) * 9 + 7);
-      if (y - rowHeight < margin + 18) {
-        newPage();
-        drawHeader();
+    rows.forEach((row, rowIndex) => {
+      const wrapped = columns.map((column, index) => wrapCell(cellText(column, row[column.key]), widths[index], fontSize));
+      const total = Object.values(row).some((value) => /^(TOTALE|TOTALE ORDINE)$/.test(String(value || "").trim().toUpperCase()));
+      let offset = 0;
+      const maxLines = Math.max(...wrapped.map((lines) => lines.length));
+      while (offset < maxLines) {
+        const availableLines = Math.max(1, Math.floor((y - contentBottom - 8) / lineHeight));
+        const chunkLines = Math.min(maxLines - offset, availableLines);
+        const rowHeight = Math.max(18, chunkLines * lineHeight + 7);
+        if (y - rowHeight < contentBottom) {
+          newPage();
+          drawHeader();
+          continue;
+        }
+        rect(margin, y - rowHeight + 5, contentWidth, rowHeight, total ? "0.85 0.95 0.97" : rowIndex % 2 ? "0.96 0.98 0.99" : "1 1 1");
+        let x = margin;
+        wrapped.forEach((lines, columnIndex) => {
+          const column = columns[columnIndex];
+          const align = column.align || (column.money || typeof row[column.key] === "number" ? "right" : "left");
+          lines.slice(offset, offset + chunkLines).forEach((line, lineIndex) => {
+            const tx = align === "right" ? x + widths[columnIndex] - 5 - textWidth(line, fontSize, total)
+              : align === "center" ? x + Math.max(4, (widths[columnIndex] - textWidth(line, fontSize, total)) / 2)
+              : x + 5;
+            draw(line, tx, y - 8 - lineIndex * lineHeight, fontSize, total);
+          });
+          x += widths[columnIndex];
+        });
+        y -= rowHeight;
+        offset += chunkLines;
+        if (offset < maxLines) {
+          newPage();
+          drawHeader();
+        }
       }
-      const total = Object.values(row).some((value) => String(value || "").trim().toUpperCase() === "TOTALE");
-      rect(margin, y - rowHeight + 4, contentWidth, rowHeight, total ? "0.85 0.95 0.97" : rowIndex % 2 ? "0.96 0.98 0.99" : "1 1 1");
-      let x = margin;
-      wrapped.forEach((lines, columnIndex) => {
-        lines.forEach((line, lineIndex) => draw(line, x + 3, y - 8 - lineIndex * 9, 7.5, total));
-        x += finalWidths[columnIndex];
-      });
-      y -= rowHeight;
     });
-    y -= 18;
-    if (y < margin + 90) newPage();
   }
-  if (page.draws.length || page.rects.length) pages.push(page);
+  pages.push(page);
 
   const objects: string[] = [];
   const add = (body: string) => {

@@ -5,9 +5,10 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/data";
 import { checkInMemberAction } from "@/app/actions";
 import { exportUrl } from "@/lib/exports";
-import { formatDateLong, getErrorMessage, todayInRome } from "@/lib/utils";
+import { formatDateLong, todayInRome } from "@/lib/utils";
 import { ListToolbar } from "@/components/ListToolbar";
 import { matches, param, sortRows } from "@/lib/list-filters";
+import { joinLoadErrors, loadOrError } from "@/lib/load-or-error";
 
 import {
   buildCheckinRows,
@@ -35,13 +36,9 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const today = todayInRome();
 
-  let events: any[] = [];
-  let loadError = "";
-  try {
-    events = await listAllDocs(COLLECTIONS.events, [], null, 1000);
-  } catch (error) {
-    loadError = getErrorMessage(error);
-  }
+  const eventsLoad = await loadOrError(() => listAllDocs(COLLECTIONS.events, [], null, 1000), [] as any[]);
+  const events: any[] = eventsLoad.data;
+  let loadError = eventsLoad.error;
   let event: any = null;
   if (eventoParam) {
     event = events.find((e) => e.id === eventoParam) || (await getDoc(COLLECTIONS.events, eventoParam).catch(() => null));
@@ -89,13 +86,21 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const [registrations, members, certs, memberships, system] = await Promise.all([
-    listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", event.id)], null, 5000).catch(() => []),
-    listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
-    listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000).catch(() => []),
-    listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []),
-    getSetting<any>("system", {}).catch(() => ({})),
+  // Niente catch silenziosi: se una lettura fallisce lo staff deve saperlo,
+  // altrimenti il check-in sembra vuoto e le presenze si segnano a vuoto.
+  const [registrationsLoad, membersLoad, certsLoad, membershipsLoad, systemLoad] = await Promise.all([
+    loadOrError(() => listAllDocs(COLLECTIONS.eventRegistrations, [where("eventId", "==", event.id)], null, 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.members, [], null, 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.memberships, [], null, 5000), [] as any[]),
+    loadOrError(() => getSetting<any>("system", {}), {} as Record<string, any>),
   ]);
+  const registrations = registrationsLoad.data;
+  const members = membersLoad.data;
+  const certs = certsLoad.data;
+  const memberships = membershipsLoad.data;
+  const system = systemLoad.data;
+  loadError = joinLoadErrors(loadError, registrationsLoad.error, membersLoad.error, certsLoad.error, membershipsLoad.error, systemLoad.error);
 
   const data = { eventId: event.id, registrations, members, certs, memberships };
   const selectedId = socioParam ? verifyCheckinToken(socioParam, checkinSecret(system)) : "";

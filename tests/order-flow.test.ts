@@ -177,6 +177,87 @@ describe("flusso ordini vestiario", () => {
     expect(pdf.toString("latin1")).toContain("13.965");
   });
 
+
+  it("impaginazione documenti: PDF dettaglio leggibile, Excel stampa non schiacciata", async () => {
+    const longVariation = "+2 cm manica e modello Aragon, controllare cuciture e lunghezza finale prima della spedizione";
+    const longNote = "Nota lunga da non troncare: consegna insieme al secondo ordine e controllo taglie prima della spedizione al distributore";
+    const wideCatalog = Array.from({ length: 34 }, (_, index) => ({
+      campaignItem: { id: `ci-wide-${index}`, campaignId: "c1", garmentId: `g-wide-${index}`, priceCents: 4500 },
+      garment: { id: `g-wide-${index}`, name: `Articolo Tecnico Molto Lungo ${index + 1}`, category: "Tipo tecnico", basePriceCents: 4500 },
+      variants: [{ id: `g-wide-${index}-m`, garmentId: `g-wide-${index}`, label: "M", size: "M", active: true }],
+    }));
+    const wideOrders = Array.from({ length: 12 }, (_, index) => ({
+      id: `wide-o-${index}`,
+      memberId: `wide-m-${index}`,
+      orderNumber: `PB-2027-${String(index + 1).padStart(4, "0")}`,
+      status: "ordinato",
+      paymentStatus: "da_pagare",
+      totalCents: 22500,
+      notes: longNote,
+    }));
+    const wideItems = wideOrders.flatMap((order, orderIndex) => Array.from({ length: 5 }, (_, itemIndex) => {
+      const garmentIndex = (orderIndex + itemIndex * 7) % 34;
+      return {
+        orderId: order.id,
+        garmentId: `g-wide-${garmentIndex}`,
+        variantId: `g-wide-${garmentIndex}-m`,
+        size: "M",
+        quantity: 1,
+        variation: itemIndex === 0 ? longVariation : "",
+        unitPriceCents: 4500,
+        lineTotalCents: 4500,
+      };
+    }));
+    const sections = buildOrderDocumentSections({
+      campaign,
+      orders: wideOrders,
+      items: wideItems,
+      members: wideOrders.map((order, index) => ({
+        id: order.memberId,
+        firstName: `NomeLungo${index}`,
+        lastName: `CognomeMoltoLungo${index}`,
+        status: "attivo",
+        email: `socio${index}@example.test`,
+      })),
+      catalog: wideCatalog,
+    }).completo;
+    const matrix = sections.find((section) => section.title === "Ordini soci")!;
+    expect(matrix.columns.length).toBeGreaterThan(40);
+    expect(matrix.pdfColumns).toHaveLength(7);
+    expect(matrix.pdfTitle).toContain("dettaglio leggibile");
+    expect(JSON.stringify(matrix.pdfRows)).toContain(longVariation);
+    expect(JSON.stringify(matrix.pdfRows)).toContain(longNote);
+    expect(JSON.stringify(matrix.rows)).toContain("M ×1 *");
+    expect(JSON.stringify(matrix.rows)).not.toContain(longVariation);
+
+    const pdfText = buildOrderPdf("Ordini vestiario completi", sections).toString("latin1");
+    expect(pdfText).toContain("Ordini soci - dettaglio leggibile");
+    expect(pdfText).toContain("TOTALE ORDINE");
+    expect(pdfText).toContain("controllare cuciture");
+    expect(pdfText).toContain("spedizione al");
+    expect(pdfText).not.toContain("Articolo Tecnico Molto Lungo 34 (Tipo tecnico) Articolo");
+
+    const buffer = await buildXlsxWorkbook(sections.map((section) => ({
+      name: section.title,
+      columns: section.columns,
+      rows: section.rows,
+    })));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as any);
+    const matrixSheet = wb.getWorksheet("Ordini soci")!;
+    expect(matrixSheet.pageSetup.fitToWidth).toBeGreaterThan(1);
+    expect(matrixSheet.pageSetup.printTitlesRow).toBe("1:1");
+    expect(matrixSheet.pageSetup.printTitlesColumn).toBe("A:B");
+    expect(matrixSheet.pageSetup.printArea).toContain("AO");
+    expect(String(matrixSheet.autoFilter)).toContain(`AO${matrix.rows.length}`);
+    expect(matrixSheet.getRow(2).height).toBeGreaterThan(21);
+    expect(wb.getWorksheet("Distributore")!.pageSetup.fitToWidth).toBe(1);
+    expect(wb.getWorksheet("Variazioni")!.pageSetup.fitToWidth).toBe(1);
+    const summarySheet = wb.getWorksheet("Riepilogo")!;
+    const totalRow = summarySheet.getRows(1, summarySheet.rowCount)!.find((row) => row.getCell(1).value === "Totale")!;
+    expect(totalRow.getCell(2).numFmt).toContain("€");
+  });
+
   it("conferma personale contiene righe totale e link", () => {
     const text = orderNotificationText({
       campaignName: campaign.name,
