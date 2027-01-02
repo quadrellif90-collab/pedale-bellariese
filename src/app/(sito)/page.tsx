@@ -3,7 +3,9 @@ import { Icon, SectionHead } from "@/components/ui";
 import { EventCard, NewsCard } from "@/components/site/Cards";
 import { getActiveMembersCount, getOpenCampaigns, getPublishedEvents, getPublishedNews, getSiteSettings, getSponsors } from "@/lib/content";
 import { ListToolbar } from "@/components/ListToolbar";
+import { SponsorCarousel } from "@/components/client/SponsorCarousel";
 import { SocialFollowButtons } from "@/components/site/SocialFollowButtons";
+import { toSponsorCarouselItems } from "@/lib/sponsors";
 import { matches, param, sortRows } from "@/lib/list-filters";
 
 
@@ -17,36 +19,6 @@ const TICKER = [
   "Mailing list e comunicazioni",
   "Bellaria-Igea Marina",
 ];
-
-const SPONSOR_LOGOS: Record<string, string> = {
-  alexander: "/images/sponsor/Alexander.svg",
-  allfood: "/images/sponsor/Allfood.svg",
-  "bellaria-express": "/images/sponsor/Bellaria-Express.svg",
-  "bim-color": "/images/sponsor/BIM-Color.svg",
-  "blu-di-igea": "/images/sponsor/Blu-di-Igea.svg",
-  "capitan-bagati": "/images/sponsor/Capitan-Bagati.svg",
-  "edil-bl": "/images/sponsor/Edil-BL.svg",
-  "epila-mbra": "/images/sponsor/Epila-Mbra.svg",
-  "gam-plastic": "/images/sponsor/GAM-Plastic.svg",
-  gasperoni: "/images/sponsor/Gasperoni.svg",
-  groupama: "/images/sponsor/Groupama.svg",
-  "igea-carni": "/images/sponsor/Igea-Carni.svg",
-  "igea-e-blu": "/images/sponsor/Igea-e-Blu-maglia-nera.svg",
-  inox: "/images/sponsor/Inox-BIM.svg",
-  machef: "/images/sponsor/MaChef.svg",
-  manica: "/images/sponsor/Manica.svg",
-  morri: "/images/sponsor/Morri.svg",
-  newtritions: "/images/sponsor/Newtritions.svg",
-  romagnabanca: "/images/sponsor/RomagnaBanca.svg",
-};
-
-function sponsorLogo(name: string): string | undefined {
-  const key = String(name || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return SPONSOR_LOGOS[key] || undefined;
-}
 
 const STEPS = [
   {
@@ -377,37 +349,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
+      <section className="container-pb pb-14 sm:pb-20">
+        <div className="card grid gap-5 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div>
+            <div className="eyebrow mb-2">Foto e vita del club</div>
+            <h2 className="panel-title">Social e gallery per i soci.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-nero/65">Segui i canali ufficiali; foto e contenuti completi approvati dal club sono visibili in area soci dopo accesso.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SocialFollowButtons facebook={settings.facebook} instagram={settings.instagram} />
+            <Link href="/login?next=/area/social" className="btn-outline btn-sm">Accedi alla gallery</Link>
+          </div>
+        </div>
+      </section>
+
       {/* SPONSOR */}
       {allSponsors.length ? (
         <section className="border-t border-nero/10 bg-cream">
           <div className="container-pb py-12 sm:py-16">
             <div className="eyebrow mb-8 text-center">Con il sostegno di</div>
             <ListToolbar action="/" q={sponsorQ} qName="sponsor_q" sortName="sponsor_sort" dirName="sponsor_dir" placeholder="Cerca sponsor…" sort={sponsorSort} dir={sponsorDir} sortOptions={[{value:"ordine",label:"Ordine vetrina"},{value:"nome",label:"Nome"}]} total={allSponsors.length} shown={sponsors.length}/>
-            <div className="grid grid-cols-2 items-stretch justify-center gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {sponsors.map((s) => {
-                const logo = sponsorLogo(s.name);
-                return (
-                  <a
-                    key={s.id}
-                    href={s.url || "#"}
-                    target={s.url ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-nero/10 bg-white px-5 py-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow"
-                  >
-                    {logo ? (
-                      <img src={logo} alt={s.name} className="h-16 w-full max-w-[180px] object-contain" />
-                    ) : (
-                      <span className="font-display text-3xl font-bold uppercase tracking-tight text-nero/65 hover:text-cyano-dark">
-                        {s.name}
-                      </span>
-                    )}
-                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-nero/65">
-                      {s.name}
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
+            <SponsorCarousel sponsors={toSponsorCarouselItems(sponsors)} />
           </div>
         </section>
       ) : null}

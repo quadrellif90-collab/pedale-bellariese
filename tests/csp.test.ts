@@ -21,7 +21,7 @@ describe("buildCsp", () => {
 
   it("img-src consente 'self', data e blob", () => {
     const csp = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false });
-    expect(csp).toContain("img-src 'self' data: blob:");
+    expect(csp).toContain("img-src 'self' data: blob: https://*.cdninstagram.com https://*.fbcdn.net");
   });
 
   it("include upgrade-insecure-requests solo fuori da dev", () => {
@@ -43,7 +43,7 @@ describe("buildCsp", () => {
 
   it("blocca frame e object e limita form e base", () => {
     const csp = buildCsp({ nonce: NONCE, mode: "enforce", isDev: false });
-    expect(csp).toContain("frame-src 'none'");
+    expect(csp).toContain("frame-src https://www.instagram.com https://www.facebook.com");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'self'");
     expect(csp).toContain("base-uri 'self'");
