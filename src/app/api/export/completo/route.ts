@@ -4,27 +4,14 @@ import { logAudit } from "@/lib/audit";
 import { listAllDocs, COLLECTIONS } from "@/lib/data/db";
 import { getErrorMessage } from "@/lib/utils";
 import { redactSecrets } from "@/lib/export-redact";
+import { isBackupSecretSettingKey } from "@/lib/backup";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-/** Chiavi della riga `settings/system` che non devono mai uscire dal server.
- *  Sono i segreti generati dal bootstrap (`*_secret`) più le chiavi push. */
-const REDACTED_SETTING_KEYS = new Set([
-  "cron_secret",
-  "unsubscribe_secret",
-  "unsubscribe_legacy_secret",
-  "email_secret",
-  "telegram_webhook_secret",
-  "brevo_webhook_secret",
-  "sendgrid_webhook_secret",
-  "vapid_private_key",
-]);
-
-function isSecretSettingKey(key: string): boolean {
-  return REDACTED_SETTING_KEYS.has(key) || /(^|_)secret$/i.test(key) || /secret_?key$/i.test(key);
-}
+/** Segreti di `settings/system` (coppia VAPID inclusa): stessa lista del backup, mai fuori dal server. */
+const isSecretSettingKey = isBackupSecretSettingKey;
 
 function stripedRow(collectionId: string, row: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};

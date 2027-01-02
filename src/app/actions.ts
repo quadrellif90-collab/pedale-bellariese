@@ -5490,8 +5490,8 @@ export async function runCronNowAction() {
         ? backup.message
         : `non riuscito (${backup.message})`
       : "non dovuto";
-    message = `Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni, ${eventReminders.events} eventi); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; riepilogo spese: ${expenseDigestOutcomeLabel(expenseDigest)}; bilancio annuale: ${annualBalanceDigestOutcomeLabel(annualBalanceDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
-    ok = true;
+    message = `${cycle.ok ? "" : `Ciclo con errori (${cycle.errors.join("; ")}). `}Rilasciati ${released} messaggi programmati; promemoria eseguiti (${reminders.certificates} certificati, ${reminders.memberships} tessere, ${reminders.campaigns} campagne, ${reminders.birthdays} compleanni, ${eventReminders.events} eventi); digest staff: ${staffDigestOutcomeLabel(staffDigest)}; riepilogo spese: ${expenseDigestOutcomeLabel(expenseDigest)}; bilancio annuale: ${annualBalanceDigestOutcomeLabel(annualBalanceDigest)}; coda: ${processed.sent} inviati, ${processed.retry} in attesa, ${processed.failed} falliti; file import temporanei rimossi: ${importCleanup.files}; contatori scaduti rimossi: ${rateLimitPurge}; backup pianificato: ${backupMessage}.`;
+    ok = cycle.ok;
     await logAudit({
       actorUserId: session.uid,
       actorName: session.displayName || session.email || "",

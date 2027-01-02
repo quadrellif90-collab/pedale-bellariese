@@ -27,6 +27,22 @@
 - Onboarding hub staff/socio con wizard per operatore, soci/import/MyACSI, ruoli/permessi, vestiario, eventi/news/comunicazioni, documenti/backup/restore, impostazioni/integrazioni, socio; progressi salvati account, filtrati per permessi.
 - Nessun invito reale inviato nei test. Filippo invierà inviti quando tutto pronto e approvato.
 
+## Aggiornamento 2027-01-02 — Step 9 lane cron/backup/restore (pubblicata PR #253)
+
+- Cron senza verde falso: `.github/workflows/cron.yml` e `keepalive.yml` falliscono (exit 1) se mancano secret `CRON_SECRET` o variable `APP_URL` (prima exit 0); commento Firebase sostituito con Supabase/gestionale; retry solo su risveglio Render (000/502/503/504), mai su 401/500. `/api/cron/run` risponde HTTP 500 e non segna il cron esterno come fresco se un sotto-job (backup pianificato, digest, promemoria eventi, snapshot vestiario) fallisce; «Esegui ciclo ora» segnala gli errori. Pubblicazione workflow e secret/variable GitHub restano da fare via browser/Filippo (l'integrazione GitHub non può pushare workflow): finché secret/variable non sono allineati, i run schedulati restano rossi in modo visibile.
+- Backup: coppia VAPID oscurata intera (pubblica+privata) e segreti mai importati dal backup al ripristino (restano quelli del server; senza valori sul server il bootstrap li rigenera). Limiti ZIP di ripristino anche su contenuto espanso (360 MB), voci (10.000), duplicati e percorsi non validi, applicati prima della decompressione su server e wizard. Backup pianificato non salvato/verde se una collezione non si legge o lo ZIP supera il limite di ripristino guidato (120 MB); backup manuale parziale scaricabile ma non registrato come riuscito. Ripristino parziale (file falliti o interruzione a metà) = esito non riuscito con conteggi parziali, non verde.
+- Default backup automatico: resta **disattivato finché non attivato** in Impostazioni → Backup (scelta sicura: 7 copie nel bucket privato possono pesare sulla quota storage gratuita); la Messa in esercizio ora segnala «da controllare» se pianificazione spenta, ultimo tentativo in errore o ultimo backup vecchio, invece di verde per un vecchio backup manuale.
+- Restore isolato verificato localmente con fixture sintetiche (`tests/backup-restore-isolated.test.ts`: store demo in memoria + bucket finto, nessuna produzione): backup completo senza segreti nel file, ripristino dati+file su destinazione diversa con sentinelle conservate e coppia VAPID/segreti di destinazione intatti, ZIP invalidi rifiutati, backup pianificato con ritenzione ultimi 7 e default disattivato. Resta la prova su due installazioni QA reali separate (`docs/QA_BACKUP.md` QA-BR-01–06) e l'attivazione pianificazione + verifica cron schedulato in produzione dopo allineamento workflow/secret.
+
+## Servizi correnti allineati 2027-01-02
+
+- Produzione Render Free `https://pedale-bellariese.onrender.com`, branch `main`, health Supabase database/storage ok.
+- Supabase progetto `pedale` (`qmfvmntrvnheknutvias`, eu-west-1): Postgres JSONB, Auth e bucket Storage privato via S3; Firebase eliminato ovunque.
+- Email Brevo con mittente verificato `quadrellif90@gmail.com`; email club `pedalebellariese@gmail.com`; Resend rimosso, SendGrid solo fallback codice non configurato.
+- Telegram `@pedalebellariese_bot` webhook attivo e collegamento Filippo provato; social Instagram `pedalebellariese`, Facebook gruppo `245362227733681`.
+- Cron/keepalive GitHub Actions gratuiti; Cloud Scheduler non usato. Dominio, Stripe e WhatsApp sospesi/non attivi; nessun invito soci senza approvazione Filippo.
+- Privacy GitHub: audit nomi file/history 2027-01-02 senza documenti soci/personali; solo codice, asset grafici club, migrazioni SQL e pattern test. Segreti mai nel repo/chat.
+
 ## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
 
 - 2027-01-02 ordine vestiario compatto: foto sempre visibili in schede, ricerca/filtri, accordion singolo, dropdown taglia/variante, quantità/variazione e righe modificabili/rimovibili in area socio e staff; campi form esistenti preservati per precompilazione, diff e blocco azzeramento.
