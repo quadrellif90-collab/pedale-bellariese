@@ -4,6 +4,8 @@ import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { euro, formatDate, fullName, getErrorMessage, todayInRome } from "@/lib/utils";
 import { exportUrl, filterPaymentsForList, paymentReasonLabel } from "@/lib/exports";
+import { ListToolbar } from "@/components/ListToolbar";
+import { param,sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +30,7 @@ export default async function AdminPaymentsPage({
   const annoRaw = typeof sp.anno === "string" ? sp.anno.trim() : "";
   const anno = /^\d{4}$/.test(annoRaw) ? annoRaw : "";
   const tipo = typeof sp.tipo === "string" ? sp.tipo.trim() : "";
-  const metodo = typeof sp.metodo === "string" ? sp.metodo.trim().toLowerCase() : "";
+  const metodo = typeof sp.metodo === "string" ? sp.metodo.trim().toLowerCase() : ""; const sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
   let payments: any[] = [];
   let members: any[] = [];
   let loadError = "";
@@ -42,7 +44,7 @@ export default async function AdminPaymentsPage({
   }
   const membersById: Record<string, any> = {};
   for (const member of members) if (member?.id) membersById[member.id] = member;
-  const filtered = filterPaymentsForList(payments, members, { q, anno, tipo, metodo });
+  const filtered = sortRows(filterPaymentsForList(payments,members,{q,anno,tipo,metodo}),sort,dir,(x:any,k:string)=>k==="importo"?x.amountCents||0:k==="nome"?fullName(membersById[x.memberId]||{}):k==="metodo"?x.method||"":x.paidOn||"",["data","importo","nome","metodo"],"data");
   const currentYear = todayInRome().slice(0, 4);
   const years = Array.from(
     new Set([
@@ -83,42 +85,7 @@ export default async function AdminPaymentsPage({
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_150px_190px_150px_auto]">
-        <div>
-          <label className="label" htmlFor="pay-q">Cerca socio, ricevuta o riferimento</label>
-          <input id="pay-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, ricevuta…" />
-        </div>
-        <div>
-          <label className="label" htmlFor="pay-year">Anno</label>
-          <select id="pay-year" name="anno" defaultValue={anno} className="select">
-            <option value="">Tutti gli anni</option>
-            {years.map((year) => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="pay-type">Causale</label>
-          <select id="pay-type" name="tipo" defaultValue={tipo} className="select">
-            <option value="">Tutte</option>
-            {TYPES.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="pay-method">Metodo</label>
-          <select id="pay-method" name="metodo" defaultValue={metodo} className="select">
-            <option value="">Tutti</option>
-            {METHODS.map((method) => (
-              <option key={method} value={method}>{method}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end">
-          <SubmitButton variant="dark" className="w-full"><Icon name="search" /> Filtra</SubmitButton>
-        </div>
-      </form>
+      <ListToolbar action="/gestione/pagamenti" q={q} placeholder="Socio, ricevuta, riferimento…" total={payments.length} shown={filtered.length} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"importo",label:"Importo"},{value:"nome",label:"Nome socio"},{value:"metodo",label:"Metodo"}]} fields={[{name:"anno",label:"Anno",value:anno,options:years.map(x=>({value:x,label:x}))},{name:"tipo",label:"Causale",value:tipo,options:TYPES},{name:"metodo",label:"Metodo",value:metodo,options:METHODS.map(x=>({value:x,label:x}))}]} />
 
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

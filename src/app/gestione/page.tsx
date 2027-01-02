@@ -5,6 +5,8 @@ import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/data";
 import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import { getSeasonSettings } from "@/lib/seasons-server";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches,param,sortRows } from "@/lib/list-filters";
 import { euro, formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +64,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const birthdays = upcomingBirthdays(activeMembers, 30).slice(0, 8);
   const pendingCerts = certs.filter((c) => c.reviewStatus === "in_attesa");
   const certExpiring30 = expiring.filter((x)=>x.status.code==="in_scadenza").length;
+  const q=param(sp,"q"),sort=param(sp,"sort")||"scadenza",dir=param(sp,"dir")||"asc";
+  const expiringFiltered=sortRows(expiring.filter(x=>matches(q,fullName(x.member),x.member.email,x.status.label)),sort,dir,(x:any,k:string)=>k==="nome"?fullName(x.member):x.status.daysLeft??9999,["scadenza","nome"],"scadenza");
+  const eventsFiltered=upcomingEvents.filter((e:any)=>matches(q,e.title,e.locationName));
+  const unpaidFiltered=unpaidMemberships.filter((m:any)=>matches(q,fullName(members.find((x:any)=>x.id===m.memberId)||{}),m.membershipTypeName));
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
 
@@ -81,6 +87,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
       {typeof sp.errore === "string" ? <Notice tone="error" className="mb-6">{sp.errore}</Notice> : null}
 
+      <ListToolbar action="/gestione" q={q} placeholder="Cerca nelle liste dashboard…" total={expiring.length+upcomingEvents.length+unpaidMemberships.length} shown={expiringFiltered.length+eventsFiltered.length+unpaidFiltered.length} sort={sort} dir={dir} sortOptions={[{value:"scadenza",label:"Scadenza certificato"},{value:"nome",label:"Nome socio"}]} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Soci attivi" value={String(activeMembers.length)} hint={`${members.length} schede totali`} href="/gestione/soci" />
         <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring30)} hint={`${pendingCerts.length} da verificare · ${expiring.length} soci da controllare`} href="/gestione/certificati" />
@@ -114,7 +121,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <h2 className="panel-title">Certificati da tenere d'occhio</h2>
             <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
           </div>
-          {expiring.length ? (
+          {expiringFiltered.length ? (
             <div className="table-wrap">
               <table className="table-pb">
                 <thead>
@@ -126,7 +133,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                   </tr>
                 </thead>
                 <tbody>
-                  {expiring.slice(0, 7).map(({ member, cert, status }) => (
+                  {expiringFiltered.slice(0, 20).map(({ member, cert, status }) => (
                     <tr key={member.id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
@@ -177,9 +184,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <h2 className="panel-title">Prossimi eventi</h2>
             <Link href="/gestione/eventi" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Gestisci</Link>
           </div>
-          {upcomingEvents.length ? (
+          {eventsFiltered.length ? (
             <div className="space-y-2.5">
-              {upcomingEvents.map((e) => (
+              {eventsFiltered.map((e) => (
                 <Link key={e.id} href={`/gestione/eventi/${e.id}`} className="flex items-center justify-between gap-4 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition-colors hover:border-nero/30">
                   <div>
                     <div className="font-display text-xl font-bold uppercase leading-none tracking-tight">{e.title}</div>
@@ -199,9 +206,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <h2 className="panel-title">Quote e tesseramenti</h2>
             <Link href="/gestione/tesseramenti" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Apri sezione</Link>
           </div>
-          {unpaidMemberships.length ? (
+          {unpaidFiltered.length ? (
             <div className="space-y-2.5">
-              {unpaidMemberships.slice(0, 6).map((ms) => (
+              {unpaidFiltered.slice(0, 20).map((ms) => (
                 <div key={ms.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div>
                     <div className="text-sm font-semibold">{membersById[ms.memberId] ? fullName(membersById[ms.memberId]) : "Socio"}</div>
