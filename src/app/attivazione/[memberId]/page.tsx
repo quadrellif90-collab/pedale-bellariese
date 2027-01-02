@@ -51,7 +51,7 @@ export default async function MemberWizardPage({
         I dati restano sul server protetto del club.
       </p>
       {errore ? <Notice tone="error" className="mt-6">{errore}</Notice> : null}
-      <MemberActivationWizard memberId={memberId} token={token} member={member} roleNames={roleNames} permissionLabels={permissionLabels} />
+      <MemberActivationWizard memberId={memberId} token={token} member={{maskedInviteEmail:(()=>{const e=String(member.inviteEmail||member.email||"");const [u,d]=e.split("@");return u&&d?`${u.slice(0,1)}***@${d}`:"email invito";})()}} roleNames={roleNames} permissionLabels={permissionLabels} />
     </main>
   );
 }

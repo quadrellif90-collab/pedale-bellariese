@@ -76,7 +76,9 @@ import {
   cleanInviteRoleIds, cleanPermissionOverrides, effectiveInvitePermissions, inviteGrantAllowed,
   operatorInviteDisplayStatus, parseOperatorInviteToken, validateOperatorInviteExpiry,
 } from "@/lib/operator-invites";
+import { canApproveMemberLink, duplicateIdentityConflicts, identityMatch, identityMismatch } from "@/lib/member-linking";
 import { cleanOnboardingProgress, onboardingProgress, visibleOnboardingFlows } from "@/lib/onboarding";
+import { friendlyMemberInviteError } from "@/lib/member-invite";
 import { unlinkSocialFollow, updateSocialFollow, type SocialPlatform } from "@/lib/social-follow";
 import { getRolePermissionsMap } from "@/lib/auth";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
@@ -691,6 +693,7 @@ export async function registerAction(fd: FormData) {
   const phone = str(fd, "phone")
   const fiscalCode = normalizeFiscalCode(fd.get("fiscal_code"))
   const birthDate = parseDateFlexible(fd.get("birth_date"))
+  const cardNumber = str(fd, "card_number")
   let error = ""
   if (!firstName || !lastName) error = "Inserisci nome e cognome."
   else if (!emailOk(email)) error = "Inserisci un indirizzo email valido."
@@ -700,7 +703,7 @@ export async function registerAction(fd: FormData) {
   let target = "/verifica-email"
   try {
     const displayName = `${firstName} ${lastName}`.trim()
-    const res = await registerWithPassword({ email, password, displayName, phone, fiscalCode, birthDate })
+    const res = await registerWithPassword({ email, password, displayName, phone, fiscalCode, birthDate, cardNumber })
     try {
       await sendVerificationEmailMessage(res.user.uid, res.user.email, displayName)
     } catch (mailError) {
@@ -716,7 +719,8 @@ export async function registerAction(fd: FormData) {
       target = "/verifica-email"
     }
   } catch (e) {
-    redirect(withQuery("/registrati", { errore: friendlyAuthError(e) }))
+    // Anti-enumerazione: non confermare se email/account/scheda esistono già.
+    redirect(withQuery("/registrati", { errore: "Registrazione non completata. Se hai già un account usa Accedi o Recupera password; altrimenti riprova o contatta la segreteria." }))
   }
   redirect(target)
 }
@@ -6219,12 +6223,18 @@ export async function saveGuideAction(fd: FormData) {
 
 export async function sendMemberInviteAction(fd: FormData) {
   let error = "";
+  let preparedMemberId = "";
+  let emailSent = false;
   try {
     const session = await requirePermission("members.write");
     const memberId = str(fd, "member_id");
+    if (!memberId) throw new Error("Seleziona un socio da invitare.");
     const member = await getDoc(COLLECTIONS.members, memberId);
     if (!member) throw new Error("Socio non trovato.");
     if (member.contactOnly || member.inviteDisabled) throw new Error("Questa scheda è solo contatto: invito disabilitato.");
+    if (member.userId || member.wizardCompletedAt) throw new Error("Scheda già collegata/attivata: invito non necessario.");
+    const allMembers = await listAllDocs(COLLECTIONS.members, [], null, 5000);
+    if (duplicateIdentityConflicts(allMembers as any[], member).length) throw new Error("Possibile doppione email/CF: risolvi le schede prima di invitare.");
     const email = normalizeEmail(member.email || "");
     if (!emailOk(email)) throw new Error("Il socio non ha un'email valida in scheda.");
     const grant=parseInviteGrant(fd,"atleta");
@@ -6234,7 +6244,8 @@ export async function sendMemberInviteAction(fd: FormData) {
     const validated=await validateInviteGrant(session,grant);
     const days=Math.min(30,Math.max(1,Number(str(fd,"expires_days"))||14));
     const nonce=`${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
-    await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid});
+    await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteEmail:email,inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid});
+    preparedMemberId = memberId;
     const token = await createAccountToken(memberId, days, "attivazione-socio");
     const base = await getBaseUrl();
     const link = `${base}/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}`;
@@ -6247,8 +6258,16 @@ il Pedale Bellariese ti invita ad attivare la tua area socio con ruoli **${valid
 
 Il link è personale, monouso e valido ${days} giorni. Se non sei tu, ignora questa email.`;
     await sendEmailNow({to:email,name:name||email,subject:"Attiva la tua area socio · Pedale Bellariese",html:emailLayout({title:"Attiva la tua area socio",bodyMd}),text:markdownToText(bodyMd)});
+    emailSent = true;
     await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-attivazione",entityType:"member",entityId:memberId,summary:`Invito attivazione inviato a ${name||email} con ruoli ${validated.roleNames.join(", ")}`,metadata:{roleIds:grant.roleIds,permissionOverrides:grant.permissionOverrides,expiresDays:days}});
-  } catch(e){error=getErrorMessage(e);}
+  } catch(e){
+    error=friendlyMemberInviteError(e);
+    console.warn("[invito-socio] invio non completato:", error);
+    if(preparedMemberId && !emailSent){
+      // Nessun falso pendente: se preparazione/email falliscono, il link preparato viene annullato.
+      await updateDoc(COLLECTIONS.members,preparedMemberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteSentAt:FieldValue.delete(),inviteRevokedAt:new Date().toISOString()}).catch(()=>undefined);
+    }
+  }
   revalidatePath("/gestione/soci"); revalidatePath("/gestione/utenti");
   redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio"}));
 }
@@ -6265,6 +6284,8 @@ export async function saveOnboardingProgressAction(fd:FormData){
 }
 
 export async function completeMemberWizardAction(fd: FormData) {
+  const limit = await rateLimit(await clientKey("attivazione-socio"), 10, 60 * 60 * 1000);
+  if (!limit.allowed) redirect(withQuery("/login", { errore: rateLimitMessage(limit) }));
   const memberId = str(fd, "member_id");
   const token = str(fd, "token");
   let error = "";
@@ -6273,6 +6294,29 @@ export async function completeMemberWizardAction(fd: FormData) {
       throw new Error("Link non valido o scaduto: chiedi un nuovo invito alla segreteria.");
     }
     if (str(fd, "password") !== str(fd, "password_confirm")) throw new Error("Le password non coincidono.");
+    const member:any = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Scheda socio non trovata.");
+    const identityInput = { fiscalCode: str(fd,"fiscal_code"), birthDate: str(fd,"birth_date"), cardNumber: str(fd,"card_number") };
+    const memberships = await listDocs(COLLECTIONS.memberships, [where("memberId","==",memberId)], null, 50).catch(()=>[]);
+    const requestedEmail = normalizeEmail(fd.get("new_email"));
+    if (requestedEmail && requestedEmail !== normalizeEmail(member.inviteEmail || member.email)) {
+      if (!isValidEmail(requestedEmail)) throw new Error("Nuova email non valida.");
+      if (!identityMatch(member, identityInput, memberships as any[]).ok || identityMismatch(member, identityInput, memberships as any[]).length) {
+        throw new Error("Per usare un'altra email servono dati identità combacianti: CF oppure tessera+data nascita. La segreteria deve verificare.");
+      }
+      const allMembers = await listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []);
+      if (duplicateIdentityConflicts(allMembers as any[], { ...member, email: requestedEmail }).length) {
+        throw new Error("Richiesta non accettata: la segreteria deve verificare i dati.");
+      }
+      const nonce = randomToken(24);
+      await updateDoc(COLLECTIONS.members, memberId, { emailChangeRequest:{email:requestedEmail,status:"in_attesa_verifica",nonce,requestedAt:new Date().toISOString(),identityReasons:identityMatch(member,identityInput,memberships as any[]).reasons} });
+      const verifyToken = await createAccountToken(`${memberId}:email:${nonce}`, 2, "verifica-email");
+      const base = await getBaseUrl();
+      const link = `${base}/verifica-cambio-email?memberId=${encodeURIComponent(memberId)}&token=${encodeURIComponent(verifyToken)}`;
+      await sendEmailNow({to:requestedEmail,name:requestedEmail,subject:"Verifica nuova email · Pedale Bellariese",html:emailLayout({title:"Verifica nuova email",bodyMd:`Conferma che questa è la tua email per la scheda Pedale Bellariese:\n\n[Verifica nuova email](${link})\n\nDopo la verifica la segreteria approverà il collegamento e ti reinvierà l'invito personale.`}),text:`Verifica nuova email: ${link}`});
+      await logAudit({actorUserId:memberId,actorName:"Richiesta cambio email",action:"socio.cambio-email-richiesto",entityType:"member",entityId:memberId,summary:"Richiesto cambio email invito con identità verificata, attesa verifica email/admin"});
+      redirect("/login?ok=cambio-email-verifica");
+    }
     const certFile=getFile(fd,"certificate_file"); const certExpiry=parseDateFlexible(fd.get("certificate_expires_on"));
     let uploadedCert:any=null;
     if(certFile){
@@ -6289,7 +6333,7 @@ export async function completeMemberWizardAction(fd: FormData) {
       fiscalCode: str(fd, "fiscal_code"), address: str(fd, "address"),
       city: str(fd, "city"), postalCode: str(fd, "postal_code"),
       emergencyName: str(fd, "emergency_name"), emergencyPhone: str(fd, "emergency_phone"),
-      clothingSize: str(fd, "clothing_size"),
+      clothingSize: str(fd, "clothing_size"), cardNumber: str(fd, "card_number"),
       consents: {
         privacy: bool(fd, "consent_privacy"),
         regolamento: bool(fd, "consent_regolamento"),
@@ -6319,6 +6363,56 @@ export async function completeMemberWizardAction(fd: FormData) {
     : "/login?ok=attivazione-completata");
 }
 
+
+
+export async function adminApproveMemberLinkAction(fd: FormData) {
+  let error=""; const requestId=str(fd,"request_id"), targetId=str(fd,"target_id");
+  try {
+    const session=await requirePermission("members.write");
+    const [request,target,memberships]:any[] = await Promise.all([
+      getDoc(COLLECTIONS.members,requestId), getDoc(COLLECTIONS.members,targetId),
+      listDocs(COLLECTIONS.memberships,[where("memberId","==",targetId)],null,50).catch(()=>[]),
+    ]);
+    if(!request||!target) throw new Error("Richiesta o scheda non trovata.");
+    const user:any = await getDoc(COLLECTIONS.users, request.userId).catch(()=>null);
+    const check=canApproveMemberLink({request,target,emailVerified:Boolean(user?.emailVerified),memberships});
+    if(!check.ok) throw new Error(check.reason);
+    const relatedCollections=[COLLECTIONS.memberships,COLLECTIONS.medicalCertificates,COLLECTIONS.memberDocuments,COLLECTIONS.payments,COLLECTIONS.clothingOrders,COLLECTIONS.eventRegistrations];
+    const related=await Promise.all(relatedCollections.map(c=>listDocs(c,[where("memberId","==",requestId)],null,1).catch(()=>[])));
+    if(related.some(rows=>rows.length)) throw new Error("La richiesta separata ha già dati collegati (ordini/certificati/pagamenti/iscrizioni): collegamento bloccato, staff deve decidere senza perdere dati.");
+    const linked=await runTransaction(async(tx)=>{
+      const reqRef=docRef(COLLECTIONS.members,requestId), targetRef=docRef(COLLECTIONS.members,targetId);
+      const [reqSnap,targetSnap]=await Promise.all([tx.get(reqRef),tx.get(targetRef)]);
+      const req:any=reqSnap.data(), tgt:any=targetSnap.data();
+      if(!reqSnap.exists||!targetSnap.exists||!req.userId||(tgt.userId&&tgt.userId!==req.userId)) return false;
+      tx.update(targetRef,{userId:req.userId,email:normalizeEmail(req.email),phone:req.phone||tgt.phone||"",linkRequestStatus:"approvata",linkApprovedAt:new Date().toISOString(),linkApprovedBy:session.uid,updatedAt:FieldValue.serverTimestamp()});
+      tx.delete(reqRef);
+      return true;
+    });
+    if(!linked) throw new Error("Collegamento non più disponibile.");
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.collegamento-approvato",entityType:"member",entityId:targetId,summary:`Collegamento account approvato (${check.reason})`,metadata:{requestId}});
+  } catch(e){error=getErrorMessage(e);}
+  revalidatePath("/gestione/soci"); redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"collegamento-approvato"}));
+}
+export async function adminRejectMemberLinkAction(fd: FormData) {
+  let error=""; const requestId=str(fd,"request_id");
+  try { const session=await requirePermission("members.write");
+    await updateDoc(COLLECTIONS.members,requestId,{linkRequestStatus:"rifiutata",linkPendingMemberId:FieldValue.delete(),linkSuggestedMemberId:FieldValue.delete(),linkRejectedAt:new Date().toISOString(),linkRejectedBy:session.uid});
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.collegamento-rifiutato",entityType:"member",entityId:requestId,summary:"Collegamento a scheda esistente rifiutato; resta richiesta separata non attiva"});
+  } catch(e){error=getErrorMessage(e);}
+  revalidatePath("/gestione/soci"); redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"collegamento-rifiutato"}));
+}
+export async function adminDecideEmailChangeAction(fd: FormData) {
+  let error=""; const memberId=str(fd,"member_id"), approve=str(fd,"decision")==="approva";
+  try { const session=await requirePermission("members.write"); const member:any=await getDoc(COLLECTIONS.members,memberId);
+    const req=member?.emailChangeRequest; if(!req||req.status!=="in_attesa_admin") throw new Error("Richiesta cambio email non pronta: serve verifica nuova email.");
+    if(approve){const allMembers=await listAllDocs(COLLECTIONS.members,[],null,5000).catch(()=>[]);if(duplicateIdentityConflicts(allMembers as any[],{...member,email:req.email}).length)throw new Error("Nuova email già presente su altra scheda: risolvi doppione prima di approvare.");}
+    if(approve) await updateDoc(COLLECTIONS.members,memberId,{email:req.email,inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,emailChangeRequest:{...req,status:"approvata",decidedAt:new Date().toISOString(),decidedBy:session.uid}});
+    else await updateDoc(COLLECTIONS.members,memberId,{emailChangeRequest:{...req,status:"rifiutata",decidedAt:new Date().toISOString(),decidedBy:session.uid}});
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:approve?"socio.cambio-email-approvato":"socio.cambio-email-rifiutato",entityType:"member",entityId:memberId,summary:approve?"Cambio email approvato; reinviare invito personale":"Cambio email rifiutato"});
+  } catch(e){error=getErrorMessage(e);}
+  revalidatePath("/gestione/soci"); redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:approve?"cambio-email-approvato":"cambio-email-rifiutato"}));
+}
 
 /** Ordine inserito/corretto dallo staff per un socio, anche non attivo online. */
 export async function adminCreateOrderAction(fd: FormData) {

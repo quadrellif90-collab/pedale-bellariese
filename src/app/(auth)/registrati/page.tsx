@@ -16,7 +16,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <div className="kicker mb-2">Diventa socio</div>
       <h1 className="display text-4xl sm:text-5xl">Entra nel Pedale.</h1>
       <p className="mt-2.5 text-sm leading-relaxed text-nero/60">
-        Crea il tuo account e compila i primi dati. La segreteria approverà la scheda: potrai completare profilo, certificato e tesseramento dalla tua area.
+        Crea il tuo account e compila i primi dati. Se sei già socio, questa registrazione crea una richiesta separata in attesa: non collega automaticamente tessere/certificati. La segreteria verifica CF/tessera+data nascita/email e approva il collegamento alla scheda esistente, evitando doppioni. Telefono è solo suggerimento/contatto.
       </p>
 
       {!configured ? (
@@ -53,6 +53,10 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <div>
             <label className="label" htmlFor="reg-cf">Codice fiscale</label>
             <input id="reg-cf" name="fiscal_code" className="input uppercase" placeholder="Facoltativo ora" />
+          </div>
+          <div>
+            <label className="label" htmlFor="reg-card">Numero tessera se già socio</label>
+            <input id="reg-card" name="card_number" className="input" placeholder="Facoltativo, aiuta verifica" />
           </div>
           <div>
             <label className="label" htmlFor="reg-birth">Data di nascita</label>
