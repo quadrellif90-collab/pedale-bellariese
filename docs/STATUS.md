@@ -1,5 +1,13 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — Step 7 e Step 8 chiusi, prossimo Step 9
+
+- Filippo ha detto «Passa step 7»: QA ruoli/browser/mobile chiusa per suo giudizio.
+- Step 8: dal backup protetto pre-reset (1.107 righe) preparato dataset corretto idempotente da 799 righe: 120 soci (14 attivi, 106 in attesa, 26 contatti non tesserati senza invito dopo rimozione 2 schede vuote duplicate), 107 tesseramenti (15 nel 2027, 14 attivi), 93 certificati, campagna vestiario 2027 con 81 ordini/337 righe e totale ricalcolato automaticamente dalle righe (17.190 euro), 11 metadati documenti collegati ai PDF già nel bucket privato. Colombari separato da Enrico secondo incrocio MyACSI, Zamagni non attivo finché non ufficializzato/senza certificato. Esclusi audit/rate-limit, catalogo/sponsor/ruoli bootstrap (riferimenti ordini rimappati agli ID bootstrap) e impostazioni site/system (bootstrap e segreti correnti non sovrascritti).
+- Restore guidato completato e verificato live nel browser Filippo: 799 documenti in 16 collezioni; Soci 120, Tesseramenti 107, Certificati 93, Documenti 11/11, Ordini 81 totale 17.190 euro, catalogo 34 capi con foto/popup. Messa in esercizio: 14 pronti, 1 da controllare, 1 da fare (cron). Health produzione Supabase/storage ok e pagine pubbliche principali 200 verificati dopo il caricamento. Nessun invito inviato, MyACSI non modificato.
+- Questione totale ordini aperta: intestazione elenco 14.545 euro vs somma righe 17.190 euro; quote associative 0 e variazioni +5 euro non incluse nelle righe (51 righe con variazioni). Google Sheet fornito da Filippo in controllo sola lettura separato: non chiudere la questione finché il foglio è verificato.
+- Prossimo Step 9: inviti solo con approvazione Filippo (per ora nessuno), MFA Filippo, backup/restore isolato, cron. Backup pre-reset e file locali Step 8 conservati finché Filippo approva la cancellazione.
+
 ## Aggiornamento 2027-01-02 — filtri e ordinamento ovunque
 
 - Ricerca/filtri/ordinamento asc-desc con componente condiviso `ListToolbar` estesi a liste pubbliche (eventi, news, vestiario, mappa, sponsor home), area soci (ordini, eventi, notifiche, certificati/documenti, tesseramento/pagamenti) e gestione (utenti/ruoli/inviti, audit, import/duplicati, verbali, messaggi, sponsor, contenuti, famiglie, fornitori, iscrizioni, libro soci, mailing, rimborsi, spese, stagioni, check-in, iscritti evento, prima nota, certificazione 730, magazzino varianti/giacenze, ricerca globale), oltre alle liste già coperte (soci, certificati, tesseramenti, pagamenti, eventi, comunicazioni, MyACSI/documenti, dashboard, ordini/capi vestiario).

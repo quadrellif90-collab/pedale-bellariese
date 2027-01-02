@@ -8,9 +8,9 @@
 - [x] **4 Soci/tessere/certificati**: validazioni/blocchi rinnovo-evento, CF univoco anteprima, categoria età warning, certificato scaduto/mancante blocco.
 - [x] **5 Catalogo/ordini**: catalogo bootstrap 34 capi/varianti/foto, filtri/ordinamento/popup, ordini vuoti empty-state.
 - [x] **6 Eventi/comunicazioni/notifiche**: empty-state, avvisi pubblicazione approvati, email/Telegram/push esistenti, blocco iscrizione regole MyACSI.
-- [~] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; giudizio mobile/browser Filippo resta.
-- [ ] **8 Caricamento dati corretti**: solo incrocio 2026/2027 approvato Filippo, anteprima, nessun dato non verificato.
-- [ ] **9 Inviti/MFA/backup restore**: inviti approvati, MFA Filippo password+QR, backup dump + restore isolato verificato.
+- [x] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; Filippo ha detto «Passa step 7» il 2027-01-02.
+- [x] **8 Caricamento dati corretti**: restore guidato completato e verificato live 2027-01-02 (799 documenti/16 collezioni: 120 soci, 107 tesseramenti, 93 certificati, 11/11 documenti, 81 ordini totale ricalcolato 17.190 euro, catalogo 34 capi foto/popup; messa in esercizio 14 pronti/1 da controllare/1 da fare cron). Nessun invito, MyACSI non modificato. Questione totale aperta: intestazione 14.545 euro vs righe 17.190 euro, quote associative 0, variazioni +5 euro non incluse (51 righe); Google Sheet in controllo sola lettura separato, non chiudere finché verificato. Backup pre-reset e file Step 8 non cancellare finché Filippo approva.
+- [~] **9 Inviti/MFA/backup restore**: prossimo step; inviti solo approvati Filippo (per ora nessuno), MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare.
 
 
 ## Wave master prompt 2027-01-01 (audit 2 lane)
