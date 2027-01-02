@@ -1,3 +1,4 @@
+import { enrichOrderItems, type OrderCatalogEntry } from "./order-flow";
 import {
   certificateStatus,
   latestCertificateByMember,
@@ -273,7 +274,8 @@ export const ORDER_COLUMNS: ExportColumn[] = [
   { header: "Socio", key: "member", width: 28 },
   { header: "Ordine", key: "orderNumber", width: 16 },
   { header: "Campagna", key: "campaign", width: 24 },
-  { header: "Capo", key: "garment", width: 30 },
+  { header: "Articolo", key: "garment", width: 36 },
+  { header: "Tipo prodotto", key: "garmentType", width: 22 },
   { header: "Variante", key: "variant", width: 20 },
   { header: "Variazione", key: "variation", width: 28 },
   { header: "Quantità", key: "quantity", width: 10 },
@@ -288,7 +290,8 @@ export const ORDER_COLUMNS: ExportColumn[] = [
 ];
 
 /** Righe dell'export ordini: una riga per capo ordinato, nell'ordine e con i filtri della pagina. */
-export function buildOrdersExport(orders: any[], orderItems: any[], filters: OrderFilters = {}, members: any[] = [], campaigns: any[] = []): ExportRow[] {
+export function buildOrdersExport(orders: any[], orderItems: any[], filters: OrderFilters = {}, members: any[] = [], campaigns: any[] = [], catalog: OrderCatalogEntry[] = []): ExportRow[] {
+  orderItems = enrichOrderItems(orderItems, catalog);
   const itemsByOrder: Record<string, any[]> = {};
   for (const item of orderItems) {
     if (!item.orderId) continue;
@@ -303,14 +306,15 @@ export function buildOrdersExport(orders: any[], orderItems: any[], filters: Ord
         member: membersById.has(order.memberId) ? fullName(membersById.get(order.memberId)) : "",
         orderNumber: String(order.orderNumber || ""),
         campaign: String(campaignsById.get(order.campaignId)?.name || ""),
-        garment: String(item.nameSnapshot || ""),
+        garment: String(item.nameSnapshot && item.nameSnapshot !== "Capo" ? item.nameSnapshot : `Articolo ${item.garmentId || ""}`.trim()),
+        garmentType: String(item.categorySnapshot || ""),
         variant: String(item.variantLabel || item.size || ""),
         variation: String(item.variation || ""),
         quantity: Number(item.quantity || 0),
         baseUnitPrice: Number(item.baseUnitPriceCents ?? item.unitPriceCents ?? 0) / 100,
         variationFee: Number(item.variationFeeCents || 0) / 100,
         unitPrice: Number(item.unitPriceCents || 0) / 100,
-        lineTotal: Number(item.lineTotalCents || 0) / 100,
+        lineTotal: (Number(item.lineTotalCents || 0) > 0 ? Number(item.lineTotalCents) : Number(item.quantity || 0) * Number(item.unitPriceCents || 0)) / 100,
         status: orderStatusLabel(order.status),
         payment: paymentStatusLabel(order.paymentStatus),
         version: Number(order.version || 1),
@@ -581,7 +585,8 @@ export function toSectionedCsv(sections: ExportSection[]): string {
 
 
 export const DISTRIBUTOR_COLUMNS: ExportColumn[] = [
-  { header: "Articolo", key: "garment", width: 34 },
+  { header: "Articolo", key: "garment", width: 40 },
+  { header: "Tipo prodotto", key: "garmentType", width: 22 },
   { header: "Taglia/Variante", key: "variant", width: 18 },
   { header: "Variazione", key: "variation", width: 28 },
   { header: "Quantità totale", key: "quantity", width: 16 },
@@ -590,18 +595,20 @@ export const DISTRIBUTOR_COLUMNS: ExportColumn[] = [
 ];
 
 /** File pronto per il distributore: totali per articolo e taglia, solo ordini non annullati. */
-export function buildDistributorExport(orders: any[], orderItems: any[], filters: OrderFilters = {}): ExportRow[] {
+export function buildDistributorExport(orders: any[], orderItems: any[], filters: OrderFilters = {}, catalog: OrderCatalogEntry[] = []): ExportRow[] {
+  orderItems = enrichOrderItems(orderItems, catalog);
   const valid = new Set(filterOrdersForList(orders, filters).filter((o) => !["annullato", "bozza"].includes(orderStage(o.status))).map((o) => o.id));
   const agg = new Map<string, ExportRow>();
   for (const item of orderItems) {
     if (!valid.has(item.orderId)) continue;
-    const key = `${item.nameSnapshot || ""}|${item.variantLabel || item.size || ""}|${item.variation || ""}|${item.unitPriceCents || 0}`;
+    const garment = String(item.nameSnapshot && item.nameSnapshot !== "Capo" ? item.nameSnapshot : `Articolo ${item.garmentId || ""}`.trim());
+    const key = `${item.garmentId || garment}|${garment}|${item.categorySnapshot || ""}|${item.variantLabel || item.size || ""}|${item.variation || ""}|${item.unitPriceCents || 0}`;
     const row = agg.get(key) || {
-      garment: String(item.nameSnapshot || ""), variant: String(item.variantLabel || item.size || ""), variation: String(item.variation || ""),
+      garment, garmentType: String(item.categorySnapshot || ""), variant: String(item.variantLabel || item.size || ""), variation: String(item.variation || ""),
       quantity: 0, unitPrice: Number(item.unitPriceCents || 0) / 100, lineTotal: 0,
     };
     row.quantity = Number(row.quantity) + Number(item.quantity || 0);
-    row.lineTotal = Number(row.lineTotal) + Number(item.lineTotalCents || 0) / 100;
+    row.lineTotal = Number(row.lineTotal) + (Number(item.lineTotalCents || 0) > 0 ? Number(item.lineTotalCents) : Number(item.quantity || 0) * Number(item.unitPriceCents || 0)) / 100;
     agg.set(key, row);
   }
   return [...agg.values()].sort((a, b) => String(a.garment).localeCompare(String(b.garment)) || String(a.variant).localeCompare(String(b.variant)) || String(a.variation).localeCompare(String(b.variation)));

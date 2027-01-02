@@ -9,7 +9,7 @@ import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { retryOrderNotificationAction, startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
-import { memberCanEditOrder, orderIsDraft, orderLineKey, primaryOrderForMember, variationFeeCents } from "@/lib/order-flow";
+import { enrichOrderItems, matchedExistingOrderLines, memberCanEditOrder, orderIsDraft, orderLineKey, orderPieces, primaryOrderForMember, variationFeeCents } from "@/lib/order-flow";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, formatDateTime } from "@/lib/utils";
@@ -53,7 +53,15 @@ export default async function OrderCampaignPage({
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const primaryOrder = primaryOrderForMember(myOrders);
   const primaryItems = primaryOrder ? orderItemsByOrder[primaryOrder.id] || [] : [];
-  const primaryByKey = new Map(primaryItems.map((item: any) => [orderLineKey(item.campaignItemId, item.variantId), item]));
+  const catalog = expanded.filter((entry) => entry.garment).map((entry) => ({
+    campaignItem: entry.ci,
+    garment: entry.garment,
+    variants: entry.variants,
+  }));
+  const primaryByKey = matchedExistingOrderLines(catalog, primaryItems);
+  for (const order of myOrders) {
+    orderItemsByOrder[order.id] = enrichOrderItems(orderItemsByOrder[order.id] || [], catalog);
+  }
   const editCheck = memberCanEditOrder(campaign, primaryOrder, session.member);
   const canOrder = editCheck.ok;
   const feeCents = variationFeeCents(campaign);
@@ -142,7 +150,7 @@ export default async function OrderCampaignPage({
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`qty_${ci.id}_${v.id}`}>Quantità </label>
-                            <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(existingLine?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input w-20 text-center" />
+                            <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(existingLine?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} data-initial-qty={Number(existingLine?.quantity || 0)} data-initial-variation={existingLine?.variation || ""} data-label={`${garment.name} · ${v.label || v.size}`} className="input w-20 text-center" />
                           </div>
                         </div>
                       );
@@ -156,7 +164,7 @@ export default async function OrderCampaignPage({
           )}
           <section className="card">
             <label className="label" htmlFor="order-notes">Note per la segreteria (facoltative)</label>
-            <textarea id="order-notes" name="notes" defaultValue={primaryOrder?.notes || ""} className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
+            <textarea id="order-notes" name="notes" defaultValue={primaryOrder?.notes || ""} data-initial-value={primaryOrder?.notes || ""} className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
               <p className="max-w-xl text-xs leading-relaxed text-nero/65">Bozza e ordine inviato restano modificabili fino alla chiusura. Ricevi conferma in-app, email, Telegram se collegato e push se attiva.</p>
               <div className="flex flex-wrap gap-2">
@@ -165,7 +173,7 @@ export default async function OrderCampaignPage({
               </div>
             </div>
           </section>
-          <OrderLiveTotal formId="order-form" variationFeeCents={feeCents} />
+          <OrderLiveTotal formId="order-form" variationFeeCents={feeCents} initialPieces={orderPieces(primaryItems)} initialTotalCents={Number(primaryOrder?.totalCents || 0)} />
         </form>
       ) : expanded.length ? null : (
         <Notice tone="info">Questa campagna non ha ancora articoli pubblicati.</Notice>

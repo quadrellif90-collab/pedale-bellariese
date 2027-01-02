@@ -224,6 +224,7 @@ import {
   notifyClothingOrder,
   parseOrderForm,
   retryClothingOrderNotification,
+  sendClothingOrderConfirmation,
   safeOrderSnapshot,
   saveClothingOrder,
 } from "@/lib/order-flow-server";
@@ -1059,6 +1060,9 @@ export async function submitOrderAction(fd: FormData) {
       mode,
       notes: str(fd, "notes"),
       inputs: parseOrderForm(fd, catalog),
+      confirmDiff: bool(fd, "confirm_diff"),
+      confirmZero: bool(fd, "confirm_zero"),
+      reason: str(fd, "reason"),
       expectedVersion: Number(str(fd, "expected_version")) || undefined,
     })
     const notification = await notifyClothingOrder({
@@ -6243,6 +6247,8 @@ export async function adminCreateOrderAction(fd: FormData) {
       notes: str(fd, "notes"),
       inputs: parseOrderForm(fd, catalog),
       reason: str(fd, "reason"),
+      confirmDiff: bool(fd, "confirm_diff"),
+      confirmZero: bool(fd, "confirm_zero"),
       expectedVersion: Number(str(fd, "expected_version")) || undefined,
     });
     const notification = await notifyClothingOrder({
@@ -6311,6 +6317,23 @@ export async function retryOrderNotificationAction(fd: FormData) {
   redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok: "notifica-riprovata" }));
 }
 
+
+export async function sendOrderConfirmationAction(fd: FormData) {
+  const back = safeBack(fd.get("back"), "/gestione/vestiario");
+  let error = "";
+  let ok = "conferma-ordine-inviata";
+  try {
+    const session = await requirePermission("clothing.manage");
+    if (!bool(fd, "confirm_send")) throw new Error("Controlla destinatario e canali, poi conferma l'invio.");
+    const order = await getDoc(COLLECTIONS.clothingOrders, str(fd, "order_id"));
+    if (!order) throw new Error("Ordine non trovato.");
+    const notification = await sendClothingOrderConfirmation({ actor: session, order });
+    if (notification.status === "fallita" || notification.status === "parziale") ok = "conferma-ordine-da-controllare";
+  } catch (e) { error = getErrorMessage(e); }
+  revalidatePath(back);
+  redirect(error ? withQuery(back, { errore: error }) : withQuery(back, { ok }));
+}
+
 export async function createOrderSnapshotAction(fd: FormData) {
   let error = "";
   try {
@@ -6330,8 +6353,8 @@ export async function emailOrderDocumentsAction(fd: FormData) {
   try {
     const session = await requirePermission("clothing.manage");
     if (!bool(fd, "confirm_send")) throw new Error("Conferma l'invio dopo aver controllato destinatario, documenti e anteprima.");
-    const kinds = fd.getAll("document_kinds").map(String).filter((v): v is OrderDocumentKind => ["riepilogo", "distributore", "soci"].includes(v));
-    const formats = fd.getAll("document_formats").map(String).filter((v): v is OrderDocumentFormat => ["xlsx", "csv", "pdf"].includes(v));
+    const kinds = ["completo"] as OrderDocumentKind[];
+    const formats = ["xlsx", "pdf"] as OrderDocumentFormat[];
     await emailOrderDocuments({
       actor: session,
       campaignId: str(fd, "campaign_id"),

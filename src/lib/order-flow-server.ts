@@ -26,16 +26,21 @@ import {
 import {
   buildOrderDocumentSections,
   buildOrderLines,
+  enrichOrderItems,
   buildOrderPdf,
   campaignOrderTotals,
   memberCanEditOrder,
   orderChangeSummary,
   orderIsDraft,
   orderLineKey,
+  orderConfirmationChannels,
   orderNotificationText,
+  orderPieces,
   orderVersionSnapshot,
   primaryOrderForMember,
   staffCanEditOrder,
+  unmatchedExistingOrderItems,
+  validateOrderEditSafety,
   ORDER_DOCUMENT_LABELS,
   type OrderActorKind,
   type OrderCatalogEntry,
@@ -115,6 +120,8 @@ export async function saveClothingOrder(input: {
   inputs: Record<string, OrderLineInput>;
   reason?: string;
   expectedVersion?: number;
+  confirmDiff?: boolean;
+  confirmZero?: boolean;
 }): Promise<{ order: any; items: any[]; created: boolean; summary: string }> {
   const { actor, actorKind, member, campaign, mode } = input;
   if (!member?.id) throw new Error("Socio non trovato.");
@@ -155,6 +162,18 @@ export async function saveClothingOrder(input: {
     ? await listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", existing.id)], null, 1000)
     : [];
   const built = buildOrderLines(catalog, input.inputs, campaign, existingItems);
+  validateOrderEditSafety({
+    actorKind,
+    existingItems,
+    newPieces: built.pieces,
+    reason: input.reason,
+    confirmDiff: input.confirmDiff,
+    confirmZero: input.confirmZero,
+  });
+  const unmatched = existing ? unmatchedExistingOrderItems(catalog, existingItems) : [];
+  if (unmatched.length) {
+    throw new Error("Alcune righe esistenti non sono agganciabili al catalogo corrente: salvataggio bloccato per non perderle. Contatta l'amministratore.");
+  }
   if (mode === "inviato" && !built.lines.length) throw new Error("Seleziona almeno un capo e una quantità.");
   const deliveredTotal = existingItems.reduce((sum, item) => sum + Number(item.deliveredQty || 0), 0);
   if (deliveredTotal > built.pieces) throw new Error("Non puoi ridurre l'ordine sotto i capi già ritirati.");
@@ -355,15 +374,18 @@ export async function notifyClothingOrder(input: {
   items: any[];
   actionLabel: string;
   notifyStaff?: boolean;
+  preserveOrderUpdatedAt?: boolean;
 }): Promise<Record<string, any>> {
   const now = new Date().toISOString();
   try {
     const base = await getBaseUrl().catch(() => "");
     const link = `${base}/area/vestiario/${input.campaign.id}`;
+    const catalog = await loadOrderCatalog(input.campaign.id).catch(() => []);
+    const displayItems = enrichOrderItems(input.items, catalog);
     const text = orderNotificationText({
       campaignName: input.campaign.name,
       order: input.order,
-      items: input.items,
+      items: displayItems,
       actionLabel: input.actionLabel,
       link,
     });
@@ -388,7 +410,7 @@ export async function notifyClothingOrder(input: {
     if (input.notifyStaff !== false && !orderIsDraft(input.order)) {
       const staff = await clothingStaffRecipients(input.actor.uid);
       if (staff.length) {
-        const totals = campaignOrderTotals([input.order], input.items);
+        const totals = campaignOrderTotals([input.order], displayItems);
         const staffText = [
           `Campagna **${input.campaign.name || "Vestiario"}**: ordine ${input.order.orderNumber || ""} ${input.actionLabel.toLowerCase()}.`,
           `Socio: **${fullName(input.member)}** · ${totals.pieces} pezzi · totale ${euro(input.order.totalCents)} · versione ${Number(input.order.version || 1)}.`,
@@ -426,7 +448,10 @@ export async function notifyClothingOrder(input: {
       updatedAt: now,
       error: "",
     };
-    await updateDoc(COLLECTIONS.clothingOrders, input.order.id, { notificationStatus, updatedAt: now }).catch(() => undefined);
+    await updateDoc(COLLECTIONS.clothingOrders, input.order.id, {
+      notificationStatus,
+      ...(input.preserveOrderUpdatedAt ? {} : { updatedAt: now }),
+    }).catch(() => undefined);
     return notificationStatus;
   } catch (error) {
     const notificationStatus = {
@@ -440,9 +465,80 @@ export async function notifyClothingOrder(input: {
       updatedAt: now,
       error: getErrorMessage(error).slice(0, 500),
     };
-    await updateDoc(COLLECTIONS.clothingOrders, input.order.id, { notificationStatus, updatedAt: now }).catch(() => undefined);
+    await updateDoc(COLLECTIONS.clothingOrders, input.order.id, {
+      notificationStatus,
+      ...(input.preserveOrderUpdatedAt ? {} : { updatedAt: now }),
+    }).catch(() => undefined);
     return notificationStatus;
   }
+}
+
+/** Anteprima canali conferma socio secondo collegamenti reali. */
+export async function clothingOrderConfirmationPreview(member: any) {
+  if (!member?.userId) return orderConfirmationChannels({ member });
+  const [telegram, push] = await Promise.all([
+    getDoc(COLLECTIONS.telegramLinks, member.userId).catch(() => null),
+    listDocs(COLLECTIONS.pushSubscriptions, [where("userId", "==", member.userId), where("active", "==", true)], null, 5).catch(() => []),
+  ]);
+  return orderConfirmationChannels({
+    member,
+    telegramLinked: Boolean(telegram?.active && telegram?.chatId),
+    pushActive: push.length > 0,
+  });
+}
+
+/**
+ * Invia/rinvia conferma al solo socio senza modificare righe, totale,
+ * stato o versione dell'ordine. Audit dedicato; retry tramite stato
+ * notifica esistente o nuovo invio manuale.
+ */
+export async function sendClothingOrderConfirmation(input: {
+  actor: OrderActor;
+  order: any;
+}): Promise<Record<string, any>> {
+  const order = input.order;
+  if (!order?.id) throw new Error("Ordine non trovato.");
+  if (orderIsDraft(order)) throw new Error("Ordine in bozza: invia prima l'ordine, poi la conferma al socio.");
+  if (orderStage(order.status) === "annullato") throw new Error("Ordine annullato: conferma non inviabile.");
+  const [member, campaign, items] = await Promise.all([
+    getDoc(COLLECTIONS.members, order.memberId),
+    getDoc(COLLECTIONS.orderCampaigns, order.campaignId),
+    listAllDocs(COLLECTIONS.orderItems, [where("orderId", "==", order.id)], null, 1000),
+  ]);
+  if (!member) throw new Error("Socio non trovato.");
+  if (!campaign) throw new Error("Campagna ordini non trovata.");
+  if (!orderPieces(items)) throw new Error("Ordine senza righe: conferma non inviabile.");
+  const channels = await clothingOrderConfirmationPreview(member);
+  if (!channels.some((channel) => channel.available)) {
+    throw new Error("Nessun canale disponibile per il socio: email mancante e account non collegato.");
+  }
+  const notification = await notifyClothingOrder({
+    actor: input.actor,
+    actorKind: "staff",
+    member,
+    campaign,
+    order,
+    items,
+    actionLabel: "Conferma ordine vestiario",
+    notifyStaff: false,
+    preserveOrderUpdatedAt: true,
+  });
+  await logAudit({
+    actorUserId: input.actor.uid,
+    actorName: input.actor.displayName || input.actor.email || "",
+    action: "ordine.conferma-inviata",
+    entityType: "clothing_order",
+    entityId: order.id,
+    summary: `Conferma ordine ${order.orderNumber || order.id} inviata al socio: ${notification.status} (${(notification.channels || []).join(", ") || "nessun canale"})`,
+    metadata: {
+      campaignId: order.campaignId,
+      memberId: order.memberId,
+      notificationStatus: notification.status,
+      channels: notification.channels || [],
+      messageId: notification.messageId || "",
+    },
+  });
+  return notification;
 }
 
 export async function retryClothingOrderNotification(order: any): Promise<Record<string, any>> {
@@ -506,15 +602,16 @@ const FORMAT_META: Record<OrderDocumentFormat, { contentType: string; extension:
 };
 
 export async function loadCampaignOrderData(campaignId: string) {
-  const [campaign, orders, items, members] = await Promise.all([
+  const [campaign, orders, items, members, catalog] = await Promise.all([
     getDoc(COLLECTIONS.orderCampaigns, campaignId),
     listAllDocs(COLLECTIONS.clothingOrders, [where("campaignId", "==", campaignId)], null, 3000),
     listAllDocs(COLLECTIONS.orderItems, [], null, 10000),
     listAllDocs(COLLECTIONS.members, [], null, 5000),
+    loadOrderCatalog(campaignId),
   ]);
   if (!campaign) throw new Error("Campagna ordini non trovata.");
   const orderIds = new Set(orders.map((o) => o.id));
-  return { campaign, orders, items: items.filter((item) => orderIds.has(item.orderId)), members };
+  return { campaign, orders, items: items.filter((item) => orderIds.has(item.orderId)), members, catalog };
 }
 
 export async function generateOrderDocuments(input: {
@@ -522,6 +619,7 @@ export async function generateOrderDocuments(input: {
   orders: any[];
   items: any[];
   members: any[];
+  catalog?: OrderCatalogEntry[];
   kinds: OrderDocumentKind[];
   formats: OrderDocumentFormat[];
   generatedAt?: string;
@@ -580,8 +678,8 @@ export async function createOrderSnapshot(input: {
 }): Promise<any> {
   const data = input.prepared?.data || await loadCampaignOrderData(input.campaignId);
   const generatedAt = input.prepared?.generatedAt || new Date().toISOString();
-  const kinds = input.kinds?.length ? input.kinds : (["riepilogo", "distributore", "soci"] as OrderDocumentKind[]);
-  const formats = input.formats?.length ? input.formats : (["xlsx", "csv", "pdf"] as OrderDocumentFormat[]);
+  const kinds = input.kinds?.length ? input.kinds : (["completo"] as OrderDocumentKind[]);
+  const formats = input.formats?.length ? input.formats : (["xlsx", "pdf"] as OrderDocumentFormat[]);
   const documents = input.prepared?.documents || await generateOrderDocuments({ ...data, kinds, formats, generatedAt });
   const sectionsByKind = buildOrderDocumentSections({ ...data, generatedAt });
   const totals = campaignOrderTotals(data.orders, data.items);
@@ -696,21 +794,23 @@ export async function emailOrderDocuments(input: {
 }): Promise<{ snapshot: any; documents: GeneratedOrderDocument[] }> {
   const to = normalizeEmail(input.to);
   if (!to || !to.includes("@")) throw new Error("Indirizzo email destinatario non valido.");
-  if (!input.kinds.length || !input.formats.length) throw new Error("Seleziona almeno un documento e un formato.");
   const data = await loadCampaignOrderData(input.campaignId);
   const generatedAt = new Date().toISOString();
+  // Decisione Filippo: email sempre solo Excel + PDF completi (2 allegati).
+  const kinds = ["completo"] as OrderDocumentKind[];
+  const formats = ["xlsx", "pdf"] as OrderDocumentFormat[];
   const documents = await generateOrderDocuments({
     ...data,
-    kinds: input.kinds,
-    formats: input.formats,
+    kinds,
+    formats,
     generatedAt,
   });
   const snapshot = await createOrderSnapshot({
     actor: input.actor,
     campaignId: input.campaignId,
     reason: `invio email a ${to}`,
-    kinds: input.kinds,
-    formats: input.formats,
+    kinds,
+    formats,
     prepared: { data, generatedAt, documents },
   });
   const base = await getBaseUrl().catch(() => "");
@@ -740,7 +840,7 @@ export async function emailOrderDocuments(input: {
     entityType: "order_campaign",
     entityId: input.campaignId,
     summary: `Inviati ${documents.length} documenti vestiario a ${to} (snapshot ${snapshot.id})`,
-    metadata: { snapshotId: snapshot.id, kinds: input.kinds, formats: input.formats },
+    metadata: { snapshotId: snapshot.id, kinds, formats, attachments: documents.length },
   });
   return { snapshot, documents };
 }

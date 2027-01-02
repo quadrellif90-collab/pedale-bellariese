@@ -300,12 +300,24 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
     };
   }
   if (list === "ordini" || list === "distributore" || list === "campagna-vestiario") {
-    const [orders, orderItems, members, campaigns] = await Promise.all([
+    const [orders, orderItems, members, campaigns, garments, variants, campaignItems] = await Promise.all([
       listAllDocs(COLLECTIONS.clothingOrders, [], null, 3000),
       listAllDocs(COLLECTIONS.orderItems, [], null, 10000),
       listAllDocs(COLLECTIONS.members, [], null, 5000),
       listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
+      listAllDocs(COLLECTIONS.garments, [], null, 1000),
+      listAllDocs(COLLECTIONS.garmentVariants, [], null, 3000),
+      listAllDocs(COLLECTIONS.campaignItems, [], null, 1000),
     ]);
+    const garmentsById = new Map(garments.map((garment) => [garment.id, garment]));
+    const catalogFor = (campaignId: string) => campaignItems
+      .filter((item) => item.campaignId === campaignId)
+      .map((campaignItem) => ({
+        campaignItem,
+        garment: garmentsById.get(campaignItem.garmentId),
+        variants: variants.filter((variant) => variant.garmentId === campaignItem.garmentId),
+      }))
+      .filter((entry) => entry.garment);
     const filters = { campagna: query.get("campagna") || "", stato: query.get("stato") || "" };
     if (list === "campagna-vestiario") {
       const campaign = campaigns.find((c) => c.id === filters.campagna) || campaigns[0];
@@ -317,14 +329,18 @@ async function buildExport(list: ExportList, query: URLSearchParams): Promise<Bu
         orders: campaignOrders,
         items: orderItems.filter((item) => orderIds.has(item.orderId)),
         members,
-      }).riepilogo;
+        catalog: catalogFor(campaign.id),
+      }).completo;
       return { columns: sections[0].columns, rows: sections[0].rows, sections, suffix: String(campaign.season || campaign.id).slice(0, 40) };
     }
+    const catalog = filters.campagna
+      ? catalogFor(filters.campagna)
+      : campaigns.flatMap((campaign) => catalogFor(campaign.id));
     return {
       columns: list === "distributore" ? DISTRIBUTOR_COLUMNS : ORDER_COLUMNS,
       rows: list === "distributore"
-        ? buildDistributorExport(orders, orderItems, filters)
-        : buildOrdersExport(orders, orderItems, filters, members, campaigns),
+        ? buildDistributorExport(orders, orderItems, filters, catalog)
+        : buildOrdersExport(orders, orderItems, filters, members, campaigns, catalog),
     };
   }
   const eventId = (query.get("evento") || "").trim();

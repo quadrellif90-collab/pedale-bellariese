@@ -20,9 +20,20 @@ import {
   createOrderSnapshotAction,
   emailOrderDocumentsAction,
   retryOrderNotificationAction,
+  sendOrderConfirmationAction,
 } from "@/app/actions";
 import OrderLiveTotal from "@/components/client/OrderLiveTotal";
-import { campaignOrderTotals, orderIsDraft, orderLineKey, variationFeeCents } from "@/lib/order-flow";
+import {
+  campaignOrderTotals,
+  enrichOrderItems,
+  matchedExistingOrderLines,
+  orderConfirmationChannels,
+  orderIsDraft,
+  orderLineKey,
+  orderPieces,
+  unmatchedExistingOrderItems,
+  variationFeeCents,
+} from "@/lib/order-flow";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage, isoToLocalInput, randomToken, todayInRome } from "@/lib/utils";
 import { exportUrl, sortOrdersForList } from "@/lib/exports";
 import {
@@ -51,10 +62,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
     campagna: typeof sp.campagna === "string" ? sp.campagna : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
   });
-  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [], orderItems: any[] = [], orderVersions: any[] = [], orderSnapshots: any[] = [];
+  let garments: any[] = [], variants: any[] = [], campaigns: any[] = [], items: any[] = [], orders: any[] = [], members: any[] = [], payments: any[] = [], orderItems: any[] = [], orderVersions: any[] = [], orderSnapshots: any[] = [], telegramLinks: any[] = [], pushSubscriptions: any[] = [];
   let loadError = "";
   try {
-    [garments, variants, campaigns, items, orders, members, payments, orderItems, orderVersions, orderSnapshots] = await Promise.all([
+    [garments, variants, campaigns, items, orders, members, payments, orderItems, orderVersions, orderSnapshots, telegramLinks, pushSubscriptions] = await Promise.all([
       listAllDocs(COLLECTIONS.garments, [], null, 500),
       listAllDocs(COLLECTIONS.garmentVariants, [], null, 1000),
       listAllDocs(COLLECTIONS.orderCampaigns, [], null, 500),
@@ -65,6 +76,8 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
       listAllDocs(COLLECTIONS.orderItems, [], null, 10000),
       listAllDocs(COLLECTIONS.orderVersions, [], null, 3000).catch(() => []),
       listAllDocs(COLLECTIONS.orderSnapshots, [], null, 300).catch(() => []),
+      listAllDocs(COLLECTIONS.telegramLinks, [], null, 2000).catch(() => []),
+      listAllDocs(COLLECTIONS.pushSubscriptions, [], null, 5000).catch(() => []),
     ]);
   } catch (error) {
     loadError = getErrorMessage(error);
@@ -103,6 +116,34 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   const missingMembers = members.filter((m) => m.status === "attivo" && !orderedMemberIds.has(m.id));
   const variantsByGarment: Record<string, any[]> = {};
   for (const v of variants) (variantsByGarment[v.garmentId] = variantsByGarment[v.garmentId] || []).push(v);
+  const catalogByCampaign: Record<string, any[]> = {};
+  for (const campaign of campaigns) {
+    catalogByCampaign[campaign.id] = items
+      .filter((ci) => ci.campaignId === campaign.id)
+      .map((campaignItem) => ({
+        campaignItem,
+        garment: garmentsById[campaignItem.garmentId],
+        variants: variantsByGarment[campaignItem.garmentId] || [],
+      }))
+      .filter((entry) => entry.garment);
+  }
+  const editLinesByOrder: Record<string, Map<string, any>> = {};
+  const unmatchedByOrder: Record<string, any[]> = {};
+  const displayItemsByOrder: Record<string, any[]> = {};
+  for (const order of orders) {
+    const catalog = catalogByCampaign[order.campaignId] || [];
+    const existing = itemsByOrder[order.id] || [];
+    editLinesByOrder[order.id] = matchedExistingOrderLines(catalog, existing);
+    unmatchedByOrder[order.id] = unmatchedExistingOrderItems(catalog, existing);
+    displayItemsByOrder[order.id] = enrichOrderItems(existing, catalog);
+  }
+  const telegramByUser = new Map(telegramLinks.filter((link) => link.active && link.chatId).map((link) => [String(link.id || link.userId), link]));
+  const pushUsers = new Set(pushSubscriptions.filter((sub) => sub.active !== false && sub.userId).map((sub) => String(sub.userId)));
+  const confirmationChannelsFor = (member: any) => orderConfirmationChannels({
+    member,
+    telegramLinked: Boolean(member?.userId && telegramByUser.has(String(member.userId))),
+    pushActive: Boolean(member?.userId && pushUsers.has(String(member.userId))),
+  });
 
   return (
     <div>
@@ -157,7 +198,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                         const g = garmentsById[ci.garmentId];
                         return (
                           <div key={ci.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper/70 px-3 py-2 text-sm">
-                            <span className="font-semibold">{g?.name || "Capo"}</span>
+                            <span className="font-semibold">{g?.name || `Articolo ${ci.garmentId}`}</span>
                             <span className="text-xs text-nero/65">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : g?.basePriceCents)} {ci.maxPerMember ? `· max ${ci.maxPerMember} pz` : ""}</span>
                           </div>
                         );
@@ -426,7 +467,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         <p className="mt-2 text-sm text-nero/65">{missingMembers.length} soci attivi senza ordine inviato in questa campagna{draftMemberIds.size ? ` (${draftMemberIds.size} con sola bozza)` : ""}{missingMembers.length ? `: ${missingMembers.slice(0, 40).map((m) => fullName(m)).join(", ")}${missingMembers.length > 40 ? "…" : ""}` : "."}</p>
         <details className="mt-4">
           <summary className="cursor-pointer text-sm font-bold uppercase tracking-[0.08em]">Inserisci o correggi ordine per un socio (anche non attivo)</summary>
-          <p className="mt-2 text-sm text-nero/65">Se il socio ha già l'ordine principale modificabile nella campagna, questo form lo aggiorna invece di duplicarlo. Per correggere un secondo ordine storico usa “Gestisci” sulla sua riga.</p>
+          <p className="mt-2 text-sm text-nero/65">Usa questo form per un nuovo ordine. Se il socio ha già un ordine, correggilo da “Gestisci → Correggi righe ordine”: lì quantità, taglie, variazioni e note sono precompilate e vedi le differenze prima di salvare. Il salvataggio vuoto/azzeramento senza motivo e conferma è bloccato.</p>
           <form id="staff-order-form" action={adminCreateOrderAction} className="mt-4 grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className="label" htmlFor="ao-member">Socio</label>
@@ -437,7 +478,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
             <div className="grid gap-3">
               {items.filter((ci) => !focusCampaign || ci.campaignId === focusCampaign.id).map((ci) => (
                 <div key={ci.id} className="rounded-2xl border border-nero/10 p-3">
-                  <p className="font-semibold">{garmentsById[ci.garmentId]?.name || "Capo"} · {euro(ci.priceCents || garmentsById[ci.garmentId]?.basePriceCents)}</p>
+                  <p className="font-semibold">{garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`} · {euro(ci.priceCents || garmentsById[ci.garmentId]?.basePriceCents)}</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
                       const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
@@ -480,21 +521,14 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               <SubmitButton variant="dark" className="btn-sm">Crea snapshot versionato</SubmitButton>
             </form>
           </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {([
-              ["campagna-vestiario", "Riepilogo completo"],
-              ["distributore", "Distributore articolo/taglia"],
-              ["ordini", "Ordini per socio"],
-            ] as const).map(([list, label]) => (
-              <div key={list} className="rounded-2xl border border-nero/10 p-3">
-                <p className="font-semibold">{label}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(["xlsx", "csv", "pdf"] as const).map((format) => (
-                    <a key={format} href={exportUrl(list, format, { campagna: focusCampaign.id })} className="btn-outline btn-sm"><Icon name="download" /> {format.toUpperCase()}</a>
-                  ))}
-                </div>
-              </div>
-            ))}
+          <div className="mt-4 rounded-2xl border border-nero/10 p-4">
+            <p className="font-semibold">Documento completo autoaggiornante</p>
+            <p className="mt-1 text-sm text-nero/65">Excel professionale multi-foglio e PDF completo con riepilogo, matrice ordini soci, distributore articolo/tipo/taglia, variazioni e chi manca. CSV disponibile solo come download dal gestionale.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href={exportUrl("campagna-vestiario", "xlsx", { campagna: focusCampaign.id })} className="btn-primary btn-sm"><Icon name="download" /> Excel completo</a>
+              <a href={exportUrl("campagna-vestiario", "pdf", { campagna: focusCampaign.id })} className="btn-outline btn-sm"><Icon name="download" /> PDF completo</a>
+              <a href={exportUrl("campagna-vestiario", "csv", { campagna: focusCampaign.id })} className="btn-outline btn-sm"><Icon name="download" /> CSV download</a>
+            </div>
           </div>
 
           <details className="mt-5 rounded-2xl border border-nero/10 p-4">
@@ -507,25 +541,17 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               </div>
               <div><label className="label" htmlFor="doc-subject">Oggetto</label><input id="doc-subject" name="subject" defaultValue={`Ordini vestiario · ${focusCampaign.name}`} className="input" /></div>
               <div><label className="label" htmlFor="doc-body">Messaggio / anteprima</label><textarea id="doc-body" name="body" defaultValue={`In allegato i documenti aggiornati della campagna ${focusCampaign.name}: ${focusTotals.orders} ordini, ${focusTotals.pieces} pezzi, totale ${euro(focusTotals.totalCents)}.`} className="textarea" /></div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <fieldset className="rounded-xl border border-nero/10 p-3">
-                  <legend className="px-1 text-sm font-bold">Documenti</legend>
-                  {[["riepilogo", "Riepilogo completo"], ["distributore", "Distributore"], ["soci", "Ordini per socio"]].map(([value, label]) => (
-                    <label key={value} className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="document_kinds" value={value} defaultChecked className="checkbox" /> {label}</label>
-                  ))}
-                </fieldset>
-                <fieldset className="rounded-xl border border-nero/10 p-3">
-                  <legend className="px-1 text-sm font-bold">Formati allegati</legend>
-                  {["xlsx", "csv", "pdf"].map((format) => (
-                    <label key={format} className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="document_formats" value={format} defaultChecked={format !== "csv"} className="checkbox" /> {format.toUpperCase()}</label>
-                  ))}
-                </fieldset>
+              <div className="rounded-xl border border-cyano/25 bg-cyano/[0.06] p-3 text-sm">
+                <strong>Allegati: solo 2 file completi</strong> — Excel completo (.xlsx) e PDF completo (.pdf). Il CSV non viene allegato e resta scaricabile dal gestionale.
+                <input type="hidden" name="document_kinds" value="completo" />
+                <input type="hidden" name="document_formats" value="xlsx" />
+                <input type="hidden" name="document_formats" value="pdf" />
               </div>
               <label className="flex items-start gap-2 rounded-xl bg-cream p-3 text-sm font-semibold">
                 <input type="checkbox" name="confirm_send" required className="checkbox mt-0.5" />
-                Confermo destinatario, documenti e messaggio: invia una sola email con allegati reali e salva snapshot/audit.
+                Confermo destinatario e messaggio: invia una sola email con Excel e PDF completi e salva snapshot/audit.
               </label>
-              <SubmitButton variant="primary">Invia email con allegati</SubmitButton>
+              <SubmitButton variant="primary">Invia email con Excel e PDF</SubmitButton>
             </form>
           </details>
 
@@ -537,9 +563,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                   <li key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-nero/10 p-3">
                     <span>{formatDateTime(snapshot.generatedAt)} · {snapshot.reason} · {snapshot.totals?.orders || 0} ordini · {snapshot.totals?.pieces || 0} pezzi · {euro(snapshot.totals?.totalCents || 0)} · {snapshot.status}{snapshot.emailedTo ? ` · inviato a ${snapshot.emailedTo}` : ""}</span>
                     <span className="flex flex-wrap gap-1">
-                      {(snapshot.files || []).slice(0, 9).map((file: any) => (
-                        <a key={`${file.kind}-${file.format}`} href={`/api/vestiario/snapshot/${snapshot.id}?tipo=${file.kind}&formato=${file.format}`} className="btn-outline btn-sm">{file.kind} {String(file.format).toUpperCase()}</a>
-                      ))}
+                      <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=xlsx`} className="btn-outline btn-sm">Excel completo</a>
+                      <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=pdf`} className="btn-outline btn-sm">PDF completo</a>
+                      <a href={`/api/vestiario/snapshot/${snapshot.id}?tipo=completo&formato=csv`} className="btn-outline btn-sm">CSV download</a>
                     </span>
                   </li>
                 ))}
@@ -556,13 +582,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
           <h2 className="panel-title">Ordini dei soci</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filteredOrders.length} risultati</span>
-            <a href={exportUrl("ordini", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV</a>
-            <a href={exportUrl("ordini", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> XLSX</a>
-            <a href={exportUrl("distributore", "xlsx", exportFilters)} className="btn-primary btn-sm"><Icon name="download" /> File distributore XLSX</a>
-            <a href={exportUrl("distributore", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Distributore CSV</a>
-            <a href={exportUrl("distributore", "pdf", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Distributore PDF</a>
-            <a href={exportUrl("campagna-vestiario", "xlsx", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Completo XLSX</a>
-            <a href={exportUrl("campagna-vestiario", "pdf", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> Completo PDF</a>
+            <a href={exportUrl("campagna-vestiario", "xlsx", exportFilters)} className="btn-primary btn-sm"><Icon name="download" /> Excel completo</a>
+            <a href={exportUrl("campagna-vestiario", "pdf", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> PDF completo</a>
+            <a href={exportUrl("campagna-vestiario", "csv", exportFilters)} className="btn-outline btn-sm"><Icon name="download" /> CSV download</a>
           </div>
         </div>
         {filteredOrders.length ? (
@@ -636,7 +658,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                           </form>
                           <div className="mt-4 border-t border-nero/10 pt-3 text-sm">
                             <p className="label">Anteprima ordine · versione {Number(o.version || 1)}</p>
-                            {(itemsByOrder[o.id] || []).length ? (itemsByOrder[o.id] || []).map((it: any) => (
+                            {(displayItemsByOrder[o.id] || []).length ? (displayItemsByOrder[o.id] || []).map((it: any) => (
                               <p key={it.id} className="flex justify-between gap-2 py-1"><span>{it.quantity} × {it.nameSnapshot} · {it.variantLabel || it.size}{it.variation ? ` · variazione: ${it.variation}${Number(it.variationFeeCents || 0) ? ` (+${euro(it.variationFeeCents)}/pz)` : " (supplemento non applicato)"}` : ""}</span><strong>{euro(it.lineTotalCents)}</strong></p>
                             )) : <p className="text-nero/60">Nessuna riga.</p>}
                             <p className="mt-2 flex justify-between border-t border-nero/10 pt-2"><span>Totale</span><strong>{euro(o.totalCents)}</strong></p>
@@ -652,6 +674,44 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 ) : null}
                               </div>
                             ) : null}
+
+                            {!orderIsDraft(o) && orderStage(o.status) !== "annullato" && orderPieces(displayItemsByOrder[o.id] || []) > 0 ? (() => {
+                              const recipient = membersById[o.memberId];
+                              const channels = confirmationChannelsFor(recipient);
+                              return (
+                                <details className="mt-4 rounded-xl border border-cyano/25 bg-cyano/[0.06] p-3">
+                                  <summary className="cursor-pointer font-bold">Invia conferma ordine al socio</summary>
+                                  <div className="mt-3 grid gap-3 text-sm">
+                                    <p>
+                                      Destinatario: <strong>{recipient ? fullName(recipient) : "Socio non trovato"}</strong>
+                                      {recipient?.email ? ` · ${recipient.email}` : " · email mancante"}
+                                    </p>
+                                    <ul className="grid gap-1 text-xs text-nero/70">
+                                      {channels.map((channel) => (
+                                        <li key={channel.key}>
+                                          <strong>{channel.label}:</strong> {channel.available ? "disponibile" : "non disponibile"} · {channel.detail}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                    <p className="text-xs text-nero/65">
+                                      Anteprima: ordine {o.orderNumber || o.id}, {orderPieces(displayItemsByOrder[o.id] || [])} pezzi, totale {euro(o.totalCents)}, stato {orderStatusLabel(o.status)}. L&apos;invio non modifica righe, totale, stato o versione.
+                                    </p>
+                                    <form action={sendOrderConfirmationAction} className="grid gap-3">
+                                      <input type="hidden" name="order_id" value={o.id} />
+                                      <input type="hidden" name="back" value="/gestione/vestiario" />
+                                      <label className="flex items-start gap-2 font-semibold">
+                                        <input type="checkbox" name="confirm_send" required className="checkbox mt-0.5" />
+                                        Confermo destinatario e canali disponibili qui sopra.
+                                      </label>
+                                      <SubmitButton variant="primary" className="btn-sm">Invia conferma al socio</SubmitButton>
+                                    </form>
+                                    {o.notificationStatus && ["fallita", "parziale"].includes(o.notificationStatus.status) ? (
+                                      <p className="text-xs text-nero/65">Ultimo invio {o.notificationStatus.status}: puoi usare “Riprova notifica” qui sopra oppure inviare una nuova conferma.</p>
+                                    ) : null}
+                                  </div>
+                                </details>
+                              );
+                            })() : null}
                             {(versionsByOrder[o.id] || []).length ? (
                               <details className="mt-3">
                                 <summary className="cursor-pointer font-bold">Storico versioni ({(versionsByOrder[o.id] || []).length})</summary>
@@ -671,26 +731,37 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
                                 <input type="hidden" name="expected_version" value={Number(o.version || 1)} />
                                 {items.filter((ci) => ci.campaignId === o.campaignId).map((ci) => (
                                   <div key={ci.id} className="rounded-xl border border-nero/10 p-2">
-                                    <p className="text-sm font-semibold">{garmentsById[ci.garmentId]?.name || "Capo"}</p>
+                                    <p className="text-sm font-semibold">{garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`}</p>
                                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                       {(variantsByGarment[ci.garmentId] || []).map((v: any) => {
-                                        const line = (itemsByOrder[o.id] || []).find((it: any) => orderLineKey(it.campaignItemId, it.variantId) === orderLineKey(ci.id, v.id));
+                                        const line = editLinesByOrder[o.id]?.get(orderLineKey(ci.id, v.id));
                                         const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garmentsById[ci.garmentId]?.basePriceCents || 0);
                                         return (
                                           <div key={v.id} className="grid grid-cols-[1fr_72px] items-end gap-2 rounded-lg bg-paper/60 p-2">
                                             <label className="text-xs">{v.label || v.size}<input name={`variation_${ci.id}_${v.id}`} defaultValue={line?.variation || ""} placeholder="Variazione" className="input mt-1 w-full" /></label>
-                                            <label className="text-xs font-bold uppercase">Qtà<input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(line?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} className="input mt-1 w-full text-center" /></label>
+                                            <label className="text-xs font-bold uppercase">Qtà<input name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(line?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} data-initial-qty={Number(line?.quantity || 0)} data-initial-variation={line?.variation || ""} data-label={`${garmentsById[ci.garmentId]?.name || `Articolo ${ci.garmentId}`} · ${v.label || v.size}`} className="input mt-1 w-full text-center" /></label>
                                           </div>
                                         );
                                       })}
                                     </div>
                                   </div>
                                 ))}
+                                {(unmatchedByOrder[o.id] || []).length ? (
+                                  <p className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-800">
+                                    {(unmatchedByOrder[o.id] || []).length} righe esistenti non agganciabili al catalogo corrente: salvataggio bloccato per non perderle.
+                                  </p>
+                                ) : null}
                                 <div className="grid gap-3 sm:grid-cols-2">
-                                  <label className="text-sm">Note<textarea name="notes" defaultValue={o.notes || ""} className="textarea mt-1" /></label>
-                                  <label className="text-sm">Motivo correzione<textarea name="reason" className="textarea mt-1" /></label>
+                                  <label className="text-sm">Note<textarea name="notes" defaultValue={o.notes || ""} data-initial-value={o.notes || ""} className="textarea mt-1" /></label>
+                                  <label className="text-sm">Motivo correzione<textarea name="reason" className="textarea mt-1" placeholder="Obbligatorio per azzerare tutte le righe" /></label>
                                 </div>
-                                <OrderLiveTotal formId={`staff-edit-${o.id}`} variationFeeCents={campaignsById[o.campaignId] ? variationFeeCents(campaignsById[o.campaignId]) : 0} />
+                                <OrderLiveTotal
+                                  formId={`staff-edit-${o.id}`}
+                                  variationFeeCents={campaignsById[o.campaignId] ? variationFeeCents(campaignsById[o.campaignId]) : 0}
+                                  initialPieces={orderPieces(displayItemsByOrder[o.id] || [])}
+                                  initialTotalCents={Number(o.totalCents || 0)}
+                                  requireDiffConfirmation
+                                />
                                 <div className="flex flex-wrap gap-2">
                                   <button type="submit" name="mode" value="bozza" className="btn-outline btn-sm">Salva bozza</button>
                                   <button type="submit" name="mode" value="inviato" className="btn-primary btn-sm">Salva correzione e conferma</button>
