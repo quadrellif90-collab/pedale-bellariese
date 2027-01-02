@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — coda soci unica nell'elenco
+
+- Rimossa da Gestione → Soci la sezione alta duplicata “Coda di approvazione / Richieste di iscrizione in attesa” e le sezioni separate collegamenti account/cambi email.
+- Unica superficie sotto: “Elenco soci e richieste” con filtro Coda e scorciatoie conteggiate (Da approvare, Iscrizioni, Collegamenti account, Cambi email, In attesa di attivazione), ricerca/filtri/ordinamento/paginazione esistenti.
+- Azioni nelle righe: approva/attiva richiesta iscrizione, approva/rifiuta collegamento account, approva/rifiuta cambio email; permessi `members.write` e audit delle azioni esistenti invariati, dettagli collegamento/cambio email visibili solo staff autorizzato.
+- Le schede già caricate `in_attesa` non sono più etichettate richieste di iscrizione: sono “in attesa di attivazione” e mantengono invito dalla riga.
+
 ## Aggiornamento 2027-01-02 — sicurezza inviti e collegamento schede soci (PR #261)
 
 - Invito personale legato a scheda/email/ruoli/override/nonce, scadenza/revoca/monouso con claim transazionale; dati scheda nascosti prima della verifica identità forte (codice fiscale oppure tessera + data di nascita), email mascherata.
