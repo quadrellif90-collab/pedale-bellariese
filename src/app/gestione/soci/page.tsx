@@ -5,11 +5,12 @@ import { requireStaffPage, hasPermission, getRolePermissionsMap } from "@/lib/au
 import { InviteGrantFields } from "@/components/client/InviteGrantFields";
 import { PERMISSIONS } from "@/lib/permissions";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
-import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction, revokeMemberInviteAction } from "@/app/actions";
+import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction, revokeMemberInviteAction, adminApproveMemberLinkAction, adminRejectMemberLinkAction, adminDecideEmailChangeAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
 import { duplicateGroups } from "@/lib/duplicate-members";
+import { canShowMemberInvite } from "@/lib/member-invite";
 import { ListToolbar } from "@/components/ListToolbar";
 import { pageParam, paginate, param, sortRows } from "@/lib/list-filters";
 import { Pagination } from "@/components/Pagination";
@@ -24,6 +25,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const session = await requireStaffPage("members.read");
   const q = param(sp,"q").toLowerCase(); const stato=param(sp,"stato"); const email=param(sp,"email"); const certificato=param(sp,"certificato"); const tessera=param(sp,"tessera"); const ordine=param(sp,"ordine"); const sort=param(sp,"sort")||"nome"; const dir=param(sp,"dir")||"asc";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
+  const ok = typeof sp.ok === "string" ? sp.ok : "";
   const [membersLoad, certsLoad, membershipsLoad, ordersLoad] = await Promise.all([
     loadOrError(() => listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), [] as any[]),
     loadOrError(() => listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), [] as any[]),
@@ -45,6 +47,8 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const inviteRoles = canInviteRoles ? await listAllDocs(COLLECTIONS.roles, [], null, 100).catch(()=>[]) : [];
   const invitePerms = canInviteRoles ? await getRolePermissionsMap().catch(()=>({})) : {};
   const duplicates = duplicateGroups(members);
+  const linkRequests = members.filter((m:any)=>m.linkSuggestedMemberId && ["in_attesa_admin","pronta_admin"].includes(m.linkRequestStatus));
+  const emailChanges = members.filter((m:any)=>m.emailChangeRequest?.status==="in_attesa_admin");
   const pending = members
     .filter((m) => m.status === "in_attesa")
     .sort((a, b) => String(b.joinedOn || b.createdAt || "").localeCompare(String(a.joinedOn || a.createdAt || "")));
@@ -68,8 +72,12 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
+      {ok === "invito-socio" ? <Notice tone="ok" className="mb-6">Invito socio inviato: link personale in attesa di attivazione.</Notice> : null}
+      {ok === "invito-socio-revocato" ? <Notice tone="ok" className="mb-6">Invito socio revocato: il link non è più valido.</Notice> : null}
 
       {duplicates.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati da verificare ({duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura: nessuna fusione automatica. Apri le schede e decidi quale tenere.</p><div className="mt-3 space-y-2">{duplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section> : null}
+      {canWrite && linkRequests.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Collegamenti account da approvare ({linkRequests.length})</h2><p className="mt-2 text-sm text-nero/65">Registrazione libera separata: tessere/certificati restano sulla scheda originale finché approvi. Telefono/nome sono solo suggerimenti, mai prova identità.</p><div className="mt-3 space-y-2">{linkRequests.map((m:any)=>{const target=members.find((x:any)=>x.id===m.linkSuggestedMemberId);return <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper/60 px-4 py-3 text-sm"><div><strong>{fullName(m)}</strong> · {m.email} → scheda <strong>{target?fullName(target):m.linkSuggestedMemberId}</strong><div className="text-xs text-nero/60">Match: {(m.linkMatchReasons||[]).join(", ")} · stato {m.linkRequestStatus}</div></div>{canWrite?<div className="flex gap-2"><form action={adminApproveMemberLinkAction}><input type="hidden" name="request_id" value={m.id}/><input type="hidden" name="target_id" value={m.linkSuggestedMemberId}/><SubmitButton variant="primary" className="btn-sm">Approva collegamento</SubmitButton></form><form action={adminRejectMemberLinkAction}><input type="hidden" name="request_id" value={m.id}/><SubmitButton variant="outline" className="btn-sm">Rifiuta</SubmitButton></form></div>:null}</div>})}</div></section> : null}
+      {canWrite && emailChanges.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Cambi email invito da approvare ({emailChanges.length})</h2><p className="mt-2 text-sm text-nero/65">Nuova email già verificata e identità controllata. Approvando, vecchio invito revocato: reinvia invito personale alla nuova email.</p><div className="mt-3 space-y-2">{emailChanges.map((m:any)=><div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper/60 px-4 py-3 text-sm"><div><strong>{fullName(m)}</strong> · {m.email} → {m.emailChangeRequest.email}</div>{canWrite?<div className="flex gap-2"><form action={adminDecideEmailChangeAction}><input type="hidden" name="member_id" value={m.id}/><input type="hidden" name="decision" value="approva"/><SubmitButton variant="primary" className="btn-sm">Approva email</SubmitButton></form><form action={adminDecideEmailChangeAction}><input type="hidden" name="member_id" value={m.id}/><input type="hidden" name="decision" value="rifiuta"/><SubmitButton variant="outline" className="btn-sm">Rifiuta</SubmitButton></form></div>:null}</div>)}</div></section> : null}
       {pending.length ? (
         <section className="card mb-6 border-cyano/25">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -113,7 +121,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
 
       {canWrite ? <details className="card mb-6" id="invito-guidato"><summary className="cursor-pointer list-none"><span className="panel-title">Invito socio guidato con ruoli e permessi</span><span className="mt-1 block text-sm text-nero/65">Scegli socio da dropdown, più ruoli e override; anteprima permessi effettivi prima invio. Permessi solo dopo wizard attivazione.</span></summary>
       <form action={sendMemberInviteAction} className="mt-5 grid gap-4">
-        <div><label htmlFor="invite-member" className="label">Socio *</label><select id="invite-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.filter((m:any)=>m.email&&!m.wizardCompletedAt&&!m.contactOnly&&!m.inviteDisabled).map((m:any)=><option key={m.id} value={m.id}>{fullName(m)} · {m.email} · {m.status||""}</option>)}</select></div>
+        <div><label htmlFor="invite-member" className="label">Socio *</label><select id="invite-member" name="member_id" required className="select"><option value="">Scegli socio…</option>{members.filter((m:any)=>canShowMemberInvite(m)).map((m:any)=><option key={m.id} value={m.id}>{fullName(m)} · {m.email} · {m.status||""}</option>)}</select></div>
         {canInviteRoles ? <InviteGrantFields roles={inviteRoles.map((r:any)=>({id:r.id,name:r.name,description:r.description,permissions:r.id==="admin"?PERMISSIONS.map(p=>p.key):invitePerms[r.id]||[]}))} permissions={[...PERMISSIONS]} defaultRoleIds={["atleta"]} /> : <><input type="hidden" name="role_ids" value="atleta"/><p className="text-sm text-nero/65">Ruolo Atleta. Per ruoli staff serve permesso Utenti e ruoli: usa Gestione → Utenti e ruoli.</p></>}
         <div><label htmlFor="invite-days" className="label">Scadenza link</label><select id="invite-days" name="expires_days" className="select" defaultValue="14"><option value="7">7 giorni</option><option value="14">14 giorni</option><option value="30">30 giorni</option></select></div>
         <SubmitButton variant="primary" pendingLabel="Invio…">Invia invito guidato</SubmitButton>
@@ -166,7 +174,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                       <td>
                         <div className="flex flex-wrap gap-2">
                           <Link href={`/gestione/soci/${m.id}`} className="btn-outline btn-sm">Scheda <Icon name="arrow" /></Link>
-                          {canWrite && m.email && !m.wizardCompletedAt ? (
+                          {canWrite && canShowMemberInvite(m) ? (
                             <form action={sendMemberInviteAction}>
                               <input type="hidden" name="member_id" value={m.id} />
                               <SubmitButton variant="dark" className="btn-sm" pendingLabel="Invio…">{m.inviteSentAt ? "Reinvia invito" : "Invita ad attivare"}</SubmitButton>
