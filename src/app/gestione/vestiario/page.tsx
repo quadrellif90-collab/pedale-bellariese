@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import GarmentPopup from "@/components/GarmentPopup";
 import { mediaUrl } from "@/lib/storage";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
@@ -27,6 +27,8 @@ import {
 } from "@/lib/order-filters";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { remainingCentsForTarget } from "@/lib/payment-balance";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches,param,sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +69,10 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
   for (const c of campaigns) campaignsById[c.id] = c;
   campaigns.sort((a, b) => String(b.opensAt || "").localeCompare(String(a.opensAt || "")));
   orders = sortOrdersForList(orders);
-  const filteredOrders = filterOrdersForList(orders, filters);
+  const q=param(sp,"q"),pagamento=param(sp,"pagamento"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const capoQ=param(sp,"capo_q"),categoria=param(sp,"categoria"),capoSort=param(sp,"capo_sort")||"nome",capoDir=param(sp,"capo_dir")||"asc",capoStato=param(sp,"capo_stato");
+  const filteredGarments=sortRows(garments.filter((g:any)=>matches(capoQ,g.name,g.category,g.description)&&(!categoria||g.category===categoria)&&(!capoStato||(capoStato==="attivo"?g.active!==false:g.active===false))),capoSort,capoDir,(g:any,k:string)=>k==="prezzo"?g.basePriceCents||0:k==="categoria"?g.category||"":g.name||"",["nome","prezzo","categoria"],"nome");
+  const filteredOrders = sortRows(filterOrdersForList(orders,filters).filter((o:any)=>matches(q,fullName(membersById[o.memberId]||{}),campaignsById[o.campaignId]?.name,o.id)&&(!pagamento||String(o.paymentStatus||"")===pagamento)),sort,dir,(o:any,k:string)=>k==="totale"?o.totalCents||0:k==="nome"?fullName(membersById[o.memberId]||{}):k==="stato"?o.status||"":o.createdAt||o.submittedAt||"",["data","totale","nome","stato"],"data");
   const hasFilters = hasOrderFilters(filters);
   const exportFilters = { campagna: filters.campaign, stato: filters.status };
   const openCampaigns = campaigns.filter((c) => campaignEffectiveStatus(c) === "open");
@@ -261,9 +266,9 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h2 className="panel-title mb-4">Magazzino</h2><div className="mb-6 grid gap-3 sm:grid-cols-3"><div className="card-flat"><div className="eyebrow">Pezzi a magazzino</div><div className="stat-value">{variants.reduce((a,v)=>a+Number(v.stockQty||0),0)}</div></div><div className="card-flat"><div className="eyebrow">Varianti a zero</div><div className="stat-value">{variants.filter(v=>Number(v.stockQty||0)<=0).length}</div></div><div className="card-flat"><div className="eyebrow">Capi catalogo</div><div className="stat-value">{garments.length}</div></div></div><h2 className="panel-title mb-4">Capi e varianti</h2>
+          <h2 className="panel-title mb-4">Magazzino</h2><div className="mb-6 grid gap-3 sm:grid-cols-3"><div className="card-flat"><div className="eyebrow">Pezzi a magazzino</div><div className="stat-value">{variants.reduce((a,v)=>a+Number(v.stockQty||0),0)}</div></div><div className="card-flat"><div className="eyebrow">Varianti a zero</div><div className="stat-value">{variants.filter(v=>Number(v.stockQty||0)<=0).length}</div></div><div className="card-flat"><div className="eyebrow">Capi catalogo</div><div className="stat-value">{garments.length}</div></div></div><h2 className="panel-title mb-4">Capi e varianti</h2><ListToolbar action="/gestione/vestiario" q={capoQ} qName="capo_q" sortName="capo_sort" dirName="capo_dir" placeholder="Cerca capo…" total={garments.length} shown={filteredGarments.length} sort={capoSort} dir={capoDir} sortOptions={[{value:"nome",label:"Nome capo"},{value:"prezzo",label:"Prezzo"},{value:"categoria",label:"Categoria"}]} fields={[{name:"categoria",label:"Categoria",value:categoria,options:[...new Set(garments.map((g:any)=>g.category).filter(Boolean))].map((x:any)=>({value:x,label:x}))},{name:"capo_stato",label:"Stato capo",value:capoStato,options:[{value:"attivo",label:"Attivo"},{value:"inattivo",label:"Inattivo"}]}]} />
           <div className="space-y-4">
-            {garments.length ? garments.map((g) => {
+            {filteredGarments.length ? filteredGarments.map((g) => {
               const vs = variants.filter((v) => v.garmentId === g.id);
               return (
                 <article key={g.id} className="card-flat">
@@ -420,30 +425,7 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
         </details>
       </section>
 
-      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_190px_auto]">
-        <div>
-          <label className="label" htmlFor="ord-campaign">Campagna ordini</label>
-          <select id="ord-campaign" name="campagna" defaultValue={filters.campaign} className="select">
-            <option value="">Tutte</option>
-            {campaigns.map((c) => (
-              <option key={c.id} value={c.id}>{c.name || "Campagna"}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="ord-status">Stato dell&apos;ordine</label>
-          <select id="ord-status" name="stato" defaultValue={filters.status} className="select">
-            <option value="">Tutti</option>
-            {ORDER_STATUS_OPTIONS.map((status) => (
-              <option key={status.value} value={status.value}>{status.label}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
-          <a href="/gestione/vestiario" className="btn-ghost">Azzera filtri</a>
-        </div>
-      </form>
+      <div className="mt-8"><ListToolbar action="/gestione/vestiario" q={q} placeholder="Socio, campagna, ordine…" total={orders.length} shown={filteredOrders.length} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data ordine"},{value:"totale",label:"Totale"},{value:"nome",label:"Nome socio"},{value:"stato",label:"Stato"}]} fields={[{name:"campagna",label:"Campagna",value:filters.campaign,options:campaigns.map((c:any)=>({value:c.id,label:c.name||"Campagna"}))},{name:"stato",label:"Stato ordine",value:filters.status,options:ORDER_STATUS_OPTIONS},{name:"pagamento",label:"Pagamento",value:pagamento,options:[{value:"da_pagare",label:"Da pagare"},{value:"pagato",label:"Pagato"},{value:"parziale",label:"Parziale"}]}]} /></div>
 
       <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

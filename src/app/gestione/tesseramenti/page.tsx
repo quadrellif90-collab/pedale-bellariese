@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
@@ -20,6 +20,8 @@ import { membershipTypesForSeason } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { remainingCentsForTarget } from "@/lib/payment-balance";
 import { MembershipImportForm } from "@/components/client/MembershipImportForm";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches,param,sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
   const importCount = typeof sp.importate === "string" ? sp.importate.trim() : "";
   const importDuplicates = typeof sp.duplicati === "string" ? sp.duplicati.trim() : "";
-  const canPay = hasPermission(session, "payments.manage");
+  const canPay = hasPermission(session, "payments.manage"); const q=param(sp,"q"),stato=param(sp,"stato"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
   const filters = normalizeMembershipFilters({
     stagione: typeof sp.stagione === "string" ? sp.stagione : String(activeYear),
     tipo: typeof sp.tipo === "string" ? sp.tipo : "",
@@ -70,7 +72,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
     return sum + (plan.hasPlan ? plan.remainingCents : Number(m.feeCents || 0));
   }, 0);
   const unpaidMembers = members.filter((m) => m.status === "attivo" && !current.some((ms) => ms.memberId === m.id));
-  const filtered = filterMembershipsForList(memberships, filters);
+  const filtered = sortRows(filterMembershipsForList(memberships,filters).filter((m:any)=>matches(q,fullName(membersById[m.memberId]||{}),m.cardNumber,m.membershipNumber,m.membershipTypeName)&&(!stato||m.status===stato)),sort,dir,(m:any,k:string)=>k==="scadenza"?m.validTo||m.expiresOn||"9999":k==="quota"?m.feeCents||0:k==="stagione"?m.seasonYear||0:k==="stato"?m.status||"":fullName(membersById[m.memberId]||{}),["nome","scadenza","quota","stagione","stato"],"nome");
   const hasFilters = Boolean(filters.type || filters.payment || (filters.season && filters.season !== String(activeYear)));
   const exportFilters = { stagione: filters.season, tipo: filters.type, pagamento: filters.payment };
   const seasonOptions = Array.from(
@@ -133,39 +135,7 @@ export default async function MembershipsAdminPage({ searchParams }: { searchPar
         <StatCard label="Soci attivi senza tessera" value={String(unpaidMembers.length)} hint="Da verificare con la segreteria" />
       </div>
 
-      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[150px_1fr_190px_auto]">
-        <div>
-          <label className="label" htmlFor="ms-season">Stagione</label>
-          <select id="ms-season" name="stagione" defaultValue={filters.season} className="select">
-            <option value="">Tutte</option>
-            {seasonOptions.map((season) => (
-              <option key={season} value={season}>{season}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="ms-type">Tipo di tesseramento</label>
-          <select id="ms-type" name="tipo" defaultValue={filters.type} className="select">
-            <option value="">Tutti</option>
-            {typeOptions.map((type) => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="ms-payment">Stato del pagamento</label>
-          <select id="ms-payment" name="pagamento" defaultValue={filters.payment} className="select">
-            <option value="">Tutti</option>
-            {MEMBERSHIP_PAYMENT_STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>{status.label}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
-          <a href="/gestione/tesseramenti" className="btn-ghost">Azzera filtri</a>
-        </div>
-      </form>
+      <div className="mt-8"><ListToolbar action="/gestione/tesseramenti" q={q} placeholder="Socio, numero tessera, tipo…" total={memberships.length} shown={filtered.length} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome socio"},{value:"scadenza",label:"Scadenza"},{value:"quota",label:"Quota"},{value:"stagione",label:"Stagione"},{value:"stato",label:"Stato"}]} fields={[{name:"stagione",label:"Stagione",value:filters.season,options:seasonOptions.map(x=>({value:x,label:x}))},{name:"tipo",label:"Tipo",value:filters.type,options:typeOptions.map(x=>({value:x,label:x}))},{name:"pagamento",label:"Pagamento",value:filters.payment,options:MEMBERSHIP_PAYMENT_STATUSES.map(x=>({value:x.value,label:x.label}))},{name:"stato",label:"Stato tessera",value:stato,options:[{value:"attiva",label:"Attiva"},{value:"scaduta",label:"Scaduta"},{value:"sospesa",label:"Sospesa"}]}]} /></div>
 
       <div className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

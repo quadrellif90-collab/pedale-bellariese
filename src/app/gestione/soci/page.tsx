@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
@@ -8,6 +8,8 @@ import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
 import { duplicateGroups } from "@/lib/duplicate-members";
+import { ListToolbar } from "@/components/ListToolbar";
+import { param, sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -16,19 +18,20 @@ export const metadata = { title: "Soci" };
 export default async function MembersAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const session = await requireStaffPage("members.read");
-  const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
-  const stato = typeof sp.stato === "string" ? sp.stato : "";
+  const q = param(sp,"q").toLowerCase(); const stato=param(sp,"stato"); const email=param(sp,"email"); const certificato=param(sp,"certificato"); const tessera=param(sp,"tessera"); const ordine=param(sp,"ordine"); const sort=param(sp,"sort")||"nome"; const dir=param(sp,"dir")||"asc";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   let members: any[] = [];
-  let certs: any[] = [];
+  let certs: any[] = []; let memberships:any[]=[]; let orders:any[]=[];
   let loadError = "";
   try {
-    [members, certs] = await Promise.all([listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000)]);
+    [members, certs, memberships, orders] = await Promise.all([listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), listAllDocs(COLLECTIONS.memberships, [], null, 5000), listAllDocs(COLLECTIONS.clothingOrders, [], null, 5000)]);
   } catch (error) {
     loadError = getErrorMessage(error);
   }
   const latest = latestCertificateByMember(certs);
-  const filtered = filterMembersForList(members, { q, stato });
+  const cardMembers=new Set(memberships.filter((x:any)=>x.status==="attivo"||x.seasonYear===new Date().getFullYear()).map((x:any)=>x.memberId));
+  const orderMembers=new Set(orders.filter((x:any)=>x.status!=="annullato").map((x:any)=>x.memberId));
+  const filtered = sortRows(filterMembersForList(members,{q,stato}).filter((m:any)=>(!email||(email==="si"?!!m.email:!m.email))&&(!certificato||certificateStatus(latest[m.id]||null).code===certificato)&&(!tessera||(tessera==="si"?cardMembers.has(m.id):!cardMembers.has(m.id)))&&(!ordine||(ordine==="si"?orderMembers.has(m.id):!orderMembers.has(m.id)))),sort,dir,(m:any,k:string)=>k==="stato"?m.status:k==="scadenza"?latest[m.id]?.expiresOn||"9999":k==="iscrizione"?m.joinedOn||"":k==="email"?m.email||"":fullName(m),["nome","stato","scadenza","iscrizione","email"],"nome");
   const canWrite = hasPermission(session, "members.write");
   const duplicates = duplicateGroups(members);
   const pending = members
@@ -97,25 +100,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
         </section>
       ) : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
-        <div>
-          <label className="label" htmlFor="member-q">Cerca</label>
-          <input id="member-q" name="q" defaultValue={q} className="input" placeholder="Nome, email, codice fiscale, città …" />
-        </div>
-        <div>
-          <label className="label" htmlFor="member-status">Stato</label>
-          <select id="member-status" name="stato" defaultValue={stato} className="select">
-            <option value="">Tutti</option>
-            <option value="in_attesa">In attesa</option>
-            <option value="attivo">Attivo</option>
-            <option value="sospeso">Sospeso</option>
-            <option value="cessato">Cessato</option>
-          </select>
-        </div>
-        <div className="flex items-end">
-          <SubmitButton variant="dark" className="w-full sm:w-auto"><Icon name="search" /> Filtra</SubmitButton>
-        </div>
-      </form>
+      <ListToolbar action="/gestione/soci" q={q} placeholder="Nome, email, tessera, città…" total={members.length} shown={filtered.length} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome"},{value:"stato",label:"Stato"},{value:"scadenza",label:"Scadenza certificato"},{value:"iscrizione",label:"Iscrizione"},{value:"email",label:"Email"}]} fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"in_attesa",label:"In attesa"},{value:"attivo",label:"Attivo"},{value:"sospeso",label:"Sospeso"},{value:"cessato",label:"Cessato"}]},{name:"email",label:"Email",value:email,options:[{value:"si",label:"Con email"},{value:"no",label:"Senza email"}]},{name:"certificato",label:"Certificato",value:certificato,options:[{value:"valido",label:"Valido"},{value:"in_scadenza",label:"In scadenza"},{value:"scaduto",label:"Scaduto"},{value:"assente",label:"Assente"},{value:"in_attesa",label:"In verifica"}]},{name:"tessera",label:"Tessera",value:tessera,options:[{value:"si",label:"Con tessera"},{value:"no",label:"Senza tessera"}]},{name:"ordine",label:"Ordine vestiario",value:ordine,options:[{value:"si",label:"Con ordine"},{value:"no",label:"Senza ordine"}]}]} />
 
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

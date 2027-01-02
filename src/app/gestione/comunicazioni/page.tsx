@@ -32,6 +32,8 @@ import {
   STAFF_DIGEST_WEEKDAYS,
 } from "@/lib/staff-digest";
 
+import { ListToolbar } from "@/components/ListToolbar";
+import { param,sortRows } from "@/lib/list-filters";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Comunicazioni" };
@@ -42,7 +44,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const filters = normalizeCampaignFilters({
-    testo: typeof sp.testo === "string" ? sp.testo : "",
+    testo: typeof sp.q === "string" ? sp.q : typeof sp.testo === "string" ? sp.testo : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
     dal: typeof sp.dal === "string" ? sp.dal : "",
     al: typeof sp.al === "string" ? sp.al : "",
@@ -63,7 +65,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
     loadError = error instanceof Error ? error.message : "Errore nel caricamento";
   }
   messages.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  const filteredMessages = filterCampaigns(messages, filters);
+  const canale=param(sp,"canale"),categoria=param(sp,"categoria"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc"; const filteredMessages = sortRows(filterCampaigns(messages,filters).filter((m:any)=>(!canale||(m.channels||[]).includes(canale))&&(!categoria||m.category===categoria)),sort,dir,(m:any,k:string)=>k==="titolo"?m.title||"":k==="stato"?m.status||"":m.createdAt||"",["data","titolo","stato"],"data");
   const hasFilters = hasCampaignFilters(filters);
   const printParams = new URLSearchParams();
   if (filters.status) printParams.set("stato", filters.status);
@@ -672,39 +674,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
         </section>
       ) : null}
 
-      <form method="get" className="card-flat mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_170px_150px_150px_auto]">
-        <div>
-          <label className="label" htmlFor="comm-q">Cerca</label>
-          <input
-            id="comm-q"
-            name="testo"
-            defaultValue={filters.q}
-            className="input"
-            placeholder="Titolo o oggetto"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="comm-status">Stato</label>
-          <select id="comm-status" name="stato" defaultValue={filters.status} className="select">
-            <option value="">Tutti</option>
-            {CAMPAIGN_STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>{status.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="comm-dal">Dal</label>
-          <input id="comm-dal" name="dal" type="date" defaultValue={filters.from} className="input" />
-        </div>
-        <div>
-          <label className="label" htmlFor="comm-al">Al</label>
-          <input id="comm-al" name="al" type="date" defaultValue={filters.to} className="input" />
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
-          <a href="/gestione/comunicazioni" className="btn-ghost">Azzera filtri</a>
-        </div>
-      </form>
+      <div className="mt-8"><ListToolbar action="/gestione/comunicazioni" q={filters.q} placeholder="Titolo o oggetto…" total={messages.length} shown={filteredMessages.length} sort={sort} dir={dir} extra={{...(filters.from?{dal:filters.from}:{}),...(filters.to?{al:filters.to}:{})}} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo"},{value:"stato",label:"Stato"}]} fields={[{name:"stato",label:"Stato",value:filters.status,options:CAMPAIGN_STATUSES},{name:"canale",label:"Canale",value:canale,options:[{value:"email",label:"Email"},{value:"inapp",label:"Centro notifiche"},{value:"telegram",label:"Telegram"},{value:"push",label:"Push"}]},{name:"categoria",label:"Categoria",value:categoria,options:[{value:"servizio",label:"Servizio"},{value:"marketing",label:"Marketing"},{value:"news",label:"News"}]}]} /></div>
 
       <section className="card mt-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

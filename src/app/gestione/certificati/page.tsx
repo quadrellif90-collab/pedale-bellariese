@@ -1,10 +1,12 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { certificateStatus } from "@/lib/domain";
 import { reviewCertificateAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches,param,sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
   const sp = await searchParams;
   await requireStaffPage("certificates.verify");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  const ok = typeof sp.ok === "string" ? sp.ok : "";
+  const ok = typeof sp.ok === "string" ? sp.ok : ""; const q=param(sp,"q"),stato=param(sp,"stato"),scadenza=param(sp,"scadenza"),file=param(sp,"file"),sort=param(sp,"sort")||"scadenza",dir=param(sp,"dir")||"asc";
   let certs: any[] = [];
   let members: any[] = [];
   let loadError = "";
@@ -25,9 +27,9 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
   }
   const membersById: Record<string, any> = {};
   for (const m of members) membersById[m.id] = m;
-  certs.sort((a, b) => String(b.uploadedAt || "").localeCompare(String(a.uploadedAt || "")));
-  const pending = certs.filter((c) => c.reviewStatus === "in_attesa");
-  const reviewed = certs.filter((c) => c.reviewStatus !== "in_attesa");
+  const filteredCerts=sortRows(certs.filter(c=>matches(q,fullName(membersById[c.memberId]||{}),membersById[c.memberId]?.email,c.certType,c.doctorName)&&(!stato||c.reviewStatus===stato)&&(!scadenza||certificateStatus(c).code===scadenza)&&(!file||(file==="si"?!!c.fileId:!c.fileId))),sort,dir,(c:any,k:string)=>k==="nome"?fullName(membersById[c.memberId]||{}):k==="caricato"?c.uploadedAt||"":k==="stato"?c.reviewStatus||"":c.expiresOn||"9999",["scadenza","nome","caricato","stato"],"scadenza");
+  const pending = filteredCerts.filter((c) => c.reviewStatus === "in_attesa");
+  const reviewed = filteredCerts.filter((c) => c.reviewStatus !== "in_attesa");
   const back = "/gestione/certificati";
 
   const renderCert = (c: any) => {
@@ -99,6 +101,7 @@ export default async function CertificatesAdminPage({ searchParams }: { searchPa
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok ? <Notice tone="ok" className="mb-6">Certificato {ok === "approvato" ? "approvato" : "rifiutato"}.</Notice> : null}
 
+      <ListToolbar action="/gestione/certificati" q={q} placeholder="Socio, email, tipo, medico…" total={certs.length} shown={filteredCerts.length} sort={sort} dir={dir} sortOptions={[{value:"scadenza",label:"Scadenza"},{value:"nome",label:"Nome socio"},{value:"caricato",label:"Caricamento"},{value:"stato",label:"Stato verifica"}]} fields={[{name:"stato",label:"Verifica",value:stato,options:[{value:"in_attesa",label:"In attesa"},{value:"approvato",label:"Approvato"},{value:"rifiutato",label:"Rifiutato"}]},{name:"scadenza",label:"Scadenza",value:scadenza,options:[{value:"valido",label:"Valido"},{value:"in_scadenza",label:"In scadenza"},{value:"scaduto",label:"Scaduto"}]},{name:"file",label:"File",value:file,options:[{value:"si",label:"Con file"},{value:"no",label:"Senza file"}]}]} />
       <section className="mb-10">
         <h2 className="panel-title mb-4">In attesa di verifica</h2>
         {pending.length ? <div className="space-y-4">{pending.map(renderCert)}</div> : <div className="rounded-2xl border border-dashed border-cyano/30 bg-cyano/[0.05] px-6 py-8 text-center text-sm text-cyano-dark">Nessun certificato in attesa. Ottimo lavoro!</div>}

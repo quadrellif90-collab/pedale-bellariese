@@ -13,6 +13,8 @@ import {
   hasEventFilters,
   normalizeEventFilters,
 } from "@/lib/event-filters";
+import { ListToolbar } from "@/components/ListToolbar";
+import { param,sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       : "";
   const serie = typeof sp.serie === "string" ? sp.serie.trim() : "";
   const filters = normalizeEventFilters({
-    testo: typeof sp.testo === "string" ? sp.testo : "",
+    testo: typeof sp.q === "string" ? sp.q : typeof sp.testo === "string" ? sp.testo : "",
     tipo: typeof sp.tipo === "string" ? sp.tipo : "",
     stato: typeof sp.stato === "string" ? sp.stato : "",
     periodo: typeof sp.periodo === "string" ? sp.periodo : "",
@@ -65,7 +67,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   }
   const eventsForList = serie ? events.filter((e) => String(e.seriesId || "") === serie) : events;
   const filtered = filterEventsForList(eventsForList, filters, now);
-  const hasFilters = hasEventFilters(filters);
+  const sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"asc"; const filteredSorted=sortRows(filtered,sort,dir,(e:any,k:string)=>k==="titolo"?e.title||"":k==="iscritti"?(byEvent[e.id]?.confirmed||0):k==="stato"?e.status||"":e.startAt||"",["data","titolo","iscritti","stato"],"data"); const hasFilters = hasEventFilters(filters);
 
   return (
     <div>
@@ -107,50 +109,14 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
         </Notice>
       ) : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_165px_165px_165px_auto]">
-        {serie ? <input type="hidden" name="serie" value={serie} /> : null}
-        <div>
-          <label className="label" htmlFor="ev-q">Cerca</label>
-          <input id="ev-q" name="testo" defaultValue={filters.q} className="input" placeholder="Titolo, luogo, descrizione" />
-        </div>
-        <div>
-          <label className="label" htmlFor="ev-type">Tipo</label>
-          <select id="ev-type" name="tipo" defaultValue={filters.type} className="select">
-            <option value="">Tutti</option>
-            {EVENT_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>{type.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="ev-status">Stato</label>
-          <select id="ev-status" name="stato" defaultValue={filters.status} className="select">
-            <option value="">Tutti</option>
-            {EVENT_STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>{status.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="ev-period">Periodo</label>
-          <select id="ev-period" name="periodo" defaultValue={filters.period} className="select">
-            {EVENT_PERIODS.map((period) => (
-              <option key={period.value} value={period.value}>{period.label}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
-          <a href="/gestione/eventi" className="btn-ghost">Azzera filtri</a>
-        </div>
-      </form>
+      <ListToolbar action="/gestione/eventi" q={filters.q} placeholder="Titolo, luogo, descrizione…" total={eventsForList.length} shown={filteredSorted.length} sort={sort} dir={dir} extra={serie?{serie}:{}} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo"},{value:"iscritti",label:"Iscritti"},{value:"stato",label:"Stato"}]} fields={[{name:"tipo",label:"Tipo",value:filters.type,options:EVENT_TYPES},{name:"stato",label:"Stato",value:filters.status,options:EVENT_STATUSES},{name:"periodo",label:"Periodo",value:filters.period,options:EVENT_PERIODS.filter(x=>x.value)}]} />
 
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">Elenco eventi</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filtered.length} risultati</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{filteredSorted.length} risultati</span>
         </div>
-        {filtered.length ? (
+        {filteredSorted.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -164,7 +130,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((e) => {
+                {filteredSorted.map((e) => {
                   const counts = byEvent[e.id] || { confirmed: 0, waitlist: 0 };
                   const isPast = e.startAt && e.startAt < now;
                   return (
