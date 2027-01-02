@@ -16,6 +16,7 @@ import {
   parseBackupNdjson,
   scheduledBackupKey,
   selectOldBackupKeys,
+  staleRestoreIds,
   validateBackupManifest,
 } from "../src/lib/backup";
 import { isBackupKey } from "../src/lib/storage-keys";
@@ -110,6 +111,18 @@ describe("formato del backup", () => {
     expect(validateBackupManifest("non json")).toBeNull();
     expect(validateBackupManifest({ format: "altro", version: 1 })).toBeNull();
     expect(validateBackupManifest({ format: BACKUP_FORMAT, version: 99 })).toBeNull();
+  });
+
+  it("consente la sostituzione integrale solo per ordini e righe ordine", () => {
+    const manifest = validateBackupManifest({
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      replace_collections: ["clothing_orders", "order_items", "members", "clothing_orders"],
+      data: { documents: 2, counts: { clothing_orders: 1, order_items: 1 } },
+      files: { count: 0 },
+    });
+    expect(manifest!.replace_collections).toEqual(["clothing_orders", "order_items"]);
+    expect(staleRestoreIds(["a", "b", "b", "c"], ["b", "d"])).toEqual(["a", "c"]);
   });
 });
 

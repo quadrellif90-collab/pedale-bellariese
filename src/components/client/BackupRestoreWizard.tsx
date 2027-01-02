@@ -21,7 +21,7 @@ type PreviewState = {
 type RestoreResponse = {
   ok?: boolean;
   error?: string;
-  data?: { documents: number; collections: number; skippedTables: string[]; skippedRows: number } | null;
+  data?: { documents: number; collections: number; skippedTables: string[]; skippedRows: number; deletedDocuments?: number } | null;
   files?: { uploaded: number; skipped: number; failed: number } | null;
   warnings?: string[];
 };
@@ -180,7 +180,8 @@ export function BackupRestoreWizard() {
           {restoredData ? (
             <div className="mt-1">
               Dati: {restoredData.documents} documenti ripristinati in {restoredData.collections} collezioni
-              {restoredData.skippedRows ? `, ${restoredData.skippedRows} righe saltate` : ""}.
+              {restoredData.skippedRows ? `, ${restoredData.skippedRows} righe saltate` : ""}
+              {restoredData.deletedDocuments ? `, ${restoredData.deletedDocuments} documenti eccedenti rimossi` : ""}.
             </div>
           ) : null}
           {restoredFiles ? (
@@ -221,6 +222,12 @@ export function BackupRestoreWizard() {
                     ))}
                 </div>
               </div>
+            ) : null}
+            {preview.manifest.replace_collections?.length ? (
+              <p className="mt-2 font-semibold text-red-700">
+                Sostituzione integrale: {preview.manifest.replace_collections.join(", ")}. I documenti attuali di queste
+                collezioni non presenti nel file verranno rimossi dopo l&apos;import.
+              </p>
             ) : null}
             {preview.parsed?.errors.length ? (
               <p className="mt-2 text-nero/70">

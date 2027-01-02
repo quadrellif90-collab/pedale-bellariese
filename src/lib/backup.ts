@@ -93,6 +93,7 @@ export type BackupManifest = {
     documents: number;
     errors: Array<{ table: string; message: string }>;
   };
+  replace_collections?: string[];
   files: {
     folder: string;
     configured: boolean;
@@ -131,6 +132,9 @@ export function validateBackupManifest(raw: unknown): BackupManifest | null {
       documents: Number(data.documents || 0),
       errors: Array.isArray(data.errors) ? data.errors : [],
     },
+    replace_collections: Array.isArray(value.replace_collections)
+      ? Array.from(new Set(value.replace_collections.map(String).filter((name: string) => ["clothing_orders", "order_items"].includes(name))))
+      : [],
     files: {
       folder: String(files.folder || "files"),
       configured: Boolean(files.configured),
@@ -275,4 +279,10 @@ export function mergeSystemSettingsForRestore(currentRaw: unknown, incomingRaw: 
     if (isBackupSecretSettingKey(key) && out[key] === BACKUP_SECRET_PLACEHOLDER && !(key in current)) delete out[key];
   }
   return out;
+}
+
+/** ID esistenti da rimuovere quando una collezione ordini viene sostituita integralmente. */
+export function staleRestoreIds(existingIds: string[], incomingIds: string[]): string[] {
+  const incoming = new Set(incomingIds);
+  return Array.from(new Set(existingIds)).filter((id) => !incoming.has(id));
 }

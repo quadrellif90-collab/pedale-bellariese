@@ -32,6 +32,7 @@ import {
   parseBackupNdjson,
   scheduledBackupKey,
   selectOldBackupKeys,
+  staleRestoreIds,
   validateBackupManifest,
   type BackupManifest,
 } from "./backup";
@@ -297,7 +298,7 @@ export type RestoreBackupOptions = { restoreData: boolean; restoreFiles: boolean
 export type RestoreBackupResult = {
   ok: boolean;
   error?: string;
-  data: { documents: number; collections: number; skippedTables: string[]; skippedRows: number } | null;
+  data: { documents: number; collections: number; skippedTables: string[]; skippedRows: number; deletedDocuments?: number } | null;
   files: { uploaded: number; skipped: number; failed: number } | null;
   warnings: string[];
 };
@@ -404,6 +405,27 @@ export async function restoreBackupZip(
       await batch.commit();
       documents += chunk.length;
     }
+    let deletedDocuments = 0;
+    const replaceCollections = manifest.replace_collections || [];
+    if (replaceCollections.length) {
+      if (parsed.errors.length || skippedRows) {
+        warnings.push("Sostituzione collezioni ordini non eseguita: il file contiene righe non valide o saltate.");
+      } else {
+        for (const table of replaceCollections) {
+          const incomingIds = pending.filter((item) => item.table === table).map((item) => item.id);
+          const existing = await listAllDocs<Record<string, any>>(table, [], null, 100000);
+          const staleIds = staleRestoreIds(existing.map((row) => String(row.id || "")).filter(Boolean), incomingIds);
+          for (let i = 0; i < staleIds.length; i += RESTORE_BATCH_SIZE) {
+            const batch = getBatch();
+            for (const id of staleIds.slice(i, i + RESTORE_BATCH_SIZE)) batch.delete(docRef(table, id));
+            await batch.commit();
+          }
+          deletedDocuments += staleIds.length;
+          touchedTables.add(table);
+        }
+        if (deletedDocuments) warnings.push(`Sostituzione ordini: rimossi ${deletedDocuments} documenti eccedenti.`);
+      }
+    }
     if (skippedTables.size) {
       warnings.push(`Collezioni non riconosciute ignorate: ${Array.from(skippedTables).join(", ")}.`);
     }
@@ -416,6 +438,7 @@ export async function restoreBackupZip(
       collections: touchedTables.size,
       skippedTables: Array.from(skippedTables),
       skippedRows,
+      deletedDocuments,
     };
   }
 
