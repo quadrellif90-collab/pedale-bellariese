@@ -15,8 +15,16 @@
 - [x] **8d Fix correzione righe/conferma staff**: precompilazione ordini storici senza `campaignItemId`, totale live/diff/conferma obbligatoria, blocco azzeramento senza motivo+conferma, righe non agganciabili protette; staff `clothing.manage` invia conferma al socio con anteprima destinatario/canali reali, audit/retry, senza modificare ordine. Nessun invio a soci reali nei test.
 - [x] **8e Snapshot solo Excel/PDF**: snapshot documenti vestiario senza CSV in generazione, interfaccia e download; CSV solo export gestionale separato.
 - [x] **8f Ordine vestiario compatto dropdown**: schede capo con foto sempre visibile, ricerca/categoria/solo selezionati, accordion uno alla volta, dropdown taglia/variante, quantità/variazione, aggiungi/modifica/rimuovi righe e riepilogo sticky; applicato area socio, inserimento staff e correzione staff preservando precompilazione/diff/anti-azzeramento.
+- [x] **8g Impaginazione documenti ordini**: PDF A4 landscape con sezioni a pagina nuova, header ripetuti, wrap completo senza slice e ordini soci in dettaglio leggibile per articolo/tipo/taglia/variazione/note/totali (matrice 34+ colonne solo Excel); Excel altezze righe/header dinamiche, matrice compatta con legenda variazioni, stampa multipagina leggibile con titoli riga/colonna ripetuti, area stampa, filtri senza totale, freeze/formule/euro. Email resta solo Excel+PDF completi.
 - [~] **9 Inviti/MFA/backup restore**: inviti multi-ruolo/override + wizard onboarding pronti; invio reale solo Filippo quando tutto pronto, MFA Filippo password+QR, backup dump + restore isolato verificato, cron da sistemare/verificare. QA ruoli demo locale ripetuta 2027-01-02 (evidenza `docs/QA_RUOLI.md`, 3 bug corretti); restano browser Filippo: voce messa-in-esercizio «da controllare», cron GitHub verde, mobile reale.
 
+
+## Lane 4 gap gratuiti 2027-01-02 (branch feat/gap-roadmap-step9, non pubblicato)
+- [x] **Anteprima «cosa vede questo ruolo»** in Utenti e ruoli: spunte permessi con anteprima live prima del salvataggio (sezioni visibili/nascoste, fail-closed senza `admin.access`, avvisi permessi sensibili/incoerenti, nota multi-ruolo che somma). Menu gestione e anteprima condividono `src/lib/admin-nav.ts`; logica pura `src/lib/role-preview.ts` con test. Restano matrice preset tesoreria/incaricato MyACSI dedicati e controllo browser per ruolo.
+- [x] **`loadOrError`** (`src/lib/load-or-error.ts`): niente liste vuote silenziose quando una lettura fallisce; adottato in Utenti, Soci, Registro attività e Check-in (prima `catch(() => [])`). Adozione nelle altre pagine resta lavoro meccanico.
+- [x] **Paginazione mirata** Soci e Registro attività (50/pagina, `?pagina=`, filtri preservati, link accessibili): rimosso il taglio silenzioso a 300 righe. Query mirate/push-down filtri e paginazione delle altre liste restano.
+- [x] **Comandi Telegram in sola lettura** `/aiuto` `/uscite` (solo eventi pubblicati) `/scadenze` e `/ordini` (solo socio collegato, solo dati propri, query mirate per memberId/chatId); parsing/formattazione puri con test. Prova live sul bot resta a collegamento Filippo; nessun invio ai soci nei test.
+- [x] **Verifica già presenti, non duplicati**: magazzino/giacenze vestiario e QR tessera/check-in esistono già (area socio, tessera, gestione check-in/vestiario); cache contenuti pubblici con TTL/tag/stale-if-error esiste già (`content-cache.ts`), cache HTML/ISR resta voce C4.
 
 ## Wave master prompt 2027-01-01 (audit 2 lane)
 
@@ -25,7 +33,7 @@
 - [x] **A3 MFA re-auth**: password corrente per setup TOTP e rigenerazione recovery code (disattivazione gia protetta).
 - [x] **B1 loading.tsx** gestione/area/sito; **B2 push allowlist** host noti; **B3 webhook/cron safeEqual** a tempo costante.
 - [x] **C1 flag troncamento** log warning `listAllDocs` al cap; paginazione liste gestione resta.
-- [x] **C2 SubmitButton pending** client con `useFormStatus`, adottato in Sicurezza MFA; adozione meccanica completata (134 pulsanti, 57 file); `loadOrError` resta.
+- [x] **C2 SubmitButton pending** client con `useFormStatus`, adottato in Sicurezza MFA; adozione meccanica completata (134 pulsanti, 57 file); `loadOrError` introdotto e adottato in Utenti/Soci/Audit/Check-in (lane 4 sotto); adozione nelle altre pagine resta.
 - [x] **C3 CI docker build + npm audit** (run verde); supabase-admin 14 fatto, vitest resta.
 - [ ] **C4 cache HTML pubblico** (revalidate pagine statiche), ricerca globale cap/indice, N+1 vestiario.
 - [ ] **D cleanup**: scaffold Supabase Auth, parser import unificato, split actions.ts, contrasto floor.

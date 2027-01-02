@@ -11,7 +11,9 @@ import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
 import { duplicateGroups } from "@/lib/duplicate-members";
 import { ListToolbar } from "@/components/ListToolbar";
-import { param, sortRows } from "@/lib/list-filters";
+import { pageParam, paginate, param, sortRows } from "@/lib/list-filters";
+import { Pagination } from "@/components/Pagination";
+import { joinLoadErrors, loadOrError } from "@/lib/load-or-error";
 
 export const dynamic = "force-dynamic";
 
@@ -22,18 +24,22 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const session = await requireStaffPage("members.read");
   const q = param(sp,"q").toLowerCase(); const stato=param(sp,"stato"); const email=param(sp,"email"); const certificato=param(sp,"certificato"); const tessera=param(sp,"tessera"); const ordine=param(sp,"ordine"); const sort=param(sp,"sort")||"nome"; const dir=param(sp,"dir")||"asc";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
-  let members: any[] = [];
-  let certs: any[] = []; let memberships:any[]=[]; let orders:any[]=[];
-  let loadError = "";
-  try {
-    [members, certs, memberships, orders] = await Promise.all([listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), listAllDocs(COLLECTIONS.memberships, [], null, 5000), listAllDocs(COLLECTIONS.clothingOrders, [], null, 5000)]);
-  } catch (error) {
-    loadError = getErrorMessage(error);
-  }
+  const [membersLoad, certsLoad, membershipsLoad, ordersLoad] = await Promise.all([
+    loadOrError(() => listAllDocs(COLLECTIONS.members, [], orderBy("lastName", "asc"), 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.memberships, [], null, 5000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.clothingOrders, [], null, 5000), [] as any[]),
+  ]);
+  const members: any[] = membersLoad.data;
+  const certs: any[] = certsLoad.data;
+  const memberships: any[] = membershipsLoad.data;
+  const orders: any[] = ordersLoad.data;
+  const loadError = joinLoadErrors(membersLoad.error, certsLoad.error, membershipsLoad.error, ordersLoad.error);
   const latest = latestCertificateByMember(certs);
   const cardMembers=new Set(memberships.filter((x:any)=>x.status==="attivo"||x.seasonYear===new Date().getFullYear()).map((x:any)=>x.memberId));
   const orderMembers=new Set(orders.filter((x:any)=>x.status!=="annullato").map((x:any)=>x.memberId));
   const filtered = sortRows(filterMembersForList(members,{q,stato}).filter((m:any)=>(!email||(email==="si"?!!m.email:!m.email))&&(!certificato||certificateStatus(latest[m.id]||null).code===certificato)&&(!tessera||(tessera==="si"?cardMembers.has(m.id):!cardMembers.has(m.id)))&&(!ordine||(ordine==="si"?orderMembers.has(m.id):!orderMembers.has(m.id)))),sort,dir,(m:any,k:string)=>k==="stato"?m.status:k==="scadenza"?latest[m.id]?.expiresOn||"9999":k==="iscrizione"?m.joinedOn||"":k==="email"?m.email||"":fullName(m),["nome","stato","scadenza","iscrizione","email"],"nome");
+  const page = paginate(filtered, pageParam(sp), 50);
   const canWrite = hasPermission(session, "members.write");
   const canInviteRoles = hasPermission(session, "users.manage");
   const inviteRoles = canInviteRoles ? await listAllDocs(COLLECTIONS.roles, [], null, 100).catch(()=>[]) : [];
@@ -142,7 +148,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                 </tr>
               </thead>
               <tbody>
-                {filtered.slice(0, 300).map((m) => {
+                {page.rows.map((m) => {
                   const st = certificateStatus(latest[m.id] || null);
                   return (
                     <tr key={m.id}>
@@ -173,7 +179,7 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
                 })}
               </tbody>
             </table>
-            {filtered.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati i primi 300 risultati: affina la ricerca per trovare un socio specifico.</p> : null}
+            <Pagination basePath="/gestione/soci" params={sp} page={page} label="Pagine elenco soci" />
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-nero/20 bg-paper/60 px-5 py-10 text-center text-sm text-nero/65">

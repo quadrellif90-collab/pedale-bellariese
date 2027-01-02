@@ -1,10 +1,25 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — impaginazione documenti ordini Excel/PDF
+
+- Causa troncamenti: matrice ordini soci con 34 capi veniva schiacciata in una pagina A4 PDF/Excel, wrap PDF limitato a 4 righe e altezze Excel fisse.
+- PDF completo: copertina KPI, ogni sezione a pagina nuova, intestazioni ripetute con “continua”, font leggibile, wrap completo anche righe molto lunghe spezzate tra pagine, allineamenti euro/quantità; Ordini soci in dettaglio per socio/ordine/articolo (tipo)/taglia/quantità/variazione-note/totale riga e totale ordine.
+- Excel completo: matrice soci×articolo mantenuta per filtri/schermo, cella compatta taglia×quantità con `*` e legenda (testo variazione completo in foglio Variazioni/PDF), altezze dinamiche, stampa A4 multipagina in larghezza senza schiacciare, titoli riga/colonna ripetuti, area stampa, filtri esclusa riga totale, freeze panes, formule ed euro.
+- Verifica render locale dataset sintetico 34 capi/78 ordini/testi lunghi: PDF ed Excel convertiti e ispezionati visivamente; nessun invio reale.
+
 ## Aggiornamento 2027-01-02 — QA ruoli demo locale e checklist messa in esercizio (lane QA)
 
 - Crawl HTTP demo locale su build produzione (anonimo/socio/segreteria+comunicazioni/vestiario+eventi/admin, 14 pubbliche + 9 area + 30 gestione): RBAC pagine corretto, negativi fail-closed, ricevuta altrui 404; evidenza in `docs/QA_RUOLI.md`. Mobile solo HTTP/CSS, viewport reale non provato.
 - Corretti: link/card dashboard gestione verso sezioni negate al ruolo, seed demo tesseramenti (`seasonYear`/`paymentStatus`/`feeCents`, via «Tesseramento undefined»), nome cookie `pb_session` allineato in codice/AGENTS.
 - Checklist messa in esercizio da codice: 16 voci automatiche + 2 manuali, coerente con stato noto produzione 14 pronti/1 da controllare/1 da fare (cron). Cron pronta solo con Cloud Scheduler attivo o ciclo GitHub Actions riuscito da meno di 12 ore; verifica secret/variable GitHub, run e voce «da controllare» restano da browser/account Filippo. Nessun invito/MFA/MyACSI/dominio/Stripe/WhatsApp toccato.
+## Aggiornamento 2027-01-02 — lane 4 gap roadmap
+
+- Anteprima live «cosa vede questo ruolo» in Utenti e ruoli prima del salvataggio, da menu condiviso `admin-nav` (layout e anteprima allineati) e logica pura testata; avvisi fail-closed/sensibili/multi-ruolo.
+- Helper `loadOrError`: errori di lettura espliciti invece di liste vuote silenziose in Utenti, Soci, Registro attività, Check-in.
+- Paginazione 50/pagina con filtri preservati in Soci e Registro attività (via il taglio silenzioso a 300).
+- Comandi Telegram sola lettura `/aiuto` `/uscite` `/scadenze` `/ordini`: eventi solo pubblicati, scadenze/ordini solo del socio collegato; nessuna scrittura, nessun invio reale nei test.
+- Verificato senza duplicare: magazzino/giacenze, QR tessera/check-in e cache contenuti pubblici esistono già.
+- Resta: pubblicazione branch, prova live bot Telegram con collegamento Filippo, controllo browser anteprima ruoli, adozione loadOrError/paginazione nelle altre liste, cache HTML C4, Step 9 inviti approvati/MFA/backup-restore/cron.
 ## Aggiornamento 2027-01-02 — inviti con ruoli/permessi e onboarding wizard
 
 - Invito operatore e socio: selezione multi-ruolo, override grant/deny, anteprima permessi effettivi, scadenza, revoca/reinvio, audit; token legato a ruoli/override, permessi applicati solo dopo attivazione, anti-escalation (non admin non concede oltre propri permessi né ruolo admin).
