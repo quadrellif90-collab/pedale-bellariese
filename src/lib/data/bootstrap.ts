@@ -1,9 +1,10 @@
 import "server-only";
 import * as webpush from "web-push";
-import { getDoc, getSetting, setSetting, setDoc, countDocs, COLLECTIONS } from "@/lib/data/db";
+import { getDoc, getSetting, setSetting, setDoc, deleteDoc, countDocs, listAllDocs, where, COLLECTIONS } from "@/lib/data/db";
 import { bootstrapSeed } from "@/lib/bootstrap-seed";
 import { ROLE_PRESETS } from "@/lib/permissions";
 import { generateSystemSecret } from "@/lib/utils";
+import { PRIVACY_RBAC_VERSION, privacyRbacMigration } from "@/lib/privacy-rbac";
 
 export function isDataConfigured(): boolean { return Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.DATA_BACKEND === "demo"); }
 
@@ -67,8 +68,25 @@ export async function seedEmptyDatabase(): Promise<void> {
     for (const doc of docs as any[]) { const { id, ...data } = doc; await setDoc(collection, id, data); }
   }
 }
+/** Restringe una tantum i ruoli di sistema troppo larghi, senza toccare ruoli custom. */
+export async function migratePrivacyRbac(): Promise<void> {
+  const system = await getSetting<any>("system", {});
+  const plan = privacyRbacMigration(system.privacy_rbac_version);
+  if (!plan.remove.length && !plan.add.length) return;
+  for (const row of plan.remove) {
+    const existing = await listAllDocs(COLLECTIONS.rolePermissions, [where("roleId", "==", row.roleId)], null, 100).catch(() => []);
+    for (const item of existing.filter((x:any) => x.permission === row.permission)) await deleteDoc(COLLECTIONS.rolePermissions, item.id);
+    await deleteDoc(COLLECTIONS.rolePermissions, `${row.roleId}__${row.permission}`).catch(() => undefined);
+  }
+  for (const row of plan.add) {
+    await setDoc(COLLECTIONS.rolePermissions, `${row.roleId}__${row.permission}`, row);
+  }
+  await setSetting("system", { ...system, privacy_rbac_version: PRIVACY_RBAC_VERSION });
+}
+
 export async function ensureDataReady(): Promise<void> {
   await ensureSystemSecrets();
   await seedRolePresets().catch(() => undefined);
+  await migratePrivacyRbac().catch(() => undefined);
   await seedEmptyDatabase().catch(() => undefined);
 }

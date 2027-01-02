@@ -22,7 +22,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/gestione/tesseramenti", label: "Tesseramenti", icon: "shield", perm: "memberships.manage" },
   { href: "/gestione/myacsi", label: "MyACSI", icon: "shield", perm: "myacsi.manage" },
   { href: "/gestione/stagioni", label: "Stagioni", icon: "calendar", perm: "settings.manage" },
-  { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "payments.manage" },
+  { href: "/gestione/pagamenti", label: "Pagamenti", icon: "chart", perm: "finance.manage" },
   { href: "/gestione/vestiario", label: "Vestiario", icon: "shirt", perm: "clothing.manage" },
   { href: "/gestione/eventi", label: "Eventi", icon: "flag", perm: "events.manage" },
   { href: "/gestione/verbali", label: "Verbali", icon: "file", perm: "members.read" },
@@ -34,7 +34,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/gestione/importa", label: "Importa dati", icon: "upload", perm: "import.manage" },
   { href: "/gestione/utenti", label: "Utenti e ruoli", icon: "user", perm: "users.manage" },
   { href: "/gestione/impostazioni", label: "Impostazioni", icon: "settings", perm: "settings.manage" },
-  { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "settings.manage" },
+  { href: "/gestione/messa-in-esercizio", label: "Messa in esercizio", icon: "check", perm: "system.manage" },
   { href: "/gestione/sicurezza", label: "Sicurezza MFA", icon: "shield" },
   { href: "/gestione/audit", label: "Registro attività", icon: "bookmark", perm: "audit.read" },
 ];

@@ -34,3 +34,11 @@ credentials*
 /pedale-step8/
 /pedale-orders-fix/
 /browser_downloads/
+
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.ndjson
+backup-*.zip
+export-*.json

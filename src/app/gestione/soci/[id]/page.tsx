@@ -55,12 +55,17 @@ export default async function MemberDetailPage({
   const session = await requireStaffPage("members.read");
   const member = await getDoc(COLLECTIONS.members, id).catch(() => null);
   if (!member) notFound();
+  const canVerifyEarly = hasPermission(session, "certificates.verify");
+  const canDocumentsEarly = hasPermission(session, "members.write") || hasPermission(session, "myacsi.manage");
+  const canMembershipEarly = hasPermission(session, "memberships.manage") || hasPermission(session, "myacsi.manage");
+  const canPaymentsEarly = hasPermission(session, "payments.manage") || hasPermission(session, "finance.manage");
+  const canOrdersEarly = hasPermission(session, "clothing.manage");
   const [certs, docs, memberships, payments, orders, types, stripeState, seasonSettings] = await Promise.all([
-    listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", id)], null, 500).catch(() => []),
-    listAllDocs(COLLECTIONS.memberDocuments, [where("memberId", "==", id)], null, 500).catch(() => []),
-    listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", id)], null, 500).catch(() => []),
-    listAllDocs(COLLECTIONS.payments, [where("memberId", "==", id)], null, 500).catch(() => []),
-    listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", id)], null, 100).catch(() => []),
+    canVerifyEarly ? listAllDocs(COLLECTIONS.medicalCertificates, [where("memberId", "==", id)], null, 500).catch(() => []) : Promise.resolve([]),
+    canDocumentsEarly ? listAllDocs(COLLECTIONS.memberDocuments, [where("memberId", "==", id)], null, 500).catch(() => []) : Promise.resolve([]),
+    canMembershipEarly ? listAllDocs(COLLECTIONS.memberships, [where("memberId", "==", id)], null, 500).catch(() => []) : Promise.resolve([]),
+    canPaymentsEarly ? listAllDocs(COLLECTIONS.payments, [where("memberId", "==", id)], null, 500).catch(() => []) : Promise.resolve([]),
+    canOrdersEarly ? listDocs(COLLECTIONS.clothingOrders, [where("memberId", "==", id)], null, 100).catch(() => []) : Promise.resolve([]),
     listAllDocs(COLLECTIONS.membershipTypes, [], null, 100).catch(() => []),
     loadStripePaymentState(),
     getSeasonSettings(),
@@ -71,7 +76,9 @@ export default async function MemberDetailPage({
   const canWrite = hasPermission(session, "members.write");
   const canVerify = hasPermission(session, "certificates.verify");
   const canMembership = hasPermission(session, "memberships.manage");
-  const canPay = hasPermission(session, "payments.manage");
+  const canPay = hasPermission(session, "payments.manage") || hasPermission(session, "finance.manage");
+  const canDocuments = canDocumentsEarly;
+  const canOrders = canOrdersEarly;
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 240) : "";
@@ -257,7 +264,7 @@ export default async function MemberDetailPage({
             </form>
           </section>
 
-          <section className="card">
+          {canVerify ? <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Certificati medici</h2>
               <Link href="/gestione/certificati" className="text-xs font-bold uppercase tracking-[0.1em] text-nero/65 hover:text-nero">Coda verifica</Link>
@@ -318,9 +325,9 @@ export default async function MemberDetailPage({
                 </div>
               </form>
             ) : null}
-          </section>
+          </section> : null}
 
-          <section className="card">
+          {canDocuments ? <section className="card">
             <h2 className="panel-title mb-4">Altri documenti</h2>
             {docs.length ? (
               <div className="space-y-2">
@@ -367,7 +374,7 @@ export default async function MemberDetailPage({
                 </div>
               </form>
             ) : null}
-          </section>
+          </section> : null}
         </div>
 
         <div className="space-y-6">
@@ -404,7 +411,7 @@ export default async function MemberDetailPage({
             )}
           </section>
 
-          <section className="card">
+          {canMembership ? <section className="card">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="panel-title">Tesseramenti</h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -649,9 +656,9 @@ export default async function MemberDetailPage({
                 </form>
               </details>
             ) : null}
-          </section>
+          </section> : null}
 
-          <section className="card">
+          {canWrite ? <section className="card">
             <h2 className="panel-title mb-2">Dati personali (GDPR)</h2>
             <p className="text-sm leading-relaxed text-nero/60">Scarica in JSON tutti i dati collegati alla scheda (anagrafica, tesseramenti, pagamenti, certificati, documenti, ordini, iscrizioni eventi e notifiche). L'esportazione viene registrata nel log attività.</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -671,9 +678,9 @@ export default async function MemberDetailPage({
                 </form>
               </details>
             ) : null}
-          </section>
+          </section> : null}
 
-          <section className="card">
+          {canPay ? <section className="card">
             <h2 className="panel-title mb-4">Pagamenti registrati</h2>
             {payments.length ? (
               <div className="space-y-2">
@@ -697,9 +704,9 @@ export default async function MemberDetailPage({
             ) : (
               <p className="text-sm text-nero/65">Nessun pagamento registrato.</p>
             )}
-          </section>
+          </section> : null}
 
-          <section className="card">
+          {canOrders ? <section className="card">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="panel-title">Ordini vestiario</h2>
               <div className="flex items-center gap-4">
@@ -735,7 +742,7 @@ export default async function MemberDetailPage({
             ) : (
               <p className="text-sm text-nero/65">Nessun ordine.</p>
             )}
-          </section>
+          </section> : null}
 
           {pendingMembership ? (
             <p className="text-xs leading-relaxed text-nero/65">Ultimo aggiornamento scheda: {formatDateTime(member.updatedAt || member.createdAt)}. I pagamenti registrati qui sopra sono visibili anche nella sezione Tesseramenti.</p>

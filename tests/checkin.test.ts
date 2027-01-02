@@ -76,8 +76,8 @@ describe("link personale del check-in", () => {
   it("usa checkin_secret con ripiego sul cron", () => {
     expect(checkinSecret({ checkin_secret: "abc" })).toBe("abc");
     expect(checkinSecret({ cron_secret: "cron_x" })).toBe("cron_x::checkin");
-    expect(checkinSecret({})).toBe("pedale-dev::checkin");
-    expect(checkinSecret(null)).toBe("pedale-dev::checkin");
+    expect(checkinSecret({})).toBe("");
+    expect(checkinSecret(null)).toBe("");
   });
 });
 

@@ -40,7 +40,7 @@ export function checkinLink(baseUrl: string, memberId: string, secret: string): 
 export function checkinSecret(system: Record<string, any> | null | undefined): string {
   if (system?.checkin_secret) return String(system.checkin_secret);
   if (system?.cron_secret) return `${system.cron_secret}::checkin`;
-  return "pedale-dev::checkin";
+  return "";
 }
 
 /* --------------------------------- Scelta dell'evento -------------------------------- */

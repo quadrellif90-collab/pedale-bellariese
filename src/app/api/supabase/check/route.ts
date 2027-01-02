@@ -11,7 +11,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Verifica della connessione a Supabase (solo lettura, solo staff settings.manage).
+ * Verifica della connessione a Supabase (solo lettura, solo staff system.manage).
  *
  * - Senza parametri: controlla che il progetto risponda (`/auth/v1/health`) e,
  *   se c'è la chiave secret, elenca le tabelle esposte dall'API REST.
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   if (!session) {
     return NextResponse.json({ ok: false, error: "Non autenticato." }, { status: 401 });
   }
-  if (!hasPermission(session, "settings.manage")) {
+  if (!hasPermission(session, "system.manage")) {
     return NextResponse.json({ ok: false, error: "Non autorizzato." }, { status: 403 });
   }
   if (!isSupabaseConfigured()) {

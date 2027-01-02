@@ -566,14 +566,14 @@ export default async function AdminClothingPage({ searchParams }: { searchParams
               <div><label className="label" htmlFor="doc-subject">Oggetto</label><input id="doc-subject" name="subject" defaultValue={`Ordini vestiario · ${focusCampaign.name}`} className="input" /></div>
               <div><label className="label" htmlFor="doc-body">Messaggio / anteprima</label><textarea id="doc-body" name="body" defaultValue={`In allegato i documenti aggiornati della campagna ${focusCampaign.name}: ${focusTotals.orders} ordini, ${focusTotals.pieces} pezzi, totale ${euro(focusTotals.totalCents)}.`} className="textarea" /></div>
               <div className="rounded-xl border border-cyano/25 bg-cyano/[0.06] p-3 text-sm">
-                <strong>Allegati: solo 2 file completi</strong> — Excel completo (.xlsx) e PDF completo (.pdf). Il CSV non viene allegato e resta scaricabile dal gestionale.
+                <strong>Allegati: 2 file Excel + PDF.</strong> Se il destinatario è la tua email operatore riceve il documento completo; a distributore o altri indirizzi viene inviato solo l’aggregato articolo/taglia, senza nomi, email o ordini dei singoli soci. Il CSV resta scaricabile dal gestionale.
                 <input type="hidden" name="document_kinds" value="completo" />
                 <input type="hidden" name="document_formats" value="xlsx" />
                 <input type="hidden" name="document_formats" value="pdf" />
               </div>
               <label className="flex items-start gap-2 rounded-xl bg-cream p-3 text-sm font-semibold">
                 <input type="checkbox" name="confirm_send" required className="checkbox mt-0.5" />
-                Confermo destinatario e messaggio: invia una sola email con Excel e PDF completi e salva snapshot/audit.
+                Confermo destinatario e messaggio: invia una sola email con Excel e PDF nel perimetro privacy sopra e salva snapshot/audit.
               </label>
               <SubmitButton variant="primary">Invia email con Excel e PDF</SubmitButton>
             </form>

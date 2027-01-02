@@ -171,7 +171,7 @@ describe("export anagrafica fornitori: CSV, XLSX e link", () => {
   });
 
   it("registra l'elenco fornitori con permesso pagamenti, nome file e link", () => {
-    expect(EXPORT_LISTS.fornitori).toEqual({ permission: "payments.manage", filename: "fornitori", sheet: "Fornitori" });
+    expect(EXPORT_LISTS.fornitori).toEqual({ permission: "finance.manage", filename: "fornitori", sheet: "Fornitori" });
     expect(isExportList("fornitori")).toBe(true);
     expect(exportUrl("fornitori", "csv")).toBe("/api/export/fornitori?formato=csv");
     expect(exportUrl("fornitori", "xlsx")).toBe("/api/export/fornitori?formato=xlsx");

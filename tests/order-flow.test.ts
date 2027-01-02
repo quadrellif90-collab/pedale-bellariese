@@ -100,7 +100,9 @@ describe("flusso ordini vestiario", () => {
       "Variazioni",
       "Chi manca",
     ]);
-    expect(sections.distributore[1].rows[0]).toMatchObject({ articolo: "Maglia", quantita: 2 });
+    expect(sections.distributore.map((section) => section.title)).toEqual(["Riepilogo", "Riepilogo articoli", "Distributore"]);
+    expect(sections.distributore[2].rows[0]).toMatchObject({ articolo: "Maglia", quantita: 2 });
+    expect(JSON.stringify(sections.distributore)).not.toContain("Sara Demo");
     expect(sections.soci[1].rows[0]).toMatchObject({ socio: "Sara Demo", pezzi: 2, totale: 90 });
     expect(sections.completo[4].rows[0]).toMatchObject({ socio: "Sara Demo", articolo: "Maglia", variazione: "+2 cm" });
     expect(buildDistributorExport(orders, items)).toHaveLength(1);

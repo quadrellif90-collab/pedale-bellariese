@@ -107,7 +107,7 @@ describe("export riepilogo incassi", () => {
   });
 
   it("registra l'elenco riepilogo con permesso pagamenti e filtro anno", () => {
-    expect(EXPORT_LISTS.riepilogo.permission).toBe("payments.manage");
+    expect(EXPORT_LISTS.riepilogo.permission).toBe("finance.manage");
     expect(exportUrl("riepilogo", "csv", { anno: "2026" })).toBe("/api/export/riepilogo?formato=csv&anno=2026");
     expect(exportFilename("riepilogo", "xlsx", "2026", "2026-12-24")).toBe("riepilogo-incassi-2026-2026-12-24.xlsx");
   });

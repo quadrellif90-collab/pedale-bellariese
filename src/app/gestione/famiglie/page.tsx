@@ -21,7 +21,7 @@ export default async function FamiliesAdminPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("members.read");
+  await requireStaffPage("members.write");
   const seasonSettings = await getSeasonSettings();
   const activeYear = seasonSettings.activeYear;
   const requestedSeason = Number(typeof sp.stagione === "string" ? sp.stagione : "");

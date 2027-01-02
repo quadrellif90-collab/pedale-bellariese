@@ -26,24 +26,24 @@ export type ExportSection = { title: string; columns: ExportColumn[]; rows: Expo
 
 /** Permesso e nome file di ogni elenco: gli stessi permessi della pagina che lo offre. */
 export const EXPORT_LISTS: Record<ExportList, { permission: string; filename: string; sheet: string }> = {
-  soci: { permission: "members.read", filename: "soci", sheet: "Soci" },
+  soci: { permission: "members.write", filename: "soci", sheet: "Soci" },
   tesseramenti: { permission: "memberships.manage", filename: "tesseramenti", sheet: "Tesseramenti" },
   ordini: { permission: "clothing.manage", filename: "ordini-vestiario", sheet: "Ordini" },
   iscrizioni: { permission: "events.manage", filename: "iscrizioni", sheet: "Iscrizioni" },
   presenze: { permission: "events.manage", filename: "presenze", sheet: "Presenze" },
-  pagamenti: { permission: "payments.manage", filename: "pagamenti", sheet: "Pagamenti" },
-  primanota: { permission: "payments.manage", filename: "prima-nota", sheet: "Prima nota" },
-  riepilogo: { permission: "payments.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
-  bilancio: { permission: "payments.manage", filename: "bilancio", sheet: "Bilancio" },
-  socio: { permission: "members.read", filename: "scheda-socio", sheet: "Scheda socio" },
+  pagamenti: { permission: "finance.manage", filename: "pagamenti", sheet: "Pagamenti" },
+  primanota: { permission: "finance.manage", filename: "prima-nota", sheet: "Prima nota" },
+  riepilogo: { permission: "finance.manage", filename: "riepilogo-incassi", sheet: "Riepilogo incassi" },
+  bilancio: { permission: "finance.manage", filename: "bilancio", sheet: "Bilancio" },
+  socio: { permission: "members.write", filename: "scheda-socio", sheet: "Scheda socio" },
   audit: { permission: "audit.read", filename: "registro-attivita", sheet: "Registro attività" },
-  certificazione730: { permission: "payments.manage", filename: "certificazione-730", sheet: "Certificazione 730" },
-  miaasd: { permission: "members.read", filename: "soci-miaasd", sheet: "Soci MiaASD" },
-  librosoci: { permission: "members.read", filename: "libro-soci", sheet: "Libro soci" },
-  famiglie: { permission: "members.read", filename: "famiglie", sheet: "Famiglie" },
-  spese: { permission: "payments.manage", filename: "spese", sheet: "Spese" },
-  fornitori: { permission: "payments.manage", filename: "fornitori", sheet: "Fornitori" },
-  rimborsi: { permission: "payments.manage", filename: "rimborsi", sheet: "Rimborsi" },
+  certificazione730: { permission: "finance.manage", filename: "certificazione-730", sheet: "Certificazione 730" },
+  miaasd: { permission: "members.write", filename: "soci-miaasd", sheet: "Soci MiaASD" },
+  librosoci: { permission: "members.write", filename: "libro-soci", sheet: "Libro soci" },
+  famiglie: { permission: "members.write", filename: "famiglie", sheet: "Famiglie" },
+  spese: { permission: "finance.manage", filename: "spese", sheet: "Spese" },
+  fornitori: { permission: "finance.manage", filename: "fornitori", sheet: "Fornitori" },
+  rimborsi: { permission: "finance.manage", filename: "rimborsi", sheet: "Rimborsi" },
   comunicazioni: { permission: "communications.send", filename: "comunicazioni", sheet: "Comunicazioni" },
   messaggi: { permission: "content.manage", filename: "messaggi", sheet: "Messaggi" },
   distributore: { permission: "clothing.manage", filename: "ordine-distributore", sheet: "Ordine distributore" },
@@ -561,6 +561,7 @@ function csvCell(column: ExportColumn, value: string | number | undefined): stri
     text = column.money ? value.toFixed(2).replace(".", ",") : String(value).replace(".", ",");
   } else {
     text = String(value ?? "");
+    if (/^[=@\t\r]/.test(text) || /^[+-](?![0-9]+([.,][0-9]+)?%?$)/.test(text)) text = `'${text}`;
   }
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
@@ -573,6 +574,7 @@ export function toCsv(columns: ExportColumn[], rows: ExportRow[]): string {
 }
 
 function quoteCsvText(text: string): string {
+  if (/^[=@\t\r]/.test(text) || /^[+-](?![0-9]+([.,][0-9]+)?%?$)/.test(text)) text = `'${text}`;
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

@@ -32,6 +32,7 @@ function safeRow(row: Record<string, any> | null | undefined): Record<string, an
   const out: Record<string, any> = {};
   for (const [key, value] of Object.entries(row)) {
     if (key.startsWith("_") && key !== "id") continue;
+    if (/fileId|userId|chatId|linkCode|invite|token|secret|password|recovery|endpoint|p256dh|auth/i.test(key)) continue;
     out[key] = value;
   }
   return out;

@@ -135,7 +135,7 @@ describe("export registro spese", () => {
   });
 
   it("registra l'elenco spese con permesso pagamenti, nome file e link", () => {
-    expect(EXPORT_LISTS.spese).toEqual({ permission: "payments.manage", filename: "spese", sheet: "Spese" });
+    expect(EXPORT_LISTS.spese).toEqual({ permission: "finance.manage", filename: "spese", sheet: "Spese" });
     expect(exportUrl("spese", "csv", { anno: "2026", categoria: "materiale" })).toBe(
       "/api/export/spese?formato=csv&anno=2026&categoria=materiale",
     );

@@ -2,7 +2,7 @@
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { listDocs, where, COLLECTIONS } from "@/lib/data/db";
 import { buildMemberExport } from "@/lib/gdpr";
-import { logAudit } from "@/lib/audit";
+import { logSensitiveAccess } from "@/lib/audit";
 import { getErrorMessage } from "@/lib/utils";
 import { buildMemberCardExport, exportFilename, toSectionedCsv } from "@/lib/exports";
 import { buildXlsxWorkbook } from "@/lib/xlsx-export";
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   if (format && format !== "csv" && format !== "xlsx") return new NextResponse("Formato non supportato", { status: 400 });
   let memberId = "";
   if (requestedId) {
-    if (!hasPermission(session, "members.read")) return new NextResponse("Non autorizzato", { status: 403 });
+    if (!hasPermission(session, "members.write")) return new NextResponse("Non autorizzato", { status: 403 });
     memberId = requestedId;
   } else {
     memberId = await linkedMemberId(session.uid);
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   try {
     const data = await buildMemberExport(memberId);
     const suffix = memberId.replace(/[^a-zA-Z0-9]/g, "").slice(-8) || "socio";
-    await logAudit({
+    await logSensitiveAccess({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
       action: "socio.export",
@@ -55,12 +55,7 @@ export async function GET(req: NextRequest) {
         orders: data.clothing_orders,
         orderItems: data.order_items,
       });
-      const slug =
-        [data.member.lastName, data.member.firstName]
-          .map((value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"))
-          .filter(Boolean)
-          .join("-")
-          .slice(0, 40) || suffix;
+      const slug = suffix;
       const filename = exportFilename("socio", format, slug);
       const headers = {
         "Content-Disposition": `attachment; filename="${filename}"`,
@@ -91,8 +86,8 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[export socio]", error);
-    return new NextResponse(getErrorMessage(error), { status: 500 });
+    console.error("[export socio] errore generazione");
+    return new NextResponse("Errore nella generazione dell'export", { status: 500 });
   }
 }
 

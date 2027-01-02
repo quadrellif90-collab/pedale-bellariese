@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDoc, listDocs, where, COLLECTIONS } from "@/lib/data/db";
 import { downloadPrivateFile } from "@/lib/storage";
 import { getSessionUser, hasPermission } from "@/lib/auth";
-import { logAudit } from "@/lib/audit";
+import { logSensitiveAccess } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** Download privato di certificati, documenti del socio e ricevute di spesa.
  *  Proprietario (scheda socio collegata all'account) oppure operatore con permesso:
- *  certificato → `certificates.verify`, altro documento → `members.read`,
- *  ricevuta di spesa → `payments.manage`.
+ *  certificato → `certificates.verify`, altro documento → `members.write`/`myacsi.manage`,
+ *  ricevuta di spesa → `finance.manage`.
  *  Ogni accesso è registrato nel registro attività. */
 export async function GET(req: NextRequest) {
   const session = await getSessionUser();
@@ -23,19 +23,19 @@ export async function GET(req: NextRequest) {
 
   try {
     if (kind === "spesa") {
-      if (!hasPermission(session, "payments.manage")) return new NextResponse("Non autorizzato", { status: 403 });
+      if (!hasPermission(session, "finance.manage")) return new NextResponse("Non autorizzato", { status: 403 });
       const expense = await getDoc(COLLECTIONS.expenses, id);
       if (!expense || !expense.receiptFileId) return new NextResponse("File non trovato", { status: 404 });
-      const buffer = await downloadPrivateFile(expense.receiptFileId);
       const name = String(expense.receiptName || `ricevuta-${id}.pdf`).replace(/["\r\n]/g, "_");
-      await logAudit({
+      await logSensitiveAccess({
         actorUserId: session.uid,
         actorName: session.displayName || session.email,
         action: "spesa.ricevuta-download",
         entityType: "expense",
         entityId: id,
-        summary: `Accesso alla ricevuta della spesa ${name}`,
+        summary: "Accesso alla ricevuta di spesa",
       });
+      const buffer = await downloadPrivateFile(expense.receiptFileId);
       return new NextResponse(buffer, {
         status: 200,
         headers: {
@@ -58,19 +58,19 @@ export async function GET(req: NextRequest) {
     }
     const canRead =
       isOwner ||
-      (kind === "certificato" ? hasPermission(session, "certificates.verify") : hasPermission(session, "members.read") || hasPermission(session, "myacsi.manage"));
-    if (!canRead) return new NextResponse("Non autorizzato", { status: 403 });
+      (kind === "certificato" ? hasPermission(session, "certificates.verify") : hasPermission(session, "members.write") || hasPermission(session, "myacsi.manage"));
+    if (!canRead) return new NextResponse("File non trovato", { status: 404 });
 
-    const buffer = await downloadPrivateFile(row.fileId);
     const name = String(row.fileName || (kind === "certificato" ? "certificato.pdf" : "documento.pdf")).replace(/["\r\n]/g, "_");
-    await logAudit({
+    await logSensitiveAccess({
       actorUserId: session.uid,
       actorName: session.displayName || session.email,
       action: kind === "certificato" ? "certificato.download" : "documento.download",
       entityType: kind,
       entityId: id,
-      summary: `Accesso al file ${name}`,
+      summary: kind === "certificato" ? "Accesso a certificato medico" : "Accesso a documento socio",
     });
+    const buffer = await downloadPrivateFile(row.fileId);
     return new NextResponse(buffer, {
       status: 200,
       headers: {
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[documenti]", error);
+    console.error("[documenti] errore recupero file");
     return new NextResponse("Errore nel recupero del file", { status: 500 });
   }
 }

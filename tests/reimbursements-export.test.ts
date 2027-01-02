@@ -137,7 +137,7 @@ describe("export registro rimborsi", () => {
   });
 
   it("registra l'elenco rimborsi con permesso pagamenti, nome file e link", () => {
-    expect(EXPORT_LISTS.rimborsi).toEqual({ permission: "payments.manage", filename: "rimborsi", sheet: "Rimborsi" });
+    expect(EXPORT_LISTS.rimborsi).toEqual({ permission: "finance.manage", filename: "rimborsi", sheet: "Rimborsi" });
     expect(exportUrl("rimborsi", "csv", { anno: "2026", stato: "da_rimborsare" })).toBe(
       "/api/export/rimborsi?formato=csv&anno=2026&stato=da_rimborsare",
     );

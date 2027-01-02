@@ -11,12 +11,12 @@ export const maxDuration = 300;
 /**
  * Ripristino guidato da un backup ZIP: riceve il file e i flag `restore_data` /
  * `restore_files`, con conferma esplicita `confirm=RIPRISTINA`. Richiede
- * `settings.manage`; i segreti attuali di `settings/system` restano quelli del server.
+ * `system.manage`; i segreti attuali di `settings/system` restano quelli del server.
  */
 export async function POST(req: NextRequest) {
   const session = await getSessionUser();
   if (!session) return NextResponse.json({ ok: false, error: "Accesso richiesto." }, { status: 401 });
-  if (!hasPermission(session, "settings.manage")) {
+  if (!hasPermission(session, "system.manage")) {
     return NextResponse.json({ ok: false, error: "Non autorizzato." }, { status: 403 });
   }
   let form: FormData;

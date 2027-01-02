@@ -46,7 +46,8 @@ function backupSize(bytes: number): string {
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  await requireStaffPage("settings.manage");
+  const session = await requireStaffPage("settings.manage");
+  const canSystem = session.isAdmin || session.permissions.includes("system.manage");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const msg = typeof sp.msg === "string" ? sp.msg : "";
@@ -136,7 +137,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {ok === "servizi" ? <Notice tone="ok" className="mb-6">{msg || "Servizi allineati."}</Notice> : null}
       {ok === "regole" ? <Notice tone="ok" className="mb-6">{msg || "Regole e indici distribuiti."}</Notice> : null}
 
-      <section id="sistema" className="card mb-8">
+      {canSystem ? <section id="sistema" className="card mb-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="kicker mb-1">Sistema</div>
@@ -401,7 +402,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <BackupRestoreWizard />
         </div>
-      </section>
+      </section> : null}
 
       <div className="grid gap-8 xl:grid-cols-[1.05fr_0.95fr]">
         <section className="card">

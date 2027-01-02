@@ -234,6 +234,7 @@ import type { OrderDocumentFormat } from "@/lib/order-flow-server";
 import { syncBrevoWebhook } from "@/lib/brevo";
 import { generateSystemSecret } from "@/lib/utils";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { canRemoveUserRole, canSaveRolePermissions } from "@/lib/privacy-rbac";
 import {
   getBaseUrl,
   getErrorMessage,
@@ -1988,7 +1989,7 @@ export async function sendPublicBalanceReportAction(fd: FormData) {
   let msg = ""
   let year = ""
   try {
-    const session = await requirePermission("payments.manage")
+    const session = await requirePermission("finance.manage")
     year = str(fd, "anno")
     if (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 2100) {
       throw new Error("Anno non valido.")
@@ -2181,7 +2182,7 @@ export async function saveExpenseAction(fd: FormData) {
   let error = "";
   let created = false;
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "expense_id");
     const date = parseDateFlexible(fd.get("date"));
     if (!date) throw new Error("Indica una data valida per la spesa.");
@@ -2253,7 +2254,7 @@ export async function saveExpenseAction(fd: FormData) {
 export async function deleteExpenseAction(fd: FormData) {
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "expense_id");
     if (!id) throw new Error("Spesa mancante.");
     const existing = await getDoc(COLLECTIONS.expenses, id);
@@ -2295,7 +2296,7 @@ export async function saveReimbursementAction(fd: FormData) {
   let error = "";
   let created = false;
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "reimbursement_id");
     const date = parseDateFlexible(fd.get("date"));
     if (!date) throw new Error("Indica una data valida per il rimborso.");
@@ -2372,7 +2373,7 @@ export async function saveReimbursementAction(fd: FormData) {
 export async function deleteReimbursementAction(fd: FormData) {
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "reimbursement_id");
     if (!id) throw new Error("Rimborso mancante.");
     const existing = await getDoc(COLLECTIONS.reimbursements, id);
@@ -2415,7 +2416,7 @@ export async function deleteReimbursementAction(fd: FormData) {
 export async function markReimbursementPaidAction(fd: FormData) {
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "reimbursement_id");
     if (!id) throw new Error("Rimborso mancante.");
     const today = todayInRome();
@@ -2519,7 +2520,7 @@ export async function uploadExpenseReceiptAction(fd: FormData) {
   let error = "";
   let uploadedFileId = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "expense_id");
     if (!id) throw new Error("Spesa mancante.");
     const existing = await getDoc(COLLECTIONS.expenses, id);
@@ -2580,7 +2581,7 @@ export async function removeExpenseReceiptAction(fd: FormData) {
   const back = safeBack(fd.get("back"), "/gestione/spese");
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "expense_id");
     if (!id) throw new Error("Spesa mancante.");
     const existing = await getDoc(COLLECTIONS.expenses, id);
@@ -2626,7 +2627,7 @@ export async function removeExpenseReceiptAction(fd: FormData) {
 export async function saveExpenseBudgetsAction(fd: FormData) {
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const budgets: Record<string, number> = {};
     for (const category of EXPENSE_CATEGORIES) {
       const amountCents = cents(fd, `budget_${category.value}`);
@@ -2659,7 +2660,7 @@ export async function saveExpenseBudgetsAction(fd: FormData) {
  */
 export async function previewExpenseImportAction(fd: FormData): Promise<ExpenseImportPreview> {
   try {
-    await requirePermission("payments.manage");
+    await requirePermission("finance.manage");
     const file = getFile(fd, "file");
     if (!file) throw new Error("Scegli un file CSV o XLSX da importare.");
     if (Number(file.size || 0) > EXPENSE_IMPORT_MAX_BYTES) {
@@ -2690,7 +2691,7 @@ export async function importExpensesAction(fd: FormData) {
   let totalCents = 0;
   const fileName = str(fd, "file_name") || "file";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     let parsed: any = [];
     try {
       parsed = JSON.parse(String(fd.get("rows_json") || "[]"));
@@ -2763,7 +2764,7 @@ export async function importExpensesAction(fd: FormData) {
  */
 export async function previewSupplierImportAction(fd: FormData): Promise<SupplierImportPreview> {
   try {
-    await requirePermission("payments.manage");
+    await requirePermission("finance.manage");
     const file = getFile(fd, "file");
     if (!file) throw new Error("Scegli un file CSV o XLSX da importare.");
     if (Number(file.size || 0) > SUPPLIER_IMPORT_MAX_BYTES) {
@@ -2793,7 +2794,7 @@ export async function importSuppliersAction(fd: FormData) {
   let duplicates = 0;
   const fileName = str(fd, "file_name") || "file";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     let parsed: any = [];
     try {
       parsed = JSON.parse(String(fd.get("rows_json") || "[]"));
@@ -3007,7 +3008,7 @@ export async function saveSupplierAction(fd: FormData) {
   let error = "";
   let created = false;
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "supplier_id");
     const normalized = normalizeSupplier({
       name: fd.get("name"),
@@ -3081,7 +3082,7 @@ export async function saveSupplierAction(fd: FormData) {
 export async function deleteSupplierAction(fd: FormData) {
   let error = "";
   try {
-    const session = await requirePermission("payments.manage");
+    const session = await requirePermission("finance.manage");
     const id = str(fd, "supplier_id");
     if (!id) throw new Error("Fornitore mancante.");
     const existing = await getDoc(COLLECTIONS.suppliers, id);
@@ -3310,7 +3311,7 @@ export async function adminAnonymizeMemberAction(fd: FormData) {
   const back = `/gestione/soci/${memberId}`;
   let error = "";
   try {
-    const session = await requirePermission("members.write");
+    const session = await requirePermission("system.manage");
     if (!memberId) throw new Error("Socio mancante.");
     if (str(fd, "confirm").toUpperCase() !== "ANONIMIZZA") throw new Error("Scrivi ANONIMIZZA per confermare l'operazione.");
     const member = await getDoc(COLLECTIONS.members, memberId);
@@ -4745,7 +4746,7 @@ export async function uploadCommunicationAttachmentAction(fd: FormData): Promise
     if (!checked.ok) throw new Error(checked.error);
     if (buffer.length > COMMUNICATION_ATTACHMENT_MAX_BYTES) throw new Error("Il documento supera il limite di 10 MB.");
     // Stessi controlli dei contenuti del sito: estensione, tipo e firma binaria.
-    const uploaded = await uploadMedia(buffer, checked.name, checked.mime);
+    const uploaded = await uploadPrivateDocument(buffer, checked.name, checked.mime);
     const id = await createDoc(COLLECTIONS.communicationAttachments, {
       fileId: uploaded.fileId,
       name: checked.name,
@@ -5007,8 +5008,8 @@ export async function inviteOperatorAction(fd: FormData) {
       action: "utente.invito",
       entityType: "operator_invite",
       entityId: inviteId,
-      summary: `Invitato operatore ${name} (${email}) con ruoli ${roleName}, scadenza ${expiresOn}`,
-      metadata: { email, roleId, roleIds, permissionOverrides:grant.permissionOverrides, expiresOn, emailQueued, messageId: mailing.messageId },
+      summary: `Invitato operatore ${name} con ruoli ${roleName}, scadenza ${expiresOn}`,
+      metadata: { roleId, roleIds, permissionOverrides:grant.permissionOverrides, expiresOn, emailQueued, messageId: mailing.messageId },
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -5044,8 +5045,8 @@ export async function revokeOperatorInviteAction(fd: FormData) {
       action: "utente.invito-revocato",
       entityType: "operator_invite",
       entityId: inviteId,
-      summary: `Revocato invito operatore per ${invite.name || invite.email} (${invite.email})`,
-      metadata: { email: invite.email, roleId: invite.roleId, roleIds: cleanInviteRoleIds(invite) },
+      summary: `Revocato invito operatore ${invite.name || ""}`.trim(),
+      metadata: { roleId: invite.roleId, roleIds: cleanInviteRoleIds(invite) },
     });
   } catch (e) {
     error = getErrorMessage(e);
@@ -5105,11 +5106,10 @@ export async function renewOperatorInviteAction(fd: FormData) {
       action: "utente.invito-rigenerato",
       entityType: "operator_invite",
       entityId: newInviteId,
-      summary: `Rigenerato invito operatore per ${name} (${email}) con ruolo ${roleName}, scadenza ${expiresOn}`,
+      summary: `Rigenerato invito operatore per ${name} con ruolo ${roleName}, scadenza ${expiresOn}`,
       metadata: {
         oldInviteId: inviteId,
         newInviteId,
-        email,
         roleId,
         expiresOn,
         emailQueued,
@@ -5148,7 +5148,7 @@ export async function acceptOperatorInviteAction(fd: FormData) {
       action: "utente.operatore",
       entityType: "user",
       entityId: result.userId,
-      summary: `Attivato account operatore ${result.name || result.email} (${result.email}) con ruoli ${result.roleIds.join(", ")}`,
+      summary: `Attivato account operatore ${result.name || ""} con ruoli ${result.roleIds.join(", ")}`.trim(),
       metadata: { inviteId: result.inviteId, roleId: result.roleId, roleIds: result.roleIds, created: result.created },
     });
   } catch (e) {
@@ -5198,6 +5198,7 @@ export async function removeUserRoleAction(fd: FormData) {
     const rowId = str(fd, "role_row_id");
     const row = await getDoc(COLLECTIONS.userRoles, rowId);
     if (!row) throw new Error("Assegnazione non trovata.");
+    if (!canRemoveUserRole(session, row.roleId)) throw new Error("Solo un amministratore può rimuovere il ruolo amministratore.");
     if (row.roleId === "admin") {
       const admins = await listAllDocs(COLLECTIONS.userRoles, [where("roleId", "==", "admin")], null, 100);
       if (admins.length <= 1) throw new Error("Non puoi rimuovere l'ultimo amministratore.");
@@ -5227,6 +5228,7 @@ export async function saveRolePermissionsAction(fd: FormData) {
     if (!role) throw new Error("Ruolo non trovato.");
     const allKeys: string[] = [...(ALL_PERMISSION_KEYS as readonly string[])];
     const selected = roleId === "admin" ? allKeys : fd.getAll("permissions").map(String).filter((p) => allKeys.includes(p));
+    if (!canSaveRolePermissions(session, roleId, selected)) throw new Error("Non puoi concedere permessi superiori ai tuoi né modificare il ruolo amministratore.");
     const existing = await listAllDocs(COLLECTIONS.rolePermissions, [where("roleId", "==", roleId)], null, 500);
     for (const row of existing) await deleteDoc(COLLECTIONS.rolePermissions, row.id);
     for (const permission of selected) await createDoc(COLLECTIONS.rolePermissions, { roleId, permission });
@@ -5301,6 +5303,7 @@ export async function saveSettingsAction(fd: FormData) {
         annual_balance_digest: annualBalanceDigest.enabled,
       });
     } else if (section === "backup") {
+      if (!session.isAdmin && !session.permissions.includes("system.manage")) throw new Error("Permesso sistema richiesto per il backup.");
       const { normalizeBackupFrequency } = await import("@/lib/backup");
       await setSetting("backup", { frequency: normalizeBackupFrequency(str(fd, "frequency")) });
     } else if (section === "receipts") {
@@ -5461,7 +5464,7 @@ export async function setupTelegramAction() {
   let ok = false;
   let message = "";
   try {
-    await requirePermission("settings.manage");
+    await requirePermission("system.manage");
     const base = await getBaseUrl();
     const res = await setupTelegramWebhook(base);
     ok = res.ok;
@@ -5476,7 +5479,7 @@ export async function runCronNowAction() {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     const { ensureDataReady } = await import("@/lib/data/bootstrap");
     await ensureDataReady();
     const { runCronCycle } = await import("@/lib/cron-cycle");
@@ -5510,7 +5513,7 @@ export async function refreshTickFunctionAction() {
   let ok = false;
   let message = "";
   try {
-    await requirePermission("settings.manage");
+    await requirePermission("system.manage");
     const { getCronFunctionStatus } = await import("@/lib/data/cron");
     const { getSystemConfig } = await import("@/lib/notifications");
     const status = await getCronFunctionStatus().catch(() => "");
@@ -5538,7 +5541,7 @@ export async function deployFunctionAction() {
   let ok = false;
   let message = "";
   try {
-    await requirePermission("settings.manage");
+    await requirePermission("system.manage");
     const { deployCronFunction } = await import("@/lib/data/cron");
     // Senza APP_URL si usa l'host da cui si preme il pulsante: il job punta al sito reale.
     const res = await deployCronFunction({ force: true, baseUrl: await getBaseUrl() });
@@ -5564,7 +5567,7 @@ export async function deployRulesAction() {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     const { deploySecurityRules } = await import("@/lib/data/rules");
     const report = await deploySecurityRules();
     ok = report.ok;
@@ -5590,7 +5593,7 @@ export async function syncServicesAction(fd: FormData) {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare l'allineamento.");
     const result = await syncAllServices({ force: true });
     ok = result.summary.done;
@@ -5616,7 +5619,7 @@ export async function rotateCronSecretAction(fd: FormData) {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
     if (system.cron_secret) system.unsubscribe_legacy_secret = `${system.cron_secret}::unsub`;
@@ -5652,7 +5655,7 @@ export async function rotateTelegramWebhookSecretAction(fd: FormData) {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
     system.telegram_webhook_secret = generateSystemSecret("tgwh");
@@ -5689,7 +5692,7 @@ export async function rotateBrevoWebhookSecretAction(fd: FormData) {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     if (str(fd, "confirm").toUpperCase() !== "RIGENERA") throw new Error("Scrivi RIGENERA per confermare la rigenerazione.");
     const system: Record<string, any> = { ...(await getSystemConfig()) };
     system.brevo_webhook_secret = generateSystemSecret("brevo");
@@ -5734,7 +5737,7 @@ export async function storageRuntimeTestAction() {
   let ok = false;
   let message = "";
   try {
-    const session = await requirePermission("settings.manage");
+    const session = await requirePermission("system.manage");
     const { runStorageRuntimeTest } = await import("@/lib/storage-selftest");
     const linked = await listDocs(COLLECTIONS.members, [where("userId", "==", session.uid)], null, 1);
     const report = await runStorageRuntimeTest({ memberId: linked[0]?.id || "", actorUserId: session.uid });
@@ -6052,7 +6055,7 @@ Conserva questo numero per qualsiasi comunicazione con la segreteria. La segrete
       action: "iscrizione.richiesta",
       entityType: "enrollment_submission",
       entityId: createdSubmissionId,
-      summary: `Richiesta ${requestNumber} dal modulo ${form.title || slug} (${value.email})`,
+      summary: `Richiesta ${requestNumber} dal modulo ${form.title || slug}`,
       metadata: { formId: form.id, memberId: createdMemberId, ip },
     });
   } catch (e) {
