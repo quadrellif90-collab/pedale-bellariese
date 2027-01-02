@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { FieldValue } from "./db";
-import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./db";
+import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listAllDocs, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./db";
 import { isDemoAuth, isSupabaseAuth } from "@/lib/backend";
 import * as sbauth from "@/lib/supabase/auth";
 import * as demoauth from "@/lib/demo/auth";
@@ -27,6 +27,7 @@ import {
   type OperatorInviteCheck,
   type OperatorInviteTokenData,
 } from "@/lib/operator-invites";
+import { activationIdentityDecision, duplicateIdentityConflicts, normEmail, suggestedMemberMatches } from "@/lib/member-linking";
 
 const SESSION_COOKIE_NAME = "pb_session";
 
@@ -372,14 +373,17 @@ async function createMemberFromAuth(uid: string, email: string, data: {
   phone?: string;
   fiscalCode?: string;
   birthDate?: string;
+  cardNumber?: string;
 }): Promise<string> {
-  // SICUREZZA: una scheda socio preesistente (importata) si collega SOLO dopo
-  // la verifica dell'email. Alla registrazione l'email non e verificata:
-  // collegarla subito permetterebbe a chiunque di impersonare il socio
-  // registrandosi con la sua email. La scheda temporanea ricorda il target
-  // in linkPendingMemberId e linkVerifiedMember() completa il collegamento.
-  const existing = await listDocs(COLLECTIONS.members, [where("email", "==", normalizeEmail(email))], null, 5);
-  const linkTarget = existing.find((d: any) => !d.userId);
+  // SICUREZZA: registrazione libera = richiesta separata in attesa.
+  // Matching solo suggerito allo staff autorizzato: nessun auto-collegamento
+  // a scheda/tessere/certificati, nemmeno dopo verifica email.
+  const [existing, memberships] = await Promise.all([
+    listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []),
+    listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []),
+  ]);
+  const suggestions = suggestedMemberMatches(existing as any[], { email, phone: data.phone, fiscalCode: data.fiscalCode, birthDate: data.birthDate, cardNumber: data.cardNumber }, memberships as any[]);
+  const linkTarget = suggestions[0]?.member;
   const memberId = await createDoc(COLLECTIONS.members, {
     userId: uid,
     status: "in_attesa",
@@ -389,7 +393,10 @@ async function createMemberFromAuth(uid: string, email: string, data: {
     phone: data.phone || "",
     fiscalCode: (data.fiscalCode || "").toUpperCase(),
     birthDate: data.birthDate || "",
-    ...(linkTarget ? { linkPendingMemberId: linkTarget.id } : {}),
+    cardNumber: data.cardNumber || "",
+    source: "registrazione-libera",
+    linkRequestStatus: linkTarget ? "in_attesa_admin" : "nessun_match",
+    ...(linkTarget ? { linkPendingMemberId: linkTarget.id, linkSuggestedMemberId: linkTarget.id, linkMatchReasons: suggestions[0].reasons, linkMatchScore: suggestions[0].score } : {}),
     prefs: JSON.stringify({
       email_service: true,
       email_marketing: false,
@@ -429,6 +436,7 @@ export async function registerWithPassword(data: {
   phone?: string;
   fiscalCode?: string;
   birthDate?: string;
+  cardNumber?: string;
 }): Promise<{ user: { uid: string; email: string; displayName: string; emailVerified: boolean }; memberId: string; staff: boolean }> {
   const email = normalizeEmail(data.email);
   const created = await authCreate(email, data.password, data.displayName || "", false);
@@ -472,7 +480,7 @@ async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpos
     const m:any = await getDoc(COLLECTIONS.members, userId).catch(() => null);
     if (!m) return "missing";
     if (!m.inviteStatus && !m.inviteNonce) return "";
-    return `${m.inviteStatus || ""}|${m.inviteNonce || ""}|${(m.inviteRoleIds||[]).join(",")}`;
+    return `${m.inviteStatus || ""}|${m.inviteNonce || ""}|${normEmail(m.inviteEmail || m.email)}|${(m.inviteRoleIds||[]).join(",")}|${JSON.stringify(m.invitePermissionOverrides || {})}`;
   }
   if (purpose !== "password") return "";
   // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
@@ -522,21 +530,16 @@ export async function verifyCurrentPassword(email: string, password: string): Pr
   }
 }
 
-/** Completa il collegamento alla scheda socio importata, solo a email verificata. */
+/** Email verificata: rende la richiesta pronta per admin, mai auto-collegamento. */
 export async function linkVerifiedMember(userId: string): Promise<void> {
   const mine = await listDocs(COLLECTIONS.members, [where("userId", "==", userId)], null, 5);
   for (const doc of mine as any[]) {
-    const targetId = doc.linkPendingMemberId;
-    if (!targetId) continue;
-    const targetRef = docRef(COLLECTIONS.members, String(targetId));
-    const linked = await runTransaction(async (tx) => {
-      const target = await tx.get(targetRef);
-      if (!target.exists || target.data()?.userId) return false;
-      tx.update(targetRef, { userId, updatedAt: FieldValue.serverTimestamp() });
-      tx.delete(docRef(COLLECTIONS.members, doc.id));
-      return true;
-    }).catch(() => false);
-    if (linked) return;
+    if (!doc.linkPendingMemberId) continue;
+    await updateDoc(COLLECTIONS.members, doc.id, {
+      linkRequestStatus: "pronta_admin",
+      linkEmailVerifiedAt: new Date().toISOString(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }).catch(() => undefined);
   }
 }
 
@@ -695,22 +698,53 @@ export async function logOutCurrent(): Promise<void> {
 export async function activateMemberWizard(memberId: string, data: {
   firstName: string; lastName: string; phone: string; birthDate: string;
   fiscalCode: string; address: string; city: string; postalCode: string;
-  emergencyName: string; emergencyPhone: string; clothingSize: string;
+  emergencyName: string; emergencyPhone: string; clothingSize: string; cardNumber?: string;
   consents: { privacy: boolean; regolamento: boolean; certificato: boolean; marketing: boolean };
 }, password: string): Promise<{ userId: string }> {
   const member = await getDoc(COLLECTIONS.members, memberId) as any;
   if (!member) throw new Error("Scheda socio non trovata.");
-  const email = normalizeEmail(member.email || "");
+  if (member.inviteStatus !== "in_attesa" || !member.inviteNonce) throw new Error("Invito già usato, revocato o non valido.");
+  if (member.userId) throw new Error("Scheda già collegata a un account: contatta la segreteria.");
+  const email = normalizeEmail(member.inviteEmail || member.email || "");
   if (!email) throw new Error("La scheda non ha un'email: contatta la segreteria.");
   if (!data.consents.privacy || !data.consents.regolamento || !data.consents.certificato) {
     throw new Error("Spunta privacy, regolamento e certificato medico per continuare.");
   }
   if (String(password || "").length < 8) throw new Error("Password di almeno 8 caratteri.");
-  let user = await authFindByEmail(email);
-  if (user) {
-    await authUpdate(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
-  } else {
-    user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
+  const memberships = await listDocs(COLLECTIONS.memberships, [where("memberId", "==", memberId)], null, 50).catch(() => []);
+  const identity = activationIdentityDecision(member, data, memberships as any[]);
+  if (!identity.ok) {
+    await updateDoc(COLLECTIONS.members, memberId, { identityMismatchAt: new Date().toISOString(), identityMismatchReasons: identity.mismatches.length ? identity.mismatches : ["identita-non-confermata"] }).catch(() => undefined);
+    throw new Error("Dati identità non combaciano con la scheda: attivazione bloccata, la segreteria deve verificare.");
+  }
+  const allMembers = await listAllDocs(COLLECTIONS.members, [], null, 5000).catch(() => []);
+  if (duplicateIdentityConflicts(allMembers as any[], { ...member, email, fiscalCode: data.fiscalCode || member.fiscalCode }).length) {
+    throw new Error("Possibile doppione email/CF: attivazione bloccata, la segreteria deve verificare.");
+  }
+  const existingAccount = await authFindByEmail(email).catch(() => null);
+  if (existingAccount && (allMembers as any[]).some((m:any) => String(m.id) !== String(memberId) && String(m.userId || "") === String(existingAccount.uid))) {
+    throw new Error("Account già collegato a un'altra scheda: la segreteria deve verificare.");
+  }
+  const claimed = await runTransaction(async (tx) => {
+    const ref = docRef(COLLECTIONS.members, memberId);
+    const snap = await tx.get(ref);
+    const current:any = snap.data();
+    if (!snap.exists || current.inviteStatus !== "in_attesa" || current.inviteNonce !== member.inviteNonce || current.userId) return false;
+    tx.update(ref, { inviteStatus: "elaborazione", updatedAt: FieldValue.serverTimestamp() });
+    return true;
+  }).catch(() => false);
+  if (!claimed) throw new Error("Invito già usato o in elaborazione.");
+  let user;
+  try {
+    user = await authFindByEmail(email);
+    if (user) {
+      await authUpdate(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+    } else {
+      user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
+    }
+  } catch (e) {
+    await updateDoc(COLLECTIONS.members, memberId, { inviteStatus: "in_attesa" }).catch(() => undefined);
+    throw e;
   }
   await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
   const pendingRoles = cleanInviteRoleIds({ roleIds: member.inviteRoleIds || ["atleta"] });

@@ -5,7 +5,7 @@ import { requireStaffPage, hasPermission, getRolePermissionsMap } from "@/lib/au
 import { InviteGrantFields } from "@/components/client/InviteGrantFields";
 import { PERMISSIONS } from "@/lib/permissions";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
-import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction, revokeMemberInviteAction } from "@/app/actions";
+import { adminCreateMemberAction, adminSetMemberStatusAction, sendMemberInviteAction, revokeMemberInviteAction, adminApproveMemberLinkAction, adminRejectMemberLinkAction, adminDecideEmailChangeAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";
 import { listAllDocs, COLLECTIONS, orderBy } from "@/lib/data";
 import { exportUrl, filterMembersForList } from "@/lib/exports";
@@ -45,6 +45,8 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
   const inviteRoles = canInviteRoles ? await listAllDocs(COLLECTIONS.roles, [], null, 100).catch(()=>[]) : [];
   const invitePerms = canInviteRoles ? await getRolePermissionsMap().catch(()=>({})) : {};
   const duplicates = duplicateGroups(members);
+  const linkRequests = members.filter((m:any)=>m.linkSuggestedMemberId && ["in_attesa_admin","pronta_admin"].includes(m.linkRequestStatus));
+  const emailChanges = members.filter((m:any)=>m.emailChangeRequest?.status==="in_attesa_admin");
   const pending = members
     .filter((m) => m.status === "in_attesa")
     .sort((a, b) => String(b.joinedOn || b.createdAt || "").localeCompare(String(a.joinedOn || a.createdAt || "")));
@@ -70,6 +72,8 @@ export default async function MembersAdminPage({ searchParams }: { searchParams:
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
       {duplicates.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Possibili duplicati da verificare ({duplicates.length})</h2><p className="mt-2 text-sm text-nero/65">Anteprima sola lettura: nessuna fusione automatica. Apri le schede e decidi quale tenere.</p><div className="mt-3 space-y-2">{duplicates.slice(0,20).map(g=><div key={g.key} className="flex flex-wrap gap-2 rounded-xl bg-paper/60 px-4 py-3 text-sm">{g.members.map(m=><Link key={m.id} href={`/gestione/soci/${m.id}`} className="font-semibold underline">{fullName(m)} · {m.status||""}</Link>)}</div>)}</div></section> : null}
+      {canWrite && linkRequests.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Collegamenti account da approvare ({linkRequests.length})</h2><p className="mt-2 text-sm text-nero/65">Registrazione libera separata: tessere/certificati restano sulla scheda originale finché approvi. Telefono/nome sono solo suggerimenti, mai prova identità.</p><div className="mt-3 space-y-2">{linkRequests.map((m:any)=>{const target=members.find((x:any)=>x.id===m.linkSuggestedMemberId);return <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper/60 px-4 py-3 text-sm"><div><strong>{fullName(m)}</strong> · {m.email} → scheda <strong>{target?fullName(target):m.linkSuggestedMemberId}</strong><div className="text-xs text-nero/60">Match: {(m.linkMatchReasons||[]).join(", ")} · stato {m.linkRequestStatus}</div></div>{canWrite?<div className="flex gap-2"><form action={adminApproveMemberLinkAction}><input type="hidden" name="request_id" value={m.id}/><input type="hidden" name="target_id" value={m.linkSuggestedMemberId}/><SubmitButton variant="primary" className="btn-sm">Approva collegamento</SubmitButton></form><form action={adminRejectMemberLinkAction}><input type="hidden" name="request_id" value={m.id}/><SubmitButton variant="outline" className="btn-sm">Rifiuta</SubmitButton></form></div>:null}</div>})}</div></section> : null}
+      {canWrite && emailChanges.length ? <section className="card mb-6 border-amber-300"><h2 className="panel-title">Cambi email invito da approvare ({emailChanges.length})</h2><p className="mt-2 text-sm text-nero/65">Nuova email già verificata e identità controllata. Approvando, vecchio invito revocato: reinvia invito personale alla nuova email.</p><div className="mt-3 space-y-2">{emailChanges.map((m:any)=><div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper/60 px-4 py-3 text-sm"><div><strong>{fullName(m)}</strong> · {m.email} → {m.emailChangeRequest.email}</div>{canWrite?<div className="flex gap-2"><form action={adminDecideEmailChangeAction}><input type="hidden" name="member_id" value={m.id}/><input type="hidden" name="decision" value="approva"/><SubmitButton variant="primary" className="btn-sm">Approva email</SubmitButton></form><form action={adminDecideEmailChangeAction}><input type="hidden" name="member_id" value={m.id}/><input type="hidden" name="decision" value="rifiuta"/><SubmitButton variant="outline" className="btn-sm">Rifiuta</SubmitButton></form></div>:null}</div>)}</div></section> : null}
       {pending.length ? (
         <section className="card mb-6 border-cyano/25">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
