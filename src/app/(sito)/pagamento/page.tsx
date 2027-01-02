@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BrandMark, Icon, Notice, SubmitButton } from "@/components/ui";
 import { startStripeCheckoutAction } from "@/app/actions";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
+import { COLLECTIONS, getDoc } from "@/lib/data";
 import { loadStripePaymentState } from "@/lib/stripe-server";
 import { parseStripePaymentToken, resolveStripePaymentTarget, type StripePayable } from "@/lib/stripe";
 import { euro, fullName } from "@/lib/utils";

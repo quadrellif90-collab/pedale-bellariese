@@ -2,7 +2,7 @@
  * Anagrafica fornitori del club: normalizzazione dei campi, chiave di
  * confronto senza distinzione maiuscole/minuscole, ricerca e filtro per stato,
  * riepilogo delle spese per fornitore registrato e opzioni dei fornitori nei
- * moduli. Funzioni pure senza accesso a Firestore.
+ * moduli. Funzioni pure senza accesso a database.
  */
 
 export type NormalizedSupplier = {

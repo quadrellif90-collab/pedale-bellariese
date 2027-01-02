@@ -2,7 +2,7 @@
  * Bilancio annuale inviato agli amministratori: impostazioni (opzione in
  * `settings/reminders`), anno riepilogato, composizione del messaggio e
  * destinatari con permesso `settings.manage`. Funzioni pure senza accesso a
- * Firestore; riusa il calcolo del bilancio annuale e i destinatari del
+ * database; riusa il calcolo del bilancio annuale e i destinatari del
  * riepilogo mensile spese.
  */
 

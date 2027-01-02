@@ -1,6 +1,6 @@
 /**
  * Vestiario: consegne e ritiri. Funzioni pure su ordini, righe e giacenze
- * (nessun accesso a Firestore): le usano le pagine e le Server Actions.
+ * (nessun accesso a database): le usano le pagine e le Server Actions.
  */
 
 import { orderStage } from "./domain";

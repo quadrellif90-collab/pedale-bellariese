@@ -4,7 +4,7 @@ import { PrintButton } from "@/components/client/PrintButton";
 import { MembershipCardSheet } from "@/components/MembershipCardSheet";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberCertificates, getMemberMemberships, getSiteSettings } from "@/lib/content";
-import { getSetting } from "@/lib/firebase";
+import { getSetting } from "@/lib/data";
 import { buildMembershipCard, currentSeasonYear } from "@/lib/membership-card";
 import { checkinLink, checkinSecret } from "@/lib/checkin";
 import { siteUrl } from "@/lib/seo";

@@ -1,5 +1,5 @@
 # Hosting fuori da FreeMilk: servizio web Docker su Render.
-# I valori pubblici (Firebase web, endpoint/bucket S3, Supabase publishable)
+# I valori pubblici (endpoint/bucket S3, Supabase publishable)
 # hanno gia i default in src/lib/project-defaults.ts: qui stanno solo i segreti
 # e APP_URL, da inserire nella dashboard Render (sync: false = mai nel repo).
 # PR #9 unita su main il 2026-12-22: il deploy segue main.
@@ -15,7 +15,6 @@ services:
     envVars:
       - key: APP_URL
         sync: false
-      - key: FIREBASE_ADMIN_PRIVATE_KEY
         sync: false
       - key: DATA_BACKEND
         sync: false

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { getSessionCookie, getSessionUser, isStaff } from "@/lib/firebase/auth";
+import { getSessionCookie, getSessionUser, isStaff } from "@/lib/data/auth";
 import { cachedContent } from "@/lib/content-cache";
 
 export const dynamic = "force-dynamic";

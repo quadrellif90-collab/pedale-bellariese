@@ -3,7 +3,7 @@ import { Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { requireStaffPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { buildCampaignPrint } from "@/lib/campaign-print";
 import { CAMPAIGN_STATUSES, normalizeCampaignFilters } from "@/lib/campaign-filters";
 import { getErrorMessage } from "@/lib/utils";

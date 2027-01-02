@@ -2,7 +2,7 @@
  * Export del registro attività: colonne e righe del file CSV/XLSX con le
  * stesse voci della pagina /gestione/audit (data e ora, operatore, azione,
  * oggetto, dettaglio), ordinate dalla più recente. Funzione pura senza
- * accesso a Firestore, coperta dai test unitari.
+ * accesso a database, coperta dai test unitari.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

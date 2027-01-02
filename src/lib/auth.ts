@@ -1,20 +1,20 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import {
-  getSessionUser as firebaseGetSessionUser,
-  hasPermission as firebaseHasPermission,
-  isStaff as firebaseIsStaff,
-  requirePermission as firebaseRequirePermission,
-  requireStaffPage as firebaseRequireStaffPage,
-  requireMemberPage as firebaseRequireMemberPage,
-  loginWithPassword as firebaseLoginWithPassword,
-  registerWithPassword as firebaseRegisterWithPassword,
-  resetPassword as firebaseResetPassword,
-  verifyAccountToken as firebaseVerifyAccountToken,
-  createOperatorAccount as firebaseCreateOperatorAccount,
-  logOutCurrent as firebaseLogOutCurrent,
+  getSessionUser as supabaseGetSessionUser,
+  hasPermission as supabaseHasPermission,
+  isStaff as supabaseIsStaff,
+  requirePermission as supabaseRequirePermission,
+  requireStaffPage as supabaseRequireStaffPage,
+  requireMemberPage as supabaseRequireMemberPage,
+  loginWithPassword as supabaseLoginWithPassword,
+  registerWithPassword as supabaseRegisterWithPassword,
+  resetPassword as supabaseResetPassword,
+  verifyAccountToken as supabaseVerifyAccountToken,
+  createOperatorAccount as supabaseCreateOperatorAccount,
+  logOutCurrent as supabaseLogOutCurrent,
   type SessionUser,
-} from "@/lib/firebase/auth";
+} from "@/lib/data/auth";
 import { ALL_PERMISSION_KEYS, type PermissionKey } from "./permissions";
 import { getBaseUrl, normalizeEmail, randomToken } from "./utils";
 import { DEFAULT_MEMBER_PREFS } from "./defaults";
@@ -27,43 +27,43 @@ export function sessionCookieName(): string {
 }
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  return firebaseGetSessionUser();
+  return supabaseGetSessionUser();
 });
 
 export function hasPermission(session: SessionUser | null, permission: PermissionKey | string): boolean {
-  return firebaseHasPermission(session, permission);
+  return supabaseHasPermission(session, permission);
 }
 
 export function isStaff(session: SessionUser | null): boolean {
-  return firebaseIsStaff(session);
+  return supabaseIsStaff(session);
 }
 
 export async function requirePermission(permission: PermissionKey | string): Promise<SessionUser> {
-  return firebaseRequirePermission(permission);
+  return supabaseRequirePermission(permission);
 }
 
 export async function requireStaffPage(permission?: PermissionKey | string): Promise<SessionUser> {
-  return firebaseRequireStaffPage(permission);
+  return supabaseRequireStaffPage(permission);
 }
 
 export async function requireMemberPage(): Promise<SessionUser & { memberId: string }> {
-  return firebaseRequireMemberPage();
+  return supabaseRequireMemberPage();
 }
 
 export type LoginResult = { mfaRequired: false; user: any; staff: boolean } | { mfaRequired: true; idToken: string; uid: string };
 
 export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
-  return firebaseLoginWithPassword(email, password);
+  return supabaseLoginWithPassword(email, password);
 }
 
 /** Token di verifica/reset senza stato, usato nei link delle email. */
 export async function createAccountToken(userId: string, days = 7): Promise<string> {
-  const mod = await import("@/lib/firebase/auth");
+  const mod = await import("@/lib/data/auth");
   return mod.createAccountToken(userId, days);
 }
 
 export async function verifyAccountToken(userId: string, token: string): Promise<boolean> {
-  return firebaseVerifyAccountToken(userId, token);
+  return supabaseVerifyAccountToken(userId, token);
 }
 
 export async function registerAthlete(input: {
@@ -76,7 +76,7 @@ export async function registerAthlete(input: {
   birthDate?: string;
 }) {
   const displayName = `${input.firstName} ${input.lastName}`.trim();
-  return firebaseRegisterWithPassword({
+  return supabaseRegisterWithPassword({
     email: normalizeEmail(input.email),
     password: input.password,
     displayName,
@@ -87,7 +87,7 @@ export async function registerAthlete(input: {
 }
 
 export async function getRolePermissionsMap(): Promise<Record<string, string[]>> {
-  const { listDocs, COLLECTIONS } = await import("@/lib/firebase/firestore");
+  const { listDocs, COLLECTIONS } = await import("@/lib/data/db");
   const rows = await listDocs<any>(COLLECTIONS.rolePermissions).catch(() => []);
   const map: Record<string, string[]> = {};
   for (const data of rows) {
@@ -99,7 +99,7 @@ export async function getRolePermissionsMap(): Promise<Record<string, string[]>>
 }
 
 export async function createOperatorAccount(input: { name: string; email: string; roleId: string }) {
-  return firebaseCreateOperatorAccount(input);
+  return supabaseCreateOperatorAccount(input);
 }
 
 export function adminPermissionKeys(): string[] {
@@ -107,11 +107,11 @@ export function adminPermissionKeys(): string[] {
 }
 
 export async function logOutCurrent() {
-  return firebaseLogOutCurrent();
+  return supabaseLogOutCurrent();
 }
 
 export async function getLinkedMember(userId: string): Promise<{ id: string } | null> {
-  const { listDocs, COLLECTIONS, where } = await import("@/lib/firebase/firestore");
+  const { listDocs, COLLECTIONS, where } = await import("@/lib/data/db");
   const rows = await listDocs<any>(COLLECTIONS.members, [where("userId", "==", userId)], null, 1).catch(() => []);
   return rows[0] ? { id: rows[0].id } : null;
 }

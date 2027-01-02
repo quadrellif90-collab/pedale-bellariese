@@ -1,7 +1,7 @@
 /**
  * Export del registro rimborsi: colonne e righe del file CSV/XLSX con gli stessi
  * rimborsi filtrati per anno e stato della pagina /gestione/rimborsi, ordinati
- * dal più recente. Funzione pura senza accesso a Firestore.
+ * dal più recente. Funzione pura senza accesso a database.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

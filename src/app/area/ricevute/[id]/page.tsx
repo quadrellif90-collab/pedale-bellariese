@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/client/PrintButton";
 import { PaymentReceiptSheet } from "@/components/PaymentReceiptSheet";
 import { requireMemberPage } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
+import { COLLECTIONS, getDoc } from "@/lib/data";
 import { buildPaymentReceipt, paymentBelongsToMember } from "@/lib/payment-receipt";
 
 export const dynamic = "force-dynamic";

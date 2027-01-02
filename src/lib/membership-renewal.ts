@@ -3,7 +3,7 @@
  * tesseramento della stagione successiva all'ultimo (tipo, federazione e
  * quota copiati; stato attiva, pagamento da pagare, validità dell'anno) e
  * segnala l'assenza di tesseramenti o un duplicato per la stagione scelta.
- * Nessun accesso a Firestore.
+ * Nessun accesso a database.
  */
 
 import { todayInRome } from "./utils";

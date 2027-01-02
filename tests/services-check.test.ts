@@ -6,7 +6,7 @@ const APP_URL = "https://pedale.example.it";
 function input(overrides: Partial<ServiceReportInput> = {}): ServiceReportInput {
   return {
     appUrl: APP_URL,
-    firebase: true,
+    supabase: true,
     cron: { secret: true, status: "active", deployHash: true },
     telegram: { token: true, webhookUrl: `${APP_URL}/api/telegram/webhook`, pending: 0, lastError: "" },
     brevo: {
@@ -39,10 +39,10 @@ describe("buildServiceReport", () => {
     expect(servicesSummary(items)).toMatchObject({ allineati: 5, daAllineare: 0, errori: 0, done: true });
   });
 
-  it("Firebase senza chiavi resta non configurato e non blocca il riepilogo", () => {
-    const items = buildServiceReport(input({ firebase: false }));
-    expect(byId(items, "firebase").state).toBe("non_configurato");
-    expect(isServiceAligned(byId(items, "firebase"))).toBe(true);
+  it("Supabase senza chiavi resta non configurato e non blocca il riepilogo", () => {
+    const items = buildServiceReport(input({ supabase: false }));
+    expect(byId(items, "supabase").state).toBe("non_configurato");
+    expect(isServiceAligned(byId(items, "supabase"))).toBe(true);
     expect(servicesSummary(items).done).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { certificateStatus } from "@/lib/domain";
 import { reviewCertificateAction } from "@/app/actions";
 import { formatDate, fullName, getErrorMessage } from "@/lib/utils";

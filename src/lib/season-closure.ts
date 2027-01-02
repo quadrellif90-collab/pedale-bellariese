@@ -1,7 +1,7 @@
 /**
  * Chiusura e archiviazione della stagione: funzioni pure per il riepilogo dei
  * dati di fine stagione, la conferma digitata e la scrittura della chiusura in
- * `settings/seasons` con un riepilogo immutabile. Nessun accesso a Firestore.
+ * `settings/seasons` con un riepilogo immutabile. Nessun accesso a database.
  */
 
 import { buildPrimaNota } from "./accounting-export";

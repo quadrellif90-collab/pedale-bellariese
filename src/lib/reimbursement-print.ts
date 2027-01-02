@@ -2,7 +2,7 @@
  * Stampa della distinta dei rimborsi filtrati: funzione pura che applica gli
  * stessi filtri per anno e stato della pagina Rimborsi e compone intestazione,
  * riepilogo, righe della tabella e totale per il foglio A4. Nessun accesso a
- * Firestore, coperta dai test unitari.
+ * database, coperta dai test unitari.
  */
 
 import {

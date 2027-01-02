@@ -63,7 +63,7 @@ const OK_LIVE: SetupLiveData = {
   telegramBot: "@PedaleBot",
   storageBucketOk: true,
   rules: {
-    firestore: true,
+    database: true,
     aligned: true,
     error: "",
     indexesExpected: 16,
@@ -82,10 +82,10 @@ function byId(items: SetupItem[], id: string): SetupItem {
 describe("buildSetupChecklist", () => {
   it("senza chiavi segnala da fare i passaggi bloccanti e non dichiara chiusa la fase", () => {
     const items = buildSetupChecklist(EMPTY_ENV, EMPTY_LIVE);
-    expect(byId(items, "firebase").state).toBe("todo");
+    expect(byId(items, "supabase").state).toBe("todo");
     expect(byId(items, "admin-email").state).toBe("todo");
     expect(byId(items, "app-url").state).toBe("todo");
-    expect(byId(items, "firestore").state).toBe("todo");
+    expect(byId(items, "database").state).toBe("todo");
     expect(byId(items, "first-admin").state).toBe("todo");
     expect(byId(items, "cron").state).toBe("todo");
     expect(byId(items, "data").state).toBe("todo");
@@ -98,12 +98,12 @@ describe("buildSetupChecklist", () => {
   it("con configurazione completa e verifica riuscita la Fase 0 è chiusa", () => {
     const items = buildSetupChecklist(FULL_ENV, OK_LIVE);
     for (const id of [
-      "firebase",
+      "supabase",
       "admin-email",
       "app-url",
       "brevo",
       "telegram",
-      "firestore",
+      "database",
       "storage",
       "rules",
       "secrets",
@@ -129,7 +129,7 @@ describe("buildSetupChecklist", () => {
       collectionsTotal: 33,
       collectionsMissing: ["rate_limits", "audit_log"],
     });
-    const db = byId(items, "firestore");
+    const db = byId(items, "database");
     expect(db.state).toBe("warn");
     expect(db.detail).toContain("rate_limits");
     expect(db.detail).toContain("33");
@@ -158,7 +158,7 @@ describe("buildSetupChecklist", () => {
   });
 
   it("riconosce gli indirizzi di anteprima come non pubblici", () => {
-    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.firebaseapp.com" }, OK_LIVE);
+    const items = buildSetupChecklist({ ...FULL_ENV, currentHost: "club--preview.supabaseapp.com" }, OK_LIVE);
     expect(byId(items, "domain").state).toBe("warn");
   });
 
@@ -210,7 +210,7 @@ describe("buildSetupChecklist", () => {
   it("chiede il deploy delle regole finché non risultano attive", () => {
     const missing = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { ...OK_LIVE.rules, firestore: false, aligned: null },
+      rules: { ...OK_LIVE.rules, database: false, aligned: null },
     });
     const rules = byId(missing, "rules");
     expect(rules.state).toBe("todo");
@@ -239,7 +239,7 @@ describe("buildSetupChecklist", () => {
   it("segnala quando le regole non sono leggibili per permessi o credenziali", () => {
     const items = buildSetupChecklist(FULL_ENV, {
       ...OK_LIVE,
-      rules: { ...OK_LIVE.rules, firestore: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
+      rules: { ...OK_LIVE.rules, database: false, aligned: null, error: "il service account non ha il permesso sulle regole (403)" },
     });
     const rules = byId(items, "rules");
     expect(rules.state).toBe("warn");

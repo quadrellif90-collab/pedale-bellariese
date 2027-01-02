@@ -5,7 +5,7 @@ import { BREVO_TRANSACTIONAL_EVENTS, isOurBrevoWebhook, tokenFromWebhookUrl } fr
 import { getBaseUrl, getErrorMessage } from "./utils";
 import { isBrevoWebhookConfigured, listBrevoWebhooks, syncBrevoWebhook } from "./brevo";
 import { isSendGridConfigured, listSendGridWebhooks, syncSendGridWebhook } from "./sendgrid";
-import { deployCronFunction, getCronFunctionStatus } from "@/lib/firebase/functions";
+import { deployCronFunction, getCronFunctionStatus } from "@/lib/data/cron";
 import { cronRunFresh } from "./setup-check";
 
 export type ServicesReport = {
@@ -48,7 +48,7 @@ async function readInputs(appUrl: string) {
   const telegramError = telegramInfo.ok ? String(telegramInfo.lastError || "") : "";
   return {
     appUrl,
-    firebase: true,
+    supabase: true,
     cron: {
       secret: Boolean(system.cron_secret),
       status: String(system.cron_function_status || ""),
@@ -85,14 +85,14 @@ async function collectReport(appUrlOverride?: string): Promise<ServicesReport> {
 
 /**
  * Lettura dello stato di allineamento con i servizi collegati.
- * Interroga Firebase, il job Cloud Scheduler, il webhook Telegram (getWebhookInfo) e l'elenco webhook email.
+ * Interroga Supabase, il job Cloud Scheduler, il webhook Telegram (getWebhookInfo) e l'elenco webhook email.
  * Non modifica nulla: aggiorna solo lo stato del cron in settings/system.
  */
 export async function collectServicesReport(opts: { appUrl?: string } = {}): Promise<ServicesReport> {
   const appUrl = (opts.appUrl ?? (await getBaseUrl())).replace(/\/+$/, "");
   const system = await getSystemConfig().catch(() => ({}) as any);
   system.cron_function_status = await getCronFunctionStatus().catch(() => "");
-  await import("@/lib/firebase/firestore").then(({ setSetting }) => setSetting("system", system)).catch(() => undefined);
+  await import("@/lib/data/db").then(({ setSetting }) => setSetting("system", system)).catch(() => undefined);
   return collectReport(opts.appUrl);
 }
 
@@ -122,10 +122,10 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
 
   // Generate missing secrets
   const before = JSON.stringify(system);
-  const { seedSystemSecrets } = await import("@/lib/firebase/bootstrap");
+  const { seedSystemSecrets } = await import("@/lib/data/bootstrap");
   seedSystemSecrets(system);
   if (JSON.stringify(system) !== before) {
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", system);
     actions.push("Segreti interni mancanti generati.");
   }
@@ -158,7 +158,7 @@ export async function syncAllServices(opts: { force?: boolean; throttleMs?: numb
   if (actions.length) {
     const updated = await getSystemConfig().catch(() => ({}) as any);
     updated.services_synced_at = new Date().toISOString();
-    const { setSetting } = await import("@/lib/firebase/firestore");
+    const { setSetting } = await import("@/lib/data/db");
     await setSetting("system", updated).catch(() => undefined);
   }
 

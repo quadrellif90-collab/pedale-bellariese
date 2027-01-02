@@ -1,6 +1,6 @@
 import { Notice, SubmitButton } from "@/components/ui";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
-import { verifyAccountToken } from "@/lib/firebase/auth";
+import { COLLECTIONS, getDoc } from "@/lib/data";
+import { verifyAccountToken } from "@/lib/data/auth";
 import { completeMemberWizardAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 /**
  * Moduli di iscrizione pubblica (`enrollment_forms`, `enrollment_submissions`,
- * `consent_logs`). Funzioni pure, nessun accesso a Firestore: definiscono lo
+ * `consent_logs`). Funzioni pure, nessun accesso a database: definiscono lo
  * schema del modulo e dei consensi, validano i dati inviati dal modulo
  * pubblico, decodificano la firma e compongono le righe del registro consensi.
  */

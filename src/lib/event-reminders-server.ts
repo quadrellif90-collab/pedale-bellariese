@@ -1,5 +1,5 @@
 import "server-only";
-import { COLLECTIONS, createDoc, listAllDocs, listDocs, where } from "@/lib/firebase/firestore";
+import { COLLECTIONS, createDoc, listAllDocs, listDocs, where } from "@/lib/data/db";
 import { logAudit } from "./audit";
 import {
   EVENT_REMINDER_RULE,

@@ -12,7 +12,7 @@ Equivale a `DATA_BACKEND=demo AUTH_BACKEND=demo DEMO_LOCALE=1 APP_URL=http://loc
 
 Guard anti-produzione: la demo si attiva solo con `NODE_ENV != production`
 oppure `DEMO_LOCALE=1` + `APP_URL` localhost. Mai impostare questi flag
-sull'hosting: in produzione senza flag locale si ricade su Firestore/Firebase.
+sull'hosting: in produzione senza flag locale si ricade su database Supabase/Supabase.
 
 ## Login demo (password unica `demo1234`)
 | Email | Ruoli | Vede |

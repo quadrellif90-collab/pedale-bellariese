@@ -1,7 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
 import { getMemberCertificates, getMemberDocuments } from "@/lib/content";
-import { getSetting } from "@/lib/firebase";
+import { getSetting } from "@/lib/data";
 import { certificateStatus } from "@/lib/domain";
 import { uploadCertificateAction, uploadMemberDocumentAction } from "@/app/actions";
 import { formatDate } from "@/lib/utils";

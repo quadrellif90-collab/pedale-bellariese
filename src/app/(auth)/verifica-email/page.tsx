@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Notice, Icon, SubmitButton } from "@/components/ui";
 import { getErrorMessage } from "@/lib/utils";
 import { resendVerificationAction } from "@/app/actions";
-import { markEmailVerified, verifyAccountToken } from "@/lib/firebase/auth";
+import { markEmailVerified, verifyAccountToken } from "@/lib/data/auth";
 
 export const dynamic = "force-dynamic";
 

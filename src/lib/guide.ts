@@ -2,7 +2,7 @@
  * Guida pubblica del gestionale e file /llms.txt: funzioni pure per leggere il
  * Markdown della guida (titolo, introduzione e sezioni con id per l'indice),
  * validare il testo prima del salvataggio e comporre llms.txt con l'elenco di
- * sezioni e link in testo semplice. Nessun accesso a file o Firestore.
+ * sezioni e link in testo semplice. Nessun accesso a file o database.
  */
 
 import { markdownToText, slugify } from "./utils";

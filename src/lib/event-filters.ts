@@ -1,7 +1,7 @@
 /**
  * Filtri dell'elenco eventi del gestionale: funzioni pure per testo (titolo,
  * luogo, descrizione), tipo, stato e periodo (tutti, futuri, passati). Le righe
- * restano nell'ordine ricevuto. Nessun accesso a Firestore.
+ * restano nell'ordine ricevuto. Nessun accesso a database.
  */
 
 import { asDate } from "./utils";

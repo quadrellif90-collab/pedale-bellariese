@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { listDocs, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { listDocs, updateDoc, where, COLLECTIONS } from "@/lib/data/db";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

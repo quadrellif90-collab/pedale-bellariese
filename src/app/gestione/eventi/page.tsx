@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { importIcsEventsAction, saveEventAction } from "@/app/actions";
 import { EventRecurrenceFields } from "@/components/EventRecurrenceFields";
 import { formatDate, formatTime, getErrorMessage } from "@/lib/utils";

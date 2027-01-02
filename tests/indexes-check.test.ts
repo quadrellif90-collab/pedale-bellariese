@@ -24,7 +24,7 @@ const SAMPLE = JSON.stringify({
 });
 
 describe("parseWantedIndexes", () => {
-  it("tiene solo gli indici composti (i campi singoli li crea Firestore da solo)", () => {
+  it("tiene solo gli indici composti (i campi singoli li crea database da solo)", () => {
     const { wanted, error } = parseWantedIndexes(SAMPLE);
     expect(error).toBe("");
     expect(wanted).toHaveLength(2);
@@ -72,7 +72,7 @@ describe("compareIndexes", () => {
     expect(result.pending).toEqual(["events (status+startAt)"]);
   });
 
-  it("ignora il campo __name__ che Firestore aggiunge alla fine", () => {
+  it("ignora il campo __name__ che database aggiunge alla fine", () => {
     const result = compareIndexes(wanted, [
       {
         collectionGroup: "members",

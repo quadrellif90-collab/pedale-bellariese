@@ -2,7 +2,7 @@
  * Ricevuta di pagamento: funzione pura che compone i dati del foglio A4
  * (intestazione del club, numero e data della ricevuta, righe Socio, Codice
  * fiscale, Causale, Importo, Metodo e Riferimento, firma e nota). Nessun
- * accesso a Firestore, coperta dai test unitari.
+ * accesso a database, coperta dai test unitari.
  */
 
 import { paymentReasonLabel } from "./exports";

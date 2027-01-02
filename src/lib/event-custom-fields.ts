@@ -1,6 +1,6 @@
 /**
  * Campi personalizzati delle iscrizioni evento (`events.customFields` e
- * `event_registrations.answers`). Funzioni pure, nessun accesso a Firestore:
+ * `event_registrations.answers`). Funzioni pure, nessun accesso a database:
  * definiscono lo schema dei campi, validano le risposte lato server e le
  * formattano per l'elenco iscritti e l'export.
  */

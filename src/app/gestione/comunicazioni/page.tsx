@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { audienceLabel, isEmailConfigured, isTelegramConfigured, getTelegramConfig } from "@/lib/notifications";
 import { approvePublishNoticeAction, deleteCommunicationTemplateAction, saveCommunicationTemplateAction, sendCampaignAction } from "@/app/actions";
 import { formatDateTime, getBaseUrl, getErrorMessage, euro, parseJson, renderMarkdown, truncate } from "@/lib/utils";

@@ -4,7 +4,7 @@
  * persistiti (totali, stato pagamento e pagamenti già registrati), applicano le
  * regole su importo, residuo, saldo già completo e pagamenti parziali e
  * pianificano il commit atomico con idempotenza per richiesta. Nessun accesso
- * a Firestore, coperta dai test unitari.
+ * a database, coperta dai test unitari.
  */
 
 import { summarizeMembershipInstallments } from "./membership-installments";

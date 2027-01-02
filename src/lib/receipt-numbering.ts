@@ -2,7 +2,7 @@
  * Numerazione automatica delle ricevute: funzioni pure per normalizzare le
  * impostazioni (prefisso, numero iniziale, azzeramento annuale), formare il
  * numero della ricevuta e calcolare il prossimo numero progressivo dell'anno
- * dagli ultimi numeri esistenti. Nessun accesso a Firestore.
+ * dagli ultimi numeri esistenti. Nessun accesso a database.
  */
 
 export type ReceiptNumberingSettings = {

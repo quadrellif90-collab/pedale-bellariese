@@ -1,7 +1,7 @@
 ﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PushSetup } from "@/components/client/PushSetup";
 import { requireMemberPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
+import { COLLECTIONS, getDoc } from "@/lib/data";
 import { mergePrefs } from "@/lib/defaults";
 import { getVapidKeys } from "@/lib/notifications";
 import { savePreferencesAction, saveTelegramLinkCodeAction, unlinkTelegramAction } from "@/app/actions";

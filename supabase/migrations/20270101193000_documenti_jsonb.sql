@@ -1,5 +1,5 @@
--- Migrazione Firebase -> Supabase (Filippo, 2027-01-01): tabella documenti
--- generica JSONB, una riga per documento Firestore (collection + id).
+-- Migrazione Supabase -> Supabase (Filippo, 2027-01-01): tabella documenti
+-- generica JSONB, una riga per documento database Supabase (collection + id).
 -- Accesso SOLO server con service role: RLS attiva senza policy per anon e
 -- authenticated (deny-by-default); la service role bypassa le RLS.
 create table if not exists public.documents (

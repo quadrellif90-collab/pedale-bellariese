@@ -1,7 +1,7 @@
 /**
  * Tessera socio: funzione pura che compone i dati mostrati sulla tessera
  * (nome e cognome, stagione, numero tessera o codice socio, stato del
- * certificato, QR del check-in e avvisi). Nessun accesso a Firestore.
+ * certificato, QR del check-in e avvisi). Nessun accesso a database.
  */
 
 import { certificateStatus, latestCertificateByMember, memberStatusLabel, type CertStatus } from "./domain";

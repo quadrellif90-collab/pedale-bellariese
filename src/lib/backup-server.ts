@@ -1,8 +1,8 @@
 import "server-only";
 import { unzipSync, zipSync } from "fflate";
-import { getAdminDb, Timestamp } from "./firebase/admin";
-import { COLLECTIONS } from "./firebase/indexes";
-import { getSetting, listAllDocs, setSetting } from "./firebase/firestore";
+import { Timestamp, getDoc, setDoc, getBatch, docRef } from "./data/db";
+import { COLLECTIONS } from "./data/collections";
+import { getSetting, listAllDocs, setSetting } from "./data/db";
 import { getSystemConfig } from "./notifications";
 import { getStorageConfiguration } from "./storage-config";
 import {
@@ -14,7 +14,6 @@ import {
 import { isBackupKey, isStoredDocumentKey, isStoredMediaKey } from "./storage-keys";
 import { invalidateContent } from "./content-cache";
 import { logAudit } from "./audit";
-import { firebaseProjectId } from "./deploy-config";
 import { getErrorMessage } from "./utils";
 import {
   BACKUP_EXCLUDED,
@@ -41,7 +40,7 @@ const DEFAULT_PROJECT_ID = "pedale-bellariese";
 const RESTORE_BATCH_SIZE = 400;
 
 function projectIdOrFallback(): string {
-  return firebaseProjectId() || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || DEFAULT_PROJECT_ID;
+  return DEFAULT_PROJECT_ID;
 }
 
 export type BackupDataSnapshot = {
@@ -281,7 +280,7 @@ export async function runScheduledBackupIfDue(now: Date = new Date()): Promise<S
   }
 }
 
-/** Riporta i timestamp JSON del backup ({ _seconds, _nanoseconds }) a Timestamp Firestore. */
+/** Riporta i timestamp JSON del backup ({ _seconds, _nanoseconds }) a Timestamp database. */
 function reviveBackupValue(value: any): any {
   if (Array.isArray(value)) return value.map(reviveBackupValue);
   if (isBackupTimestamp(value)) return new Timestamp(value._seconds, value._nanoseconds);
@@ -308,7 +307,7 @@ function restoreFailure(message: string, warnings: string[] = []): RestoreBackup
 }
 
 /**
- * Ripristina un backup ZIP: i documenti Firestore (con `settings/system` unito
+ * Ripristina un backup ZIP: i documenti database (con `settings/system` unito
  * a quello attuale per non perdere i segreti) e i file del bucket. Le collezioni
  * o le chiavi non riconosciute vengono saltate e segnalate tra gli avvisi.
  */
@@ -333,7 +332,6 @@ export async function restoreBackupZip(
     return restoreFailure("Archivio file non configurato: impossibile ripristinare i file.");
   }
 
-  const db = getAdminDb();
   const knownTables = new Set<string>(Object.values(COLLECTIONS) as string[]);
   let dataResult: RestoreBackupResult["data"] = null;
   let filesResult: RestoreBackupResult["files"] = null;
@@ -381,8 +379,7 @@ export async function restoreBackupZip(
       }
       let prepared: any = rest;
       if (hasBackupPlaceholder(rest)) {
-        const currentSnap = await db.collection(row.table).doc(id).get();
-        const currentData = currentSnap.exists ? currentSnap.data() || {} : {};
+        const currentData = await getDoc(row.table, id).catch(() => null) || {};
         prepared = mergeRedactedPlaceholders(rest, currentData);
       }
       pending.push({ table: row.table, id, data: reviveBackupValue(prepared) });
@@ -393,15 +390,15 @@ export async function restoreBackupZip(
       // Scrittura senza merge: setSetting fonde le mappe e lascerebbe i campi
       // non presenti nel backup (per esempio last_backup_*); i segreti attuali
       // sono già stati riportati in `merged` da mergeSystemSettingsForRestore.
-      await db.collection("settings").doc("system").set({ value: merged });
+      await setDoc("settings", "system", { value: merged });
       documents++;
       touchedTables.add("settings");
     }
     for (let i = 0; i < pending.length; i += RESTORE_BATCH_SIZE) {
       const chunk = pending.slice(i, i + RESTORE_BATCH_SIZE);
-      const batch = db.batch();
+      const batch = getBatch();
       for (const item of chunk) {
-        batch.set(db.collection(item.table).doc(item.id), item.data);
+        batch.set(docRef(item.table, item.id), item.data);
         touchedTables.add(item.table);
       }
       await batch.commit();

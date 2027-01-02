@@ -2,7 +2,7 @@
  * Export dei nuclei familiari: colonne e righe del file CSV/XLSX con i nuclei
  * familiari della stagione scelta, i tutori con i rispettivi contatti, i minori
  * collegati e il riepilogo dovuto/pagato/saldo. Funzioni pure senza accesso a
- * Firestore, coperta dai test unitari.
+ * database, coperta dai test unitari.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

@@ -1,7 +1,7 @@
 /**
  * Filtri dell'elenco tesseramenti: funzioni pure per stagione, tipo di
  * tesseramento e stato del pagamento. Le righe restano nell'ordine ricevuto.
- * Nessun accesso a Firestore.
+ * Nessun accesso a database.
  */
 
 import { effectiveMembershipPaymentStatus } from "./membership-installments";

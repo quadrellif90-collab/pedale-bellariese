@@ -1,6 +1,6 @@
 /**
  * Periodo dell'anno (dal mese al mese) per filtrare il bilancio: funzioni pure
- * senza accesso a Firestore. I mesi sono numeri da 1 (gennaio) a 12 (dicembre).
+ * senza accesso a database. I mesi sono numeri da 1 (gennaio) a 12 (dicembre).
  */
 
 import { PAYMENT_SUMMARY_MONTHS } from "./payment-summary";

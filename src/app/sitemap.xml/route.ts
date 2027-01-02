@@ -26,7 +26,7 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-/** Converte date Firestore (Timestamp, Date o stringa) in ISO 8601, oppure undefined. */
+/** Converte date database (Timestamp, Date o stringa) in ISO 8601, oppure undefined. */
 function isoDate(value: unknown): string | undefined {
   if (!value) return undefined;
   if (typeof value === "string") {

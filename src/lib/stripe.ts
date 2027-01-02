@@ -2,7 +2,7 @@
  * Pagamenti online con Stripe Checkout: funzioni pure per configurazione,
  * importi da incassare (quote, rate e ordini), link firmati, parametri della
  * sessione Checkout, firma del webhook, stato degli eventi e idempotenza.
- * Nessun accesso a Firestore né chiamate di rete.
+ * Nessun accesso a database né chiamate di rete.
  */
 
 import crypto from "node:crypto";

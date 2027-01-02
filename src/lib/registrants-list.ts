@@ -3,7 +3,7 @@
  * di stampa di un evento (numero progressivo, pettorale, socio, email e stato
  * della quota) per l'elenco degli iscritti confermati ordinati per cognome.
  * Il pettorale resta vuoto quando l'iscrizione non ce l'ha ancora, così si può
- * scrivere a mano sul foglio. Nessun accesso a Firestore, coperta dai test.
+ * scrivere a mano sul foglio. Nessun accesso a database, coperta dai test.
  */
 
 import { paymentStatusLabel } from "./domain";

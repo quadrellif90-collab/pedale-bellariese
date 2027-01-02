@@ -258,7 +258,7 @@ export function BackupRestoreWizard() {
                 onChange={(event) => setRestoreData(event.target.checked)}
               />
               <span>
-                <strong>Dati Firestore</strong> ({totalDocuments} documenti): sovrascrivono i documenti con lo stesso id;
+                <strong>Dati database</strong> ({totalDocuments} documenti): sovrascrivono i documenti con lo stesso id;
                 <code className="mx-1">settings/system</code> conserva i segreti attuali.
               </span>
             </label>

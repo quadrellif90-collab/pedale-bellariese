@@ -74,8 +74,8 @@ describe("adapter documenti Supabase (mock)", () => {
     expect(applyFilters(rows, [["n", "in", [5]]])).toHaveLength(1);
     expect(sortRows(rows, ["n", "desc"])[0].id).toBe("2");
   });
-  it("flag default firestore/firebase", () => {
-    expect(dataBackend()).toBe("firestore");
-    expect(authBackend()).toBe("firebase");
+  it("flag default supabase", () => {
+    expect(dataBackend()).toBe("supabase");
+    expect(authBackend()).toBe("supabase");
   });
 });

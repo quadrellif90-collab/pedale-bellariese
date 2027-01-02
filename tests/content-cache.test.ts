@@ -63,8 +63,8 @@ describe("cache condivisa dei contenuti", () => {
   });
 
   it("non mette in cache gli errori del caricatore", async () => {
-    const loader = vi.fn().mockRejectedValueOnce(new Error("Firestore giù")).mockResolvedValueOnce("ok");
-    await expect(cachedContent("k", { ttlSeconds: 60 }, loader)).rejects.toThrow("Firestore giù");
+    const loader = vi.fn().mockRejectedValueOnce(new Error("database giù")).mockResolvedValueOnce("ok");
+    await expect(cachedContent("k", { ttlSeconds: 60 }, loader)).rejects.toThrow("database giù");
     expect(await cachedContent("k", { ttlSeconds: 60 }, loader)).toBe("ok");
     expect(loader).toHaveBeenCalledTimes(2);
   });

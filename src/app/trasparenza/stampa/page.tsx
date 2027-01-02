@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui";
 import { PrintButton } from "@/components/client/PrintButton";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import {
   PUBLIC_BALANCE_UNAVAILABLE,

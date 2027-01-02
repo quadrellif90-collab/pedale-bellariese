@@ -3,7 +3,7 @@
  * (opzione in `settings/reminders`), mese precedente, dati del mese (totale,
  * movimenti, totali per categoria, stato dei budget mensili e fornitori
  * principali), destinatari con permesso `settings.manage` e composizione del
- * messaggio. Funzioni pure senza accesso a Firestore.
+ * messaggio. Funzioni pure senza accesso a database.
  */
 
 import { buildExpenseBudgetSummary, type ExpenseBudgetRow } from "./expense-budget";

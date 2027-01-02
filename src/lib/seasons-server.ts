@@ -1,5 +1,5 @@
 import "server-only";
-import { getSetting } from "@/lib/firebase/firestore";
+import { getSetting } from "@/lib/data/db";
 import { normalizeSeasonSettings, type SeasonSettings } from "./seasons";
 import { todayInRome } from "./utils";
 

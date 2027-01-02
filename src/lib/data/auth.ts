@@ -1,9 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAdminAuth, FieldValue } from "./admin";
-import { identitySignIn } from "./rest";
-import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./firestore";
+import { FieldValue } from "./db";
+import { COLLECTIONS, createDoc, deleteDoc, docRef, getDoc, getSetting, listDocs, runTransaction, setDoc, setSetting, updateDoc, where } from "./db";
 import { isDemoAuth, isSupabaseAuth } from "@/lib/backend";
 import * as sbauth from "@/lib/supabase/auth";
 import * as demoauth from "@/lib/demo/auth";
@@ -19,7 +18,7 @@ import {
   withTimeout,
 } from "@/lib/role-permissions";
 import { getMfaRecord } from "../mfa";
-import type { DecodedIdToken } from "firebase-admin/auth";
+type DecodedIdToken = { uid:string; email?:string; name?:string; email_verified?:boolean; picture?:string };
 import { SESSION_COOKIE_EXPIRES_IN_MS, SESSION_COOKIE_MAX_AGE_SECONDS } from "./session-config";
 import {
   checkOperatorInvite,
@@ -28,9 +27,9 @@ import {
   type OperatorInviteTokenData,
 } from "@/lib/operator-invites";
 
-const SESSION_COOKIE_NAME = "fb_session";
+const SESSION_COOKIE_NAME = "pb_session";
 
-/* Provider auth: Firebase (default) o Supabase (AUTH_BACKEND=supabase). */
+/* Provider auth: Supabase, demo locale guardata. */
 type AuthIdentity = { uid: string; email: string; displayName: string; emailVerified: boolean; photoURL: string };
 async function authSignIn(email: string, password: string): Promise<AuthIdentity & { cookie: string }> {
   if (isDemoAuth()) {
@@ -41,15 +40,7 @@ async function authSignIn(email: string, password: string): Promise<AuthIdentity
     const { identity, cookie } = await sbauth.sbSignIn(email, password);
     return { uid: identity.uid, email: identity.email, displayName: identity.name, emailVerified: identity.emailVerified, photoURL: identity.picture, cookie };
   }
-  const res = await identitySignIn(email, password);
-  if (!res.idToken || !res.localId) throw new Error("Email o password non corretti.");
-  const record = await getAdminAuth().getUser(res.localId).catch(() => null);
-  return {
-    uid: res.localId, email: record?.email || res.email || email,
-    displayName: record?.displayName || res.displayName || "",
-    emailVerified: Boolean(record?.emailVerified), photoURL: record?.photoURL || "",
-    cookie: res.idToken,
-  };
+  throw new Error("Backend auth non configurato.");
 }
 async function authCreate(email: string, password: string | undefined, displayName: string, emailVerified: boolean): Promise<AuthIdentity> {
   if (isDemoAuth()) {
@@ -60,8 +51,7 @@ async function authCreate(email: string, password: string | undefined, displayNa
     const i = await sbauth.sbCreateUser(email, password, displayName, emailVerified);
     return { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture };
   }
-  const u = await getAdminAuth().createUser({ email, password, displayName: displayName || "", emailVerified });
-  return { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" };
+  throw new Error("Backend auth non configurato.");
 }
 async function authFindByEmail(email: string): Promise<AuthIdentity | null> {
   if (isDemoAuth()) {
@@ -72,20 +62,15 @@ async function authFindByEmail(email: string): Promise<AuthIdentity | null> {
     const i = await sbauth.sbFindUserByEmail(email);
     return i ? { uid: i.uid, email: i.email, displayName: i.name, emailVerified: i.emailVerified, photoURL: i.picture } : null;
   }
-  const u = await getAdminAuth().getUserByEmail(email).catch(() => null);
-  return u ? { uid: u.uid, email: u.email || email, displayName: u.displayName || "", emailVerified: u.emailVerified, photoURL: u.photoURL || "" } : null;
+  return null;
 }
 async function authUpdate(uid: string, patch: { password?: string; displayName?: string; emailVerified?: boolean }): Promise<void> {
   if (isDemoAuth()) return demoauth.demoUpdateUser(uid, patch);
   if (isSupabaseAuth()) return sbauth.sbUpdateUser(uid, patch);
-  await getAdminAuth().updateUser(uid, patch);
+  throw new Error("Backend auth non configurato.");
 }
 
-export async function createSessionCookie(idToken: string, expiresIn = SESSION_COOKIE_EXPIRES_IN_MS): Promise<string> {
-  if (isSupabaseAuth() || isDemoAuth()) return idToken; // gia payload cookie
-  const auth = getAdminAuth();
-  return auth.createSessionCookie(idToken, { expiresIn });
-}
+export async function createSessionCookie(idToken: string): Promise<string> { return idToken; }
 
 export async function verifySessionCookie(sessionCookie: string): Promise<DecodedIdToken | null> {
   if (isDemoAuth()) {
@@ -96,12 +81,7 @@ export async function verifySessionCookie(sessionCookie: string): Promise<Decode
     const i = await sbauth.sbVerifyCookie(sessionCookie);
     return i ? ({ uid: i.uid, email: i.email, name: i.name, email_verified: i.emailVerified, picture: i.picture } as unknown as DecodedIdToken) : null;
   }
-  try {
-    const auth = getAdminAuth();
-    return await auth.verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function getSessionCookie(): Promise<string | null> {
@@ -340,7 +320,7 @@ export async function requireMemberPage(): Promise<SessionUser & { memberId: str
   };
 }
 
-/* ------------------------------- Utenti Firestore ------------------------------ */
+/* ------------------------------- Utenti database ------------------------------ */
 
 export type UserDocInput = {
   uid: string;
@@ -468,7 +448,7 @@ export async function registerWithPassword(data: {
 
 /**
  * Token HMAC con scadenza incorporata: `SCADENZA.mac` con `mac = HMAC(userId|scadenza, email_secret)`.
- * Non richiede scritture su Firestore né configurazioni extra su Firebase Console.
+ * Non richiede scritture su database né configurazioni extra su Supabase Console.
  */
 async function systemEmailSecret(): Promise<string> {
   const system = await getSetting<any>("system", {});
@@ -487,8 +467,7 @@ async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpos
   // reset riuscito lo stesso link non e piu valido (monouso effettivo).
   if (isDemoAuth()) return "";
   if (isSupabaseAuth()) return sbauth.sbPasswordUpdatedAt(userId).catch(() => "");
-  const record = await getAdminAuth().getUser(userId).catch(() => null);
-  return record?.tokensValidAfterTime || "";
+  return "";
 }
 
 export async function createAccountToken(userId: string, days = 7, purpose: AccountTokenPurpose = "password"): Promise<string> {
@@ -557,9 +536,8 @@ export async function markEmailVerified(userId: string): Promise<void> {
 
 export async function resetPassword(userId: string, password: string): Promise<void> {
   await authUpdate(userId, { password });
-  // Il reset chiude le sessioni esistenti (Firebase); su Supabase i refresh
+  // Il reset chiude le sessioni esistenti (Supabase); su Supabase i refresh
   // token esistenti vanno revocati lato provider al taglio (vedi ROADMAP).
-  if (!isSupabaseAuth() && !isDemoAuth()) await getAdminAuth().revokeRefreshTokens(userId).catch(() => undefined);
 }
 
 export async function createOperatorAccount(data: { name: string; email: string; roleId: string }): Promise<{ userId: string }> {
@@ -588,7 +566,7 @@ export type AcceptOperatorInviteResult = {
 
 /**
  * Accetta un invito operatore: consuma l'invito in transazione (monouso),
- * crea o aggiorna l'account Firebase Auth con la password scelta e assegna il
+ * crea o aggiorna l'account Supabase Auth con la password scelta e assegna il
  * ruolo. Se l'account o il ruolo falliscono, l'invito torna disponibile.
  */
 export async function acceptOperatorInvite(input: {
@@ -688,7 +666,6 @@ export async function setCustomClaims(uid: string, roles: string[]): Promise<voi
   if (roles.includes("admin")) permissions.add("admin.access");
   if (isDemoAuth()) return;
   if (isSupabaseAuth()) await sbauth.sbUpdateUser(uid, { roles, permissions: Array.from(permissions) });
-  else await getAdminAuth().setCustomUserClaims(uid, { roles, permissions: Array.from(permissions) });
 }
 
 export async function logOutCurrent(): Promise<void> {
@@ -697,10 +674,6 @@ export async function logOutCurrent(): Promise<void> {
     try {
       if (isDemoAuth()) { /* sessione demo: solo cookie */ }
       else if (isSupabaseAuth()) await sbauth.sbSignOut(session);
-      else {
-        const decoded = await verifySessionCookie(session);
-        if (decoded) await getAdminAuth().revokeRefreshTokens(decoded.uid);
-      }
     } catch {}
   }
   await clearSessionCookie();
@@ -711,7 +684,7 @@ export async function logOutCurrent(): Promise<void> {
  * Wizard attivazione socio da invito email: aggiorna la scheda con i dati
  * confermati dal socio, registra i consensi obbligatori e crea/collega
  * l'account con email verificata (il link monouso prova il possesso email).
- * I dati restano solo su Firestore: mai nel repository.
+ * I dati restano solo su database: mai nel repository.
  */
 export async function activateMemberWizard(memberId: string, data: {
   firstName: string; lastName: string; phone: string; birthDate: string;
@@ -748,3 +721,6 @@ export async function activateMemberWizard(memberId: string, data: {
   });
   return { userId: user.uid };
 }
+
+export const findUserByEmail=authFindByEmail;
+export async function deleteAuthUser(uid:string){ if(isDemoAuth()) return; await sbauth.sbDeleteUser(uid); }

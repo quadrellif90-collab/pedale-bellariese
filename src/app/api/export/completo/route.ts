@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { listAllDocs, COLLECTIONS } from "@/lib/firebase/firestore";
+import { listAllDocs, COLLECTIONS } from "@/lib/data/db";
 import { getErrorMessage } from "@/lib/utils";
 import { redactSecrets } from "@/lib/export-redact";
 
@@ -53,7 +53,7 @@ function stripedRow(collectionId: string, row: Record<string, any>): Record<stri
 
 /**
  * Export completo del database in NDJSON (una riga JSON per record), per portabilità:
- * un file leggibile riga per riga, importabile in un altro progetto Firebase o altrove.
+ * un file leggibile riga per riga, importabile in un altro progetto Supabase o altrove.
  * Richiede `settings.manage`; i segreti di sistema vengono oscurati.
  */
 export async function GET(_req: NextRequest) {
@@ -68,7 +68,7 @@ export async function GET(_req: NextRequest) {
       const emit = (value: Record<string, any>) => controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
       emit({
         type: "meta",
-        project_id: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pedale-bellariese",
+        project_id: "pedale-bellariese",
         exported_at: new Date().toISOString(),
         tables,
         counts: {},
@@ -97,7 +97,7 @@ export async function GET(_req: NextRequest) {
       actorName: session.displayName || session.email,
       action: "database.export",
       entityType: "database",
-      entityId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pedale-bellariese",
+      entityId: "pedale-bellariese",
       summary: "Export completo del database (NDJSON)",
     });
   } catch (error) {
@@ -109,7 +109,7 @@ export async function GET(_req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Content-Disposition": `attachment; filename="backup-${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'pedale-bellariese'}-${stamp}.ndjson"`,
+      "Content-Disposition": `attachment; filename="backup-${process.env.SUPABASE_URL || 'pedale-bellariese'}-${stamp}.ndjson"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

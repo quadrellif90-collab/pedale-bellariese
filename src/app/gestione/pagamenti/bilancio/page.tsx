@@ -5,7 +5,7 @@ import { availableBalanceYears, buildAnnualBalance } from "@/lib/annual-balance"
 import { buildAnnualBalanceComparison } from "@/lib/annual-balance-compare";
 import { balancePeriodLabel, normalizeBalancePeriod } from "@/lib/annual-balance-period";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, getSetting, listAllDocs } from "@/lib/data";
 import { PAYMENT_SUMMARY_MONTHS } from "@/lib/payment-summary";
 import { loadPrimaNota } from "@/lib/prima-nota-server";
 import { normalizePublicBalanceSettings } from "@/lib/public-balance";

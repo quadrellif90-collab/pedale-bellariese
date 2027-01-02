@@ -1,7 +1,7 @@
 /**
  * Invio del rendiconto annuale ai soci: scelta dei soci attivi con email valida,
  * deduplica per anno in `reminder_dispatches`, composizione di collegamento,
- * messaggio e riepilogo dell'esito. Funzioni pure senza accesso a Firestore.
+ * messaggio e riepilogo dell'esito. Funzioni pure senza accesso a database.
  */
 
 import { euro, fullName, isValidEmail, normalizeEmail } from "./utils";

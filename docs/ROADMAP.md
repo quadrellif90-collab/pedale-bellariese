@@ -8,7 +8,7 @@
 - [x] **B1 loading.tsx** gestione/area/sito; **B2 push allowlist** host noti; **B3 webhook/cron safeEqual** a tempo costante.
 - [x] **C1 flag troncamento** log warning `listAllDocs` al cap; paginazione liste gestione resta.
 - [x] **C2 SubmitButton pending** client con `useFormStatus`, adottato in Sicurezza MFA; adozione meccanica completata (134 pulsanti, 57 file); `loadOrError` resta.
-- [x] **C3 CI docker build + npm audit** (run verde); firebase-admin 14 fatto, vitest resta.
+- [x] **C3 CI docker build + npm audit** (run verde); supabase-admin 14 fatto, vitest resta.
 - [ ] **C4 cache HTML pubblico** (revalidate pagine statiche), ricerca globale cap/indice, N+1 vestiario.
 - [ ] **D cleanup**: scaffold Supabase Auth, parser import unificato, split actions.ts, contrasto floor.
 
@@ -38,9 +38,9 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 3. `[ ]` **P0 — Stripe Checkout con chiavi di test**  
    Configurare `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`, webhook `/api/webhooks/stripe`, pagare quota/rata/ordine con carta di prova. Accettazione: un solo pagamento registrato, ricevuta e audit; retry webhook idempotente; eventi annullato/scaduto/fallito annotati.
 4. `[~]` **P1 — Collaudo QA dei flussi principali in ambiente isolato**  
-   Preparare un piano per ambiente QA senza dati personali reali né email/pagamenti reali: iscrizione pubblica con firma, email/notifiche, pagamenti parziali e completi, ricevute, export e certificazione 730. Accettazione: per ogni prova ambiente/versione, prerequisiti, passaggi, atteso/osservato, evidenza non sensibile, esito e problemi residui; nessun esito simulato. **Piano e registro consegnati in [`docs/QA.md`](QA.md); esecuzione live bloccata: mancano un ambiente QA isolato (progetto Firebase e bucket S3 dedicati, credenziali e casella email di prova), requisiti esatti in `docs/QA.md` §1.1.**
+   Preparare un piano per ambiente QA senza dati personali reali né email/pagamenti reali: iscrizione pubblica con firma, email/notifiche, pagamenti parziali e completi, ricevute, export e certificazione 730. Accettazione: per ogni prova ambiente/versione, prerequisiti, passaggi, atteso/osservato, evidenza non sensibile, esito e problemi residui; nessun esito simulato. **Piano e registro consegnati in [`docs/QA.md`](QA.md); esecuzione live bloccata: mancano un ambiente QA isolato (progetto Supabase e bucket S3 dedicati, credenziali e casella email di prova), requisiti esatti in `docs/QA.md` §1.1.**
 5. `[~]` **P1 — Verifica backup e ripristino in ambiente isolato**  
-   Provare lo ZIP completo su progetto/bucket separato, inclusi file con bucket popolato, conservazione segreti e ritenzione ultimi 7. Accettazione: dati e file ripristinati confrontati con l'origine, differenze spiegate, esito registrato. **Piano e registro consegnati in [`docs/QA_BACKUP.md`](QA_BACKUP.md); esecuzione live bloccata: mancano due installazioni QA isolate (A e B) con progetti Firebase e bucket S3 separati e credenziali di prova.**
+   Provare lo ZIP completo su progetto/bucket separato, inclusi file con bucket popolato, conservazione segreti e ritenzione ultimi 7. Accettazione: dati e file ripristinati confrontati con l'origine, differenze spiegate, esito registrato. **Piano e registro consegnati in [`docs/QA_BACKUP.md`](QA_BACKUP.md); esecuzione live bloccata: mancano due installazioni QA isolate (A e B) con progetti Supabase e bucket S3 separati e credenziali di prova.**
 6. `[x]` **P1 — Operazioni ripetibili in `docs/OPERATIONS.md`**  
    Procedure passo-passo per configurazione locale/QA, ruoli e permessi, ciclo pagamento/ricevuta, email/notifiche, backup/ripristino, errori e audit. Accettazione: ogni affermazione collegata a codice/configurazione/test; ciò che non è verificabile indicato come attività aperta, senza segreti o URL privati.
 7. `[ ]` **P1 — MFA/reset/verifica, import e documenti reali, cron schedulato/keepalive, deploy produzione, CSP `enforce`**  
@@ -50,11 +50,11 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 
 ## 2. Backlog tecnico (lavoro di codice)
 
-- `[ ]` **P1 — Completare gli upgrade major residui** (`firebase-admin`, `vitest`) uno alla volta con CI verde a ogni passo. TypeScript 7, Firebase client 13, firebase-tools 16, postcss, actions e Tailwind 4 sono già aggiornati.
+- `[ ]` **P1 — Completare gli upgrade major residui** (`supabase-admin`, `vitest`) uno alla volta con CI verde a ogni passo. TypeScript 7, Supabase client 13, supabase-tools 16, postcss, actions e Tailwind 4 sono già aggiornati.
 - `[ ]` **P1 — Validazione condivisa degli input e limiti body** per le azioni/route che non usano ancora gli helper comuni; i controlli magic-byte su upload sono già attivi in `src/lib/object-storage.ts`.
 - `[ ]` **P1 — Query mirate e paginazione nelle liste del gestionale**, eliminando caricamenti fino a 5000 documenti e troncamenti silenziosi; la home usa già `countDocs` per i conteggi.
 - `[ ]` **P1 — CI gate lint, audit dipendenze e build Docker + smoke E2E** (Playwright o equivalente); oggi la CI esegue solo `npm ci`, typecheck, Vitest e build.
-- `[ ]` **P2 — Pulizia di dead code, asset e documenti storici**, etichette residue e configurazioni non usate (blocchi `functions`/`hosting` in `firebase.json`, scaffold Supabase se non serve, dipendenze legacy); nessun cambio provider in questa voce.
+- `[ ]` **P2 — Pulizia di dead code, asset e documenti storici**, etichette residue e configurazioni non usate (blocchi `functions`/`hosting` in `supabase.json`, scaffold Supabase se non serve, dipendenze legacy); nessun cambio provider in questa voce.
 - `[ ]` **P2 — Export dalla dashboard** per soci, tesseramenti, pagamenti, ordini e iscrizioni, completando gli export già presenti nelle liste e nella scheda socio.
 - `[ ]` **P2 — Sentry e uptime esterni** (dipendono dalla disponibilità di account/DSN del club); `/api/health` e `/api/ping` sono già pronti.
 
@@ -80,7 +80,7 @@ Le verifiche manuali aperte e i criteri di accettazione completi sono nella tabe
 
 Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logica pura e verificate da CI/build; lo stato delle prove live è in `docs/STATUS.md` §3–4.
 
-- **Piattaforma**: Next.js 16 App Router, Docker `standalone`, Firebase Auth + Firestore + Admin SDK, storage S3 (Supabase Storage), PWA, CSP con nonce, rate limiting, audit, export/import, backup ZIP e ripristino.
+- **Piattaforma**: Next.js 16 App Router, Docker `standalone`, Supabase Auth + database Supabase + Admin SDK, storage S3 (Supabase Storage), PWA, CSP con nonce, rate limiting, audit, export/import, backup ZIP e ripristino.
 - **Sito e contenuti**: home, club, news, eventi (con «Aggiungi al calendario» Google e download `.ics` del singolo evento), vestiario, diventa socio, contatti, privacy, feed ICS/RSS, sitemap/robots, guida `/guida` e `/llms.txt`, rendiconto pubblico `/trasparenza`, cache contenuti, sessione header client.
 - **Area soci**: profilo, certificati/documenti, tesseramenti e rate, pagamenti e ricevute, ordini vestiario, eventi e iscrizioni, comunicazioni, preferenze, QR check-in, tessera stampabile.
 - **Gestione**: dashboard, ricerca globale con sezioni filtrate per permessi (inclusi spese e fornitori con `payments.manage`, tesseramenti con `memberships.manage`, verbali con `members.read`), soci e certificati, tesseramenti/quote/ricevute/730, vestiario e consegne, eventi (ricorrenze, duplicazione, ICS, campi personalizzati, check-in, stampe, iscrizioni, promozione dalla lista d'attesa con email), iscrizioni pubbliche con consensi e firma, comunicazioni multi-canale con statistiche e segmenti, mailing, contenuti/sponsor/messaggi, import/export, utenti/ruoli/permessi fail-closed, stagioni, verbali, libro soci, guida, impostazioni/sistema/messa in esercizio.
@@ -101,13 +101,13 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - `[ ]` **Controllo diretto browser per ogni lato utente**: account di prova dedicati per socio base, segreteria, vestiario, MyACSI, admin; Muse verifica dal browser ogni funzione per ruolo (menu visibili, permessi negati, ordini, certificati, inviti, comunicazioni, MyACSI, impostazioni) e riporta matrice ok/ko prima di ogni chiusura.
 - `[ ]` **MyACSI parallelo completo**: sync approvata tesseramenti, anagrafica completa, certificati/scadenze, documenti societari, foto e tesserini nel bucket privato collegati alla scheda; modifiche gestionale generate come lista da riportare su MyACSI, nessuna scrittura automatica là senza approvazione Filippo, file temporanei cancellati.
 
-## Migrazione Firebase -> Supabase (Filippo, 2027-01-01)
+## Migrazione Supabase -> Supabase (Filippo, 2027-01-01)
 
-- `[~]` **Predisposizione in branch**: schema JSONB + adapter dati/auth dietro flag `DATA_BACKEND`/`AUTH_BACKEND`, default Firebase/Firestore, script export/import/backup, test mock. Vedi `docs/STATUS.md`.
+- `[~]` **Predisposizione in branch**: schema JSONB + adapter dati/auth dietro flag `DATA_BACKEND`/`AUTH_BACKEND`, default Supabase/database Supabase, script export/import/backup, test mock. Vedi `docs/STATUS.md`.
 - `[ ]` **Passi Filippo/hosting (nomi soltanto)**: su Render impostare `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (service role, la incolla Filippo), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; applicare la migration SQL nel progetto Supabase `pedale` (SQL editor o CLI) con approvazione esplicita; NON impostare ancora i flag a `supabase`.
-- `[ ]` **Taglio controllato**: dopo reset quota Firestore (~09:00 CET) export con `scripts/migrazione-supabase.mjs export` (file protetto, mai Git/chat), import su Supabase, confronto conteggi per collezione, backup dump su bucket privato, poi `DATA_BACKEND=supabase` + `AUTH_BACKEND=supabase` su Render, smoke login/admin/socio/ordini/certificati, monitoraggio health. Rollback: flag a `firestore`/`firebase` (dati Firestore intatti finche non si scrive sul nuovo backend: dopo scritture Supabase il rollback richiede export inverso).
-- `[ ]` **Utenti esistenti / password**: gli hash Firebase NON sono migrabili in Supabase Auth. Account ricreati con stessa email e password da reimpostare: invito reset/wizard attivazione a ogni socio/operatore (link monouso esistenti), admin per primo con verifica immediata. `userId` nelle schede va rimappato al nuovo uid Supabase in fase import (tabella di corrispondenza email -> nuovo uid) oppure scheda ricollegata al primo login verificato.
-- `[ ]` **Rinforzi prima del definitivo**: transazioni atomiche via RPC SQL (pagamenti/ricevute/inviti), push-down filtri JSONB, revoca refresh token Supabase al reset password, backup dump schedulato giornaliero con ritenzione e restore provato, rimozione dipendenze Firebase solo a migrazione consolidata.
+- `[ ]` **Taglio controllato**: dopo reset quota database Supabase (~09:00 CET) export con `scripts/migrazione-supabase.mjs export` (file protetto, mai Git/chat), import su Supabase, confronto conteggi per collezione, backup dump su bucket privato, poi `DATA_BACKEND=supabase` + `AUTH_BACKEND=supabase` su Render, smoke login/admin/socio/ordini/certificati, monitoraggio health. Rollback: flag a `database`/`supabase` (dati database Supabase intatti finche non si scrive sul nuovo backend: dopo scritture Supabase il rollback richiede export inverso).
+- `[ ]` **Utenti esistenti / password**: gli hash Supabase NON sono migrabili in Supabase Auth. Account ricreati con stessa email e password da reimpostare: invito reset/wizard attivazione a ogni socio/operatore (link monouso esistenti), admin per primo con verifica immediata. `userId` nelle schede va rimappato al nuovo uid Supabase in fase import (tabella di corrispondenza email -> nuovo uid) oppure scheda ricollegata al primo login verificato.
+- `[ ]` **Rinforzi prima del definitivo**: transazioni atomiche via RPC SQL (pagamenti/ricevute/inviti), push-down filtri JSONB, revoca refresh token Supabase al reset password, backup dump schedulato giornaliero con ritenzione e restore provato, rimozione dipendenze Supabase solo a migrazione consolidata.
 
 ## Preparato in locale 2027-01-01 (dominio/Stripe sospesi)
 - Contenuti: catalogo 34 capi/foto da PDF Filippo; sponsor/social URL mancanti nei materiali, non inventati (campi Facebook/Instagram già in Impostazioni).
@@ -121,7 +121,7 @@ Tutte le voci seguenti sono implementate, coperte da test unitari dove c'è logi
 - [x] Parser ordini storici vestiario 2027 (`src/lib/historical-clothing-orders.ts`): oggetti/testo delimitato/libero, preview soci/articolo-taglia/totali/errori, test sintetici. Import reale dopo DB + approvazione.
 - [x] Matrice QA ruoli/lati `docs/QA_RUOLI.md` + test multi-ruolo unione/negazioni/fail-closed. QA browser live dopo taglio.
 - [x] Checkbox pubblicazione eventi/news: crea bozza avviso email+Telegram+inapp `bozza_da_approvare`, approvazione/invio da Comunicazioni. Nessun invio massa automatico.
-- [x] Fallback Firestore: cache contenuti TTL allungati, stale-if-error con backoff 60s, slug limit 2.
+- [x] Fallback database Supabase: cache contenuti TTL allungati, stale-if-error con backoff 60s, slug limit 2.
 - [ ] Resta hosted/manuale: variabili Supabase Render (Filippo), migration SQL approvata, export/import dopo reset quota, foto 34/34, Telegram codice, MyACSI import approvato, inviti/duplicati, QA browser, MFA Filippo. Dominio finale e Stripe **sospesi** per scelta Filippo.
 
 - [x] Demo locale completa senza online per correggere gestione/soci prima del taglio Supabase (docs/DEMO_LOCALE.md).

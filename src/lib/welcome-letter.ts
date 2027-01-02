@@ -3,7 +3,7 @@
  * A4 (intestazione del club, data e luogo, destinatario, testo di benvenuto,
  * istruzioni per completare la scheda e caricare il certificato medico, dati
  * del socio, coordinate per i pagamenti se compilate e firma del club).
- * Nessun accesso a Firestore, coperta dai test unitari.
+ * Nessun accesso a database, coperta dai test unitari.
  */
 
 import type { SiteSettings } from "./defaults";

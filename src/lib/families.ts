@@ -2,7 +2,7 @@
  * Nuclei familiari dei soci minorenni: funzioni pure che raggruppano i minori
  * che condividono un tutore (stesso codice fiscale o stessa email, oppure
  * stessi tutori nell'elenco guardians) e calcolano il riepilogo delle quote
- * della stagione selezionata (dovuto, pagato, saldo). Nessun accesso a Firestore.
+ * della stagione selezionata (dovuto, pagato, saldo). Nessun accesso a database.
  */
 
 import { minorGuardians, type Guardian } from "./guardians";

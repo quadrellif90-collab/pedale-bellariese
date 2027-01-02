@@ -1,16 +1,10 @@
 import "server-only";
 import * as webpush from "web-push";
-import { getDoc, getSetting, setSetting, COLLECTIONS } from "@/lib/firebase/firestore";
-import { getAdminDb } from "@/lib/firebase/admin";
+import { getDoc, getSetting, setSetting, setDoc, COLLECTIONS } from "@/lib/data/db";
 import { ROLE_PRESETS } from "@/lib/permissions";
-import { adminCredentials } from "@/lib/firebase/admin";
 import { generateSystemSecret } from "@/lib/utils";
 
-/** Vero se le credenziali Admin SDK sono presenti nelle variabili d'ambiente. */
-export function isFirebaseAdminConfigured(): boolean {
-  const { projectId, clientEmail, privateKey } = adminCredentials();
-  return Boolean(projectId && clientEmail && privateKey);
-}
+export function isDataConfigured(): boolean { return Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.DATA_BACKEND === "demo"); }
 
 /** Genera i segreti di sistema mancanti e li salva in settings/system. */
 export function seedSystemSecrets(system: Record<string, any>): void {
@@ -43,11 +37,10 @@ export async function ensureSystemSecrets(): Promise<void> {
 
 /** Semina i ruoli predefiniti se mancano (idempotente, non sovrascrive scelte del club). */
 export async function seedRolePresets(): Promise<void> {
-  const db = getAdminDb();
   for (const preset of ROLE_PRESETS) {
     const existing = await getDoc(COLLECTIONS.roles, preset.slug).catch(() => null);
     if (existing) continue;
-    await db.collection(COLLECTIONS.roles).doc(preset.slug).set({
+    await setDoc(COLLECTIONS.roles, preset.slug, {
       name: preset.name,
       slug: preset.slug,
       description: preset.description,
@@ -55,7 +48,7 @@ export async function seedRolePresets(): Promise<void> {
       sortOrder: preset.sortOrder,
     });
     for (const permission of preset.permissions) {
-      await db.collection(COLLECTIONS.rolePermissions).doc(`${preset.slug}__${permission}`).set({
+      await setDoc(COLLECTIONS.rolePermissions, `${preset.slug}__${permission}`, {
         roleId: preset.slug,
         permission,
       });
@@ -63,8 +56,8 @@ export async function seedRolePresets(): Promise<void> {
   }
 }
 
-/** Inizializza Firebase all'avvio dell'app (secrets, ruoli, ecc.). */
-export async function ensureFirebaseReady(): Promise<void> {
+/** Inizializza dati all'avvio dell'app (secrets, ruoli, ecc.). */
+export async function ensureDataReady(): Promise<void> {
   await ensureSystemSecrets();
   await seedRolePresets().catch(() => undefined);
 }

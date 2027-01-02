@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { CheckinNotice } from "@/components/client/CheckinNotice";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/data";
 import { checkInMemberAction } from "@/app/actions";
 import { exportUrl } from "@/lib/exports";
 import { formatDateLong, getErrorMessage, todayInRome } from "@/lib/utils";

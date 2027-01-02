@@ -1,7 +1,7 @@
 /**
  * Stato delle comunicazioni programmate: funzioni pure per capire se un
  * messaggio è programmato e annullabile, se è già annullato e se è pronto per
- * il rilascio alla data prevista. Nessun accesso a Firestore.
+ * il rilascio alla data prevista. Nessun accesso a database.
  */
 
 function cleanStatus(value: any): string {

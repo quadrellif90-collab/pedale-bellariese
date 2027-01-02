@@ -9,7 +9,7 @@ import {
   where,
   orderBy,
   COLLECTIONS,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import { parseOffsets, remindersFromSetting } from "./domain";
 import {
   getStaffRecipients,

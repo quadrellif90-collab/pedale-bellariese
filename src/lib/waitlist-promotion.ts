@@ -2,7 +2,7 @@
  * Promozione del primo iscritto in lista d'attesa quando si libera un posto:
  * funzioni pure che selezionano il primo in attesa e compongono l'email di
  * conferma con titolo dell'evento, data e ora in Europe/Rome, luogo e link
- * alla pagina pubblica dell'evento. Nessun accesso a Firestore.
+ * alla pagina pubblica dell'evento. Nessun accesso a database.
  */
 
 import { asDate, formatDateLong, formatTime, fullName, isValidEmail, normalizeEmail } from "./utils";

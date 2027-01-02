@@ -3,7 +3,7 @@
  * programmata, in invio, inviata, annullata), testo libero su titolo e
  * oggetto e periodo (dal/al) sulla data mostrata della comunicazione
  * (programmazione, invio o creazione) in Europe/Rome. Le righe restano
- * nell'ordine ricevuto. Nessun accesso a Firestore.
+ * nell'ordine ricevuto. Nessun accesso a database.
  */
 
 import { asDate, todayInRome } from "./utils";

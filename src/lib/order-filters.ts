@@ -1,7 +1,7 @@
 /**
  * Filtri dell'elenco ordini vestiario: funzioni pure per campagna ordini e
  * stato dell'ordine (ordinato, pronto per il ritiro, consegnato, annullato).
- * Le righe restano nell'ordine ricevuto. Nessun accesso a Firestore.
+ * Le righe restano nell'ordine ricevuto. Nessun accesso a database.
  */
 
 import { orderStage } from "./domain";

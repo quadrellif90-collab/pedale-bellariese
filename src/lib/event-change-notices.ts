@@ -2,7 +2,7 @@
  * Avvisi agli iscritti di un evento pubblicato: funzioni pure che rilevano le
  * modifiche a data, ora o luogo tra prima e dopo e l'eventuale annullamento, e
  * compongono titolo, oggetto e testo dei messaggi con data e ora in
- * Europe/Rome, luogo e link all'evento. Nessun accesso a Firestore.
+ * Europe/Rome, luogo e link all'evento. Nessun accesso a database.
  */
 
 import { asDate, formatDateLong, formatDateTime, formatTime } from "./utils";

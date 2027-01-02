@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { ensureFirebaseReady } from "@/lib/firebase/bootstrap";
-import { docRef, getDoc, listAllDocs, listDocs, runTransaction, updateDoc, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { ensureDataReady } from "@/lib/data/bootstrap";
+import { docRef, getDoc, listAllDocs, listDocs, runTransaction, updateDoc, where, COLLECTIONS } from "@/lib/data/db";
 import { getSystemConfig, recomputeMessageStats } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { mergePrefs } from "@/lib/defaults";
@@ -68,7 +68,7 @@ async function findEmailDeliveryForEvent(item: any, email: string): Promise<any 
 
 export async function POST(req: NextRequest) {
   try {
-    await ensureFirebaseReady();
+    await ensureDataReady();
     const system = await getSystemConfig();
     const expected = String(system?.sendgrid_webhook_secret || system?.brevo_webhook_secret || "");
     const received =

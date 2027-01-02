@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { EnrollmentFormEditor, type EnrollmentFormEditorInitial } from "@/components/client/EnrollmentFormEditor";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { answersList, parseCustomFields } from "@/lib/event-custom-fields";
 import { parseEnrollmentConsents } from "@/lib/enrollment-forms";
 import { deleteEnrollmentFormAction } from "@/app/actions";

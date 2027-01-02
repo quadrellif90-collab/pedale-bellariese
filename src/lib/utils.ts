@@ -236,7 +236,7 @@ export function parseDateFlexible(input: any): string {
   return "";
 }
 
-/** Converte un valore data (ISO string, Timestamp Firestore, Date) in Date, o null se non interpretabile. */
+/** Converte un valore data (ISO string, Timestamp database, Date) in Date, o null se non interpretabile. */
 export function asDate(value: any): Date | null {
   if (value == null || value === "") return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;

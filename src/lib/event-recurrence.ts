@@ -3,7 +3,7 @@
  * (settimanale o quindicinale, giorno, intervallo in settimane e data di fine),
  * generare le occorrenze come bozze collegate saltando le date già presenti e
  * aggiornare in blocco le date di una serie. Usa lo stesso trattamento di
- * Europe/Rome dell'import ICS. Nessun accesso a Firestore.
+ * Europe/Rome dell'import ICS. Nessun accesso a database.
  */
 
 import { addDaysYmd, zonedToUtcIso } from "./ics-import";

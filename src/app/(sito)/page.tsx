@@ -69,7 +69,7 @@ export default async function HomePage() {
     getPublishedNews(3),
     getOpenCampaigns(),
     getSponsors(),
-    // Conteggio con query di aggregazione, in cache condivisa: la home non legge Firestore a ogni visita.
+    // Conteggio con query di aggregazione, in cache condivisa: la home non legge database a ogni visita.
     getActiveMembersCount(),
   ]);
   const now = new Date().toISOString();

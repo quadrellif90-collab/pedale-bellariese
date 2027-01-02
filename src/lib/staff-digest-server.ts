@@ -6,7 +6,7 @@ import {
   listAllDocs,
   listDocs,
   where,
-} from "@/lib/firebase/firestore";
+} from "@/lib/data/db";
 import { logAudit } from "./audit";
 import { queueBulkMessage } from "./notifications";
 import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";

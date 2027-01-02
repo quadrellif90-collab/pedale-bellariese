@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { parseEnrollmentConsents } from "@/lib/enrollment-forms";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";

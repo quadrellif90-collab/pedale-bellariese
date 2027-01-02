@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BrandMark, Icon, Notice } from "@/components/ui";
 import { EnrollmentPublicForm } from "@/components/client/EnrollmentPublicForm";
 import { getSiteSettings } from "@/lib/content";
-import { COLLECTIONS, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, listDocs, where } from "@/lib/data";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { parseEnrollmentConsents } from "@/lib/enrollment-forms";
 

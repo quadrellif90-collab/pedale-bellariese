@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, hasPermission } from "@/lib/auth";
-import { listDocs, where, COLLECTIONS } from "@/lib/firebase/firestore";
+import { listDocs, where, COLLECTIONS } from "@/lib/data/db";
 import { buildMemberExport } from "@/lib/gdpr";
 import { logAudit } from "@/lib/audit";
 import { getErrorMessage } from "@/lib/utils";

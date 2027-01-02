@@ -2,7 +2,7 @@
  * Stampa del riepilogo delle spese filtrate: funzione pura che applica gli
  * stessi filtri della pagina Spese e compone intestazione, riepilogo, totali
  * per categoria, riepilogo per fornitore e righe della tabella per il foglio
- * A4. Nessun accesso a Firestore, coperta dai test unitari.
+ * A4. Nessun accesso a database, coperta dai test unitari.
  */
 
 import {

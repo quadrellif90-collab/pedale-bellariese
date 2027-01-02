@@ -56,7 +56,7 @@ export async function cachedContent<T>(
       value = await loader();
     } catch (error) {
       // Stale-if-error: con quota/backend giu si serve l'ultima copia nota
-      // invece di svuotare il sito pubblico (fallback Firestore).
+      // invece di svuotare il sito pubblico (fallback database).
       if (hit) { hit.expiresAt = Date.now() + 60_000; return hit.value as T; }
       throw error;
     }

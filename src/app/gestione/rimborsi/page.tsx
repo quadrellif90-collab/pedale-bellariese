@@ -6,7 +6,7 @@ import {
   markReimbursementPaidAction,
   saveReimbursementAction,
 } from "@/app/actions";
-import { COLLECTIONS, listAllDocs, orderBy } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs, orderBy } from "@/lib/data";
 import { exportUrl } from "@/lib/exports";
 import { EXPENSE_PAYMENT_METHODS } from "@/lib/expenses";
 import {

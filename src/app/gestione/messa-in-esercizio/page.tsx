@@ -84,7 +84,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <PageHeader
         kicker="Fase 0"
         title="Messa in esercizio."
-        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono Firestore, il bucket dell'archivio file, Cloud Scheduler e Telegram senza modificare dati."
+        intro="I passi per mettere il gestionale in funzione, con lo stato di ciò che è pronto e di ciò che manca. I controlli dal vivo leggono database, il bucket dell'archivio file, Cloud Scheduler e Telegram senza modificare dati."
         actions={
           <>
             <Link href="/gestione/messa-in-esercizio?verifica=1" className="btn-primary btn-sm">
@@ -112,7 +112,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         )
       ) : (
         <Notice tone="info" className="mb-6">
-          Lo stato di Firestore, dell'archivio file, di Cloud Scheduler e di Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
+          Lo stato di database, dell'archivio file, di Cloud Scheduler e di Telegram si legge solo premendo «Esegui verifica». Le chiavi non si inseriscono da qui: si impostano nelle variabili d'ambiente dell'hosting, mai nel repository.
         </Notice>
       )}
 
@@ -211,7 +211,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Chiavi</strong>: Project ID, API key, APP_URL, BOOTSTRAP_ADMIN_EMAIL, provider email (SendGrid/Brevo) e Telegram vengono letti dalle variabili d'ambiente; cambiandole serve un riavvio o una nuova distribuzione.
           </li>
           <li>
-            <strong className="text-nero">Firebase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
+            <strong className="text-nero">Supabase</strong>: la verifica conta le {live.collectionsTotal || "tutte le"} collezioni dello schema, gli amministratori e i soci.
           </li>
           <li>
             <strong className="text-nero">Archivio file (API S3)</strong>: con le variabili <code>S3_*</code> configurate viene eseguito HeadBucket; il controllo verifica l&apos;accesso, non la visibilità pubblica del bucket. Conferma nel pannello del provider che il bucket sia privato.
@@ -220,7 +220,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             <strong className="text-nero">Cloud Scheduler</strong>: viene letto lo stato reale del job (active, paused, deploy_in_corso, non_distribuita, errore) e salvato in Impostazioni → Sistema.
           </li>
           <li>
-            <strong className="text-nero">Regole e indici</strong>: l&apos;API Firebase Rules dice se le regole Firestore sono attive e se coincidono con i file del repository; l&apos;API Firestore controlla che gli indici composti di <code>firestore.indexes.json</code> siano pronti (READY).
+            <strong className="text-nero">Regole e indici</strong>: l&apos;API Supabase Rules dice se le regole database sono attive e se coincidono con i file del repository; l&apos;API database controlla che gli indici composti di <code>supabase/migrations (indici)</code> siano pronti (READY).
           </li>
           <li>
             <strong className="text-nero">Telegram</strong>: con il token si chiama <code>getMe</code> per confermare il bot; i dati del bot non vengono salvati oltre al nome.
@@ -230,7 +230,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           </li>
         </ul>
         <p className="mt-4 text-xs text-nero/65">
-          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Progetto Firebase: <code className="break-all">{env.projectId}</code>
+          Ultima verifica: {verify ? formatDateTime(new Date().toISOString()) : "non eseguita in questa pagina"} · Progetto Supabase: <code className="break-all">{env.projectId}</code>
         </p>
       </section>
     </div>

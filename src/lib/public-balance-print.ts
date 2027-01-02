@@ -2,7 +2,7 @@
  * Stampa del rendiconto annuale pubblico: funzione pura che riusa il report
  * pubblico (`buildPublicBalanceReport`) e compone titolo, riepilogo
  * Incassato/Spese/Saldo, righe delle spese per categoria e nota del club per
- * il foglio A4 in bianco e nero. Nessun accesso a Firestore.
+ * il foglio A4 in bianco e nero. Nessun accesso a database.
  */
 
 import type { PublicBalanceReport } from "./public-balance";

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Badge, BrandMark, Notice } from "@/components/ui";
 import { InviteActivateForm } from "@/components/client/InviteActivateForm";
-import { COLLECTIONS, getDoc } from "@/lib/firebase";
-import { verifyOperatorInviteLink } from "@/lib/firebase/auth";
+import { COLLECTIONS, getDoc } from "@/lib/data";
+import { verifyOperatorInviteLink } from "@/lib/data/auth";
 import { parseOperatorInviteToken, type OperatorInviteCheck } from "@/lib/operator-invites";
 import { formatDate, getErrorMessage } from "@/lib/utils";
 

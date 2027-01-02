@@ -5,7 +5,7 @@ import { ActionsMenu } from "@/components/client/ActionsMenu";
 import { GuardiansEditor } from "@/components/client/GuardiansEditor";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
 import { hasPermission, requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
 import {
   certificateStatus,
   membershipStatusLabel,

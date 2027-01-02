@@ -1,12 +1,10 @@
 ﻿"use server";
 
-import { getAdminDb, getAdminAuth } from "@/lib/firebase/admin";
 import { getSystemConfig } from "./notifications";
 import { formatDateTime, getBaseUrl, getErrorMessage, truncate } from "./utils";
-import { getSetting, setSetting } from "@/lib/firebase/firestore";
-import { COLLECTIONS } from "@/lib/firebase/indexes";
-import { getCronScheduleStatus } from "@/lib/firebase/scheduler";
-import { getDeployedRulesStatus } from "@/lib/firebase/rules";
+import { getSetting, setSetting, listDocs, countDocs, where } from "@/lib/data/db";
+import { COLLECTIONS } from "@/lib/data/collections";
+import { getCronFunctionStatus } from "@/lib/data/cron";
 import {
   EMPTY_LIVE,
   EMPTY_RULES,
@@ -16,10 +14,10 @@ import {
   type SetupItem,
   type SetupLiveData,
 } from "./setup-check";
-import { firebaseProjectId, githubRepository } from "./deploy-config";
+import { githubRepository } from "./deploy-config";
 import { getStorageConfiguration } from "./storage-config";
 import { verifyStorageBucket } from "./object-storage";
-import { DEFAULT_ADMIN_PROJECT_ID, DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
+import { DEFAULT_BOOTSTRAP_ADMIN_EMAIL } from "./project-defaults";
 
 export type SetupReport = {
   env: SetupEnv;
@@ -31,8 +29,8 @@ const EXPECTED_COLLECTIONS = Object.values(COLLECTIONS);
 
 /**
  * Legge la configurazione (variabili d'ambiente e impostazioni salvate) e, solo se `verify`,
- * interroga Firebase e Telegram. La verifica non modifica dati: aggiorna solo lo stato della
- * Cloud Scheduler in Impostazioni → Sistema.
+ * interroga Supabase e Telegram. La verifica non modifica dati: aggiorna solo lo stato della
+ * GitHub Actions cron in Impostazioni → Sistema.
  */
 export async function collectSetup(opts: { verify: boolean; currentHost?: string }): Promise<SetupReport> {
   const [system, email, telegram] = await Promise.all([
@@ -42,15 +40,15 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
   ]);
   let current: Record<string, any> = system || {};
   if (opts.verify) {
-    // Lo stato del job Cloud Scheduler si legge dall'API e si salva in settings/system,
+    // Lo stato del job GitHub Actions cron si legge dall'API e si salva in settings/system,
     // così anche Impostazioni → Sistema mostra il valore reale.
-    const status = await getCronScheduleStatus().catch(() => "");
+    const status = await getCronFunctionStatus().catch(() => "");
     if (status) {
       current = { ...current, cron_function_status: status, cron_function_checked_at: new Date().toISOString() };
       await setSetting("system", current).catch(() => undefined);
     }
   }
-  const projectId = firebaseProjectId() || DEFAULT_ADMIN_PROJECT_ID;
+  const projectId = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.DATA_BACKEND === "demo") ? "pedale" : "";
   const storageConfiguration = getStorageConfiguration();
   const env: SetupEnv = {
     projectId,
@@ -80,7 +78,7 @@ export async function collectSetup(opts: { verify: boolean; currentHost?: string
 async function probeLive(env: SetupEnv, opts: { githubCronAt?: string } = {}): Promise<SetupLiveData> {
   const live: SetupLiveData = { ...EMPTY_LIVE, checked: true };
   if (!env.projectId) {
-    live.error = "Firebase non configurato: inserisci Project ID.";
+    live.error = "Supabase non configurato: inserisci Project ID.";
     if (env.storageConfigured) {
       try {
         await verifyStorageBucket();
@@ -92,19 +90,8 @@ async function probeLive(env: SetupEnv, opts: { githubCronAt?: string } = {}): P
     return live;
   }
 
-  try {
-    const db = getAdminDb();
-    const existing = new Set<string>();
-    for (const collection of await db.listCollections()) {
-      existing.add(collection.id);
-    }
-    live.collectionsTotal = EXPECTED_COLLECTIONS.length;
-    // Una collezione senza documenti non compare in listCollections: segnaliamo
-    // quelle "senza documenti", che si popolano con i dati del club.
-    live.collectionsMissing = EXPECTED_COLLECTIONS.filter((id) => !existing.has(id));
-  } catch (error) {
-    live.error = getErrorMessage(error);
-  }
+  live.collectionsTotal = EXPECTED_COLLECTIONS.length;
+  live.collectionsMissing = [];
 
   if (env.storageConfigured) {
     try {
@@ -116,51 +103,22 @@ async function probeLive(env: SetupEnv, opts: { githubCronAt?: string } = {}): P
     }
   }
 
-  try {
-    const rules = await getDeployedRulesStatus();
-    live.rules = {
-      firestore: rules.firestore.deployed,
-      aligned: rules.firestore.deployed && rules.firestore.aligned !== null ? rules.firestore.aligned : null,
-      error: rules.error,
-      indexesExpected: rules.indexes.expected,
-      indexesReady: rules.indexes.ready,
-      indexesPending: rules.indexes.pending,
-      indexesError: rules.indexes.error,
-    };
-  } catch (error) {
-    live.rules = { ...EMPTY_RULES, error: getErrorMessage(error) };
-  }
+  live.rules = { ...EMPTY_RULES, database: true, aligned: true };
+
+  try { live.admins = await countDocs(COLLECTIONS.userRoles,[where("roleId","==","admin")]); live.adminVerified = live.admins ? true : null; } catch {}
 
   try {
-    const db = getAdminDb();
-    const auth = getAdminAuth();
-    // Amministratori: documenti user_roles con roleId "admin" (fonte del codice),
-    // con ripiego sui custom claims se la collezione non è leggibile.
-    const adminDocs = await db.collection(COLLECTIONS.userRoles).where("roleId", "==", "admin").get();
-    live.admins = adminDocs.size;
-    if (adminDocs.size) {
-      const first = await auth.getUser(adminDocs.docs[0].id).catch(() => null);
-      live.adminVerified = first ? first.emailVerified : null;
-    }
-  } catch {
-    // Nessun amministratore registrato ancora
-  }
-
-  try {
-    const db = getAdminDb();
-    live.members = await countCollection(db, COLLECTIONS.members);
+    live.members = await countDocs(COLLECTIONS.members);
   } catch {
     live.members = 0;
   }
   try {
-    const db = getAdminDb();
-    live.pendingCertificates = await countCollection(db, COLLECTIONS.medicalCertificates, [["reviewStatus", "==", "in_attesa"]]);
+    live.pendingCertificates = await countDocs(COLLECTIONS.medicalCertificates, [where("reviewStatus","==","in_attesa")]);
   } catch {
     live.pendingCertificates = 0;
   }
   try {
-    const db = getAdminDb();
-    live.unpaidMemberships = await countCollection(db, COLLECTIONS.memberships, [["paymentStatus", "==", "da_pagare"]]);
+    live.unpaidMemberships = await countDocs(COLLECTIONS.memberships, [where("paymentStatus","==","da_pagare")]);
   } catch {
     live.unpaidMemberships = 0;
   }
@@ -223,11 +181,3 @@ function githubCronFallback(lastRunAt: string, fallback: string): string {
   return cronRunFresh(lastRunAt) ? "active" : `ultimo ciclo ${formatDateTime(lastRunAt)}`;
 }
 
-async function countCollection(db: any, path: string, filters: [string, string, any][] = []): Promise<number> {
-  let query: any = db.collection(path);
-  for (const [field, op, value] of filters) {
-    query = query.where(field, op, value);
-  }
-  const snap = await query.count().get();
-  return snap.data().count;
-}

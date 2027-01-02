@@ -2,7 +2,7 @@
  * Export dell'anagrafica fornitori: colonne e righe del file CSV/XLSX con gli
  * stessi dati e filtri (testo e stato) della pagina /gestione/fornitori
  * (anagrafica, stato attivo, totale speso e numero movimenti). Funzione pura
- * senza accesso a Firestore.
+ * senza accesso a database.
  */
 
 import type { ExportColumn, ExportRow } from "./exports";

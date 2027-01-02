@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { requireMemberPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, listAllDocs, listDocs, where } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { deliveredQtyFor, pickupSummary, remainingToDeliver } from "@/lib/clothing";
 import { startStripeCheckoutAction } from "@/app/actions";

@@ -3,7 +3,7 @@
  * funzioni pure che selezionano i pagamenti tracciati dell'anno (bonifico, POS,
  * carta, assegno; esclusi i contanti), li raggruppano per socio con i dati del
  * tutore per i minorenni, calcolano i totali e compongono le righe per CSV/XLSX.
- * Nessun accesso a Firestore.
+ * Nessun accesso a database.
  */
 
 import { paymentReasonLabel, type ExportColumn, type ExportRow } from "./exports";

@@ -2,7 +2,7 @@
  * Stampa della distinta delle comunicazioni filtrate: funzione pura che applica
  * gli stessi filtri per stato, testo e periodo della pagina Comunicazioni e
  * compone intestazione, riepilogo, righe della tabella e nota per il foglio A4.
- * Nessun accesso a Firestore, coperta dai test unitari.
+ * Nessun accesso a database, coperta dai test unitari.
  */
 
 import {

@@ -1,7 +1,7 @@
 /**
  * Testo del sollecito per una quota di tesseramento non incassata: funzione
  * pura che compone titolo, oggetto e corpo del messaggio con stagione, tipo
- * di tessera, importo e scadenza. Nessun accesso a Firestore.
+ * di tessera, importo e scadenza. Nessun accesso a database.
  */
 
 import { summarizeMembershipInstallments } from "./membership-installments";

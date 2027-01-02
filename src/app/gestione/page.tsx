@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard } from "@/components/ui";
 import { requireStaffPage, hasPermission } from "@/lib/auth";
-import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/firebase";
+import { COLLECTIONS, countDocs, listAllDocs, where } from "@/lib/data";
 import { certificateStatus, latestCertificateByMember, orderStage, paymentStatusLabel, upcomingBirthdays } from "@/lib/domain";
 import { isOpenOrder } from "@/lib/clothing";
 import { getSeasonSettings } from "@/lib/seasons-server";

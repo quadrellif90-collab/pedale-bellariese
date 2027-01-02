@@ -1,6 +1,6 @@
 /**
  * Preset di importazione soci per Golee, AssoFacile, TeamSystem e fogli
- * CSV/XLSX generici. Funzioni pure, nessun accesso a Firestore: riconoscono
+ * CSV/XLSX generici. Funzioni pure, nessun accesso a database: riconoscono
  * il formato di provenienza dalle intestazioni, associano le colonne ai campi
  * interni dell'importazione e simulano i conteggi dell'anteprima.
  */

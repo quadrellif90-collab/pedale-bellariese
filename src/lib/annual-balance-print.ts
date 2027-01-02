@@ -2,7 +2,7 @@
  * Stampa del bilancio annuale: funzione pura che compone titolo, riepilogo
  * Incassato/Speso/Saldo, righe dei dodici mesi, spese per categoria e
  * confronto con l'anno precedente per il foglio A4 in bianco e nero. Nessun
- * accesso a Firestore, coperta dai test unitari.
+ * accesso a database, coperta dai test unitari.
  */
 
 import type { AnnualBalance } from "./annual-balance";

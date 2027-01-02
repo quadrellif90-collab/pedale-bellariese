@@ -1,6 +1,6 @@
 ﻿/**
  * Configurazione di distribuzione: tutto ciò che cambia quando il progetto viene
- * spostato su un altro hosting o progetto Firebase.
+ * spostato su un altro hosting o progetto Supabase.
  *
  * Regola: qui niente import server-only, così le funzioni restano pure e testabili.
  * Le variabili d'ambiente sono lette a ogni chiamata (non al caricamento del modulo),
@@ -65,29 +65,8 @@ export function appUrl(): string {
   return (process.env.APP_URL || DEFAULT_APP_URL).trim().replace(/\/+$/, "");
 }
 
-/** Nome dell'ambiente di distribuzione (es. `firebase`, `vps`, `locale`). Solo informativo. */
+/** Nome dell'ambiente di distribuzione (es. `supabase`, `vps`, `locale`). Solo informativo. */
 export function deployTarget(): string {
-  return (process.env.DEPLOY_TARGET || "firebase").trim();
+  return (process.env.DEPLOY_TARGET || "render").trim();
 }
 
-/** ID progetto Firebase. */
-export function firebaseProjectId(): string {
-  const direct = (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_ADMIN_PROJECT_ID || "").trim();
-  if (direct) return direct;
-  // Se nella variabile della chiave è stato incollato l'intero JSON del service account,
-  // l'ID progetto si legge da lì.
-  const raw = (process.env.FIREBASE_ADMIN_PRIVATE_KEY || "").trim();
-  if (raw.startsWith("{")) {
-    try {
-      return String(JSON.parse(raw).project_id || "").trim();
-    } catch {
-      return "";
-    }
-  }
-  return "";
-}
-
-/** Region Firebase (default europe-west1 per GDPR). */
-export function firebaseRegion(): string {
-  return (process.env.FIREBASE_REGION || "europe-west1").trim();
-}

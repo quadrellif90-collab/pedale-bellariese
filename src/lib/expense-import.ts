@@ -3,7 +3,7 @@
  * riconoscimento delle intestazioni (anche con sinonimi), validazione di date,
  * categorie, descrizioni, fornitori, importi in euro, metodi e documenti,
  * anteprima con avvisi, scarti e possibili duplicati rispetto alle spese già
- * registrate. Funzioni pure senza accesso a Firestore, coperte dai test.
+ * registrate. Funzioni pure senza accesso a database, coperte dai test.
  */
 
 import ExcelJS from "exceljs";

@@ -135,7 +135,7 @@ describe("lettura NDJSON del backup", () => {
     expect(parsed.errors.some((e) => e.message.includes("senza collezione o dati"))).toBe(true);
   });
 
-  it("riconosce i timestamp Firestore serializzati", () => {
+  it("riconosce i timestamp database serializzati", () => {
     expect(isBackupTimestamp({ _seconds: 10, _nanoseconds: 5 })).toBe(true);
     expect(isBackupTimestamp({ _seconds: 10 })).toBe(false);
     expect(isBackupTimestamp(new Date())).toBe(false);
