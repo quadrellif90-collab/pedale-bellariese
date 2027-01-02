@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
-import { COLLECTIONS, listAllDocs } from "@/lib/data";
+import { COLLECTIONS, listAllDocs, getSetting } from "@/lib/data";
+import { myAcsiYear,myAcsiKpis,documentChecklist,memberBlocks } from "@/lib/myacsi-rules";
 import { certificateStatus, latestCertificateByMember } from "@/lib/domain";
 import { fullName, todayInRome } from "@/lib/utils";
 import { uploadMyAcsiDocumentAction, deleteMyAcsiDocumentFileAction } from "@/app/actions";
@@ -26,8 +27,9 @@ export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Re
     listAllDocs(COLLECTIONS.memberships, [], null, 5000).catch(() => []),
     listAllDocs((COLLECTIONS as any).memberDocuments || "member_documents", [], null, 5000).catch(() => []),
   ]);
-  const today = todayInRome();
+  const today = todayInRome(); const season:any=await getSetting("season",{}).catch(()=>({})); const year=myAcsiYear(sp.anno,season?.activeSeason); const kpi=myAcsiKpis(members as any[],memberships as any[],certs as any[],year,today); const checklist=documentChecklist(docs as any[],year);
   const latest = latestCertificateByMember(certs as any[]);
+  const blocked=(members as any[]).map(m=>({m,blocks:memberBlocks(m,(memberships as any[]).find(x=>x.memberId===m.id&&Number(x.season||x.year)===year),latest[m.id],today)})).filter(x=>x.blocks.length);
   const active = (members as any[]).filter((m) => m.status === "attivo");
   const noCard = active.filter((m) => !m.cardNumber && !m.membershipNumber && !m.tessera);
   const certMissing = active.filter((m) => certificateStatus(latest[m.id] || null).tone !== "ok");
@@ -56,7 +58,10 @@ export default async function MyAcsiPage({searchParams}:{searchParams:Promise<Re
         <StatCard label="Certificati in scadenza 30gg" value={String(certExpiring.length)} hint={`${activeMemberships.length} tesseramenti attivi qui`} />
       </div>
 
-      <section className="card mt-8">
+      <section className="card mt-6"><h2 className="panel-title">Anno {year} · KPI e blocchi</h2><form className="mt-3 flex gap-2"><label className="text-sm">Anno globale <input name="anno" type="number" min="2000" max="2100" defaultValue={year} className="input w-28"/></label><button className="btn-primary btn-sm">Applica</button></form><p className="mt-3 text-sm text-nero/70">Tesseramenti {kpi.memberships} · ufficializzati/attivi {kpi.official} · bloccati {kpi.blocked} · certificati scaduti {kpi.expired} · mancanti {kpi.missingCert} · in scadenza 30gg {kpi.expiring}. Blocco evento/rinnovo se tessera non ufficializzata, certificato scaduto/mancante, CF/consenso mancante o categoria da verificare.</p>{blocked.length?<ul className="mt-3 space-y-1 text-sm">{blocked.slice(0,50).map(x=><li key={x.m.id}><strong>{fullName(x.m)}</strong>: {x.blocks.join(", ")}</li>)}</ul>:<p className="mt-3 text-sm">Nessun blocco per anno {year}.</p>}</section>
+      <section className="card mt-6"><h2 className="panel-title">Checklist documenti societari {year}</h2><ul className="mt-3 space-y-2 text-sm">{checklist.map(d=><li key={d.title} className="flex justify-between gap-3"><span>{d.title}</span><Badge tone={d.status==="archiviato"?"ok":"warn"}>{d.status}{d.version?` · v${d.version}`:""}</Badge></li>)}</ul><p className="mt-3 text-xs text-nero/60">Versioni: sostituzione PDF conserva audit; download solo incaricati myacsi.manage.</p></section>
+      <section className="card mt-6"><h2 className="panel-title">Guida operativa MyACSI</h2><div className="mt-3 grid gap-3 text-sm text-nero/70 md:grid-cols-2"><p><strong>Squadre:</strong> dati/affiliazione, presidente/consiglio, documenti checklist/archivio, attività, stampe, rubrica. Solo lettura qui; modifiche MyACSI approvate una alla volta.</p><p><strong>Tesserati:</strong> filtri stato/categoria/certificato, export anteprima, rinnovo solo senza blocchi, CF univoco, categoria coerente età.</p><p><strong>Eventi:</strong> iscrizione bloccata se tessera non ufficializzata o certificato scaduto/mancante.</p><p><strong>Download/privacy:</strong> token/export sensibili, mai in chat/GitHub, import anteprima approvata da autorizzati, cancella file dopo import, audit ogni download/upload.</p></div></section>
+<section className="card mt-8">
         <h2 className="panel-title">Apri MyACSI (login tuo)</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {LINKS.map((l) => (

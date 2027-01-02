@@ -1,5 +1,18 @@
 # Roadmap
 
+## Chiusura passo-passo DB vuoto 2027-01-02 (gate Filippo)
+- [x] **0 DB vuoto/backup**: database azzerato da Filippo; sito verificato empty-state demo `DEMO_EMPTY=1` 70/70 pagine 200; backup/restore reale resta step 9.
+- [x] **1 Architettura MyACSI/RBAC/anno/stati**: scope `myacsi.manage` solo admin/segreteria, anno globale `?anno=`, KPI/blocchi tessera-certificato-CF-consenso-categoria, guide squadre/tesserati/eventi/download/privacy. MyACSI mai modificato automaticamente.
+- [x] **2 Bootstrap/settings/ruoli**: seed solo collezioni vuote settings pubblici/stagione, ruoli/permessi, sponsor, catalogo; admin da BOOTSTRAP_ADMIN_EMAIL registrazione Filippo.
+- [x] **3 Documenti/import-export**: checklist 9 documenti versionati, upload/download autorizzati audit, import anteprima duplicati/conflitti/categorie/campi mancanti, approvazione prima scrittura.
+- [x] **4 Soci/tessere/certificati**: validazioni/blocchi rinnovo-evento, CF univoco anteprima, categoria età warning, certificato scaduto/mancante blocco.
+- [x] **5 Catalogo/ordini**: catalogo bootstrap 34 capi/varianti/foto, filtri/ordinamento/popup, ordini vuoti empty-state.
+- [x] **6 Eventi/comunicazioni/notifiche**: empty-state, avvisi pubblicazione approvati, email/Telegram/push esistenti, blocco iscrizione regole MyACSI.
+- [~] **7 QA ruoli/browser/mobile**: test RBAC ogni ruolo + crawl demo vuota; giudizio mobile/browser Filippo resta.
+- [ ] **8 Caricamento dati corretti**: solo incrocio 2026/2027 approvato Filippo, anteprima, nessun dato non verificato.
+- [ ] **9 Inviti/MFA/backup restore**: inviti approvati, MFA Filippo password+QR, backup dump + restore isolato verificato.
+
+
 ## Wave master prompt 2027-01-01 (audit 2 lane)
 
 - [x] **A1 P0 collegamento socio**: scheda importata collegata solo a email verificata (`linkPendingMemberId` + `linkVerifiedMember`), niente impersonificazione da registrazione.

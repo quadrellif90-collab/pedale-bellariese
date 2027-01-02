@@ -171,3 +171,5 @@ Priorità: **P0** = blocca l'uso reale o i dati; **P1** = necessaria per dichiar
 - Roadmap onda: anteprima duplicati soci sola lettura, meteo/mappa ritrovo eventi (ICS/Google già presenti), riepilogo magazzino, pagina offline PWA senza cache dati riservati. QR tessera/check-in, backup ZIP, Excel import/export già presenti.
 
 - 2027-01-02: filtraggio/ordinamento completo liste gestione (Soci, Vestiario ordini/capi, Certificati, Tesseramenti, Pagamenti, Eventi, Comunicazioni, Documenti/MyACSI, Dashboard): ricerca, filtri, sort asc/desc, reset, conteggi, URL params, mobile.
+
+- 2027-01-02 DB azzerato: bootstrap controllato solo collezioni vuote (settings pubblici/stagione, ruoli/permessi, 19 sponsor, catalogo 34 capi/varianti foto, nessun dato personale/ordine/socio), demo `DEMO_EMPTY=1` solo admin demo per audit empty-state, anteprima MyACSI duplicati/conflitti/categorie/campi mancanti senza scrittura. Dati reali da ricaricare solo dopo verifica sito.

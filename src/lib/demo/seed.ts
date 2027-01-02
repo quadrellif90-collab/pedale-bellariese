@@ -4,6 +4,7 @@
  * senza dati reali. Mai usato in produzione (guard in src/lib/backend.ts).
  */
 import { ROLE_PRESETS } from "../permissions";
+import { bootstrapSeed } from "../bootstrap-seed";
 
 export type DemoDoc = Record<string, any> & { id: string };
 
@@ -168,4 +169,15 @@ export function demoSeed(): Record<string, DemoDoc[]> {
     mailing_subscribers: [], reminder_dispatches: [], rate_limits: [],
     operator_invites: [], receipt_claims: [], communication_images: [], communication_attachments: [],
   };
+}
+
+/** Demo DB vuoto: bootstrap controllato + solo admin demo, nessun socio/ordine/evento. */
+export function demoEmptySeed(): Record<string, DemoDoc[]> {
+  const b:any=bootstrapSeed(2027); const out:Record<string,DemoDoc[]>={};
+  for(const [k,docs] of Object.entries(b)) out[k]=(docs as any[]).map(x=>d(x.id,x));
+  out.settings.push(d("system",{value:{demo:true,empty:true}}));
+  out.users=[d("demo-admin",{email:"admin@pedale.demo",displayName:"Admin Demo"})];
+  out.user_roles=[d("demo-ur1",{userId:"demo-admin",roleId:"admin"})];
+  out.members=[d("demo-m1",{firstName:"Admin",lastName:"Demo",fullName:"Admin Demo",email:"admin@pedale.demo",status:"attivo",userId:"demo-admin",source:"demo-empty",wizardCompletedAt:now,consents:{privacy:true,regolamento:true,certificato:true,marketing:false}})];
+  return out;
 }
