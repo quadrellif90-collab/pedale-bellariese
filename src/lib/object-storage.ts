@@ -77,14 +77,14 @@ function contentTypeFor(name: string, allowed: Record<string, string>, supplied?
 
 /** Verifica firma binaria: l'estensione da sola non basta. */
 function assertMagicBytes(buffer: Buffer | Uint8Array, contentType: string): void {
-  const b = Buffer.from(buffer);
+  const b = buffer;
   const starts = (...bytes: number[]) => bytes.every((v, i) => b[i] === v);
   const ok =
     contentType === "image/png" ? starts(0x89, 0x50, 0x4e, 0x47) :
     contentType === "image/jpeg" ? starts(0xff, 0xd8, 0xff) :
-    contentType === "image/gif" ? b.subarray(0, 4).toString("ascii") === "GIF8" :
-    contentType === "image/webp" ? b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP" :
-    contentType === "application/pdf" ? b.subarray(0, 4).toString("ascii") === "%PDF" :
+    contentType === "image/gif" ? Buffer.from(b.subarray(0, 4)).toString("ascii") === "GIF8" :
+    contentType === "image/webp" ? Buffer.from(b.subarray(0, 4)).toString("ascii") === "RIFF" && Buffer.from(b.subarray(8, 12)).toString("ascii") === "WEBP" :
+    contentType === "application/pdf" ? Buffer.from(b.subarray(0, 4)).toString("ascii") === "%PDF" :
     contentType === "application/zip" || contentType.includes("openxmlformats") ? starts(0x50, 0x4b, 0x03, 0x04) :
     true;
   if (!ok) throw new Error("Il contenuto del file non corrisponde al formato dichiarato.");
@@ -140,7 +140,7 @@ export async function uploadPrivateDocument(
     new PutObjectCommand({
       Bucket: config.bucket,
       Key: key,
-      Body: Buffer.from(buffer),
+      Body: buffer,
       ContentType: contentType,
       CacheControl: "private, no-store",
     }),
