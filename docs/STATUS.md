@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — fix Step 9 segreti/cron/MyACSI/Brevo
+
+- Impostazioni: segreti interni cron/webhook Telegram/Brevo e VAPID solo booleani generato/mancante; URL webhook Brevo con token mascherato; valore cron non più renderizzato; rotazione Brevo via API Brevo senza URL/token nel redirect. Test sorgente anti-regressione.
+- Cron: stato onesto GitHub Actions da ultimo ciclo registrato (`active/stale/never`), niente Cloud Scheduler/non_distribuita; lettura API GitHub con token opzionale `GITHUB_TOKEN/GH_TOKEN`, errore 403 dichiarato verifica non riuscita e non workflow fermo.
+- MyACSI: anno da stagione attiva normalizzata (`activeYear`), KPI/statistiche filtrati per anno e `seasonYear`, con tessera/ufficializzati e data dati gestionale onesta senza sync automatica dichiarata.
+- Label email/webhook allineate a Brevo nelle pagine/checklist; SendGrid resta solo fallback legacy non configurato.
+
 ## Aggiornamento 2027-01-02 — impaginazione documenti ordini Excel/PDF
 
 - Causa troncamenti: matrice ordini soci con 34 capi veniva schiacciata in una pagina A4 PDF/Excel, wrap PDF limitato a 4 righe e altezze Excel fisse.

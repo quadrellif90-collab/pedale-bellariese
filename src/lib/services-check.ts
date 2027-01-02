@@ -1,7 +1,7 @@
 ﻿/**
  * Controlli di allineamento con i servizi collegati (Fase 1).
  * Funzioni pure, senza rete né Supabase: testabili con Vitest.
- * I dati reali (Cloud Scheduler, webhook Telegram, webhook email) arrivano da `src/lib/services-sync.ts`.
+ * I dati reali (cron GitHub Actions, webhook Telegram, webhook Brevo) arrivano da `src/lib/services-sync.ts`.
  */
 
 import { describeCronSchedule, getCronSchedule } from "./deploy-config";
@@ -78,62 +78,59 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
   if (!input.appUrl) {
     items.push({
       id: "cron",
-      title: "Cloud Scheduler (cron)",
+      title: "Cron GitHub Actions",
       state: "da_allineare",
-      detail: "APP_URL mancante: la Function non può chiamare /api/cron/run.",
+      detail: "APP_URL mancante: GitHub Actions non può chiamare /api/cron/run.",
       hint: "Imposta APP_URL, poi premi «Allinea tutti i servizi».",
     });
   } else if (!input.cron.secret) {
     items.push({
       id: "cron",
-      title: "Cloud Scheduler (cron)",
+      title: "Cron GitHub Actions",
       state: "da_allineare",
       detail: "Segreto cron mancante in settings/system.",
-      hint: "Premi «Allinea tutti i servizi»: il segreto viene generato e la Function ridistribuita.",
+      hint: "Premi «Allinea tutti i servizi» per generare il segreto; poi allinea CRON_SECRET nelle GitHub Actions secrets.",
     });
   } else if (cronStatus === "active") {
     if (!input.cron.deployHash) {
       items.push({
         id: "cron",
-        title: "Cloud Scheduler (cron)",
+        title: "Cron GitHub Actions",
         state: "da_allineare",
-        detail: "Function attiva ma il segreto potrebbe non essere quello attuale.",
-        hint: "Premi «Allinea tutti i servizi» per forzare l'aggiornamento delle variabili e del codice.",
+        detail: "Ultimo ciclo recente, ma allineamento del secret GitHub non verificabile dal gestionale.",
+        hint: "Verifica CRON_SECRET e APP_URL nelle impostazioni GitHub Actions.",
       });
     } else {
       items.push({
         id: "cron",
-        title: "Cloud Scheduler (cron)",
+        title: "Cron GitHub Actions",
         state: "allineato",
-        detail: `Function attiva, variabili APP_URL e CRON_SECRET allineate, ${describeCronSchedule(getCronSchedule())}.`,
+        detail: `Ultimo ciclo GitHub Actions riuscito e recente, ${describeCronSchedule(getCronSchedule())}.`,
       });
     }
   } else if (externalCronFresh) {
     items.push({
       id: "cron",
-      title: "Cloud Scheduler (cron)",
+      title: "Cron GitHub Actions",
       state: "allineato",
-      detail:
-        cronStatus === "errore"
-          ? "Cloud Scheduler non attivo (API non abilitata o piano senza fatturazione): l'ultimo ciclo è stato eseguito dal cron esterno (GitHub Actions)."
-          : "Cloud Scheduler non configurato: l'ultimo ciclo è stato eseguito dal cron esterno (GitHub Actions).",
-      hint: "Se vuoi anche Cloud Scheduler, abilita l'API e la fatturazione Google Cloud; il cron gratuito di GitHub Actions resta attivo.",
+      detail: "Ultimo ciclo eseguito da GitHub Actions e recente.",
+      hint: undefined,
     });
-  } else if (!cronStatus || cronStatus === "non_distribuita" || cronStatus === "errore") {
+  } else if (!cronStatus || cronStatus === "never" || cronStatus === "stale" || cronStatus === "non_distribuita" || cronStatus === "errore") {
     items.push({
       id: "cron",
-      title: "Cloud Scheduler (cron)",
+      title: "Cron GitHub Actions",
       state: "da_allineare",
-      detail: cronStatus === "errore" ? "Ultima distribuzione in errore." : "Function non ancora distribuita.",
-      hint: "Premi «Allinea tutti i servizi» e attendi un minuto; poi «Aggiorna stato Scheduler».",
+      detail: cronStatus === "stale" ? "Nessun ciclo GitHub Actions recente registrato." : "Nessun ciclo GitHub Actions registrato.",
+      hint: "Controlla workflow cron.yml, secret CRON_SECRET e variable APP_URL in GitHub Actions.",
     });
   } else {
     items.push({
       id: "cron",
-      title: "Cloud Scheduler (cron)",
+      title: "Cron GitHub Actions",
       state: "da_allineare",
-      detail: `Stato Function: ${cronStatus}.`,
-      hint: "La distribuzione è in corso: riprova la verifica fra un minuto.",
+      detail: `Stato cron: ${cronStatus}.`,
+      hint: "Verifica l’ultima esecuzione del workflow cron.yml su GitHub.",
     });
   }
 
@@ -186,7 +183,7 @@ export function buildServiceReport(input: ServiceReportInput): ServiceItem[] {
       id: "brevo",
       title: "Webhook email",
       state: "non_configurato",
-      detail: "Nessuna chiave email (SENDGRID_API_KEY o BREVO_API_KEY): le email restano in coda.",
+      detail: "Nessuna chiave Brevo (BREVO_API_KEY): le email restano in coda.",
       hint: "Inserisci la chiave API del servizio email nelle variabili d'ambiente dell'hosting.",
     });
   } else if (input.brevo.webhook.error) {

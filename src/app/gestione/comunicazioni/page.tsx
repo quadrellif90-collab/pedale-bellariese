@@ -176,7 +176,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-flat flex items-center justify-between gap-3">
-          <div><div className="eyebrow">Email (SendGrid/Brevo)</div><div className="mt-1 font-semibold">{emailReady ? "API key presente" : "Non configurato"}</div></div>
+          <div><div className="eyebrow">Email (Brevo)</div><div className="mt-1 font-semibold">{emailReady ? "API key presente" : "Non configurato"}</div></div>
           <Badge tone={emailReady ? "ok" : "warn"}>{emailReady ? "Pronto" : "Manca chiave"}</Badge>
         </div>
         <div className="card-flat flex items-center justify-between gap-3">
@@ -328,7 +328,7 @@ export default async function AdminCommunicationsPage({ searchParams }: { search
             <h2 className="panel-title mb-3">Come funziona</h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-nero/65">
               <li className="flex gap-2.5"><Icon name="check" className="mt-0.5 text-cyano-dark" /> <span>Ogni invio crea una consegna per destinatario e canale, con stato e ultimo errore visibili.</span></li>
-              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano-dark" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (Cloud Scheduler): elabora code, promemoria e campagne programmate.</span></li>
+              <li className="flex gap-2.5"><Icon name="clock" className="mt-0.5 text-cyano-dark" /> <span>Il cron del club gira {describeCronSchedule(getCronSchedule())} (GitHub Actions): elabora code, promemoria e campagne programmate.</span></li>
               <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 text-cyano-dark" /> <span>Le email di servizio rispettano le preferenze; il marketing richiede consenso e include il link di disiscrizione.</span></li>
               <li className="flex gap-2.5"><Icon name="send" className="mt-0.5 text-nero" /> <span>Telegram e push richiedono che il socio abbia collegato il canale o attivato le notifiche sul dispositivo.</span></li>
             </ul>

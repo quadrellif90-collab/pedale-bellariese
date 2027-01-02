@@ -90,10 +90,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const functionStatus = cronStatus || (githubCronAt ? `GitHub Actions ultimo ciclo ${formatDateTime(githubCronAt)}` : system.cron_deploy_hash ? "deploy_in_corso" : "in attesa primo ciclo GitHub Actions");
   const rotated: Record<string, string | undefined> =
     system.secrets_rotated_at && typeof system.secrets_rotated_at === "object" ? system.secrets_rotated_at : {};
-  const cronSecret = String(system.cron_secret || "");
-  const telegramSecret = String(system.telegram_webhook_secret || "");
-  const emailWebhookSecret = String(system.sendgrid_webhook_secret || system.brevo_webhook_secret || "");
-  const vapidKey = String(system.vapid_public_key || "");
+  const cronSecret = Boolean(system.cron_secret);
+  const telegramSecret = Boolean(system.telegram_webhook_secret);
+  const emailWebhookSecret = Boolean(system.sendgrid_webhook_secret || system.brevo_webhook_secret);
+  const vapidKey = Boolean(system.vapid_public_key && system.vapid_private_key);
   const rulesStatus = String(system.rules_status || "");
   const rulesDeployedAt = String(system.rules_deployed_at || "");
   const rulesError = String(system.rules_error || "");
@@ -148,7 +148,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {[
             ["Backend Supabase", configured, configured ? "Project ID e credenziali presenti" : "Inserisci credenziali Supabase"],
             ["Archivio file (S3)", storageConfigured, storageConfigured ? "Credenziali e bucket configurati" : "Configura S3_* nell'hosting"],
-            ["Email (SendGrid/Brevo)", brevo && fromEmail, !brevo ? "Manca SENDGRID_API_KEY o BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
+            ["Email (Brevo)", brevo && fromEmail, !brevo ? "Manca BREVO_API_KEY" : !fromEmail ? "Manca il mittente" : email.from_email],
             ["Telegram", tgToken, tgToken ? "Token bot presente" : "Manca TELEGRAM_BOT_TOKEN"],
             ["URL pubblico", Boolean(appUrl), appUrl || "Imposta APP_URL per cron e link email"],
           ].map(([label, good, hint]) => (
@@ -172,9 +172,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={runCronNowAction}><SubmitButton variant="primary" className="btn-sm"><Icon name="clock" /> Esegui ciclo ora</SubmitButton></form>
               <form action={deployFunctionAction}><SubmitButton variant="outline" className="btn-sm"><Icon name="upload" /> Distribuisci / aggiorna cron</SubmitButton></form>
-              <form action={refreshTickFunctionAction}><SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Aggiorna stato Scheduler</SubmitButton></form>
+              <form action={refreshTickFunctionAction}><SubmitButton variant="outline" className="btn-sm"><Icon name="check" /> Aggiorna stato cron</SubmitButton></form>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, bilancio annuale, pulizia dei file import, contatori scaduti e backup pianificato. Senza job Cloud Scheduler (che richiede la fatturazione) resta attiva la cron di GitHub Actions; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Il cron elabora code di invio, promemoria di scadenze, apertura/chiusura campagne, digest compleanni, digest settimanale staff, riepilogo mensile spese, bilancio annuale, pulizia dei file import, contatori scaduti e backup pianificato. La pianificazione è il workflow gratuito GitHub Actions cron.yml; in mancanza, usa «Esegui ciclo ora» manualmente.</p>
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook Telegram</div>
@@ -187,9 +187,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="rounded-xl border border-nero/10 bg-paper/60 p-4">
             <div className="eyebrow mb-2">Webhook email</div>
-            <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=${emailWebhookSecret}` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
+            <div className="break-all text-xs text-nero/60">{appUrl && emailWebhookSecret ? `${appUrl}/api/webhooks/brevo?token=••••••••` : "Imposta APP_URL e completa il bootstrap per ottenere l'URL del webhook"}</div>
             <div className="mt-1 text-xs text-nero/65">Segreto webhook: {emailWebhookSecret ? "generato" : "mancante"}</div>
-            <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>SENDGRID_API_KEY</code> (o <code>BREVO_API_KEY</code>) impostata il webhook eventi viene creato o aggiornato da solo nel provider (rimbalzi, spam, disiscrizioni); la stessa rotta accetta anche gli eventi Brevo. Senza chiave API l'URL va incollato a mano nel pannello del provider.</p>
+            <p className="mt-3 text-xs leading-relaxed text-nero/65">Con <code>BREVO_API_KEY</code> impostata il webhook eventi viene creato o aggiornato da solo in Brevo (rimbalzi, spam, disiscrizioni). Il token non viene mai mostrato: usa «Allinea tutti i servizi» per aggiornare il webhook via API.</p>
           </div>
         </div>
 
@@ -295,7 +295,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 key: "brevo_webhook",
                 label: "Webhook email",
                 value: emailWebhookSecret,
-                warning: "L'URL viene aggiornato automaticamente via API SendGrid; solo senza SENDGRID_API_KEY va incollato a mano.",
+                warning: "L'URL viene aggiornato automaticamente via API Brevo; il valore non viene mai mostrato.",
                 action: rotateBrevoWebhookSecretAction,
               },
             ].map((item) => (
@@ -309,12 +309,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-nero/65">{item.warning}</p>
                 {item.key === "cron" && item.value ? (
-                  <div className="mt-2">
-                    <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-nero/55">
-                      Valore per CRON_SECRET (GitHub) o x-cron-secret
-                    </div>
-                    <code className="block break-all rounded-md bg-nero/5 px-2.5 py-2 text-[11px] text-nero">{item.value}</code>
-                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-nero/65">Valore mai mostrato. GitHub Actions deve avere lo stesso <code>CRON_SECRET</code> nelle Actions secrets; se ruoti qui, aggiorna quel secret con il nuovo valore gestito fuori dal gestionale.</p>
                 ) : null}
                 <form action={item.action} className="mt-3 flex flex-col gap-2">
                   <input name="confirm" className="input" placeholder="Scrivi RIGENERA" autoComplete="off" />
@@ -545,7 +540,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div>
                 <label htmlFor="f-from-email" className="label">Email mittente *</label>
                 <input id="f-from-email" name="from_email" type="email" defaultValue={email.from_email} className="input" placeholder="nome@tuodominio.it" />
-                <p className="hint">Deve essere verificata nel provider email (SendGrid o Brevo).</p>
+                <p className="hint">Deve essere verificata in Brevo.</p>
               </div>
               <div>
                 <label htmlFor="f-from-name" className="label">Nome mittente</label>
