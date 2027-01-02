@@ -79,7 +79,11 @@ import {
 import { canApproveMemberLink, duplicateIdentityConflicts, identityMatch, identityMismatch } from "@/lib/member-linking";
 import { cleanOnboardingProgress, onboardingProgress, visibleOnboardingFlows } from "@/lib/onboarding";
 import { friendlyMemberInviteError } from "@/lib/member-invite";
-import { memberActivationState, memberInviteTokenHash } from "@/lib/member-activation";
+import {
+  createPhoneChallenge, maskEmail, maskPhone, normalizeIdentitySettings, normalizePhone,
+  phoneIsVerified, smsProviderConfigured, validateFiscalCode, verifyPhoneChallenge,
+  type PhoneVerificationChannel,
+} from "@/lib/identity-validation";
 import { unlinkSocialFollow, updateSocialFollow, type SocialPlatform } from "@/lib/social-follow";
 import { getRolePermissionsMap } from "@/lib/auth";
 import { parseCustomFields, serializeCustomFields, validateEventAnswers } from "@/lib/event-custom-fields";
@@ -213,6 +217,7 @@ import {
   processQueue,
   memberRecipients,
   sendEmailNow,
+  sendTelegramMessage,
   sendMailingConfirmation,
   sendTestEmail,
   sendVerificationApprovedEmail,
@@ -699,12 +704,14 @@ export async function registerAction(fd: FormData) {
   if (!firstName || !lastName) error = "Inserisci nome e cognome."
   else if (!emailOk(email)) error = "Inserisci un indirizzo email valido."
   else if (password.length < 8) error = "La password deve avere almeno 8 caratteri."
+  else if (phone && !normalizePhone(phone)) error = "Numero di cellulare non valido."
+  else if (fiscalCode && !validateFiscalCode(fiscalCode, birthDate).ok) error = "Codice fiscale non valido o non coerente con la data di nascita."
   else if (fd.get("privacy") !== "on") error = "Devi accettare l'informativa privacy per registrarti."
   if (error) redirect(withQuery("/registrati", { errore: error }))
   let target = "/verifica-email"
   try {
     const displayName = `${firstName} ${lastName}`.trim()
-    const res = await registerWithPassword({ email, password, displayName, phone, fiscalCode, birthDate, cardNumber })
+    const res = await registerWithPassword({ email, password, displayName, phone: normalizePhone(phone), fiscalCode, birthDate, cardNumber })
     try {
       await sendVerificationEmailMessage(res.user.uid, res.user.email, displayName)
     } catch (mailError) {
@@ -920,7 +927,7 @@ export async function saveProfileAction(fd: FormData) {
       fiscalCode: normalizeFiscalCode(fd.get("fiscal_code")),
       birthDate,
       gender: str(fd, "gender"),
-      phone: str(fd, "phone"),
+      phone: normalizePhone(str(fd, "phone")) || str(fd, "phone"),
       address: str(fd, "address"),
       city: str(fd, "city"),
       province: str(fd, "province").toUpperCase(),
@@ -933,6 +940,11 @@ export async function saveProfileAction(fd: FormData) {
       updatedAt: FieldValue.serverTimestamp(),
     }
     if (!patch.firstName || !patch.lastName) throw new Error("Nome e cognome sono obbligatori.")
+    if (patch.phone && !normalizePhone(patch.phone)) throw new Error("Numero di cellulare non valido.")
+    if (patch.fiscalCode && !validateFiscalCode(patch.fiscalCode, patch.birthDate, patch.gender).ok) throw new Error("Codice fiscale non valido o non coerente con nascita/sesso.")
+    if (normalizePhone(patch.phone) !== normalizePhone(member.phone)) {
+      patch.phoneVerifiedAt = ""; patch.phoneVerifiedNumber = ""; patch.phoneVerifiedChannel = ""; patch.phoneVerification = FieldValue.delete();
+    }
     await updateDoc(COLLECTIONS.members, member.id, patch)
     await logAudit({
       actorUserId: session.uid,
@@ -1457,15 +1469,23 @@ export async function adminSaveMemberAction(fd: FormData) {
     const birthDate = parseDateFlexible(fd.get("birth_date"))
     const guardianFields = memberGuardianPatchFromForm(fd, birthDate)
     const tags = str(fd, "tags").split(/[;,]/).map((t) => t.trim()).filter(Boolean)
+    const current:any = await getDoc(COLLECTIONS.members, memberId);
+    const phone = normalizePhone(str(fd, "phone")) || str(fd, "phone");
+    if (phone && !normalizePhone(phone)) throw new Error("Numero di cellulare non valido.")
+    const fiscalCode = normalizeFiscalCode(fd.get("fiscal_code"));
+    const identityChanged = fiscalCode !== normalizeFiscalCode(current?.fiscalCode) || birthDate !== String(current?.birthDate || "") || str(fd,"gender") !== String(current?.gender || "");
+    if (identityChanged && fiscalCode && !validateFiscalCode(fiscalCode, birthDate, str(fd,"gender")).ok) throw new Error("Codice fiscale non valido o non coerente con nascita/sesso.")
     await updateDoc(COLLECTIONS.members, memberId, {
       firstName: str(fd, "first_name"),
       lastName: str(fd, "last_name"),
       status: str(fd, "status") || "attivo",
-      fiscalCode: normalizeFiscalCode(fd.get("fiscal_code")),
+      fiscalCode,
       birthDate,
       gender: str(fd, "gender"),
       email,
-      phone: str(fd, "phone"),
+      phone,
+      ...(normalizePhone(phone) !== normalizePhone(current?.phone) ? { phoneVerifiedAt:"", phoneVerifiedNumber:"", phoneVerifiedChannel:"", phoneVerification:FieldValue.delete() } : {}),
+      ...(email !== normalizeEmail(current?.email) ? { emailVerifiedAt:"" } : {}),
       address: str(fd, "address"),
       city: str(fd, "city"),
       province: str(fd, "province").toUpperCase(),
@@ -5387,6 +5407,11 @@ export async function saveSettingsAction(fd: FormData) {
           yearlyReset: bool(fd, "yearly_reset"),
         }),
       );
+    } else if (section === "identity") {
+      await setSetting("identity", normalizeIdentitySettings({
+        phone_verification_mode: str(fd, "phone_verification_mode"),
+        sms_cost_note: str(fd, "sms_cost_note"),
+      }));
     } else if (section === "stripe") {
       const { normalizeStripeSettings } = await import("@/lib/stripe");
       await setSetting("stripe", normalizeStripeSettings({ enabled: bool(fd, "enabled") }));
@@ -6245,10 +6270,9 @@ export async function sendMemberInviteAction(fd: FormData) {
     const validated=await validateInviteGrant(session,grant);
     const days=Math.min(30,Math.max(1,Number(str(fd,"expires_days"))||14));
     const nonce=`${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
-    await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteEmail:email,inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid,inviteTokenHash:FieldValue.delete(),inviteConsumedAt:FieldValue.delete(),inviteClaimedAt:FieldValue.delete()});
+    await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"in_attesa",inviteEmail:email,inviteNonce:nonce,inviteRoleIds:grant.roleIds,invitePermissionOverrides:grant.permissionOverrides,inviteEffectivePermissions:validated.effectivePermissions,inviteExpiresDays:days,inviteSentAt:new Date().toISOString(),inviteCreatedBy:session.uid});
     preparedMemberId = memberId;
     const token = await createAccountToken(memberId, days, "attivazione-socio");
-    await updateDoc(COLLECTIONS.members,memberId,{inviteTokenHash:memberInviteTokenHash(token)});
     const base = await getBaseUrl();
     const link = `${base}/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}`;
     const name = `${member.firstName || ""} ${member.lastName || ""}`.trim();
@@ -6267,14 +6291,14 @@ Il link è personale, monouso e valido ${days} giorni. Se non sei tu, ignora que
     console.warn("[invito-socio] invio non completato:", error);
     if(preparedMemberId && !emailSent){
       // Nessun falso pendente: se preparazione/email falliscono, il link preparato viene annullato.
-      await updateDoc(COLLECTIONS.members,preparedMemberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteTokenHash:FieldValue.delete(),inviteSentAt:FieldValue.delete(),inviteRevokedAt:new Date().toISOString()}).catch(()=>undefined);
+      await updateDoc(COLLECTIONS.members,preparedMemberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteSentAt:FieldValue.delete(),inviteRevokedAt:new Date().toISOString()}).catch(()=>undefined);
     }
   }
   revalidatePath("/gestione/soci"); revalidatePath("/gestione/utenti");
   redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio"}));
 }
 export async function revokeMemberInviteAction(fd:FormData){
- let error="";try{const session=await requirePermission("members.write");const memberId=str(fd,"member_id");const member=await getDoc(COLLECTIONS.members,memberId);if(!member)throw new Error("Socio non trovato.");await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteTokenHash:FieldValue.delete(),inviteRevokedAt:new Date().toISOString(),inviteRevokedBy:session.uid});await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-revocato",entityType:"member",entityId:memberId,summary:"Revocato invito attivazione socio"});}catch(e){error=getErrorMessage(e);}revalidatePath("/gestione/soci");redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio-revocato"}));
+ let error="";try{const session=await requirePermission("members.write");const memberId=str(fd,"member_id");const member=await getDoc(COLLECTIONS.members,memberId);if(!member)throw new Error("Socio non trovato.");await updateDoc(COLLECTIONS.members,memberId,{inviteStatus:"annullato",inviteNonce:`revoked-${Date.now()}`,inviteRevokedAt:new Date().toISOString(),inviteRevokedBy:session.uid});await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email||"",action:"socio.invito-revocato",entityType:"member",entityId:memberId,summary:"Revocato invito attivazione socio"});}catch(e){error=getErrorMessage(e);}revalidatePath("/gestione/soci");redirect(error?withQuery("/gestione/soci",{errore:error}):withQuery("/gestione/soci",{ok:"invito-socio-revocato"}));
 }
 export async function saveOnboardingProgressAction(fd:FormData){
  const session=await getSessionUser();if(!session)redirect("/login");
@@ -6285,27 +6309,113 @@ export async function saveOnboardingProgressAction(fd:FormData){
  revalidatePath(back);redirect(back);
 }
 
+
+async function identitySettings() {
+  return normalizeIdentitySettings(await getSetting<any>("identity", {}).catch(() => ({})));
+}
+async function sendPhoneVerificationCode(member:any, phone:string, code:string, preferredEmail="") {
+  const text = `Codice Pedale Bellariese per confermare il cellulare ${maskPhone(phone)}: ${code}. Scade tra 10 minuti. Se non sei tu, ignora.`;
+  if (smsProviderConfigured()) {
+    const res = await fetch(String(process.env.SMS_WEBHOOK_URL), {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.SMS_WEBHOOK_TOKEN}` },
+      body: JSON.stringify({ to: phone, text }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error("Provider SMS ha rifiutato l'invio del codice.");
+    return "sms" as PhoneVerificationChannel;
+  }
+  const telegramRows = member?.userId ? [await getDoc(COLLECTIONS.telegramLinks, member.userId).catch(() => null)] : [];
+  const telegram:any = telegramRows.find((x:any) => x?.active && x?.chatId);
+  if (telegram) {
+    await sendTelegramMessage(String(telegram.chatId), text);
+    return "telegram" as PhoneVerificationChannel;
+  }
+  const email = normalizeEmail(preferredEmail || member?.inviteEmail || member?.email || "");
+  if (!emailOk(email)) throw new Error("Nessun canale disponibile per il codice: serve email verificata, Telegram collegato o provider SMS configurato.");
+  await sendEmailNow({to:email,name:email,subject:"Codice conferma cellulare · Pedale Bellariese",html:emailLayout({title:"Codice conferma cellulare",bodyMd:`Codice per confermare il cellulare **${maskPhone(phone)}**: **${code}**\n\nScade tra 10 minuti. Questo codice conferma il canale email, non da solo la proprietà del numero: la segreteria resta responsabile dell'approvazione se i dati non combaciano.`}),text});
+  return "email" as PhoneVerificationChannel;
+}
+async function issuePhoneChallenge(member:any, phoneValue:string, preferredEmail="") {
+  const phone = normalizePhone(phoneValue);
+  if (!phone) throw new Error("Numero di cellulare non valido.");
+  // Crea prima con canale provvisorio, poi registra il canale realmente usato.
+  const { code, record } = createPhoneChallenge(String(member.id), phone, "email");
+  const channel = await sendPhoneVerificationCode(member, phone, code, preferredEmail);
+  await updateDoc(COLLECTIONS.members, member.id, { phoneVerification: { ...record, channel } });
+  return channel;
+}
+export async function requestActivationPhoneCodeAction(fd: FormData) {
+  const memberId = str(fd, "member_id"), token = str(fd, "token");
+  let error = "", channel = "";
+  try {
+    const limit = await rateLimit(await clientKey("codice-telefono-attivazione"), 5, 60 * 60 * 1000);
+    if (!limit.allowed) throw new Error(rateLimitMessage(limit));
+    if (!memberId || !(await verifyAccountToken(memberId, token, "attivazione-socio"))) throw new Error("Link non valido o scaduto.");
+    const member:any = await getDoc(COLLECTIONS.members, memberId);
+    if (!member || member.inviteStatus !== "in_attesa") throw new Error("Invito non più disponibile.");
+    const settings = await identitySettings();
+    if (settings.phone_verification_mode === "off") throw new Error("Verifica cellulare disattivata dal club.");
+    const identityInput = { fiscalCode: str(fd,"fiscal_code"), birthDate: str(fd,"birth_date"), cardNumber: str(fd,"card_number") };
+    const memberships = await listDocs(COLLECTIONS.memberships, [where("memberId","==",memberId)], null, 50).catch(()=>[]);
+    if (!identityMatch(member, identityInput, memberships as any[]).ok || identityMismatch(member, identityInput, memberships as any[]).length) {
+      throw new Error("Prima inserisci dati identità combacianti: CF oppure tessera+data nascita.");
+    }
+    channel = await issuePhoneChallenge(member, str(fd,"phone"), member.inviteEmail || member.email);
+    await logAudit({actorUserId:memberId,actorName:"Verifica cellulare",action:"socio.codice-telefono-richiesto",entityType:"member",entityId:memberId,summary:`Codice conferma cellulare richiesto via ${channel}`});
+  } catch(e){ error = getErrorMessage(e); }
+  redirect(`/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&${error ? `errore=${encodeURIComponent(error)}` : `ok=${encodeURIComponent(`Codice inviato via ${channel}. Inseriscilo nel wizard entro 10 minuti.`)}`}`);
+}
+export async function requestPhoneVerificationAction(fd: FormData) {
+  let error = "", channel = "";
+  try {
+    const { session, member } = await requireMemberSession();
+    const limit = await rateLimit(`${await clientKey("codice-telefono")}:${session.uid}`, 5, 60 * 60 * 1000);
+    if (!limit.allowed) throw new Error(rateLimitMessage(limit));
+    const settings = await identitySettings();
+    if (settings.phone_verification_mode === "off") throw new Error("Verifica cellulare disattivata dal club.");
+    if (!session.emailVerified && !smsProviderConfigured()) throw new Error("Verifica prima l'email: senza SMS configurato il codice usa email verificata o Telegram collegato.");
+    channel = await issuePhoneChallenge(member, str(fd,"phone") || member.phone, session.email);
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email,action:"socio.codice-telefono-richiesto",entityType:"member",entityId:member.id,summary:`Codice conferma cellulare richiesto via ${channel}`});
+  } catch(e){ error = getErrorMessage(e); }
+  revalidatePath("/area/preferenze");
+  redirect(error ? withQuery("/area/preferenze",{errore:error}) : withQuery("/area/preferenze",{ok:`codice-telefono-${channel}`}));
+}
+export async function verifyPhoneCodeAction(fd: FormData) {
+  let error = "";
+  try {
+    const { session, member } = await requireMemberSession();
+    const limit = await rateLimit(`${await clientKey("verifica-telefono")}:${session.uid}`, 10, 60 * 60 * 1000);
+    if (!limit.allowed) throw new Error(rateLimitMessage(limit));
+    const phone = normalizePhone(str(fd,"phone") || member.phone);
+    const result = verifyPhoneChallenge(String(member.id), member.phoneVerification, phone, str(fd,"phone_code"));
+    if (!result.ok) {
+      if (member.phoneVerification) await updateDoc(COLLECTIONS.members, member.id, { phoneVerification:{...member.phoneVerification,attempts:result.attempts} }).catch(()=>undefined);
+      throw new Error(result.reason);
+    }
+    await updateDoc(COLLECTIONS.members, member.id, {
+      phone, phoneVerifiedAt:new Date().toISOString(), phoneVerifiedNumber:phone,
+      phoneVerifiedChannel:member.phoneVerification.channel, phoneVerification:FieldValue.delete(),
+    });
+    await logAudit({actorUserId:session.uid,actorName:session.displayName||session.email,action:"socio.telefono-verificato",entityType:"member",entityId:member.id,summary:`Cellulare confermato via ${member.phoneVerification.channel}`});
+  } catch(e){ error = getErrorMessage(e); }
+  revalidatePath("/area/preferenze"); revalidatePath("/area/profilo");
+  redirect(error ? withQuery("/area/preferenze",{errore:error}) : withQuery("/area/preferenze",{ok:"telefono-verificato"}));
+}
+
 export async function completeMemberWizardAction(fd: FormData) {
-  const limit = await rateLimit(await clientKey("attivazione-socio"), 20, 60 * 60 * 1000);
+  const limit = await rateLimit(await clientKey("attivazione-socio"), 10, 60 * 60 * 1000);
   if (!limit.allowed) redirect(withQuery("/login", { errore: rateLimitMessage(limit) }));
   const memberId = str(fd, "member_id");
   const token = str(fd, "token");
   let error = "";
-  let outcome = "/login?ok=attivazione-completata";
   try {
-    const member:any = memberId ? await getDoc(COLLECTIONS.members, memberId).catch(() => null) : null;
-    const tokenValid = Boolean(memberId && token && await verifyAccountToken(memberId, token, "attivazione-socio").catch(() => false));
-    const state = memberActivationState(member, tokenValid);
-    // Doppio click/retry dopo successo: stesso esito, nessuna riapertura.
-    if (state === "completed") redirect("/login?ok=attivazione-completata");
-    if (state === "processing") {
-      outcome = `/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&stato=elaborazione`;
-      throw new Error("Attivazione già in elaborazione: attendi qualche secondo e ricarica questa pagina.");
-    }
-    if (state !== "pending") {
-      throw new Error("Link non valido, revocato o scaduto. Se hai appena completato l'attivazione accedi con email e password scelte; altrimenti chiedi un nuovo invito alla segreteria.");
+    if (!memberId || !(await verifyAccountToken(memberId, token, "attivazione-socio"))) {
+      throw new Error("Link non valido o scaduto: chiedi un nuovo invito alla segreteria.");
     }
     if (str(fd, "password") !== str(fd, "password_confirm")) throw new Error("Le password non coincidono.");
+    const member:any = await getDoc(COLLECTIONS.members, memberId);
+    if (!member) throw new Error("Scheda socio non trovata.");
     const identityInput = { fiscalCode: str(fd,"fiscal_code"), birthDate: str(fd,"birth_date"), cardNumber: str(fd,"card_number") };
     const memberships = await listDocs(COLLECTIONS.memberships, [where("memberId","==",memberId)], null, 50).catch(()=>[]);
     const requestedEmail = normalizeEmail(fd.get("new_email"));
@@ -6324,79 +6434,70 @@ export async function completeMemberWizardAction(fd: FormData) {
       const base = await getBaseUrl();
       const link = `${base}/verifica-cambio-email?memberId=${encodeURIComponent(memberId)}&token=${encodeURIComponent(verifyToken)}`;
       await sendEmailNow({to:requestedEmail,name:requestedEmail,subject:"Verifica nuova email · Pedale Bellariese",html:emailLayout({title:"Verifica nuova email",bodyMd:`Conferma che questa è la tua email per la scheda Pedale Bellariese:\n\n[Verifica nuova email](${link})\n\nDopo la verifica la segreteria approverà il collegamento e ti reinvierà l'invito personale.`}),text:`Verifica nuova email: ${link}`});
-      await logAudit({actorUserId:memberId,actorName:"Richiesta cambio email",action:"socio.cambio-email-richiesto",entityType:"member",entityId:memberId,summary:"Richiesto cambio email invito con identità verificata, attesa verifica email/admin"}).catch(() => undefined);
-      outcome = "/login?ok=cambio-email-verifica";
+      await logAudit({actorUserId:memberId,actorName:"Richiesta cambio email",action:"socio.cambio-email-richiesto",entityType:"member",entityId:memberId,summary:"Richiesto cambio email invito con identità verificata, attesa verifica email/admin"});
+      redirect("/login?ok=cambio-email-verifica");
+    }
+    const phone = normalizePhone(str(fd,"phone"));
+    if (!phone) throw new Error("Numero di cellulare non valido.");
+    const cfCheck = validateFiscalCode(str(fd,"fiscal_code"), str(fd,"birth_date"));
+    if (cfCheck.present && !cfCheck.ok) throw new Error("Codice fiscale non valido o non coerente con la data di nascita.");
+    const identityCfg = await identitySettings();
+    const phoneCode = str(fd,"phone_code");
+    let phoneVerifiedChannel = "";
+    if (identityCfg.phone_verification_mode === "required" || phoneCode) {
+      const result = verifyPhoneChallenge(memberId, member.phoneVerification, phone, phoneCode);
+      if (!result.ok) {
+        if (member.phoneVerification) await updateDoc(COLLECTIONS.members, memberId, { phoneVerification:{...member.phoneVerification,attempts:result.attempts} }).catch(()=>undefined);
+        throw new Error(identityCfg.phone_verification_mode === "required" ? `Verifica cellulare obbligatoria: ${result.reason}` : result.reason);
+      }
+      phoneVerifiedChannel = String(member.phoneVerification.channel || "");
+    }
+    const certFile=getFile(fd,"certificate_file"); const certExpiry=parseDateFlexible(fd.get("certificate_expires_on"));
+    let uploadedCert:any=null;
+    if(certFile){
+      if(certFile.size>10*1024*1024)throw new Error("Certificato oltre 10 MB.");
+      const mimeOk=["application/pdf","image/jpeg","image/png","image/webp"].includes(certFile.type||"");
+      const extOk=/\.(pdf|jpe?g|png|webp)$/i.test(certFile.name);
+      if(!mimeOk&&!extOk)throw new Error("Formato certificato non supportato: PDF o JPG/PNG/WebP.");
+      if(!certExpiry)throw new Error("Inserisci scadenza certificato.");
+      uploadedCert=await uploadPrivateDocument(Buffer.from(await certFile.arrayBuffer()),certFile.name);
+    }
+    await activateMemberWizard(memberId, {
+      firstName: str(fd, "first_name"), lastName: str(fd, "last_name"),
+      phone, phoneVerifiedChannel, birthDate: str(fd, "birth_date"),
+      fiscalCode: str(fd, "fiscal_code"), address: str(fd, "address"),
+      city: str(fd, "city"), postalCode: str(fd, "postal_code"),
+      emergencyName: str(fd, "emergency_name"), emergencyPhone: str(fd, "emergency_phone"),
+      clothingSize: str(fd, "clothing_size"), cardNumber: str(fd, "card_number"),
+      consents: {
+        privacy: bool(fd, "consent_privacy"),
+        regolamento: bool(fd, "consent_regolamento"),
+        certificato: bool(fd, "consent_certificato"),
+        marketing: bool(fd, "consent_marketing"),
+      },
+    }, str(fd, "password"));
+    if(uploadedCert){
+      await createDoc(COLLECTIONS.medicalCertificates,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:uploadedCert.fileId,fileName:uploadedCert.name,reviewStatus:"in_attesa",notes:"Caricato da wizard attivazione",uploadedBy:memberId});
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:false});
+    } else if(certExpiry){
+      await createDoc(COLLECTIONS.medicalCertificates,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:"",fileName:"",reviewStatus:"in_attesa",notes:"Scadenza dichiarata da wizard, file da caricare",uploadedBy:memberId});
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
     } else {
-      const certFile=getFile(fd,"certificate_file"); const certExpiry=parseDateFlexible(fd.get("certificate_expires_on"));
-      let uploadedCert:any=null;
-      if(certFile){
-        if(certFile.size>10*1024*1024)throw new Error("Certificato oltre 10 MB.");
-        const mimeOk=["application/pdf","image/jpeg","image/png","image/webp"].includes(certFile.type||"");
-        const extOk=/\.(pdf|jpe?g|png|webp)$/i.test(certFile.name);
-        if(!mimeOk&&!extOk)throw new Error("Formato certificato non supportato: PDF o JPG/PNG/WebP.");
-        if(!certExpiry)throw new Error("Inserisci scadenza certificato.");
-        uploadedCert=await uploadPrivateDocument(Buffer.from(await certFile.arrayBuffer()),certFile.name);
-      }
-      await activateMemberWizard(memberId, {
-        firstName: str(fd, "first_name"), lastName: str(fd, "last_name"),
-        phone: str(fd, "phone"), birthDate: str(fd, "birth_date"),
-        fiscalCode: str(fd, "fiscal_code"), address: str(fd, "address"),
-        city: str(fd, "city"), postalCode: str(fd, "postal_code"),
-        emergencyName: str(fd, "emergency_name"), emergencyPhone: str(fd, "emergency_phone"),
-        clothingSize: str(fd, "clothing_size"), cardNumber: str(fd, "card_number"),
-        consents: {
-          privacy: bool(fd, "consent_privacy"),
-          regolamento: bool(fd, "consent_regolamento"),
-          certificato: bool(fd, "consent_certificato"),
-          marketing: bool(fd, "consent_marketing"),
-        },
-      }, str(fd, "password"));
-
-      // Da qui account è attivo: certificato/preferenze/audit sono post-step
-      // idempotenti e non devono mai trasformare successo in link scaduto.
-      let postWarning = "";
-      try {
-        if(uploadedCert){
-          const certId = `wizard-${memberId}-${memberInviteTokenHash(String(uploadedCert.fileId || certExpiry)).slice(0, 24)}`;
-          await upsertDoc(COLLECTIONS.medicalCertificates,certId,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:uploadedCert.fileId,fileName:uploadedCert.name,reviewStatus:"in_attesa",notes:"Caricato da wizard attivazione",uploadedBy:memberId});
-          await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:false});
-        } else if(certExpiry){
-          const certId = `wizard-${memberId}-${memberInviteTokenHash(`dichiarata-${certExpiry}`).slice(0, 24)}`;
-          await upsertDoc(COLLECTIONS.medicalCertificates,certId,{memberId,certType:"agonistico",issuedOn:"",expiresOn:certExpiry,doctorName:"",fileId:"",fileName:"",reviewStatus:"in_attesa",notes:"Scadenza dichiarata da wizard, file da caricare",uploadedBy:memberId});
-          await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
-        } else {
-          await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
-          await upsertDoc(COLLECTIONS.notifications,`certificato-mancante-${memberId}`,{type:"certificato-mancante",audience:"staff",memberId,title:"Certificato mancante",body:"Un socio ha completato attivazione senza certificato.",read:false,createdAt:new Date().toISOString()});
-        }
-      } catch {
-        postWarning = "certificato";
-      }
-      await updateDoc(COLLECTIONS.members,memberId,{prefs:JSON.stringify({email_service:bool(fd,"notify_email"),email_marketing:bool(fd,"consent_marketing"),telegram:bool(fd,"notify_telegram"),push:bool(fd,"notify_push"),inapp:true})}).catch(()=>undefined);
-      await logAudit({
-        actorUserId: memberId, actorName: `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim(),
-        action: "socio.wizard-completato", entityType: "member", entityId: memberId,
-        summary: "Wizard attivazione completato con consensi obbligatori",
-      }).catch(() => undefined);
-      outcome = postWarning
-        ? "/login?ok=attivazione-completata&avviso=certificato-da-caricare"
-        : "/login?ok=attivazione-completata";
+      await updateDoc(COLLECTIONS.members,memberId,{certificateMissing:true});
+      await createDoc(COLLECTIONS.notifications,{type:"certificato-mancante",audience:"staff",memberId,title:"Certificato mancante",body:"Un socio ha completato attivazione senza certificato.",read:false,createdAt:new Date().toISOString()}).catch(()=>undefined);
     }
-  } catch (e) {
-    // redirect() dentro try non è un errore applicativo.
-    if (String((e as any)?.digest || "").startsWith("NEXT_REDIRECT")) throw e;
-    error = getErrorMessage(e);
-    // Se un'altra richiesta parallela ha completato, prevale il successo.
-    const current:any = memberId ? await getDoc(COLLECTIONS.members, memberId).catch(() => null) : null;
-    const tokenValid = Boolean(memberId && token && await verifyAccountToken(memberId, token, "attivazione-socio").catch(() => false));
-    if (memberActivationState(current, tokenValid) === "completed") {
-      error = "";
-      outcome = "/login?ok=attivazione-completata";
-    }
-  }
+    await updateDoc(COLLECTIONS.members,memberId,{prefs:JSON.stringify({email_service:bool(fd,"notify_email"),email_marketing:bool(fd,"consent_marketing"),telegram:bool(fd,"notify_telegram"),push:bool(fd,"notify_push"),inapp:true})}).catch(()=>undefined);
+    await logAudit({
+      actorUserId: memberId, actorName: `${str(fd, "first_name")} ${str(fd, "last_name")}`.trim(),
+      action: "socio.wizard-completato", entityType: "member", entityId: memberId,
+      summary: "Wizard attivazione completato con consensi obbligatori",
+    });
+  } catch (e) { error = getErrorMessage(e); }
   redirect(error
     ? `/attivazione/${encodeURIComponent(memberId)}?token=${encodeURIComponent(token)}&errore=${encodeURIComponent(error)}`
-    : outcome);
+    : "/login?ok=attivazione-completata");
 }
+
 
 
 export async function adminApproveMemberLinkAction(fd: FormData) {
@@ -6409,7 +6510,8 @@ export async function adminApproveMemberLinkAction(fd: FormData) {
     ]);
     if(!request||!target) throw new Error("Richiesta o scheda non trovata.");
     const user:any = await getDoc(COLLECTIONS.users, request.userId).catch(()=>null);
-    const check=canApproveMemberLink({request,target,emailVerified:Boolean(user?.emailVerified),memberships});
+    const identityCfg = await identitySettings();
+    const check=canApproveMemberLink({request,target,emailVerified:Boolean(user?.emailVerified),memberships,phoneRequired:identityCfg.phone_verification_mode==="required"});
     if(!check.ok) throw new Error(check.reason);
     const relatedCollections=[COLLECTIONS.memberships,COLLECTIONS.medicalCertificates,COLLECTIONS.memberDocuments,COLLECTIONS.payments,COLLECTIONS.clothingOrders,COLLECTIONS.eventRegistrations];
     const related=await Promise.all(relatedCollections.map(c=>listDocs(c,[where("memberId","==",requestId)],null,1).catch(()=>[])));
@@ -6419,7 +6521,7 @@ export async function adminApproveMemberLinkAction(fd: FormData) {
       const [reqSnap,targetSnap]=await Promise.all([tx.get(reqRef),tx.get(targetRef)]);
       const req:any=reqSnap.data(), tgt:any=targetSnap.data();
       if(!reqSnap.exists||!targetSnap.exists||!req.userId||(tgt.userId&&tgt.userId!==req.userId)) return false;
-      tx.update(targetRef,{userId:req.userId,email:normalizeEmail(req.email),phone:req.phone||tgt.phone||"",linkRequestStatus:"approvata",linkApprovedAt:new Date().toISOString(),linkApprovedBy:session.uid,updatedAt:FieldValue.serverTimestamp()});
+      tx.update(targetRef,{userId:req.userId,email:normalizeEmail(req.email),phone:req.phone||tgt.phone||"",emailVerifiedAt:req.emailVerifiedAt||new Date().toISOString(),phoneVerifiedAt:req.phoneVerifiedAt||"",phoneVerifiedNumber:req.phoneVerifiedNumber||"",phoneVerifiedChannel:req.phoneVerifiedChannel||"",identityVerifiedAt:new Date().toISOString(),identityVerifiedReasons:[check.reason],linkRequestStatus:"approvata",linkApprovedAt:new Date().toISOString(),linkApprovedBy:session.uid,updatedAt:FieldValue.serverTimestamp()});
       tx.delete(reqRef);
       return true;
     });

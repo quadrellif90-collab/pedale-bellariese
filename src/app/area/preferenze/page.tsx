@@ -1,10 +1,11 @@
 ﻿import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { PushSetup } from "@/components/client/PushSetup";
 import { requireMemberPage } from "@/lib/auth";
-import { COLLECTIONS, getDoc } from "@/lib/data";
+import { COLLECTIONS, getDoc, getSetting } from "@/lib/data";
 import { mergePrefs } from "@/lib/defaults";
 import { getVapidKeys } from "@/lib/notifications";
-import { savePreferencesAction, saveTelegramLinkCodeAction, unlinkTelegramAction } from "@/app/actions";
+import { requestPhoneVerificationAction, savePreferencesAction, saveTelegramLinkCodeAction, unlinkTelegramAction, verifyPhoneCodeAction } from "@/app/actions";
+import { identityVerificationSummary, maskEmail, maskPhone, normalizeIdentitySettings, smsProviderConfigured } from "@/lib/identity-validation";
 import { formatDateTime } from "@/lib/utils";
 import { SocialFollowCard } from "@/components/SocialFollowCard";
 import { getSiteSettings } from "@/lib/content";
@@ -17,11 +18,14 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const session = await requireMemberPage();
   const prefs = mergePrefs(session.member.prefs);
-  const [telegram, vapid, settings] = await Promise.all([
+  const [telegram, vapid, settings, identityRaw] = await Promise.all([
     getDoc(COLLECTIONS.telegramLinks, session.uid).catch(() => null),
     getVapidKeys().catch(() => null),
     getSiteSettings(),
+    getSetting<any>("identity", {}).catch(() => ({})),
   ]);
+  const identitySettings = normalizeIdentitySettings(identityRaw);
+  const verification = identityVerificationSummary(session.member, { emailVerified: session.emailVerified });
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const linked = Boolean(telegram?.active && telegram?.chatId);
   const codeExpiryMs = telegram?.codeExpiresAt?.toMillis?.() ?? (telegram?.codeExpiresAt?.seconds ? telegram.codeExpiresAt.seconds * 1000 : new Date(telegram?.codeExpiresAt || 0).getTime());
@@ -40,7 +44,32 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
       {sp.ok === "telegram-scollegato" ? <Notice tone="ok" className="mb-6">Telegram scollegato da questo account.</Notice> : null}
       {sp.ok === "social" ? <Notice tone="ok" className="mb-6">Collegamento social salvato nella tua area personale.</Notice> : null}
       {sp.ok === "social-scollegato" ? <Notice tone="ok" className="mb-6">Collegamento social rimosso.</Notice> : null}
+      {typeof sp.ok === "string" && sp.ok.startsWith("codice-telefono-") ? <Notice tone="ok" className="mb-6">Codice inviato via {sp.ok.replace("codice-telefono-","")}. Scade tra 10 minuti.</Notice> : null}
+      {sp.ok === "telefono-verificato" ? <Notice tone="ok" className="mb-6">Cellulare confermato.</Notice> : null}
 
+
+      <section className="card mb-6">
+        <h2 className="panel-title">Verifica identità e contatti</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Badge tone={verification.emailVerified ? "ok" : "warn"}>Email {verification.emailVerified ? "verificata" : "da verificare"} · {maskEmail(session.email)}</Badge>
+          <Badge tone={verification.phoneVerified ? "ok" : "warn"}>Cellulare {verification.phoneVerified ? `confermato via ${verification.phoneChannel}` : "non confermato"} · {maskPhone(session.member.phone)}</Badge>
+          <Badge tone={verification.identityVerified ? "ok" : "neutral"}>Identità scheda {verification.identityVerified ? "verificata" : "in attesa staff"}</Badge>
+        </div>
+        <p className="mt-3 text-sm leading-relaxed text-nero/65">Email verificata prova il possesso della mailbox. {smsProviderConfigured() ? "Il codice SMS prova il possesso del cellulare." : "Senza provider SMS il codice usa Telegram collegato o email verificata e conferma il canale, non da solo la proprietà del numero."} Telefono/nome non collegano mai automaticamente una scheda esistente.</p>
+        {identitySettings.phone_verification_mode !== "off" ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <form action={requestPhoneVerificationAction} className="space-y-3">
+              <div><label className="label" htmlFor="verify-phone">Cellulare da confermare</label><input id="verify-phone" name="phone" type="tel" defaultValue={session.member.phone || ""} className="input" required /></div>
+              <SubmitButton variant="outline" className="btn-sm">Invia codice</SubmitButton>
+            </form>
+            <form action={verifyPhoneCodeAction} className="space-y-3">
+              <input type="hidden" name="phone" value={session.member.phoneVerification?.phone || session.member.phone || ""} />
+              <div><label className="label" htmlFor="verify-phone-code">Codice ricevuto</label><input id="verify-phone-code" name="phone_code" inputMode="numeric" autoComplete="one-time-code" className="input" required placeholder="6 cifre" /></div>
+              <SubmitButton variant="primary" className="btn-sm">Conferma cellulare</SubmitButton>
+            </form>
+          </div>
+        ) : <p className="mt-3 text-sm text-nero/65">Verifica cellulare disattivata dal club.</p>}
+      </section>
       <div className="mb-6">
         <SocialFollowCard member={session.member} facebook={settings.facebook} instagram={settings.instagram} />
       </div>

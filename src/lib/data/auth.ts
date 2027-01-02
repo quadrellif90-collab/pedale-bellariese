@@ -28,7 +28,7 @@ import {
   type OperatorInviteTokenData,
 } from "@/lib/operator-invites";
 import { activationIdentityDecision, duplicateIdentityConflicts, normEmail, suggestedMemberMatches } from "@/lib/member-linking";
-import { legacyMemberInviteFingerprints, memberActivationClaimIsStale, memberInviteFingerprint, memberInviteTokenHashMatches } from "@/lib/member-activation";
+import { normalizePhone, validateFiscalCode } from "@/lib/identity-validation";
 
 const SESSION_COOKIE_NAME = "pb_session";
 
@@ -391,7 +391,7 @@ async function createMemberFromAuth(uid: string, email: string, data: {
     firstName: (data.displayName || "").split(" ")[0] || "",
     lastName: (data.displayName || "").split(" ").slice(1).join(" ") || "",
     email: normalizeEmail(email),
-    phone: data.phone || "",
+    phone: normalizePhone(data.phone) || "",
     fiscalCode: (data.fiscalCode || "").toUpperCase(),
     birthDate: data.birthDate || "",
     cardNumber: data.cardNumber || "",
@@ -479,7 +479,9 @@ export type AccountTokenPurpose = "verifica-email" | "password" | "attivazione-s
 async function tokenStateFingerprint(userId: string, purpose: AccountTokenPurpose): Promise<string> {
   if (purpose === "attivazione-socio") {
     const m:any = await getDoc(COLLECTIONS.members, userId).catch(() => null);
-    return memberInviteFingerprint(m);
+    if (!m) return "missing";
+    if (!m.inviteStatus && !m.inviteNonce) return "";
+    return `${m.inviteStatus || ""}|${m.inviteNonce || ""}|${normEmail(m.inviteEmail || m.email)}|${(m.inviteRoleIds||[]).join(",")}|${JSON.stringify(m.invitePermissionOverrides || {})}`;
   }
   if (purpose !== "password") return "";
   // Il reset revoca i refresh token e aggiorna tokensValidAfterTime: dopo un
@@ -500,19 +502,7 @@ export async function verifyAccountToken(userId: string, token: string, purpose:
   const parts = String(token || "").split(".");
   if (parts.length !== 2) return false;
   const [expiry, mac] = parts;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return false;
-  if (purpose === "attivazione-socio") {
-    const member:any = await getDoc(COLLECTIONS.members, userId).catch(() => null);
-    if (!member || member.inviteStatus === "annullato") return false;
-    // Dopo il consumo il nonce viene cancellato: l'hash riconosce lo stesso
-    // link solo per mostrare "già attivato", senza riaprire il wizard.
-    if (memberInviteTokenHashMatches(member, token)) return true;
-    if (expiry < todayInRome()) return false;
-    const secret = await systemEmailSecret();
-    const states = [memberInviteFingerprint(member), ...legacyMemberInviteFingerprints(member)];
-    return states.some((state) => verifyHmacToken(`${purpose}|${userId}|${expiry}|${state}`, mac, secret));
-  }
-  if (expiry < todayInRome()) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry < todayInRome()) return false;
   const secret = await systemEmailSecret();
   const state = await tokenStateFingerprint(userId, purpose);
   return verifyHmacToken(`${purpose}|${userId}|${expiry}|${state}`, mac, secret);
@@ -557,6 +547,8 @@ export async function linkVerifiedMember(userId: string): Promise<void> {
 export async function markEmailVerified(userId: string): Promise<void> {
   await authUpdate(userId, { emailVerified: true });
   await setDoc("users", userId, { emailVerified: true, updatedAt: FieldValue.serverTimestamp() }, true);
+  const rows = await listDocs(COLLECTIONS.members, [where("userId", "==", userId)], null, 10).catch(() => []);
+  for (const row of rows as any[]) await updateDoc(COLLECTIONS.members, row.id, { emailVerifiedAt: new Date().toISOString() }).catch(() => undefined);
   await linkVerifiedMember(userId).catch(() => undefined);
 }
 
@@ -710,11 +702,12 @@ export async function activateMemberWizard(memberId: string, data: {
   firstName: string; lastName: string; phone: string; birthDate: string;
   fiscalCode: string; address: string; city: string; postalCode: string;
   emergencyName: string; emergencyPhone: string; clothingSize: string; cardNumber?: string;
+  phoneVerifiedChannel?: string;
   consents: { privacy: boolean; regolamento: boolean; certificato: boolean; marketing: boolean };
 }, password: string): Promise<{ userId: string }> {
   const member = await getDoc(COLLECTIONS.members, memberId) as any;
   if (!member) throw new Error("Scheda socio non trovata.");
-  if (!member.inviteNonce || (member.inviteStatus !== "in_attesa" && !memberActivationClaimIsStale(member))) throw new Error("Invito già usato, revocato o non valido.");
+  if (member.inviteStatus !== "in_attesa" || !member.inviteNonce) throw new Error("Invito già usato, revocato o non valido.");
   if (member.userId) throw new Error("Scheda già collegata a un account: contatta la segreteria.");
   const email = normalizeEmail(member.inviteEmail || member.email || "");
   if (!email) throw new Error("La scheda non ha un'email: contatta la segreteria.");
@@ -722,6 +715,10 @@ export async function activateMemberWizard(memberId: string, data: {
     throw new Error("Spunta privacy, regolamento e certificato medico per continuare.");
   }
   if (String(password || "").length < 8) throw new Error("Password di almeno 8 caratteri.");
+  const normalizedPhone = normalizePhone(data.phone);
+  if (!normalizedPhone) throw new Error("Numero di cellulare non valido: inserisci un cellulare italiano o internazionale con prefisso.");
+  const cfCheck = validateFiscalCode(data.fiscalCode, data.birthDate);
+  if (cfCheck.present && !cfCheck.ok) throw new Error("Codice fiscale non valido o non coerente con la data di nascita.");
   const memberships = await listDocs(COLLECTIONS.memberships, [where("memberId", "==", memberId)], null, 50).catch(() => []);
   const identity = activationIdentityDecision(member, data, memberships as any[]);
   if (!identity.ok) {
@@ -740,59 +737,55 @@ export async function activateMemberWizard(memberId: string, data: {
     const ref = docRef(COLLECTIONS.members, memberId);
     const snap = await tx.get(ref);
     const current:any = snap.data();
-    if (!snap.exists || current.inviteNonce !== member.inviteNonce || current.userId) return false;
-    if (current.inviteStatus !== "in_attesa" && !memberActivationClaimIsStale(current)) return false;
-    tx.update(ref, { inviteStatus: "elaborazione", inviteClaimedAt: new Date().toISOString(), updatedAt: FieldValue.serverTimestamp() });
+    if (!snap.exists || current.inviteStatus !== "in_attesa" || current.inviteNonce !== member.inviteNonce || current.userId) return false;
+    tx.update(ref, { inviteStatus: "elaborazione", updatedAt: FieldValue.serverTimestamp() });
     return true;
   }).catch(() => false);
   if (!claimed) throw new Error("Invito già usato o in elaborazione.");
   let user;
   try {
-      user = await authFindByEmail(email);
-      if (user) {
-        await authUpdate(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
-      } else {
-        user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
-      }
-    await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
-    const pendingRoles = cleanInviteRoleIds({ roleIds: member.inviteRoleIds || ["atleta"] });
-    let existingRoleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", user.uid)], null, 50).catch(() => []);
-    for (const rid of pendingRoles) {
-      if (!(await getDoc(COLLECTIONS.roles, rid).catch(() => null))) continue;
-      if (existingRoleRows.some((r:any) => r.roleId === rid)) continue;
-      const row={userId:user.uid,roleId:rid,userEmail:email,userName:`${data.firstName} ${data.lastName}`.trim(),createdAt:new Date().toISOString(),sourceMemberInviteId:memberId};
-      if(!existingRoleRows.length) await setDoc(COLLECTIONS.userRoles,user.uid,row); else await createDoc(COLLECTIONS.userRoles,row);
-      existingRoleRows=[...existingRoleRows,row];
+    user = await authFindByEmail(email);
+    if (user) {
+      await authUpdate(user.uid, { password, emailVerified: true, displayName: `${data.firstName} ${data.lastName}`.trim() });
+    } else {
+      user = await authCreate(email, password, `${data.firstName} ${data.lastName}`.trim(), true);
     }
-    await updateDoc(COLLECTIONS.users,user.uid,{permissionOverrides:pendingRoles.includes("admin")?{grant:[],deny:[]}:cleanPermissionOverrides(member.invitePermissionOverrides, ALL_PERMISSION_KEYS),onboardingPending:true,updatedAt:FieldValue.serverTimestamp()}).catch(()=>undefined);
-    await setCustomClaims(user.uid, existingRoleRows.map((r:any)=>String(r.roleId)).filter(Boolean)).catch(()=>undefined);
-    await updateDoc(COLLECTIONS.members, memberId, {
-      inviteStatus: "usato", inviteNonce: "", inviteClaimedAt: FieldValue.delete(), inviteConsumedAt: new Date().toISOString(),
-      userId: user.uid,
-      firstName: data.firstName, lastName: data.lastName, phone: data.phone,
-      birthDate: data.birthDate, fiscalCode: data.fiscalCode.toUpperCase(),
-      address: data.address, city: data.city, postalCode: data.postalCode,
-      emergencyName: data.emergencyName, emergencyPhone: data.emergencyPhone,
-      clothingSize: data.clothingSize,
-      consents: { ...data.consents, acceptedAt: new Date().toISOString() },
-      wizardCompletedAt: new Date().toISOString(),
-      status: member.status === "in_attesa" ? "attivo" : member.status || "attivo",
-      updatedAt: FieldValue.serverTimestamp(),
-    });
   } catch (e) {
-    // Account/roles possono essere parziali: sono idempotenti al retry.
-    // Ripristina lo stesso invito invece di consumarlo su un errore tecnico.
-    const current:any = await getDoc(COLLECTIONS.members, memberId).catch(() => null);
-    if (current && !current.wizardCompletedAt) {
-      await updateDoc(COLLECTIONS.members, memberId, {
-        inviteStatus: "in_attesa",
-        inviteClaimedAt: FieldValue.delete(),
-        userId: current.userId || "",
-        updatedAt: FieldValue.serverTimestamp(),
-      }).catch(() => undefined);
-    }
+    await updateDoc(COLLECTIONS.members, memberId, { inviteStatus: "in_attesa" }).catch(() => undefined);
     throw e;
   }
+  await ensureUserDoc({ uid: user.uid, email, displayName: `${data.firstName} ${data.lastName}`.trim(), photoURL: "", emailVerified: true });
+  const pendingRoles = cleanInviteRoleIds({ roleIds: member.inviteRoleIds || ["atleta"] });
+  let existingRoleRows = await listDocs(COLLECTIONS.userRoles, [where("userId", "==", user.uid)], null, 50).catch(() => []);
+  for (const rid of pendingRoles) {
+    if (!(await getDoc(COLLECTIONS.roles, rid).catch(() => null))) continue;
+    if (existingRoleRows.some((r:any) => r.roleId === rid)) continue;
+    const row={userId:user.uid,roleId:rid,userEmail:email,userName:`${data.firstName} ${data.lastName}`.trim(),createdAt:new Date().toISOString(),sourceMemberInviteId:memberId};
+    if(!existingRoleRows.length) await setDoc(COLLECTIONS.userRoles,user.uid,row); else await createDoc(COLLECTIONS.userRoles,row);
+    existingRoleRows=[...existingRoleRows,row];
+  }
+  await updateDoc(COLLECTIONS.users,user.uid,{permissionOverrides:pendingRoles.includes("admin")?{grant:[],deny:[]}:cleanPermissionOverrides(member.invitePermissionOverrides, ALL_PERMISSION_KEYS),onboardingPending:true,updatedAt:FieldValue.serverTimestamp()}).catch(()=>undefined);
+  await setCustomClaims(user.uid, existingRoleRows.map((r:any)=>String(r.roleId)).filter(Boolean)).catch(()=>undefined);
+  await updateDoc(COLLECTIONS.members, memberId, {
+    inviteStatus: "usato", inviteNonce: "",
+    userId: user.uid,
+    firstName: data.firstName, lastName: data.lastName, phone: normalizedPhone,
+    emailVerifiedAt: new Date().toISOString(),
+    identityVerifiedAt: identity.ok ? new Date().toISOString() : "",
+    identityVerifiedReasons: identity.reasons,
+    phoneVerifiedAt: data.phoneVerifiedChannel ? new Date().toISOString() : "",
+    phoneVerifiedNumber: data.phoneVerifiedChannel ? normalizedPhone : "",
+    phoneVerifiedChannel: data.phoneVerifiedChannel || "",
+    phoneVerification: FieldValue.delete(),
+    birthDate: data.birthDate, fiscalCode: data.fiscalCode.toUpperCase(),
+    address: data.address, city: data.city, postalCode: data.postalCode,
+    emergencyName: data.emergencyName, emergencyPhone: data.emergencyPhone,
+    clothingSize: data.clothingSize,
+    consents: { ...data.consents, acceptedAt: new Date().toISOString() },
+    wizardCompletedAt: new Date().toISOString(),
+    status: member.status === "in_attesa" ? "attivo" : member.status || "attivo",
+    updatedAt: FieldValue.serverTimestamp(),
+  });
   return { userId: user.uid };
 }
 
