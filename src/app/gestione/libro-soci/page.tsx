@@ -8,12 +8,16 @@ import { exportUrl } from "@/lib/exports";
 import { buildMembersBook } from "@/lib/members-book";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
 import { getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Libro soci" };
 
-export default async function MembersBookPage() {
+export default async function MembersBookPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  const sp=await searchParams;
   await requireStaffPage("members.read");
   let members: any[] = [];
   let memberships: any[] = [];
@@ -35,6 +39,8 @@ export default async function MembersBookPage() {
     today: todayInRome(),
   });
   const filters = { stagione: book.seasonYear };
+  const q=param(sp,"q"),stato=param(sp,"stato"),tipo=param(sp,"tipo"),sort=param(sp,"sort")||"numero",dir=param(sp,"dir")||"asc";
+  const visibleRows=sortRows(book.rows.filter(r=>matches(q,r.name,r.memberType,r.statusLabel,r.family)&&(!stato||r.statusLabel===stato)&&(!tipo||r.memberType===tipo)),sort,dir,(r,k)=>k==="nome"?r.name:k==="ammissione"?r.joinedOnLabel:Number(r.number||0),["numero","nome","ammissione"],"numero");
 
   return (
     <div>
@@ -60,6 +66,7 @@ export default async function MembersBookPage() {
           }
         />
         {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
+        <ListToolbar action="/gestione/libro-soci" q={q} placeholder="Cerca socio…" fields={[{name:"stato",label:"Stato",value:stato,options:[...new Set(book.rows.map(r=>r.statusLabel).filter(Boolean))].map(v=>({value:v,label:v}))},{name:"tipo",label:"Tipo socio",value:tipo,options:[...new Set(book.rows.map(r=>r.memberType).filter(Boolean))].map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"numero",label:"Numero"},{value:"nome",label:"Nome"},{value:"ammissione",label:"Ammissione"}]} total={book.rows.length} shown={visibleRows.length}/>
       </div>
 
       <article className="members-book" aria-label={`Libro dei soci – stagione ${book.seasonYear}`}>
@@ -80,7 +87,7 @@ export default async function MembersBookPage() {
 
         <h1 className="members-book-title">{book.title}</h1>
 
-        {book.rows.length ? (
+        {visibleRows.length ? (
           <div className="members-book-scroll">
             <table className="members-book-table">
               <thead>
@@ -97,7 +104,7 @@ export default async function MembersBookPage() {
                 </tr>
               </thead>
               <tbody>
-                {book.rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.memberId || row.number}>
                     <td className="members-book-col-number">{row.number || "—"}</td>
                     <td><strong>{row.name}</strong></td>
@@ -113,7 +120,7 @@ export default async function MembersBookPage() {
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={9}>Totale soci: <strong>{book.total}</strong></td>
+                  <td colSpan={9}>Totale soci mostrati: <strong>{visibleRows.length}</strong> su {book.total}</td>
                 </tr>
               </tfoot>
             </table>

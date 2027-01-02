@@ -1,5 +1,9 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — filtri e ordinamento ovunque
+
+- Ricerca/filtri/ordinamento asc-desc con componente condiviso `ListToolbar` estesi a liste pubbliche (eventi, news, vestiario, mappa, sponsor home), area soci (ordini, eventi, notifiche, certificati/documenti, tesseramento/pagamenti) e gestione (utenti/ruoli/inviti, audit, import/duplicati, verbali, messaggi, sponsor, contenuti, famiglie, fornitori, iscrizioni, libro soci, mailing, rimborsi, spese, stagioni, check-in, iscritti evento, prima nota, certificazione 730, magazzino varianti/giacenze, ricerca globale), oltre alle liste già coperte (soci, certificati, tesseramenti, pagamenti, eventi, comunicazioni, MyACSI/documenti, dashboard, ordini/capi vestiario).
+
 ## Aggiornamento 2027-01-01 notte — pausa e ripresa 2027-01-02
 
 - Ricostruzione Supabase importata/verificata per conteggi: 1.076 documenti (121 soci, 107 tesseramenti, 93 certificati, 34 capi con foto, 81 ordini storici / 337 righe, 19 sponsor). Produzione flag DB+Auth Supabase, health ok prima della pausa, pagine pubbliche/mappa/vestiario/sponsor verificate.

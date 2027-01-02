@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { matches, param, sortRows } from "@/lib/list-filters";
 import { Badge, Icon, Notice, PageHeader, StatCard, SubmitButton } from "@/components/ui";
 import { requireStaffPage } from "@/lib/auth";
 import {
@@ -53,7 +54,8 @@ export default async function AdminReimbursementsPage({
     loadError = getErrorMessage(error);
   }
   const years = availableReimbursementYears(reimbursements, currentYear, filters.year);
-  const filtered = filterReimbursementsForList(reimbursements, filters);
+  const q=param(sp,"q"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const filtered = sortRows(filterReimbursementsForList(reimbursements, filters).filter(r=>matches(q,r.memberName,r.reason,r.description,r.notes,r.method)),sort,dir,(r,k)=>k==="importo"?Number(r.amountCents||0):k==="socio"?r.memberName:k==="stato"?r.status:r.date||r.createdAt||"",["data","importo","socio","stato"],"data");
   const summary = summarizeReimbursements(filtered);
   const hasFilters = hasReimbursementFilters(filters);
   const editingId = typeof sp.modifica === "string" ? sp.modifica.trim() : "";
@@ -118,6 +120,9 @@ export default async function AdminReimbursementsPage({
                   ))}
                 </select>
               </div>
+              <div className="w-[190px] max-w-full"><label htmlFor="reimbursements-q" className="label">Cerca</label><input id="reimbursements-q" name="q" defaultValue={q} className="input" placeholder="Socio, causale…"/></div>
+              <div className="w-[150px] max-w-full"><label htmlFor="reimbursements-sort" className="label">Ordina per</label><select id="reimbursements-sort" name="sort" defaultValue={sort} className="select"><option value="data">Data</option><option value="importo">Importo</option><option value="socio">Socio</option><option value="stato">Stato</option></select></div>
+              <div className="w-[150px] max-w-full"><label htmlFor="reimbursements-dir" className="label">Direzione</label><select id="reimbursements-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
               <SubmitButton variant="dark" className="btn-sm"><Icon name="search" /> Filtra</SubmitButton>
               {hasFilters && (filters.status || typeof sp.anno === "string") ? (
                 <Link href="/gestione/rimborsi" className="btn-ghost btn-sm">Azzera</Link>

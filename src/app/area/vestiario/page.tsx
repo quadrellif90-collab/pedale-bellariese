@@ -8,6 +8,9 @@ import { startStripeCheckoutAction } from "@/app/actions";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState } from "@/lib/stripe-server";
 import { formatDate, formatDateTime, euro } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +40,8 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
     )
   ).flat();
   const pickup = pickupSummary(sortedOrders, orderItems);
+  const q=param(sp,"q"),stato=param(sp,"stato"),pagamento=param(sp,"pagamento"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const visibleOrders=sortRows(sortedOrders.filter(o=>matches(q,campaignNames[o.campaignId],o.status,o.paymentStatus,o.notes)&&(!stato||o.status===stato)&&(!pagamento||o.paymentStatus===pagamento)),sort,dir,(o,k)=>k==="totale"?Number(o.totalCents||0):k==="campagna"?campaignNames[o.campaignId]:k==="stato"?o.status:o.submittedAt||o.createdAt||"",["data","totale","campagna","stato"],"data");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const payableForOrder = (order: any) =>
     stripeState.availability.ready
@@ -102,7 +107,8 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
 
       <section>
         <h2 className="panel-title mb-4">I miei ordini</h2>
-        {sortedOrders.length ? (
+        <ListToolbar action="/area/vestiario" q={q} placeholder="Cerca campagna, stato…" fields={[{name:"stato",label:"Stato",value:stato,options:[...new Set(sortedOrders.map(o=>o.status).filter(Boolean))].map(v=>({value:v,label:orderStatusLabel(v)}))},{name:"pagamento",label:"Pagamento",value:pagamento,options:[...new Set(sortedOrders.map(o=>o.paymentStatus).filter(Boolean))].map(v=>({value:v,label:paymentStatusLabel(v)}))}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"totale",label:"Totale"},{value:"campagna",label:"Campagna"},{value:"stato",label:"Stato"}]} total={sortedOrders.length} shown={visibleOrders.length}/>
+        {visibleOrders.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -116,7 +122,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
                 </tr>
               </thead>
               <tbody>
-                {sortedOrders.map((o) => {
+                {visibleOrders.map((o) => {
                   const payable = payableForOrder(o);
                   return (
                     <tr key={o.id}>
@@ -150,7 +156,7 @@ export default async function AreaClothingPage({ searchParams }: { searchParams:
             </table>
           </div>
         ) : (
-          <p className="text-sm text-nero/65">Non hai ancora effettuato ordini.</p>
+          <p className="text-sm text-nero/65">{sortedOrders.length?"Nessun ordine corrisponde ai filtri.":"Non hai ancora effettuato ordini."}</p>
         )}
       </section>
 

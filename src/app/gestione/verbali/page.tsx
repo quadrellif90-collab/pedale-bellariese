@@ -13,6 +13,7 @@ import {
   sortMeetingMinutesForList,
 } from "@/lib/meeting-minutes";
 import { formatDate, getErrorMessage, todayInRome, truncate } from "@/lib/utils";
+import { matches, param, sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,8 @@ export default async function MeetingMinutesAdminPage({
     loadError = getErrorMessage(error);
   }
   const sorted = sortMeetingMinutesForList(minutes);
-  const filtered = filterMeetingMinutesForList(sorted, filters);
+  const q=param(sp,"q"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const filtered = sortRows(filterMeetingMinutesForList(sorted, filters).filter(m=>matches(q,m.title,m.place,m.participants,m.agenda,m.body)),sort,dir,(m,k)=>k==="titolo"?m.title:k==="luogo"?m.place:m.date||"",["data","titolo","luogo"],"data");
   const hasFilters = hasMeetingMinutesFilters(filters);
   const years = availableMeetingMinutesYears(minutes, todayInRome().slice(0, 4), filters.year);
 
@@ -65,7 +67,7 @@ export default async function MeetingMinutesAdminPage({
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-[1fr_180px_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div>
           <label htmlFor="verbali-type" className="label">Tipo di riunione</label>
           <select id="verbali-type" name="tipo" defaultValue={filters.type} className="select">
@@ -84,6 +86,9 @@ export default async function MeetingMinutesAdminPage({
             ))}
           </select>
         </div>
+        <div><label className="label" htmlFor="verbali-q">Cerca</label><input id="verbali-q" name="q" defaultValue={q} className="input" placeholder="Titolo, luogo, partecipanti…"/></div>
+        <div><label className="label" htmlFor="verbali-sort">Ordina per</label><select id="verbali-sort" name="sort" defaultValue={sort} className="select"><option value="data">Data</option><option value="titolo">Titolo</option><option value="luogo">Luogo</option></select></div>
+        <div><label className="label" htmlFor="verbali-dir">Direzione</label><select id="verbali-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/verbali" className="btn-ghost">Azzera filtri</a>

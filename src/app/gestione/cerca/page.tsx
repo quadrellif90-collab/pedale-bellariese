@@ -14,6 +14,7 @@ import { meetingMinutesTypeLabel } from "@/lib/meeting-minutes";
 import { normalizeReimbursement, reimbursementStatusLabel } from "@/lib/reimbursements";
 import { normalizeSupplier } from "@/lib/suppliers";
 import { euro, formatDate, formatDateTime, fullName, getErrorMessage } from "@/lib/utils";
+import { param, sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +112,8 @@ export default async function AdminGlobalSearchPage({
     communications,
   });
 
+  const tipo=param(sp,"tipo"),sort=param(sp,"sort")||"sezione",dir=param(sp,"dir")||"asc";
+  const visibleSections=sortRows(results.sections.filter(s=>!tipo||s.key===tipo).map(s=>({...s,items:sortRows(s.items,sort,dir,(i,k)=>k==="data"?i.createdAt||i.startAt||i.date||"":i.title||i.name||fullName(i)||i.email||"",["sezione","titolo","data"],"titolo")})),sort,dir,(s,k)=>k==="risultati"?s.total:s.label,["sezione","titolo","data","risultati"],"sezione");
   const sectionHref = (key: GlobalSearchSectionKey, item: any): string => {
     if (key === "members") return `/gestione/soci/${encodeURIComponent(String(item.id))}`;
     if (key === "memberships") return "/gestione/tesseramenti";
@@ -292,6 +295,9 @@ export default async function AdminGlobalSearchPage({
             className="input"
           />
         </div>
+        <div><label htmlFor="global-search-tipo" className="label">Tipo</label><select id="global-search-tipo" name="tipo" defaultValue={tipo} className="select"><option value="">Tutti</option>{results.sections.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
+        <div><label htmlFor="global-search-sort" className="label">Ordina per</label><select id="global-search-sort" name="sort" defaultValue={sort} className="select"><option value="sezione">Sezione</option><option value="titolo">Titolo / nome</option><option value="data">Data</option><option value="risultati">Numero risultati</option></select></div>
+        <div><label htmlFor="global-search-dir" className="label">Direzione</label><select id="global-search-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <SubmitButton variant="primary" className="shrink-0">
           <Icon name="search" /> Cerca
         </SubmitButton>
@@ -307,7 +313,7 @@ export default async function AdminGlobalSearchPage({
               <Badge tone="neutral">{results.total} risultati</Badge>
             </div>
             <div className="space-y-4">
-              {results.sections.map((section) => (
+              {visibleSections.map((section) => (
                 <section key={section.key} className="card">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="panel-title">{section.label}</h2>

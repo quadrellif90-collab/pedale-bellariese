@@ -5,6 +5,9 @@ import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { DEFAULT_PAGES } from "@/lib/defaults";
 import { deleteNewsAction, saveNewsAction } from "@/app/actions";
 import { formatDate, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +32,10 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
     if (!pageBySlug[p.slug]) pageBySlug[p.slug] = { slug: p.slug, title: p.title, status: "published", bodyMd: p.body_md, subtitle: p.subtitle };
   }
   const allPages = Object.values(pageBySlug);
+  const q=param(sp,"q"),stato=param(sp,"stato"),categoria=param(sp,"categoria"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const cats=[...new Set(news.map(n=>n.category).filter(Boolean))];
+  const visibleNews=sortRows(news.filter(n=>matches(q,n.title,n.slug,n.category)&&(!stato||n.status===stato)&&(!categoria||n.category===categoria)),sort,dir,(n,k)=>k==="titolo"?n.title:k==="categoria"?n.category:n.publishedAt||n.createdAt||"",["data","titolo","categoria"],"data");
+  const visiblePages=sortRows(allPages.filter(p=>matches(q,p.title,p.slug)&&(!stato||p.status===stato)),sort,dir,(p,k)=>p.title,["data","titolo","categoria"],"titolo");
 
   return (
     <div>
@@ -47,12 +54,13 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
       {errore ? <Notice tone="error" className="mb-6">{errore}</Notice> : null}
       {ok ? <Notice tone="ok" className="mb-6">Contenuto aggiornato ({ok}).</Notice> : null}
 
+      <ListToolbar action="/gestione/contenuti" q={q} placeholder="Cerca news o pagina…" fields={[{name:"stato",label:"Stato",value:stato,options:[{value:"published",label:"Pubblicata"},{value:"draft",label:"Bozza"}]},{name:"categoria",label:"Categoria news",value:categoria,options:cats.map(c=>({value:c,label:c}))}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo"},{value:"categoria",label:"Categoria"}]} total={news.length+allPages.length} shown={visibleNews.length+visiblePages.length}/>
       <section className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="panel-title">News</h2>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{news.length} articoli</span>
+          <span className="text-xs font-bold uppercase tracking-[0.12em] text-nero/60">{visibleNews.length} di {news.length} articoli</span>
         </div>
-        {news.length ? (
+        {visibleNews.length ? (
           <div className="table-wrap">
             <table className="table-pb">
               <thead>
@@ -65,7 +73,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
                 </tr>
               </thead>
               <tbody>
-                {news.map((n) => (
+                {visibleNews.map((n) => (
                   <tr key={n.id}>
                     <td>
                       <div className="font-semibold">{n.title}</div>
@@ -95,7 +103,7 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
       <section className="card mt-6">
         <h2 className="panel-title mb-4">Pagine del sito</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {allPages.map((p) => (
+          {visiblePages.map((p) => (
             <div key={p.slug} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3">
               <div>
                 <div className="font-semibold">{p.title}</div>

@@ -5,12 +5,16 @@ import { mediaUrl } from "@/lib/storage";
 import { getCampaignItems, getOpenCampaigns, getGarment, getVariantsForGarment } from "@/lib/content";
 import { campaignEffectiveStatus, campaignStatusLabel } from "@/lib/domain";
 import { euro, formatDate } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Vestiario" };
 
-export default async function ClothingPublicPage() {
+export default async function ClothingPublicPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  const sp=await searchParams; const q=param(sp,"q"),categoria=param(sp,"categoria"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
   const campaigns = await getOpenCampaigns();
   const detailed = await Promise.all(
     campaigns
@@ -24,10 +28,13 @@ export default async function ClothingPublicPage() {
             return { ci, garment, variants };
           }),
         );
-        return { campaign: c, items: expanded };
+        return { campaign: c, items: expanded, allItems: expanded };
       }),
   );
-
+  const cats=[...new Set(detailed.flatMap(d=>d.allItems.map(i=>i.garment?.category).filter(Boolean)))];
+  const totalGarments=detailed.reduce((n,d)=>n+d.allItems.filter(i=>i.garment).length,0);
+  for(const d of detailed) d.items=sortRows(d.allItems.filter(i=>i.garment&&matches(q,i.garment.name,i.garment.category,i.garment.description,...i.variants.map((v:any)=>v.label||v.size))&&(!categoria||i.garment.category===categoria)),sort,dir,(i,k)=>k==="prezzo"?Number(i.ci.priceCents||i.garment.basePriceCents||0):k==="categoria"?i.garment.category:i.garment.name,["nome","prezzo","categoria"],"nome");
+  const shownGarments=detailed.reduce((n,d)=>n+d.items.length,0);
   return (
     <>
       <section className="bg-nero text-paper">
@@ -49,6 +56,7 @@ export default async function ClothingPublicPage() {
 
       <section className="container-pb py-16">
         <SectionHead kicker="Collezione" title="Campagne ordini aperte." intro="Ogni campagna ha una finestra di apertura e chiusura, prezzi definiti dal club e un limite di pezzi per socio quando previsto." />
+        <ListToolbar action="/vestiario" q={q} placeholder="Cerca capo, taglia…" fields={[{name:"categoria",label:"Categoria",value:categoria,options:cats.map(c=>({value:c,label:c}))}]} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome"},{value:"prezzo",label:"Prezzo"},{value:"categoria",label:"Categoria"}]} total={totalGarments} shown={shownGarments}/>
         {detailed.length ? (
           <div className="space-y-14">
             {detailed.map(({ campaign, items }) => (

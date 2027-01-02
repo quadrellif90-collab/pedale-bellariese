@@ -6,6 +6,9 @@ import { COLLECTIONS, getDoc, getSetting, listAllDocs, where } from "@/lib/data"
 import { checkInMemberAction } from "@/app/actions";
 import { exportUrl } from "@/lib/exports";
 import { formatDateLong, getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 import {
   buildCheckinRows,
   buildSelectedCheckinRow,
@@ -27,6 +30,7 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
   const eventoParam = typeof sp.evento === "string" ? sp.evento.trim() : "";
   const socioParam = typeof sp.socio === "string" ? sp.socio.trim() : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc",presenza=param(sp,"presenza");
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const today = todayInRome();
@@ -47,7 +51,8 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
 
   /* ---------------------- Nessun evento: scegli quello del check-in ---------------------- */
   if (!event) {
-    const choices = checkinEventChoices(events, today);
+    const choicesAll = checkinEventChoices(events, today);
+    const choices=sortRows(choicesAll.filter(e=>matches(q,e.title,e.locationName)),sort==="data"?"data":"titolo",dir,(e,k)=>k==="data"?e.startAt||"":e.title,["titolo","data"],"titolo");
     return (
       <div>
         <PageHeader
@@ -57,6 +62,7 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
         />
         {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
         {eventoParam ? <Notice tone="warn" className="mb-6">Evento non trovato: scegline un altro dall'elenco.</Notice> : null}
+        <ListToolbar action="/gestione/check-in" q={q} placeholder="Cerca evento…" sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Titolo"},{value:"data",label:"Data"}]} total={choicesAll.length} shown={choices.length}/>
         {choices.length ? (
           <div className="space-y-3">
             {choices.slice(0, 30).map((e) => (
@@ -94,7 +100,8 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
   const data = { eventId: event.id, registrations, members, certs, memberships };
   const selectedId = socioParam ? verifyCheckinToken(socioParam, checkinSecret(system)) : "";
   const selected = selectedId ? buildSelectedCheckinRow({ ...data, memberId: selectedId }) : null;
-  const rows = buildCheckinRows({ ...data, query: q });
+  const rowsAll = buildCheckinRows({ ...data, query: q });
+  const rows=sortRows(rowsAll.filter(r=>!presenza||(presenza==="presenti"?!!r.checkedInAt:!r.checkedInAt)),sort,dir,(r,k)=>k==="presenza"?r.checkedInAt||"":k==="certificato"?r.certificateLabel:r.name,["nome","presenza","certificato"],"nome");
   const counts = eventCheckinCounts(registrations, event.id);
 
   const renderRow = (row: CheckinRow, big = false) => (
@@ -197,6 +204,11 @@ export default async function CheckinPage({ searchParams }: { searchParams: Prom
           <SubmitButton variant="dark" className="min-h-[58px] shrink-0 px-6 text-base">
             Cerca
           </SubmitButton>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div><label className="label" htmlFor="checkin-presenza">Presenza</label><select id="checkin-presenza" name="presenza" defaultValue={presenza} className="select"><option value="">Tutti</option><option value="presenti">Presenti</option><option value="assenti">Da registrare</option></select></div>
+          <div><label className="label" htmlFor="checkin-sort">Ordina per</label><select id="checkin-sort" name="sort" defaultValue={sort} className="select"><option value="nome">Nome</option><option value="presenza">Ora presenza</option><option value="certificato">Certificato</option></select></div>
+          <div><label className="label" htmlFor="checkin-dir">Direzione</label><select id="checkin-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         </div>
       </form>
 

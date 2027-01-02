@@ -7,6 +7,9 @@ import { buildFamilyHouseholds } from "@/lib/families";
 import { collectSeasonYears, isValidSeasonYear } from "@/lib/seasons";
 import { getSeasonSettings } from "@/lib/seasons-server";
 import { euro, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +51,8 @@ export default async function FamiliesAdminPage({
       }),
     ]),
   ).sort((a, b) => b - a);
+  const q=param(sp,"q"),quota=param(sp,"quota"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
+  const visibleHouseholds=sortRows(households.filter(h=>matches(q,...h.guardians.map(g=>g.name),...h.members.map(m=>m.name))&&(!quota||(quota==="con-tesseramento"?h.members.some(m=>m.hasMembership):!h.members.some(m=>m.hasMembership)))),sort,dir,(h,k)=>k==="membri"?h.members.length:h.guardians[0]?.name||h.members[0]?.name||"",["nome","membri"],"nome");
 
   return (
     <div>
@@ -79,16 +84,17 @@ export default async function FamiliesAdminPage({
       />
       {loadError ? <Notice tone="error" className="mb-6">Errore nel caricamento dati: {loadError}</Notice> : null}
 
-      {households.length ? (
+      <ListToolbar action="/gestione/famiglie" q={q} placeholder="Cerca tutore o socio…" extra={{stagione:String(seasonYear)}} fields={[{name:"quota",label:"Tesseramento",value:quota,options:[{value:"con-tesseramento",label:"Con tesseramento"},{value:"senza-tesseramento",label:"Senza tesseramento"}]}]} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome nucleo"},{value:"membri",label:"Numero membri"}]} total={households.length} shown={visibleHouseholds.length}/>
+      {visibleHouseholds.length ? (
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-nero/65">
-              Stagione {seasonYear}: {households.length} {households.length === 1 ? "nucleo familiare" : "nuclei familiari"}.
+              Stagione {seasonYear}: {visibleHouseholds.length} di {households.length} nuclei familiari.
             </p>
-            <Badge tone="neutral">{households.length}</Badge>
+            <Badge tone="neutral">{visibleHouseholds.length}</Badge>
           </div>
           <div className="space-y-4">
-            {households.map((household) => {
+            {visibleHouseholds.map((household) => {
               const hasMembership = household.members.some((member) => member.hasMembership);
               const title = household.guardians[0]?.name || household.members[0]?.name || "Nucleo familiare";
               return (

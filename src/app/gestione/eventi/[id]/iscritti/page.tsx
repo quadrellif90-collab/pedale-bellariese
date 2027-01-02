@@ -7,13 +7,16 @@ import { getSiteSettings } from "@/lib/content";
 import { COLLECTIONS, getDoc, listAllDocs, where } from "@/lib/data";
 import { buildRegistrantsListRows } from "@/lib/registrants-list";
 import { formatDateLong } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Lista iscritti" };
 
-export default async function EventRegistrantsListPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function EventRegistrantsListPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  const { id } = await params; const sp=await searchParams;
   await requireStaffPage("events.manage");
   const event = await getDoc(COLLECTIONS.events, id).catch(() => null);
   if (!event) notFound();
@@ -25,6 +28,8 @@ export default async function EventRegistrantsListPage({ params }: { params: Pro
   ]);
 
   const rows = buildRegistrantsListRows({ eventId: id, registrations, members });
+  const q=param(sp,"q"),quota=param(sp,"quota"),sort=param(sp,"sort")||"nome",dir=param(sp,"dir")||"asc";
+  const visibleRows=sortRows(rows.filter(r=>matches(q,r.name,r.email,r.feeLabel)&&(!quota||r.feeLabel===quota)),sort,dir,(r,k)=>k==="pettorale"?Number(r.bibNumber||0):k==="numero"?r.number:r.name,["nome","numero","pettorale"],"nome");
   const clubName = settings.club_name || "Pedale Bellariese";
   const place = [event.locationName, event.address].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
 
@@ -47,6 +52,7 @@ export default async function EventRegistrantsListPage({ params }: { params: Pro
             </PrintButton>
           }
         />
+        <ListToolbar action={`/gestione/eventi/${id}/iscritti`} q={q} placeholder="Cerca iscritto…" fields={[{name:"quota",label:"Quota",value:quota,options:[...new Set(rows.map(r=>r.feeLabel).filter(Boolean))].map(v=>({value:v,label:v}))}]} sort={sort} dir={dir} sortOptions={[{value:"nome",label:"Nome"},{value:"numero",label:"Numero"},{value:"pettorale",label:"Pettorale"}]} total={rows.length} shown={visibleRows.length}/>
       </div>
 
       <article className="registrants-list" aria-label="Lista iscritti con i pettorali">
@@ -60,7 +66,7 @@ export default async function EventRegistrantsListPage({ params }: { params: Pro
             </div>
           </div>
           <div className="registrants-list-count">
-            <strong>{rows.length}</strong>
+            <strong>{visibleRows.length}</strong>
             iscritti confermati
           </div>
         </header>
@@ -73,7 +79,7 @@ export default async function EventRegistrantsListPage({ params }: { params: Pro
           </div>
         </div>
 
-        {rows.length ? (
+        {visibleRows.length ? (
           <div className="registrants-list-scroll">
             <table className="registrants-list-table">
               <thead>
@@ -87,7 +93,7 @@ export default async function EventRegistrantsListPage({ params }: { params: Pro
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.registrationId || row.memberId || row.number}>
                     <td className="registrants-list-col-number">{row.number}</td>
                     <td className="registrants-list-col-bib">{row.bibNumber}</td>

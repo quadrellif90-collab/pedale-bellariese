@@ -5,6 +5,7 @@ import { exportUrl } from "@/lib/exports";
 import { sortAuditEntries } from "@/lib/audit-export";
 import { filterAuditEntries, hasAuditFilters, normalizeAuditFilters } from "@/lib/audit-filters";
 import { formatDateTime, getErrorMessage, truncate } from "@/lib/utils";
+import { matches, param, sortRows } from "@/lib/list-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,8 @@ export default async function AuditPage({
     loadError = getErrorMessage(error);
   }
   rows = sortAuditEntries(rows);
-  const filtered = filterAuditEntries(rows, filters);
+  const q=param(sp,"q"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
+  const filtered = sortRows(filterAuditEntries(rows, filters).filter(r=>matches(q,r.actorName,r.action,r.entityType,r.summary)),sort,dir,(r,k)=>k==="operatore"?r.actorName:k==="azione"?r.action:r.createdAt||"",["data","operatore","azione"],"data");
   const hasFilters = hasAuditFilters(filters);
   return (
     <div>
@@ -42,7 +44,7 @@ export default async function AuditPage({
       />
       {loadError ? <Notice tone="error" className="mb-6">{loadError}</Notice> : null}
 
-      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-[150px_150px_1fr_1fr_auto]">
+      <form method="get" className="card-flat mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div>
           <label className="label" htmlFor="audit-from">Dal</label>
           <input id="audit-from" name="dal" type="date" defaultValue={filters.from} className="input" />
@@ -59,6 +61,9 @@ export default async function AuditPage({
           <label className="label" htmlFor="audit-actor">Operatore</label>
           <input id="audit-actor" name="operatore" defaultValue={filters.actor} className="input" placeholder="Nome operatore" />
         </div>
+        <div><label className="label" htmlFor="audit-q">Cerca</label><input id="audit-q" name="q" defaultValue={q} className="input" placeholder="Operatore, azione, dettaglio…"/></div>
+        <div><label className="label" htmlFor="audit-sort">Ordina per</label><select id="audit-sort" name="sort" defaultValue={sort} className="select"><option value="data">Data</option><option value="operatore">Operatore</option><option value="azione">Azione</option></select></div>
+        <div><label className="label" htmlFor="audit-dir">Direzione</label><select id="audit-dir" name="dir" defaultValue={dir} className="select"><option value="asc">Crescente ↑</option><option value="desc">Decrescente ↓</option></select></div>
         <div className="flex flex-wrap items-end gap-2">
           <SubmitButton variant="dark"><Icon name="search" /> Filtra</SubmitButton>
           <a href="/gestione/audit" className="btn-ghost">Azzera filtri</a>

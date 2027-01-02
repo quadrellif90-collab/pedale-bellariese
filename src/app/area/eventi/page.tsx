@@ -7,6 +7,9 @@ import { eventRegistrationState, registrationStatusLabel } from "@/lib/domain";
 import { parseCustomFields } from "@/lib/event-custom-fields";
 import { cancelRegistrationAction, registerEventAction } from "@/app/actions";
 import { euro, formatDateLong, formatTime } from "@/lib/utils";
+import { ListToolbar } from "@/components/ListToolbar";
+import { matches, param, sortRows } from "@/lib/list-filters";
+
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +28,10 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
     byEvent[r.eventId].push(r);
   }
   const now = new Date().toISOString();
-  const upcoming = events.filter((e) => !e.startAt || e.startAt >= now);
+  const q=param(sp,"q"),tipo=param(sp,"tipo"),iscrizione=param(sp,"iscrizione"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"asc";
+  const types=[...new Set(events.map(e=>e.type).filter(Boolean))];
+  const upcomingAll = events.filter((e) => !e.startAt || e.startAt >= now);
+  const upcoming=sortRows(upcomingAll.filter(e=>{const mine=(byEvent[e.id]||[]).find(r=>r.status!=="annullata");return matches(q,e.title,e.locationName,e.address,e.description,e.type)&&(!tipo||e.type===tipo)&&(!iscrizione||(iscrizione==="iscritto"?!!mine:!mine));}),sort,dir,(e,k)=>k==="titolo"?e.title:k==="quota"?Number(e.feeCents||0):e.startAt||"",["data","titolo","quota"],"data");
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   return (
     <div>
@@ -38,6 +44,7 @@ export default async function AreaEventsPage({ searchParams }: { searchParams: P
       {sp.ok === "iscritto" ? <Notice tone="ok" className="mb-6">Iscrizione registrata! Trovi lo stato qui sotto.</Notice> : null}
       {sp.ok === "annullata" ? <Notice tone="ok" className="mb-6">Iscrizione annullata.</Notice> : null}
       {sp.ok === "annullata-promosso" ? <Notice tone="ok" className="mb-6">Iscrizione annullata. Il primo socio in lista d'attesa è stato promosso e avvisato.</Notice> : null}
+      <ListToolbar action="/area/eventi" q={q} placeholder="Cerca evento, luogo…" fields={[{name:"tipo",label:"Tipo",value:tipo,options:types.map(t=>({value:t,label:t}))},{name:"iscrizione",label:"Iscrizione",value:iscrizione,options:[{value:"iscritto",label:"Iscritto"},{value:"non-iscritto",label:"Non iscritto"}]}]} sort={sort} dir={dir} sortOptions={[{value:"data",label:"Data"},{value:"titolo",label:"Titolo"},{value:"quota",label:"Quota"}]} total={upcomingAll.length} shown={upcoming.length}/>
 
       {upcoming.length ? (
         <div className="space-y-5">
