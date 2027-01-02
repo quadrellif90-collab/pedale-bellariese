@@ -2,6 +2,8 @@
 
 ## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
 
+- 2027-01-02 ordine vestiario compatto: foto sempre visibili in schede, ricerca/filtri, accordion singolo, dropdown taglia/variante, quantità/variazione e righe modificabili/rimovibili in area socio e staff; campi form esistenti preservati per precompilazione, diff e blocco azzeramento.
+
 - Anomalia corretta: snapshot documenti vestiario genera, mostra e scarica solo Excel completo e PDF completo; rimosso download CSV dallo snapshot e rifiutato `formato=csv` dalla route snapshot. CSV resta disponibile solo come export gestionale separato fuori snapshot. Nessun invio reale.
 
 ## Aggiornamento 2027-01-02 — fix correzione righe e conferma ordine staff

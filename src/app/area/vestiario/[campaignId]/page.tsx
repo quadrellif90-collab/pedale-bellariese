@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Icon, Notice, PageHeader, SubmitButton } from "@/components/ui";
-import GarmentPopup from "@/components/GarmentPopup";
+import OrderGarmentPicker from "@/components/client/OrderGarmentPicker";
 import OrderLiveTotal from "@/components/client/OrderLiveTotal";
 import { mediaUrl } from "@/lib/storage";
 import { PaymentLinkBox } from "@/components/PaymentLinkBox";
@@ -9,7 +9,8 @@ import { requireMemberPage } from "@/lib/auth";
 import { COLLECTIONS, getDoc, listAllDocs, listDocs, where } from "@/lib/data";
 import { campaignEffectiveStatus, campaignStatusLabel, orderStage, orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/domain";
 import { retryOrderNotificationAction, startStripeCheckoutAction, submitOrderAction } from "@/app/actions";
-import { enrichOrderItems, matchedExistingOrderLines, memberCanEditOrder, orderIsDraft, orderLineKey, orderPieces, primaryOrderForMember, variationFeeCents } from "@/lib/order-flow";
+import { enrichOrderItems, matchedExistingOrderLines, memberCanEditOrder, orderIsDraft, orderPieces, primaryOrderForMember, variationFeeCents } from "@/lib/order-flow";
+import { orderPickerKey } from "@/lib/order-picker";
 import { resolveStripePaymentTarget } from "@/lib/stripe";
 import { loadStripePaymentState, stripePaymentLinkFor } from "@/lib/stripe-server";
 import { euro, formatDate, formatDateTime } from "@/lib/utils";
@@ -113,55 +114,38 @@ export default async function OrderCampaignPage({
       {canOrder && expanded.length ? (
         <form id="order-form" action={submitOrderAction} className="space-y-6">
           <ol className="grid gap-3 sm:grid-cols-3 text-sm font-semibold">
-            <li className="card-flat">1 · Scegli capi e taglie dalle foto</li>
-            <li className="card-flat">2 · Indica quantità e variazione per ogni taglia{feeCents ? ` (+${euro(feeCents)}/pz)` : " (nessun supplemento applicato)"}</li>
+            <li className="card-flat">1 · Cerca il capo e apri la sua scheda foto</li>
+            <li className="card-flat">2 · Scegli taglia dal menu, quantità e variazione{feeCents ? ` (+${euro(feeCents)}/pz)` : " (nessun supplemento applicato)"}</li>
             <li className="card-flat">3 · Salva bozza o invia: modificabile fino alla chiusura</li>
           </ol>
           <input type="hidden" name="campaign_id" value={campaignId} />
           {primaryOrder ? <><input type="hidden" name="order_id" value={primaryOrder.id} /><input type="hidden" name="expected_version" value={Number(primaryOrder.version || 1)} /></> : null}
           {primaryOrder ? <Notice tone="info">Stai modificando l'ordine {primaryOrder.orderNumber} · {orderStatusLabel(primaryOrder.status)} · versione {Number(primaryOrder.version || 1)}. Un solo ordine principale per campagna.</Notice> : null}
-          {expanded.map(({ ci, garment, variants }) =>
-            garment ? (
-              <section key={ci.id} className="card">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-nero/10 pb-4">
-                  <GarmentPopup name={garment.name} category={garment.category} description={garment.description} imageUrl={mediaUrl(garment.imageFileId)||garment.imageUrl} priceLabel={euro(Number(ci.priceCents||0)>0?ci.priceCents:garment.basePriceCents)} variants={variants.map(v=>({...v,priceLabel:euro(Number(v.priceCents||0)>0?v.priceCents:(Number(ci.priceCents||0)>0?ci.priceCents:garment.basePriceCents))}))} triggerClassName="h-52 w-full rounded-2xl sm:w-72" maxPerMember={ci.maxPerMember} />
-                  <div>
-                    <div className="eyebrow">{garment.category || "Abbigliamento"}</div>
-                    <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-none tracking-tight">{garment.name}</h2>
-                    {garment.description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-nero/60">{garment.description}</p> : null}
-                  </div>
-                  <div className="text-right">
-                    <div className="font-display text-3xl font-bold">{euro(Number(ci.priceCents || 0) > 0 ? ci.priceCents : garment.basePriceCents)}</div>
-                    {ci.maxPerMember ? <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-nero/65">Massimo {ci.maxPerMember} pz per socio</div> : null}
-                  </div>
-                </div>
-                {variants.length ? (
-                  <div className="mt-4 space-y-2.5">
-                    {variants.map((v) => {
-                      const price = Number(v.priceCents || 0) > 0 ? Number(v.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0);
-                      const existingLine = primaryByKey.get(orderLineKey(ci.id, v.id));
-                      return (
-                        <div key={v.id} className="grid gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                          <div>
-                            <div className="font-semibold">{v.label || [v.size, v.color].filter(Boolean).join(" · ")}</div>
-                            <div className="text-xs text-nero/65">{v.sku ? `Cod. ${v.sku} · ` : ""}{euro(price)}{feeCents ? ` · variazione +${euro(feeCents)}/pz` : ""}</div>
-                            <label className="mt-2 block text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`variation_${ci.id}_${v.id}`}>Variazione taglia</label>
-                            <input id={`variation_${ci.id}_${v.id}`} name={`variation_${ci.id}_${v.id}`} defaultValue={existingLine?.variation || ""} placeholder="Es. +2 cm manica" className="input mt-1 w-full" />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <label className="text-xs font-bold uppercase tracking-[0.08em] text-nero/65" htmlFor={`qty_${ci.id}_${v.id}`}>Quantità </label>
-                            <input id={`qty_${ci.id}_${v.id}`} name={`qty_${ci.id}_${v.id}`} type="number" min={0} max={99} defaultValue={Number(existingLine?.quantity || 0)} data-order-qty="1" data-price-cents={price} data-variation-name={`variation_${ci.id}_${v.id}`} data-initial-qty={Number(existingLine?.quantity || 0)} data-initial-variation={existingLine?.variation || ""} data-label={`${garment.name} · ${v.label || v.size}`} className="input w-20 text-center" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-nero/65">Varianti in definizione: questo capo non è ancora ordinabile.</p>
-                )}
-              </section>
-            ) : null,
-          )}
+          <OrderGarmentPicker
+            idPrefix="member-order"
+            variationFeeCents={feeCents}
+            items={expanded.filter(({ garment }) => garment).map(({ ci, garment, variants }) => ({
+              campaignItemId: ci.id,
+              name: garment.name,
+              category: garment.category,
+              description: garment.description,
+              imageUrl: mediaUrl(garment.imageFileId) || garment.imageUrl,
+              priceCents: Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0),
+              maxPerMember: ci.maxPerMember ? Number(ci.maxPerMember) : undefined,
+              variants: variants.map((variant) => ({
+                id: variant.id,
+                label: variant.label || [variant.size, variant.color].filter(Boolean).join(" · ") || "Variante",
+                sku: variant.sku,
+                priceCents: Number(variant.priceCents || 0) > 0 ? Number(variant.priceCents) : Number(ci.priceCents || 0) > 0 ? Number(ci.priceCents) : Number(garment.basePriceCents || 0),
+              })),
+            }))}
+            initialLines={Object.fromEntries(
+              expanded.flatMap(({ ci, variants }) => variants.flatMap((variant) => {
+                const line = primaryByKey.get(orderPickerKey(ci.id, variant.id));
+                return line ? [[orderPickerKey(ci.id, variant.id), { quantity: Number(line.quantity || 0), variation: line.variation || "" }]] : [];
+              })),
+            )}
+          />
           <section className="card">
             <label className="label" htmlFor="order-notes">Note per la segreteria (facoltative)</label>
             <textarea id="order-notes" name="notes" defaultValue={primaryOrder?.notes || ""} data-initial-value={primaryOrder?.notes || ""} className="textarea" placeholder="Es. ritiro in sede, esigenze particolari…" />
