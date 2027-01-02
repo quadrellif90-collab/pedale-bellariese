@@ -1,5 +1,11 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — QA ruoli demo locale e checklist messa in esercizio (lane QA)
+
+- Crawl HTTP demo locale su build produzione (anonimo/socio/segreteria+comunicazioni/vestiario+eventi/admin, 14 pubbliche + 9 area + 30 gestione): RBAC pagine corretto, negativi fail-closed, ricevuta altrui 404; evidenza in `docs/QA_RUOLI.md`. Mobile solo HTTP/CSS, viewport reale non provato.
+- Corretti: link/card dashboard gestione verso sezioni negate al ruolo, seed demo tesseramenti (`seasonYear`/`paymentStatus`/`feeCents`, via «Tesseramento undefined»), nome cookie `pb_session` allineato in codice/AGENTS.
+- Checklist messa in esercizio da codice: 16 voci automatiche + 2 manuali, coerente con stato noto produzione 14 pronti/1 da controllare/1 da fare (cron). Cron pronta solo con Cloud Scheduler attivo o ciclo GitHub Actions riuscito da meno di 12 ore; verifica secret/variable GitHub, run e voce «da controllare» restano da browser/account Filippo. Nessun invito/MFA/MyACSI/dominio/Stripe/WhatsApp toccato.
+
 ## Aggiornamento 2027-01-02 — snapshot documenti solo Excel e PDF
 
 - 2027-01-02 ordine vestiario compatto: foto sempre visibili in schede, ricerca/filtri, accordion singolo, dropdown taglia/variante, quantità/variazione e righe modificabili/rimovibili in area socio e staff; campi form esistenti preservati per precompilazione, diff e blocco azzeramento.

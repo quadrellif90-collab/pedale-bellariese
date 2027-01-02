@@ -21,6 +21,15 @@ describe("seed demo locale", () => {
   it("nessun dato reale: email solo .demo", () => {
     for (const m of seed.members) expect(m.email).toMatch(/@pedale\.demo$/);
   });
+  it("tesseramenti con campi canonici seasonYear/paymentStatus/feeCents", () => {
+    for (const ms of seed.memberships) {
+      expect(ms.seasonYear).toBe(2027);
+      expect(["pagato", "da_pagare"]).toContain(ms.paymentStatus);
+      expect(ms.feeCents).toBe(6000);
+      expect(ms.membershipTypeName).toBeTruthy();
+    }
+    expect(seed.membership_types[0].defaultFeeCents).toBe(6000);
+  });
   it("certificati e MyACSI rappresentati", () => {
     expect(seed.medical_certificates.length).toBeGreaterThan(0);
     expect(seed.members[0].cardNumber).toMatch(/^DEMO/);
