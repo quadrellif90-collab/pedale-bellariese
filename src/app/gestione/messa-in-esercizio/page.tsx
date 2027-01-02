@@ -50,7 +50,7 @@ function CheckItem({ item }: { item: SetupItem }) {
 
 export default async function SetupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const session = await requireStaffPage("settings.manage");
+  const session = await requireStaffPage("system.manage");
   const verify = sp.verifica === "1";
   const h = await headers();
   const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim().toLowerCase();

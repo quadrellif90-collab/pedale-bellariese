@@ -212,7 +212,7 @@ describe("export nuclei familiari: CSV, XLSX e link", () => {
   });
 
   it("registra l'elenco famiglie con permesso lettura soci, nome file e link per stagione", () => {
-    expect(EXPORT_LISTS.famiglie).toEqual({ permission: "members.read", filename: "famiglie", sheet: "Famiglie" });
+    expect(EXPORT_LISTS.famiglie).toEqual({ permission: "members.write", filename: "famiglie", sheet: "Famiglie" });
     expect(isExportList("famiglie")).toBe(true);
     expect(exportUrl("famiglie", "csv", { stagione: 2026 })).toBe("/api/export/famiglie?formato=csv&stagione=2026");
     expect(exportUrl("famiglie", "xlsx", { stagione: 2026 })).toBe("/api/export/famiglie?formato=xlsx&stagione=2026");

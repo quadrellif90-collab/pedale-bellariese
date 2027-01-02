@@ -8,6 +8,7 @@ import { getSeasonSettings } from "@/lib/seasons-server";
 import { ListToolbar } from "@/components/ListToolbar";
 import { matches,param,sortRows } from "@/lib/list-filters";
 import { euro, formatDate, formatDateTime, formatTime, fullName, getErrorMessage } from "@/lib/utils";
+import { maskEmail } from "@/lib/privacy-rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   try {
     const [m, c, ms, ev, ord, q, subs] = await Promise.all([
       hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.members, [], null, 5000) : Promise.resolve([]),
-      hasPermission(session, "certificates.verify") || hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000) : Promise.resolve([]),
-      hasPermission(session, "memberships.manage") || hasPermission(session, "members.read") ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "certificates.verify") ? listAllDocs(COLLECTIONS.medicalCertificates, [], null, 5000) : Promise.resolve([]),
+      hasPermission(session, "memberships.manage") ? listAllDocs(COLLECTIONS.memberships, [], null, 5000) : Promise.resolve([]),
       hasPermission(session, "events.manage") ? listAllDocs(COLLECTIONS.events, [], null, 1000) : Promise.resolve([]),
       hasPermission(session, "clothing.manage") ? listAllDocs(COLLECTIONS.clothingOrders, [], null, 2000) : Promise.resolve([]),
       hasPermission(session, "communications.send") ? countDocs(COLLECTIONS.messageDeliveries, [where("status", "==", "in_coda")]) : Promise.resolve(0),
@@ -108,7 +109,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {[
             ["Soci","/gestione/soci","members.read","Anagrafiche e schede"],["Certificati","/gestione/certificati","certificates.verify","Scadenze e verifica"],["MyACSI","/gestione/myacsi","myacsi.manage","Tessere e documenti"],["Tesseramenti","/gestione/tesseramenti","memberships.manage","Quote e stagioni"],
             ["Vestiario","/gestione/vestiario","clothing.manage","Catalogo, ordini, distributore"],["Eventi","/gestione/eventi","events.manage","Calendario, iscritti, check-in"],["Comunicazioni","/gestione/comunicazioni","communications.send","Email, Telegram, push"],["Contenuti","/gestione/contenuti","content.manage","News, pagine, sponsor"],
-            ["Pagamenti","/gestione/pagamenti","payments.manage","Incassi, bilancio, ricevute"],["Utenti e ruoli","/gestione/utenti","users.manage","Ruoli multipli e permessi"],["Importa","/gestione/importa","import.manage","Soci, MyACSI, Excel"],["Impostazioni","/gestione/impostazioni","settings.manage","Club, email, Telegram, backup"],
+            ["Pagamenti","/gestione/pagamenti","finance.manage","Incassi, bilancio, ricevute"],["Utenti e ruoli","/gestione/utenti","users.manage","Ruoli multipli e permessi"],["Importa","/gestione/importa","import.manage","Soci, MyACSI, Excel"],["Impostazioni","/gestione/impostazioni","settings.manage","Club, email, Telegram, backup"],
           ].filter(([, , perm]) => hasPermission(session, perm as any)).map(([title,href,,text]) => (
             <Link key={href} href={href} className="rounded-xl border border-nero/10 bg-paper/60 px-4 py-3 transition hover:border-cyano hover:bg-cyano/[0.05]"><span className="font-display text-xl font-bold uppercase">{title}</span><span className="mt-1 block text-xs text-nero/70">{text}</span></Link>
           ))}
@@ -137,7 +138,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                     <tr key={member.id}>
                       <td>
                         <div className="font-semibold">{fullName(member)}</div>
-                        <div className="text-xs text-nero/65">{member.email || "—"}</div>
+                        <div className="text-xs text-nero/65">{maskEmail(member.email) || "—"}</div>
                       </td>
                       <td className="whitespace-nowrap">{cert?.expiresOn ? formatDate(cert.expiresOn) : "—"}</td>
                       <td><Badge tone={status.tone}>{status.label}</Badge></td>
@@ -159,13 +160,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </div>
           {birthdays.length ? (
             <div className="space-y-2.5">
-              {birthdays.map(({ member, date, days, turning }) => (
+              {birthdays.map(({ member, date, days }) => (
                 <div key={member.id} className="flex items-center justify-between gap-3 rounded-xl border border-nero/10 bg-paper/60 px-4 py-2.5">
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyano/10 font-display text-lg font-bold text-cyano-dark">{String(member.firstName || "?").charAt(0)}</div>
                     <div>
                       <div className="text-sm font-semibold">{fullName(member)}</div>
-                      <div className="text-xs text-nero/65">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}{turning ? ` · ${turning} anni` : ""}</div>
+                      <div className="text-xs text-nero/65">{days === 0 ? "Oggi" : days === 1 ? "Domani" : formatDate(date)}</div>
                     </div>
                   </div>
                   <Icon name="calendar" className="text-cyano-dark" />

@@ -19,12 +19,18 @@ export type RolePreview = {
 };
 
 const SENSITIVE: Record<string, string> = {
-  "users.manage": "Può gestire utenti e ruoli: assegnare permessi ad altri, anche amministrativi.",
-  "settings.manage": "Può modificare impostazioni, stagioni e messa in esercizio (email, Telegram, backup).",
+  "settings.manage": "Può modificare impostazioni ordinarie e stagioni.",
+  "system.manage": "Accesso critico: segreti, backup, ripristino, export completo e sincronizzazione servizi.",
+  "users.manage": "Può invitare operatori e gestire ruoli entro i propri permessi; non può creare amministratori.",
+  "members.read": "Vede anagrafiche complete dei soci (contatti e dati personali).",
+  "members.write": "Modifica anagrafiche, documenti socio e operazioni GDPR sensibili.",
+  "certificates.verify": "Vede e scarica certificati medici dei soci.",
+  "audit.read": "Vede il registro delle attività operative.",
   "import.manage": "Può importare dati e documenti in blocco nel gestionale.",
   "communications.send": "Può inviare comunicazioni a soci e mailing list (le bozze di pubblicazione restano da approvare).",
   "myacsi.manage": "Sezione MyACSI riservata agli incaricati: tesseramenti, certificati e documenti del club.",
-  "payments.manage": "Può registrare pagamenti, ricevute e rimborsi.",
+  "payments.manage": "Può registrare pagamenti e ricevute nel proprio ambito.",
+  "finance.manage": "Può vedere contabilità, bilancio, spese, fornitori e rimborsi.",
 };
 
 export function previewRole(input: Iterable<string>, opts: { slug?: string } = {}): RolePreview {

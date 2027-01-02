@@ -105,17 +105,17 @@ describe("avviso budget spese: chiave e calcolo del superamento", () => {
   });
 });
 
-describe("avviso budget spese: destinatari con permesso pagamenti", () => {
+describe("avviso budget spese: destinatari con permesso contabilità", () => {
   const roleDefinitions = [{ id: "admin" }, { id: "amministrazione" }, { id: "segreteria" }];
   const rolePermissionRows = [
     { roleId: "admin", permission: "admin.access" },
     { roleId: "amministrazione", permission: "admin.access" },
-    { roleId: "amministrazione", permission: "payments.manage" },
+    { roleId: "amministrazione", permission: "finance.manage" },
     { roleId: "segreteria", permission: "admin.access" },
     { roleId: "segreteria", permission: "settings.manage" },
   ];
 
-  it("seleziona amministratore e utenti con payments.manage, deduplicati per email", () => {
+  it("seleziona amministratore e utenti con finance.manage, deduplicati per email", () => {
     const recipients = resolveExpenseBudgetAlertRecipients({
       userRoles: [
         { userId: "u1", roleId: "admin", userEmail: "admin@example.it", userName: "Admin" },

@@ -21,7 +21,7 @@ export default async function AnnualBalanceComparePrintPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  await requireStaffPage("payments.manage");
+  await requireStaffPage("finance.manage");
   const currentYear = todayInRome().slice(0, 4);
   const annoRaw = typeof sp.anno === "string" ? sp.anno.trim() : "";
   const requestedYear =

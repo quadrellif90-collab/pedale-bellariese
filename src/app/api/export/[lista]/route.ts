@@ -62,6 +62,7 @@ import { MEMBERS_BOOK_COLUMNS, buildMembersBook, buildMembersBookExportRows } fr
 import { FAMILY_COLUMNS, buildFamiliesExport } from "@/lib/families-export";
 import { isValidSeasonYear } from "@/lib/seasons";
 import { getActiveSeasonYear } from "@/lib/seasons-server";
+import { logSensitiveAccess } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -391,6 +392,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ list
   try {
     const built = await buildExport(lista, req.nextUrl.searchParams);
     if (built instanceof NextResponse) return built;
+    await logSensitiveAccess({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "export.download",
+      entityType: "export",
+      entityId: lista,
+      summary: `Download export ${lista} (${format}, ${built.rows.length} righe)`,
+      metadata: { list: lista, format, rows: built.rows.length, permission: config.permission },
+    });
     const filename = exportFilename(lista, format as "csv" | "xlsx" | "pdf", built.suffix || "");
     const headers = {
       "Content-Disposition": `attachment; filename="${filename}"`,
@@ -438,6 +448,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ list
     });
   } catch (error) {
     console.error("[export elenco]", error);
-    return new NextResponse(getErrorMessage(error), { status: 500 });
+    return new NextResponse("Errore nella generazione dell'export", { status: 500 });
   }
 }
