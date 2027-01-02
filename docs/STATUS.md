@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — impaginazione documenti ordini Excel/PDF
+
+- Causa troncamenti: matrice ordini soci con 34 capi veniva schiacciata in una pagina A4 PDF/Excel, wrap PDF limitato a 4 righe e altezze Excel fisse.
+- PDF completo: copertina KPI, ogni sezione a pagina nuova, intestazioni ripetute con “continua”, font leggibile, wrap completo anche righe molto lunghe spezzate tra pagine, allineamenti euro/quantità; Ordini soci in dettaglio per socio/ordine/articolo (tipo)/taglia/quantità/variazione-note/totale riga e totale ordine.
+- Excel completo: matrice soci×articolo mantenuta per filtri/schermo, cella compatta taglia×quantità con `*` e legenda (testo variazione completo in foglio Variazioni/PDF), altezze dinamiche, stampa A4 multipagina in larghezza senza schiacciare, titoli riga/colonna ripetuti, area stampa, filtri esclusa riga totale, freeze panes, formule ed euro.
+- Verifica render locale dataset sintetico 34 capi/78 ordini/testi lunghi: PDF ed Excel convertiti e ispezionati visivamente; nessun invio reale.
+
 ## Aggiornamento 2027-01-02 — QA ruoli demo locale e checklist messa in esercizio (lane QA)
 
 - Crawl HTTP demo locale su build produzione (anonimo/socio/segreteria+comunicazioni/vestiario+eventi/admin, 14 pubbliche + 9 area + 30 gestione): RBAC pagine corretto, negativi fail-closed, ricevuta altrui 404; evidenza in `docs/QA_RUOLI.md`. Mobile solo HTTP/CSS, viewport reale non provato.
