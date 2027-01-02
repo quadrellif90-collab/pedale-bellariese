@@ -15,8 +15,10 @@ import {
   operatorInviteDisplayStatus,
   operatorInviteDisplayStatusLabel,
 } from "@/lib/operator-invites";
-import { asDate, formatDate, getErrorMessage, todayInRome } from "@/lib/utils";
+import { asDate, formatDate, todayInRome } from "@/lib/utils";
 import { ListToolbar } from "@/components/ListToolbar";
+import { RolePermissionsEditor } from "@/components/client/RolePermissionsEditor";
+import { joinLoadErrors, loadOrError } from "@/lib/load-or-error";
 import { matches, param, sortRows } from "@/lib/list-filters";
 
 
@@ -30,17 +32,15 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
   const errore = typeof sp.errore === "string" ? sp.errore : "";
   const ok = typeof sp.ok === "string" ? sp.ok : "";
   const emailSent = typeof sp.email === "string" ? sp.email : "";
-  let roles: any[] = [], userRoles: any[] = [], invites: any[] = [];
-  let loadError = "";
-  try {
-    [roles, userRoles, invites] = await Promise.all([
-      listAllDocs(COLLECTIONS.roles, [], null, 100),
-      listAllDocs(COLLECTIONS.userRoles, [], null, 1000),
-      listAllDocs(COLLECTIONS.operatorInvites, [], null, 500),
-    ]);
-  } catch (error) {
-    loadError = getErrorMessage(error);
-  }
+  const [rolesLoad, userRolesLoad, invitesLoad] = await Promise.all([
+    loadOrError(() => listAllDocs(COLLECTIONS.roles, [], null, 100), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.userRoles, [], null, 1000), [] as any[]),
+    loadOrError(() => listAllDocs(COLLECTIONS.operatorInvites, [], null, 500), [] as any[]),
+  ]);
+  const roles: any[] = rolesLoad.data;
+  const userRoles: any[] = userRolesLoad.data;
+  const invites: any[] = invitesLoad.data;
+  const loadError = joinLoadErrors(rolesLoad.error, userRolesLoad.error, invitesLoad.error);
   invites.sort((a, b) => {
     const diff = (asDate(b.createdAt)?.getTime() ?? 0) - (asDate(a.createdAt)?.getTime() ?? 0);
     if (diff !== 0) return diff;
@@ -101,21 +101,11 @@ export default async function UsersAdminPage({ searchParams }: { searchParams: P
                   {role.slug === "admin" ? (
                     <Notice tone="info">Il ruolo Amministratore mantiene sempre tutti i permessi, compresa la gestione di utenti e ruoli.</Notice>
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {Object.entries(groups).map(([group, perms]) => (
-                        <div key={group} className="rounded-xl border border-nero/10 bg-paper/60 p-3.5">
-                          <div className="eyebrow mb-2">{group}</div>
-                          <div className="space-y-2">
-                            {perms.map((p) => (
-                              <label key={p.key} className="flex items-start gap-2 text-sm">
-                                <input type="checkbox" name="permissions" value={p.key} defaultChecked={current.has(p.key)} className="checkbox mt-0.5" />
-                                <span>{p.label}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <RolePermissionsEditor
+                      roleName={role.name}
+                      initial={Array.from(current)}
+                      groups={Object.entries(groups).map(([group, perms]) => ({ group, permissions: perms }))}
+                    />
                   )}
                   <SubmitButton variant="primary" className="btn-sm">Salva permessi <Icon name="check" /></SubmitButton>
                 </form>

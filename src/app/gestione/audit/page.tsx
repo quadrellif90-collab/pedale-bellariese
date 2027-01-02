@@ -4,8 +4,10 @@ import { COLLECTIONS, listAllDocs } from "@/lib/data";
 import { exportUrl } from "@/lib/exports";
 import { sortAuditEntries } from "@/lib/audit-export";
 import { filterAuditEntries, hasAuditFilters, normalizeAuditFilters } from "@/lib/audit-filters";
-import { formatDateTime, getErrorMessage, truncate } from "@/lib/utils";
-import { matches, param, sortRows } from "@/lib/list-filters";
+import { formatDateTime, truncate } from "@/lib/utils";
+import { matches, pageParam, paginate, param, sortRows } from "@/lib/list-filters";
+import { Pagination } from "@/components/Pagination";
+import { loadOrError } from "@/lib/load-or-error";
 
 export const dynamic = "force-dynamic";
 
@@ -24,17 +26,13 @@ export default async function AuditPage({
     azione: typeof sp.azione === "string" ? sp.azione : "",
     operatore: typeof sp.operatore === "string" ? sp.operatore : "",
   });
-  let rows: any[] = [];
-  let loadError = "";
-  try {
-    rows = await listAllDocs(COLLECTIONS.auditLog, [], null, 1000);
-  } catch (error) {
-    loadError = getErrorMessage(error);
-  }
-  rows = sortAuditEntries(rows);
+  const rowsLoad = await loadOrError(() => listAllDocs(COLLECTIONS.auditLog, [], null, 1000), [] as any[]);
+  const loadError = rowsLoad.error;
+  const rows = sortAuditEntries(rowsLoad.data);
   const q=param(sp,"q"),sort=param(sp,"sort")||"data",dir=param(sp,"dir")||"desc";
   const filtered = sortRows(filterAuditEntries(rows, filters).filter(r=>matches(q,r.actorName,r.action,r.entityType,r.summary)),sort,dir,(r,k)=>k==="operatore"?r.actorName:k==="azione"?r.action:r.createdAt||"",["data","operatore","azione"],"data");
   const hasFilters = hasAuditFilters(filters);
+  const page = paginate(filtered, pageParam(sp), 50);
   return (
     <div>
       <PageHeader
@@ -92,7 +90,7 @@ export default async function AuditPage({
                 </tr>
               </thead>
               <tbody>
-                {filtered.slice(0, 300).map((r) => (
+                {page.rows.map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap text-xs text-nero/65">{formatDateTime(r.createdAt)}</td>
                     <td className="text-sm font-semibold">{r.actorName || "Sistema"}</td>
@@ -103,7 +101,7 @@ export default async function AuditPage({
                 ))}
               </tbody>
             </table>
-            {filtered.length > 300 ? <p className="mt-3 text-xs text-nero/65">Mostrati gli ultimi 300 eventi.</p> : null}
+            <Pagination basePath="/gestione/audit" params={sp} page={page} label="Pagine registro attività" />
           </div>
         ) : (
           <p className="text-sm text-nero/65">
