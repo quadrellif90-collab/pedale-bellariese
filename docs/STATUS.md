@@ -1,5 +1,12 @@
 # Stato del progetto
 
+## Aggiornamento 2027-01-02 — social gallery soci e sponsor in circolo
+
+- Nuova Area soci → Social e foto: contenuti Instagram/Facebook solo dopo accesso, approvati in Gestione → Social gallery (`content.manage`), consenso confermato obbligatorio per pubblicare, moderazione bozza/pubblicato/nascosto, audit.
+- Embed ufficiali click-to-load: Meta contattata solo dopo click socio; Instagram post/reel e Facebook post/video pubblici via iframe ufficiale. Gruppo Facebook resta link cliccabile perché Meta non offre embed ufficiali per feed/post di gruppo.
+- Feed automatico opzionale server-only: env Render `META_INSTAGRAM_USER_ID`, `META_INSTAGRAM_ACCESS_TOKEN`, `META_FACEBOOK_PAGE_ID`, `META_FACEBOOK_PAGE_ACCESS_TOKEN`; richiede account Instagram professionale/Pagina Facebook, Meta app/permessi/review e token inserito da Filippo. Senza configurazione resta gallery curata, niente scraping/password.
+- Sito pubblico: solo Follow Instagram/Facebook e invito login gallery, nessun contenuto social completo anonimo.
+- Sponsor in circolo: carousel con rotazione lenta, pausa hover/touch/focus/manuale, frecce, reduced-motion e dimensioni fisse in home, footer, eventi e area social; tutti i 19 sponsor bootstrap con logo ruotano/sono raggiungibili.
 ## Aggiornamento 2027-01-02 — pulsanti Follow Facebook/Instagram
 
 - Sito: pulsanti ufficiali “Segui su Facebook” (gruppo club) e “Segui su Instagram” in header desktop, menu mobile, home, contatti e footer; accessibili, target touch mobile, nuova scheda con `noopener noreferrer`.

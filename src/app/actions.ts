@@ -23,6 +23,7 @@ import {
   findUserByEmail,
 } from "@/lib/data/auth";
 import { logAudit } from "@/lib/audit";
+import { parseSocialUrl } from "@/lib/social-gallery";
 import { DEFAULT_MEMBER_PREFS, mergePrefs } from "@/lib/defaults";
 import { anonymizeMember } from "@/lib/gdpr";
 import {
@@ -3325,6 +3326,71 @@ export async function deleteSponsorAction(fd: FormData) {
   revalidatePath("/gestione/sponsor");
   revalidatePath("/");
   redirect(error ? withQuery("/gestione/sponsor", { errore: error }) : withQuery("/gestione/sponsor", { ok: "sponsor-eliminato" }));
+}
+
+export async function saveSocialPostAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "social_post_id");
+    const parsed = parseSocialUrl(str(fd, "url"));
+    if (!parsed) throw new Error("Link Instagram/Facebook non valido: usa il link diretto a post, reel, foto o video.");
+    const status = str(fd, "status") || "draft";
+    if (!["draft", "published", "hidden"].includes(status)) throw new Error("Stato social non valido.");
+    const consentConfirmed = bool(fd, "consent_confirmed");
+    if (status === "published" && !consentConfirmed) {
+      throw new Error("Per pubblicare conferma che il contenuto è ufficiale o che hai il consenso delle persone riconoscibili.");
+    }
+    const data: Record<string, any> = {
+      platform: parsed.platform,
+      url: parsed.url,
+      title: str(fd, "title").slice(0, 160),
+      caption: str(fd, "caption").slice(0, 600),
+      status,
+      consentConfirmed,
+      publishedAt: str(fd, "published_at") || new Date().toISOString(),
+      updatedBy: session.uid,
+      updatedByName: session.displayName || session.email || "",
+    };
+    if (id) await updateDoc(COLLECTIONS.socialPosts, id, data);
+    else await createDoc(COLLECTIONS.socialPosts, { ...data, createdBy: session.uid, createdByName: session.displayName || session.email || "" });
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "social.salva",
+      entityType: "social_post",
+      entityId: id || parsed.url,
+      summary: `${id ? "Modificato" : "Creato"} contenuto ${parsed.platform} (${status})`,
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/social");
+  revalidatePath("/area/social");
+  redirect(error ? withQuery("/gestione/social", { errore: error }) : withQuery("/gestione/social", { ok: "social" }));
+}
+
+export async function deleteSocialPostAction(fd: FormData) {
+  let error = "";
+  try {
+    const session = await requirePermission("content.manage");
+    const id = str(fd, "social_post_id");
+    if (!id) throw new Error("Contenuto social mancante.");
+    await deleteDoc(COLLECTIONS.socialPosts, id);
+    await logAudit({
+      actorUserId: session.uid,
+      actorName: session.displayName || session.email || "",
+      action: "social.elimina",
+      entityType: "social_post",
+      entityId: id,
+      summary: "Eliminato contenuto social dalla gallery soci",
+    });
+  } catch (e) {
+    error = getErrorMessage(e);
+  }
+  revalidatePath("/gestione/social");
+  revalidatePath("/area/social");
+  redirect(error ? withQuery("/gestione/social", { errore: error }) : withQuery("/gestione/social", { ok: "social-eliminato" }));
 }
 
 export async function adminUpdateContactMessageAction(fd: FormData) {
